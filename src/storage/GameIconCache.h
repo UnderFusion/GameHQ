@@ -20,5 +20,5 @@ public:
     static QString resolveManifestAssetForTesting(const QString& manifestDir,
                                                    const QString& reference);
     // Exposed for testing: the jumbo-tile padding crop applied to shell icons.
-    static QImage cropShellIconPaddingForTesting(const QImage& image);
+    static QImage cropShellIconPaddingForTesting(const QImage& image, int shellFrame = 0);
 };
