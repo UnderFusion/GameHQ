@@ -680,6 +680,101 @@ private slots:
         QCOMPARE(pump.selectTarget(after).hwnd, window);
     }
 
+    // Reviewer, Beta 9 (#43 hardening): a window that only a folder-only
+    // snapshot match made a game keeps Only in games capture, pinned or in the
+    // background, only while that match still authorizes it. Its stored isGame
+    // must not let the weaker folder identity keep it.
+    void withdrawnFolderAuthorizationDropsPinnedAndBackgroundTargets()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/folderauth-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::ReplayAuto, false);
+        config.setValue(ConfigKeys::CaptureBackground, true);
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
+        HWND window = CreateWindowExW(0, L"STATIC", L"Folder game", 0, 0, 0, 32, 32,
+                                      HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto destroyWindow = qScopeGuard([&] { DestroyWindow(window); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        const quint64 startedTicks = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        const QDateTime startedUtc = QDateTime::fromMSecsSinceEpoch(
+            qint64(startedTicks / 10000) - 11644473600000LL, QTimeZone::UTC);
+
+        integration::ExternalGameContext context;
+        // The plugin connected 10 s after the game started (the #43 Beta 8 log).
+        context.setClockForTesting([&] { return startedUtc.addSecs(10); });
+        GameDetector::setExternalContext(&context);
+        const auto detach = qScopeGuard([] { GameDetector::setExternalContext(nullptr); });
+        const QString source = QStringLiteral("GameHQ.Playnite");
+        const QJsonObject launch{
+            { QStringLiteral("sessionId"), QStringLiteral("snapshot-launch") },
+            { QStringLiteral("playniteGameId"), QStringLiteral("folder-game") },
+            { QStringLiteral("name"), QStringLiteral("Folder game") },
+            { QStringLiteral("installDirectory"), QCoreApplication::applicationDirPath() }
+        };
+        QString error;
+        QVERIFY2(context.replaceSource(source, QJsonArray{launch}, error), qPrintable(error));
+
+        ForegroundGame game;
+        game.valid = true;
+        game.hwnd = window;
+        game.pid = GetCurrentProcessId();
+        game.processStarted = startedTicks;
+        game.w = game.h = 32;
+        game.executablePath = QCoreApplication::applicationFilePath();
+        const auto match = context.matchForeground(quint32(game.pid), game.executablePath, false, {},
+                                                   startedUtc);
+        QCOMPARE(match.confidence, integration::MatchConfidence::LaunchedInstallDirectory);
+        // As GameDetector::current() records it.
+        game.hasExternalIdentity = true;
+        game.externalSource = match.session.sourceId;
+        game.externalSessionId = match.session.sessionId;
+        game.externalId = match.session.playniteGameId;
+        game.isGame = true;
+        game.externallyAuthorized = true;
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        QVERIFY(GameDetector::canRetainCaptureTarget(game, &config));
+        QCOMPARE(pump.selectTarget(game).hwnd, window); // kept for background capture
+        pump.m_pinnedTarget = game;
+        QCOMPARE(pump.selectTarget(ForegroundGame{}).hwnd, window);
+
+        // A second launch now holds the same folder: the match is ambiguous and
+        // authorizes nothing. Pin and background capture both let go.
+        QJsonObject second = launch;
+        second[QStringLiteral("sessionId")] = QStringLiteral("second-launch");
+        second[QStringLiteral("playniteGameId")] = QStringLiteral("second-game");
+        QVERIFY2(context.replaceSource(source, QJsonArray{launch, second}, error), qPrintable(error));
+        QVERIFY(!GameDetector::canRetainCaptureTarget(game, &config));
+        QVERIFY(!pump.selectTarget(ForegroundGame{}).valid);
+        QVERIFY(!pump.hasPinnedTarget());
+        QVERIFY(!pump.m_lastFocusedTarget.valid);
+        // What GameDetector::current() now reports for the same window in front.
+        QCOMPARE(context.matchForeground(quint32(game.pid), game.executablePath, false, {},
+                                         startedUtc).confidence,
+                 integration::MatchConfidence::None);
+        ForegroundGame inFront = game;
+        inFront.isGame = inFront.externallyAuthorized = inFront.hasExternalIdentity = false;
+        inFront.externalSource.clear();
+        inFront.externalSessionId.clear();
+        inFront.externalId.clear();
+        QVERIFY(!pump.selectTarget(inFront).valid);
+
+        // The authorization returns: so does capture, without a stale pin.
+        QVERIFY2(context.replaceSource(source, QJsonArray{launch}, error), qPrintable(error));
+        QVERIFY(GameDetector::canRetainCaptureTarget(game, &config));
+        QCOMPARE(pump.selectTarget(game).hwnd, window);
+        QVERIFY(!pump.hasPinnedTarget());
+
+        // Always mode does not depend on the authorization.
+        QVERIFY2(context.replaceSource(source, QJsonArray{launch, second}, error), qPrintable(error));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        QCOMPARE(pump.selectTarget(game).hwnd, window);
+    }
+
     void backgroundAndPinResolveTheSameWindowForEveryCapture()
     {
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");

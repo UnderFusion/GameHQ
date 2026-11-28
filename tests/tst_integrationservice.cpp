@@ -28,6 +28,8 @@ private slots:
     void storeUrlLaunchAcceptsThePluginsOwnMessages();
     void steamLaunchCasesStayStrictAndAreExplained();
     void snapshotOnlySteamRestartMatchesTheGame();
+    void folderMatchVouchesForOneProcessAtATime();
+    void withdrawnAuthorizationIsNotRetainedByTheFolder();
     void lifecycleLogLinesAreSafeAndBounded();
     void sessionChangesAreReexplainedForTheSameProcess();
     void diagnosticLogBudgetBoundsEachWindow();
@@ -795,9 +797,6 @@ void IntegrationServiceTest::lifecycleLogLinesAreSafeAndBounded()
     QCOMPARE(g_capturedInfo.size(), int(integration::ExternalGameContext::MaxLifecycleLogLines));
 }
 
-// The match line is keyed on the foreground process and on stateVersion(), so
-// a Playnite update while the same game keeps the foreground is explained again
-
 // #43 Beta 8 log: Playnite's plugin connected after TF2 Classified had started,
 // so the session arrived only in a reconnect snapshot (no event times), naming
 // pid 30452, a process that was neither the game nor its ancestor: a launch
@@ -894,6 +893,174 @@ void IntegrationServiceTest::snapshotOnlySteamRestartMatchesTheGame()
     QCOMPARE(context.sessions().constFirst().firstSeenAtUtc, connected);
 }
 
+namespace
+{
+const QString kTf2cSource = QStringLiteral("GameHQ.Playnite");
+const QString kTf2cFolder = QStringLiteral("E:/Games/Steam/steamapps/common/Team Fortress 2 Classified");
+const QString kTf2cGame = kTf2cFolder + QStringLiteral("/tf2classified_win64.exe");
+const QString kTf2cHelper = kTf2cFolder + QStringLiteral("/bin/crashhandler.exe");
+
+QJsonObject tf2cSnapshot(quint32 reportedPid)
+{
+    QJsonObject snapshot{
+        { QStringLiteral("sessionId"), QStringLiteral("tf2c") },
+        { QStringLiteral("playniteGameId"), QStringLiteral("tf2c-game") },
+        { QStringLiteral("name"), QStringLiteral("Team Fortress 2 Classified") },
+        { QStringLiteral("installDirectory"), kTf2cFolder }
+    };
+    if (reportedPid)
+        snapshot[QStringLiteral("startedProcessId")] = int(reportedPid);
+    return snapshot;
+}
+} // namespace
+
+// Reviewer, Beta 9: a folder-only snapshot match must not vouch for every
+// program in the folder. It vouches for one process per launch, started no
+// later than shortly after GameHQ first heard of the launch, and frees the
+// launch only when that process exits or its pid is reused.
+void IntegrationServiceTest::folderMatchVouchesForOneProcessAtATime()
+{
+    const QDateTime connected = QDateTime(QDate(2026, 11, 28), QTime(19, 10, 44), QTimeZone::UTC);
+    const QDateTime gameStarted = connected.addSecs(-16);
+    const quint32 gamePid = 33032, helperPid = 41000, stubPid = 30452;
+    const auto noParent = [](quint32, quint32) { return false; };
+    QHash<quint32, integration::ReportedProcess> running; // the stub is absent: it exited
+    integration::ReportedProcess game;
+    game.running = true;
+    game.executablePath = kTf2cGame;
+    game.startedUtc = gameStarted;
+    running.insert(gamePid, game);
+    const integration::ProcessLookup lookup = [&](quint32 pid) { return running.value(pid); };
+    QDateTime now = connected;
+    integration::ExternalGameContext context;
+    context.setClockForTesting([&] { return now; });
+    QString error;
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(stubPid)}, error),
+             qPrintable(error));
+    const auto match = [&](quint32 pid, const QString &path, const QDateTime &started,
+                           const integration::ProcessLookup &facts) {
+        return context.matchForeground(pid, path, false, noParent, started, facts).confidence;
+    };
+    using integration::MatchConfidence;
+
+    // A bundled program started after the snapshot is not what the launch
+    // started, even with the launch unclaimed (Beta 9 allowed ten minutes).
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(60), lookup), MatchConfidence::None);
+
+    // The game claims the launch, and keeps matching.
+    QCOMPARE(match(gamePid, kTf2cGame, gameStarted, lookup), MatchConfidence::LaunchedInstallDirectory);
+    QCOMPARE(match(gamePid, kTf2cGame, gameStarted, lookup), MatchConfidence::LaunchedInstallDirectory);
+    // A helper started shortly before or after the snapshot cannot share it.
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(-3), lookup), MatchConfidence::None);
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(5), lookup), MatchConfidence::None);
+    // Nor can anything while the holder cannot be checked.
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(-3), {}), MatchConfidence::None);
+    // A running holder whose start time cannot be read still holds it.
+    running[gamePid].startedUtc = QDateTime();
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(-3), lookup), MatchConfidence::None);
+
+    // The game's pid now belongs to another program (reuse): the launch is free.
+    running[gamePid].startedUtc = connected.addSecs(120);
+    running[gamePid].executablePath = QStringLiteral("C:/Windows/System32/notepad.exe");
+    QCOMPARE(match(helperPid, kTf2cHelper, connected.addSecs(-3), lookup),
+             MatchConfidence::LaunchedInstallDirectory);
+    // While the helper runs and holds it, the old game identity no longer matches.
+    integration::ReportedProcess helper;
+    helper.running = true;
+    helper.executablePath = kTf2cHelper;
+    helper.startedUtc = connected.addSecs(-3);
+    running.insert(helperPid, helper);
+    QCOMPARE(match(gamePid, kTf2cGame, gameStarted, lookup), MatchConfidence::None);
+
+    // The helper exits: the game, restarted by Steam within the slack, claims it again.
+    running.remove(helperPid);
+    running.remove(gamePid);
+    const QDateTime restarted = connected.addSecs(20);
+    QCOMPARE(match(gamePid, kTf2cGame, restarted, lookup), MatchConfidence::LaunchedInstallDirectory);
+
+    // Playnite drops the launch, and its claim with it; a new launch starts free.
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{}, error), qPrintable(error));
+    QCOMPARE(match(gamePid, kTf2cGame, restarted, lookup), MatchConfidence::None);
+    running.insert(gamePid, game); // the old game is still running
+    now = connected.addSecs(30 * 60);
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(stubPid)}, error),
+             qPrintable(error));
+    QCOMPARE(match(helperPid, kTf2cHelper, now.addSecs(-10), lookup),
+             MatchConfidence::LaunchedInstallDirectory);
+}
+
+// Reviewer, Beta 9: a target that only the folder match made capturable must
+// prove that again on every retention check. Passing its stored isGame back
+// in let the weak install-folder identity keep it after the authorization
+// had gone.
+void IntegrationServiceTest::withdrawnAuthorizationIsNotRetainedByTheFolder()
+{
+    const QDateTime connected = QDateTime(QDate(2026, 11, 28), QTime(19, 10, 44), QTimeZone::UTC);
+    const QDateTime gameStarted = connected.addSecs(-16);
+    const quint32 gamePid = 33032, stubPid = 30452;
+    const auto noParent = [](quint32, quint32) { return false; };
+    integration::ReportedProcess stub; // exited
+    const integration::ProcessLookup lookup = [&](quint32 pid) {
+        return pid == stubPid ? stub : integration::ReportedProcess{};
+    };
+    QDateTime now = connected;
+    integration::ExternalGameContext context;
+    context.setClockForTesting([&] { return now; });
+    QString error;
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(stubPid)}, error),
+             qPrintable(error));
+    const auto granted = context.matchForeground(gamePid, kTf2cGame, false, noParent, gameStarted, lookup);
+    QVERIFY(granted.authorizesWindowedCapture());
+    const QString source = granted.session.sourceId;
+    const QString session = granted.session.sessionId;
+    const QString id = granted.session.playniteGameId;
+    // GameDetector now re-checks with the heuristic's own verdict (not a game)
+    // and requires the windowed authorization again.
+    const auto recheck = [&](bool alreadyGame) {
+        return context.matchForeground(gamePid, kTf2cGame, alreadyGame, noParent, gameStarted, lookup);
+    };
+    QVERIFY(integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+
+    // The reported process changes to a program running outside the folder.
+    stub.running = true;
+    stub.executablePath = QStringLiteral("C:/Tools/other.exe");
+    stub.startedUtc = gameStarted;
+    QVERIFY(!integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+    // The Beta 9 check (stored isGame passed back, any confidence) kept it.
+    QVERIFY(integration::retainsExternalIdentity(recheck(true), false, source, session, id));
+    // A running reported process GameHQ cannot inspect does not keep it either.
+    stub.executablePath.clear();
+    QVERIFY(!integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+    stub = {};
+    QVERIFY(integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+
+    // The match becomes ambiguous: a second launch holds the same folder.
+    QJsonObject second = tf2cSnapshot(0);
+    second[QStringLiteral("sessionId")] = QStringLiteral("second");
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(stubPid), second}, error),
+             qPrintable(error));
+    QVERIFY(!integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+    QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(stubPid)}, error),
+             qPrintable(error));
+    QVERIFY(integration::retainsExternalIdentity(recheck(false), true, source, session, id));
+
+    // Without its own start time the folder cannot date the process.
+    QVERIFY(!integration::retainsExternalIdentity(
+        context.matchForeground(gamePid, kTf2cGame, false, noParent, QDateTime(), lookup), true,
+        source, session, id));
+
+    // An exact process match keeps it, but only for the same launch.
+    const integration::ExternalGameMatch exact{ integration::MatchConfidence::ExactProcess, granted.session };
+    QVERIFY(integration::retainsExternalIdentity(exact, true, source, session, id));
+    QVERIFY(!integration::retainsExternalIdentity(exact, true, source, QStringLiteral("other"), id));
+    // A folder hint never keeps a match-granted authorization, only a label.
+    const integration::ExternalGameMatch hint{ integration::MatchConfidence::InstallDirectory, granted.session };
+    QVERIFY(!integration::retainsExternalIdentity(hint, true, source, session, id));
+    QVERIFY(integration::retainsExternalIdentity(hint, false, source, session, id));
+}
+
+// The match line is keyed on the foreground process and on stateVersion(), so
+// a Playnite update while the same game keeps the foreground is explained again
 // (#43): every session change must bump the version and change the explanation.
 void IntegrationServiceTest::sessionChangesAreReexplainedForTheSameProcess()
 {

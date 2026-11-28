@@ -689,8 +689,10 @@ ForegroundGame GameDetector::current()
                 g.gameName = match.session.name;
             // An exact process, its descendant or the selected play action's
             // executable identifies a windowed game. A directory hint alone cannot.
-            if (match.authorizesWindowedCapture())
+            if (match.authorizesWindowedCapture() && !g.isGame) {
                 g.isGame = true;
+                g.externallyAuthorized = true;
+            }
         }
         g.externalMatch = static_cast<int>(match.confidence);
         logPlayniteMatch(*context, g, match.confidence);
@@ -770,14 +772,21 @@ bool GameDetector::canRetainCaptureTarget(const ForegroundGame& target, const Co
     if (target.hasExternalIdentity) {
         const auto* context = g_externalContext.load();
         if (!context) return false;
+        // In Only in games the match's authorization is the permission itself:
+        // it must be granted again, or capture (pinned, background or in front)
+        // stops, and only the heuristic's own verdict may lend weight to a
+        // folder hint. Always and the whitelist permit by mode or by path.
+        const bool gameOnly = !explicitlyAllowed
+            && (!config || config->value(ConfigKeys::CaptureMode).toString() != QLatin1String("always"));
+        const bool reprove = gameOnly && target.externallyAuthorized;
+        const bool heuristicGame = target.isGame && !reprove;
         const auto match = context->matchForeground(target.pid, target.executablePath,
-                                                    target.isGame, isDescendantProcess,
+                                                    heuristicGame, isDescendantProcess,
                                                     processStartedUtc(target.processStarted),
                                                     lookupReportedProcess);
-        return match.confidence != integration::MatchConfidence::None
-            && match.session.sourceId == target.externalSource
-            && match.session.sessionId == target.externalSessionId
-            && match.session.playniteGameId == target.externalId;
+        return integration::retainsExternalIdentity(match, reprove,
+                                                    target.externalSource, target.externalSessionId,
+                                                    target.externalId);
     }
     return true;
 }

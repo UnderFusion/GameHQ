@@ -18,6 +18,9 @@ struct ForegroundGame
     bool isOverlaySurface = false;
     bool isPlaynitePauseMenu = false;
     bool hasExternalIdentity = false;
+    // isGame holds only because the Playnite match authorized windowed capture;
+    // the heuristic alone did not. Retention must re-prove that authorization.
+    bool externallyAuthorized = false;
     bool viaShellFallback = false; // Xbox shell in front; target is the verified Playnite game
     QString externalSource;
     QString externalId;

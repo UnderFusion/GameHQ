@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QMutexLocker>
 #include <QReadLocker>
 #include <QTimer>
 #include <QWriteLocker>
@@ -33,6 +34,9 @@ bool boundedString(const QJsonObject &object, const QString &key, int maximum,
 
 // How long after a store-URL launch request the game's own process may start.
 constexpr qint64 kLaunchWindowSecs = 10 * 60;
+// A snapshot-only launch's game was already running when GameHQ first heard
+// of it; this allows only for a Steam restart still under way at that moment.
+constexpr qint64 kSnapshotSlackSecs = 30;
 
 // A folder at least two levels below its drive ("D:/Steam/Game", not
 // "D:/Games"): a coarse library root would vouch for every program under it.
@@ -108,10 +112,11 @@ LaunchWindow launchWindowFor(const integration::ExternalGameSession &session,
         window.basis = QStringLiteral("the reported process");
     } else if (session.firstSeenAtUtc.isValid()) {
         // A snapshot without times, for a launch made before the plugin
-        // connected: the game is already running, but only recently.
+        // connected: the game is already running, but only recently. A
+        // program started after that is not what the launch started.
         window.reference = session.firstSeenAtUtc;
         window.earliest = window.reference.addSecs(-kLaunchWindowSecs);
-        window.latest = window.reference.addSecs(kLaunchWindowSecs);
+        window.latest = window.reference.addSecs(kSnapshotSlackSecs);
         window.basis = QStringLiteral("the snapshot");
         return window;
     } else {
@@ -548,7 +553,8 @@ ExternalGameMatch ExternalGameContext::matchForeground(
                 *candidate, candidate->startedProcessId ? &reported : nullptr);
             const QDateTime started = processStartedUtc.toUTC();
             if (reportedAllows && window.earliest.isValid() && started >= window.earliest
-                && started <= window.latest)
+                && started <= window.latest
+                && bindFolderLaunch(*candidate, foregroundPid, started, lookupReported, snapshot))
                 return { MatchConfidence::LaunchedInstallDirectory, *candidate };
         }
     }
@@ -559,6 +565,49 @@ ExternalGameMatch ExternalGameContext::matchForeground(
         }
     }
     return {};
+}
+
+bool ExternalGameContext::bindFolderLaunch(const ExternalGameSession &session, quint32 pid,
+                                           const QDateTime &startedUtc,
+                                           const ProcessLookup &lookup,
+                                           const QList<ExternalGameSession> &current) const
+{
+    const QString sessionKey = key(session.sourceId, session.sessionId);
+    QMutexLocker locker(&m_bindingLock);
+    // Forget launches Playnite no longer reports.
+    for (auto it = m_folderBindings.begin(); it != m_folderBindings.end();) {
+        const bool known = std::any_of(current.cbegin(), current.cend(),
+                                       [&](const ExternalGameSession &s) {
+                                           return key(s.sourceId, s.sessionId) == it.key();
+                                       });
+        it = known ? std::next(it) : m_folderBindings.erase(it);
+    }
+    const auto bound = m_folderBindings.constFind(sessionKey);
+    if (bound != m_folderBindings.cend() && bound->sessionSeenUtc == session.firstSeenAtUtc
+        && (bound->pid != pid || bound->startedUtc != startedUtc)) {
+        // Another process from the folder already holds this launch. It keeps
+        // it while it runs; a reused pid (another start time) or an exit frees
+        // it. Without a way to check, it keeps it.
+        if (!lookup)
+            return false;
+        const ReportedProcess holder = lookup(bound->pid);
+        if (holder.running
+            && (!holder.startedUtc.isValid() || holder.startedUtc.toUTC() == bound->startedUtc))
+            return false;
+    }
+    m_folderBindings.insert(sessionKey, { pid, startedUtc, session.firstSeenAtUtc });
+    return true;
+}
+
+bool retainsExternalIdentity(const ExternalGameMatch &match, bool windowedAuthorizationRequired,
+                             const QString &sourceId, const QString &sessionId,
+                             const QString &gameId)
+{
+    if (match.confidence == MatchConfidence::None
+        || (windowedAuthorizationRequired && !match.authorizesWindowedCapture()))
+        return false;
+    return match.session.sourceId == sourceId && match.session.sessionId == sessionId
+        && match.session.playniteGameId == gameId;
 }
 
 QString ExternalGameContext::explainForeground(

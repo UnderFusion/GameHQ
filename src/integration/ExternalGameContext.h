@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMutex>
 #include <QObject>
 #include <QReadWriteLock>
 #include <QStringList>
@@ -69,6 +70,14 @@ struct ExternalGameMatch
             || confidence == MatchConfidence::LaunchedInstallDirectory;
     }
 };
+
+// Whether a fresh match still vouches for a target that already carries the
+// Playnite identity of sourceId/sessionId/gameId. A target that only the match
+// made capturable (windowedAuthorizationRequired) keeps it only while the match
+// still authorizes windowed capture; the folder alone never keeps it.
+bool retainsExternalIdentity(const ExternalGameMatch &match, bool windowedAuthorizationRequired,
+                             const QString &sourceId, const QString &sessionId,
+                             const QString &gameId);
 
 // Xbox full screen experience surfaces (the Xbox app home, Game Bar) that can
 // hold the foreground while a game launched from Playnite is running. Only
@@ -153,6 +162,11 @@ private:
     // Lifecycle log lines are rate-limited per window so a chatty client
     // cannot flood the log. Called with m_lock held for writing.
     bool allowLifecycleLog();
+    // Records pid as the process a folder-only match for session vouches for,
+    // or refuses it while another such process still holds the launch.
+    bool bindFolderLaunch(const ExternalGameSession &session, quint32 pid,
+                          const QDateTime &startedUtc, const ProcessLookup &lookup,
+                          const QList<ExternalGameSession> &current) const;
     QDateTime nowUtc() const { return m_nowUtc ? m_nowUtc() : QDateTime::currentDateTimeUtc(); }
 
     QHash<QString, ExternalGameSession> m_sessions;
@@ -163,5 +177,16 @@ private:
     std::function<QDateTime()> m_nowUtc;
     QElapsedTimer m_logClock;
     DiagnosticLogBudget m_lifecycleLogBudget{MaxLifecycleLogLines, LifecycleLogWindowMs};
+    // The one process a folder-only launch match has vouched for, per session:
+    // the launch authorizes that process until it exits, not every program
+    // in the folder.
+    struct FolderBinding
+    {
+        quint32 pid = 0;
+        QDateTime startedUtc;
+        QDateTime sessionSeenUtc; // tells a new launch reusing the session id apart
+    };
+    mutable QMutex m_bindingLock;
+    mutable QHash<QString, FolderBinding> m_folderBindings;
 };
 } // namespace integration
