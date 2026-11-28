@@ -11668,6 +11668,17 @@
           },
           "updated_at": null
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -11770,6 +11781,17 @@
         "gamehq.tray.status.tooltip.status": {
           "domain": "application",
           "source_hash": "ca050bc6036367f8a5d05038ea2dcd1a65c66afeb54c99297f1e85afe83ec296",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
           "translation_hash": null,
           "status": "missing",
           "provenance": {
@@ -12606,7 +12628,7 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
+          "total": 1147,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -13669,6 +13691,7 @@
             "gamehq.tray.status.capture.starting",
             "gamehq.tray.status.capture.waiting",
             "gamehq.tray.status.game.none",
+            "gamehq.tray.status.state.active_window",
             "gamehq.tray.status.state.background",
             "gamehq.tray.status.state.capture_problem",
             "gamehq.tray.status.state.clip_saved",
@@ -13679,6 +13702,7 @@
             "gamehq.tray.status.tooltip.capture",
             "gamehq.tray.status.tooltip.game",
             "gamehq.tray.status.tooltip.status",
+            "gamehq.tray.status.tooltip.window",
             "gamehq.tray.take_screenshot",
             "gamehq.update.applying_and_restarting",
             "gamehq.update.available_version_short",
@@ -25436,6 +25460,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "425a5815963c39c7c81c849ec59d3224156d98d537da4dbb949ae26627764c3a",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -25545,6 +25580,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "9672143a036d453d8179634d2aa09cb113f170dcdc9a997d4a7415a48cf797e9",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -26374,8 +26420,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -38058,6 +38104,17 @@
           },
           "updated_at": null
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "c34931ff24eda2c18d219cd03045289617937bc1988a9d186b8a5e0bf4627f6e",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -38161,6 +38218,17 @@
           "domain": "application",
           "source_hash": "ca050bc6036367f8a5d05038ea2dcd1a65c66afeb54c99297f1e85afe83ec296",
           "translation_hash": "f17dfbac4ba49399d5c0bebbc7f4d2ad233c9d76e6839942de68c69080858e36",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "cdb4112fa0963a34ad0579763065f127e2be19412bad7b8ae9a52b730053969a",
           "status": "human_reviewed",
           "provenance": {
             "kind": "source",
@@ -38996,8 +39064,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -50680,6 +50748,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "3cefd47e69074b24ba7e834914f4b1e90c132d38b6ff84c752fe60a099ef9609",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -50789,6 +50868,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "44b9689006453990209db3e729c1ab59164396f4546e7b714ff50e5afe9dc9bd",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -51618,8 +51708,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -63302,6 +63392,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "3cefd47e69074b24ba7e834914f4b1e90c132d38b6ff84c752fe60a099ef9609",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -63411,6 +63512,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "44b9689006453990209db3e729c1ab59164396f4546e7b714ff50e5afe9dc9bd",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -64240,8 +64352,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -75924,6 +76036,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "2af92028f6ca6e7971a38b32ed709508c282dfe2bf73899beae64923606ce789",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -76033,6 +76156,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "7b6d1d521e5c349c56c84799c695054b52689d552f934e035d993e341a032f3b",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -76862,8 +76996,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -88546,6 +88680,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "feabd2efa9916575415b64684c5899167964a9ffa34ad14420aec8931e455ad3",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -88655,6 +88800,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "3d2595df50cc39126a4933099f053e641df187c1bbbabaa0e8ddc4d2db502b85",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -89484,8 +89640,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -101168,6 +101324,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "7583bda626ad2e3ebb12105ae3192559390ea06012f97954180e05e27f2fba08",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -101277,6 +101444,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "d193544f148d918ef2f1787ef3ca3f41d70a2c77aa01e6637cea75d219684b83",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -102106,8 +102284,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -113790,6 +113968,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "335d2d9b67bcaf3eaefaf4d804bcc817aeccb9f67f4849ffff154f4e20c0637e",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -113899,6 +114088,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "a4a698327201e7d667986b3d546c75f23f9af73c958e1a381e28b2130798dc84",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -114728,8 +114928,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -126412,6 +126612,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "fe02e2ab3e39428bb60fc820f8c5154b85ffa2eb2c0b97fe935e5449372d897a",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -126521,6 +126732,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "2a902065c211d1c911f6b703b917f509565bb9b77ab7de984878e7cb612c9605",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -127350,8 +127572,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -139034,6 +139256,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "4dd55fd5db19847db25b6da4dd8e1e1b4b1d6fe4f4712d928a20671a01f85943",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -139143,6 +139376,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "5c71e5f5db1b52b5c9ed21f94d4ecfac464a4caad2e1e9774951eacf4c52915a",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -139972,8 +140216,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -151656,6 +151900,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "d18c11243bd640fc6f7b91659771aafe91b966641fd8b6cdf73ffb1a3e0ce0b6",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -151765,6 +152020,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "0f0a56132d1ed2093ff911e8c998f35b20c96a49073b5465b550ab600c8131e2",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -152594,8 +152860,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -164278,6 +164544,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "fc3ea009eeca11e33d9ceeb72752cb379bdbb8323c7cad501d96005701453972",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -164387,6 +164664,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "49a08a3d65b32c599f69da0a91f01533c289daa1438309298f519938a27f1d6a",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -165216,8 +165504,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -176900,6 +177188,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "995f763cf7e870936814c443dc5b3715360808037d393ec5f11d428dce01d349",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -177009,6 +177308,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "266c350eaa478bd53fea3f2cb1d0ed0027ccc3380bce247070a657db4f3e3b43",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -177838,8 +178148,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -189522,6 +189832,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "924e164547f15e50328604dc60e9999a26c4f61047f9db94ab56cd9f331e2bdb",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -189631,6 +189952,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "3c38f563c323e598e2a446618840d03a927392b65f555951f6ede04b16a66784",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -190460,8 +190792,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -202144,6 +202476,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "e3b7fb588612cd15147f09bde95b6ce3df7cc9bbe4d65232c0b406bbb6451970",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -202253,6 +202596,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "808bd15bbd312303fbedac0539086438898686de16d257ee0463e896cf46e884",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -203082,8 +203436,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },
@@ -214766,6 +215120,17 @@
           },
           "updated_at": "2026-11-26T12:00:00Z"
         },
+        "gamehq.tray.status.state.active_window": {
+          "domain": "application",
+          "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+          "translation_hash": "9aa2f44fb4a28c5621f896c1dac09a72544ba30d78895cdfa83a716269a0e40f",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
+        },
         "gamehq.tray.status.state.background": {
           "domain": "application",
           "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
@@ -214875,6 +215240,17 @@
             "actor": "gamehq-agent"
           },
           "updated_at": "2026-11-26T12:00:00Z"
+        },
+        "gamehq.tray.status.tooltip.window": {
+          "domain": "application",
+          "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+          "translation_hash": "78879caf5fcc0e032796acd7d2118e8b287b573a1b4d5139cbe70bd8a559561f",
+          "status": "machine_translated",
+          "provenance": {
+            "kind": "machine",
+            "actor": "gamehq-agent"
+          },
+          "updated_at": "2026-11-28T22:05:59Z"
         },
         "gamehq.tray.take_screenshot": {
           "domain": "application",
@@ -215704,8 +216080,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1145,
-          "current": 1145,
+          "total": 1147,
+          "current": 1147,
           "missing": [],
           "stale": []
         },

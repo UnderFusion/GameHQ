@@ -12,7 +12,7 @@
     "method": "complete_source_location_context_review",
     "draft_provider": "reviewed Simplified Chinese source converted as a draft, followed by complete Traditional Chinese contextual review",
     "privacy": "product-owned English source only; no user data, telemetry, secrets, credentials, prompts, responses, or conversation contents",
-    "recorded_at": "2026-11-27T23:33:40Z"
+    "recorded_at": "2026-11-28T22:05:59Z"
   },
   "baseline": {
     "path": "git:a40b69040da5398245bd7149a5354dd87df21e2d:i18n/app/gamehq_zh_Hant.ts",
@@ -20,8 +20,8 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_zh_Hant.ts",
-    "sha256": "dd700a5af38d67bccf19759657bb13fa63918e34dc7a9165bc736cbad9184db9",
-    "message_count": 1145
+    "sha256": "2088bcde6d6ea4e1df9b4afd6de7443a7c4caaeceb811dc1dc92b19f80d62f1d",
+    "message_count": 1147
   },
   "coverage": [
     {
@@ -9713,6 +9713,15 @@
       "decision": "accepted"
     },
     {
+      "id": "gamehq.tray.status.state.active_window",
+      "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+      "translation_hash": "9aa2f44fb4a28c5621f896c1dac09a72544ba30d78895cdfa83a716269a0e40f",
+      "locations": [
+        "src/tray/TrayStatus.cpp:189"
+      ],
+      "decision": "accepted"
+    },
+    {
       "id": "gamehq.tray.status.state.background",
       "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
       "translation_hash": "a0e13e80a74dc4cef39403d48b3a2ae71e8bf22018da0f26fe31c63754e7ada3",
@@ -9799,6 +9808,15 @@
       "translation_hash": "f1e92185c13296fb895dd1fb24d9c5b27f36250ee21213937dd7eed1df4e1f6d",
       "locations": [
         "src/tray/TrayStatus.cpp:245"
+      ],
+      "decision": "accepted"
+    },
+    {
+      "id": "gamehq.tray.status.tooltip.window",
+      "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+      "translation_hash": "78879caf5fcc0e032796acd7d2118e8b287b573a1b4d5139cbe70bd8a559561f",
+      "locations": [
+        "src/tray/TrayStatus.cpp:248"
       ],
       "decision": "accepted"
     },
@@ -17013,8 +17031,8 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_zh_Hant.ts",
-      "sha256": "dd700a5af38d67bccf19759657bb13fa63918e34dc7a9165bc736cbad9184db9",
-      "reviewed_units": 1145
+      "sha256": "2088bcde6d6ea4e1df9b4afd6de7443a7c4caaeceb811dc1dc92b19f80d62f1d",
+      "reviewed_units": 1147
     },
     {
       "surface": "installer",

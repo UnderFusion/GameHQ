@@ -116,9 +116,9 @@
       <translation>Скасувати</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1324"></location>
       <location filename="src/ui/qml/Main.qml" line="1343"></location>
-      <location filename="src/ui/qml/Main.qml" line="1383"></location>
+      <location filename="src/ui/qml/Main.qml" line="1362"></location>
+      <location filename="src/ui/qml/Main.qml" line="1402"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1134"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
@@ -1357,19 +1357,19 @@
       <translation>Додати папку…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1385"></location>
+      <location filename="src/ui/qml/Main.qml" line="1404"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>Масовий вибір</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1379"></location>
+      <location filename="src/ui/qml/Main.qml" line="1398"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Поділитися</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1381"></location>
+      <location filename="src/ui/qml/Main.qml" line="1400"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>Показати в папці</translation>
@@ -1382,7 +1382,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1312"></location>
+      <location filename="src/ui/qml/Main.qml" line="1331"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1391,13 +1391,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 Файл буде переміщено до кошика. Файли у відстежуваних папках не змінюються.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1322"></location>
+      <location filename="src/ui/qml/Main.qml" line="1341"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1132"></location>
       <source>Delete capture?</source>
       <translation>Видалити медіафайл?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="570"></location>
+      <location filename="src/ui/qml/Main.qml" line="589"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1412,7 +1412,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1341"></location>
+      <location filename="src/ui/qml/Main.qml" line="1360"></location>
       <source>Delete selected captures?</source>
       <translation>Видалити вибрані медіафайли?</translation>
     </message>
@@ -1466,27 +1466,27 @@ Files in imported folders are left untouched.</oldsource>
       <translation>%1 — переглядач</translation>
     </message>
     <message id="gamehq.hdr.detail.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="81"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="141"></location>
       <source>Check the current HDR state of every display.</source>
       <translation>Перевірити поточний стан HDR усіх дисплеїв.</translation>
     </message>
     <message id="gamehq.hdr.status.active">
-      <location filename="src/ui/AppController_Hdr.cpp" line="67"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="127"></location>
       <source>Windows HDR is active</source>
       <translation>HDR у Windows увімкнено</translation>
     </message>
     <message id="gamehq.hdr.status.inactive">
-      <location filename="src/ui/AppController_Hdr.cpp" line="72"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="132"></location>
       <source>Windows HDR is inactive</source>
       <translation>HDR у Windows вимкнено</translation>
     </message>
     <message id="gamehq.hdr.status.no_displays">
-      <location filename="src/ui/AppController_Hdr.cpp" line="61"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="121"></location>
       <source>No displays reported by the graphics driver</source>
       <translation>Графічний драйвер не повідомив про жоден дисплей</translation>
     </message>
     <message id="gamehq.hdr.status.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="55"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="115"></location>
       <source>Not checked yet</source>
       <translation>Ще не перевірено</translation>
     </message>
@@ -2123,7 +2123,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>У Windows клавішу F12 зарезервовано для налагодження. Спробуйте F10 або Ctrl+Shift+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1292"></location>
+      <location filename="src/ui/qml/Main.qml" line="1311"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
       <source>Choose a folder to watch</source>
       <translation>Виберіть папку для відстеження</translation>
@@ -2373,17 +2373,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Знімок екрана збережено</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="292"></location>
+      <location filename="src/app/App.cpp" line="300"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ запустився з типовими налаштуваннями. Попередній файл налаштувань збережено, тож нічого не втрачено.</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="287"></location>
+      <location filename="src/app/App.cpp" line="295"></location>
       <source>Settings could not be read</source>
       <translation>Не вдалося прочитати налаштування</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="319"></location>
+      <location filename="src/app/App.cpp" line="327"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>Деякі звуки інтерфейсу недоступні</translation>
     </message>
@@ -2524,7 +2524,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1 / %2</translation>
     </message>
     <message id="gamehq.release_notes.title">
-      <location filename="src/ui/AppController.cpp" line="127"></location>
+      <location filename="src/ui/AppController.cpp" line="141"></location>
       <source>Release notes</source>
       <translation>Нотатки до випуску</translation>
     </message>
@@ -5464,122 +5464,132 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Steam Input може також використовувати цю кнопку</translation>
     </message>
     <message id="gamehq.tray.automatic_capture">
-      <location filename="src/tray/TrayIcon.cpp" line="278"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="309"></location>
       <source>Return to Automatic Capture</source>
       <translation>Повернутися до автоматичного захоплення</translation>
     </message>
     <message id="gamehq.tray.exit">
-      <location filename="src/tray/TrayIcon.cpp" line="282"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="313"></location>
       <source>Exit</source>
       <translation>Вийти</translation>
     </message>
     <message id="gamehq.tray.open_gallery">
-      <location filename="src/tray/TrayIcon.cpp" line="257"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="288"></location>
       <source>Open Gallery</source>
       <translation>Відкрити галерею</translation>
     </message>
     <message id="gamehq.tray.pin_current_game">
-      <location filename="src/tray/TrayIcon.cpp" line="272"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="303"></location>
       <source>Pin Current Game</source>
       <translation>Закріпити поточну гру</translation>
     </message>
     <message id="gamehq.tray.rescan_captures">
-      <location filename="src/tray/TrayIcon.cpp" line="261"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="292"></location>
       <source>Rescan Captures</source>
       <translation>Пересканувати медіафайли</translation>
     </message>
     <message id="gamehq.tray.save_replay">
-      <location filename="src/tray/TrayIcon.cpp" line="269"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="300"></location>
       <source>Save Replay</source>
       <translation>Зберегти повтор</translation>
     </message>
     <message id="gamehq.tray.select_capture_target">
-      <location filename="src/tray/TrayIcon.cpp" line="275"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="306"></location>
       <source>Select Capture Target</source>
       <translation>Вибрати гру для захоплення</translation>
     </message>
     <message id="gamehq.tray.status.capture.paused">
-      <location filename="src/tray/TrayStatus.cpp" line="196"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="202"></location>
       <source>Paused</source>
       <translation>Призупинено</translation>
     </message>
     <message id="gamehq.tray.status.capture.ready">
-      <location filename="src/tray/TrayStatus.cpp" line="201"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="207"></location>
       <source>Ready</source>
       <translation>Готово</translation>
     </message>
     <message id="gamehq.tray.status.capture.screenshots_only">
-      <location filename="src/tray/TrayStatus.cpp" line="211"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="217"></location>
       <source>Screenshots only</source>
       <translation>Лише знімки екрана</translation>
     </message>
     <message id="gamehq.tray.status.capture.starting">
-      <location filename="src/tray/TrayStatus.cpp" line="206"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="212"></location>
       <source>Starting</source>
       <translation>Запуск</translation>
     </message>
     <message id="gamehq.tray.status.capture.waiting">
-      <location filename="src/tray/TrayStatus.cpp" line="218"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="224"></location>
       <source>Waiting for a supported game</source>
       <translation>Очікування підтримуваної гри</translation>
     </message>
     <message id="gamehq.tray.status.game.none">
-      <location filename="src/tray/TrayStatus.cpp" line="232"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="238"></location>
       <source>None detected</source>
       <translation>Не виявлено</translation>
     </message>
+    <message id="gamehq.tray.status.state.active_window">
+      <location filename="src/tray/TrayStatus.cpp" line="189"></location>
+      <source>Active window</source>
+      <translation>Активне вікно</translation>
+    </message>
     <message id="gamehq.tray.status.state.background">
-      <location filename="src/tray/TrayStatus.cpp" line="179"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="180"></location>
       <source>Background game</source>
       <translation>Гра у фоновому режимі</translation>
     </message>
     <message id="gamehq.tray.status.state.capture_problem">
-      <location filename="src/tray/TrayStatus.cpp" line="168"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="169"></location>
       <source>Capture problem</source>
       <translation>Проблема запису</translation>
     </message>
     <message id="gamehq.tray.status.state.clip_saved">
-      <location filename="src/tray/TrayStatus.cpp" line="163"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="164"></location>
       <source>Clip saved</source>
       <translation>Кліп збережено</translation>
     </message>
     <message id="gamehq.tray.status.state.game_detected">
-      <location filename="src/tray/TrayStatus.cpp" line="183"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="184"></location>
       <source>Game detected</source>
       <translation>Гру виявлено</translation>
     </message>
     <message id="gamehq.tray.status.state.idle">
-      <location filename="src/tray/TrayStatus.cpp" line="187"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="193"></location>
       <source>Idle</source>
       <translation>Очікування</translation>
     </message>
     <message id="gamehq.tray.status.state.pinned">
-      <location filename="src/tray/TrayStatus.cpp" line="176"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="177"></location>
       <source>Pinned game</source>
       <translation>Закріплена гра</translation>
     </message>
     <message id="gamehq.tray.status.state.screenshot_saved">
-      <location filename="src/tray/TrayStatus.cpp" line="158"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="159"></location>
       <source>Screenshot saved</source>
       <translation>Знімок екрана збережено</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.capture">
-      <location filename="src/tray/TrayStatus.cpp" line="250"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="263"></location>
       <source>Capture: %1</source>
       <translation>Запис: %1</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.game">
-      <location filename="src/tray/TrayStatus.cpp" line="240"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="252"></location>
       <source>Game: %1</source>
       <translation>Гра: %1</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.status">
-      <location filename="src/tray/TrayStatus.cpp" line="245"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="258"></location>
       <source>Status: %1</source>
       <translation>Стан: %1</translation>
     </message>
+    <message id="gamehq.tray.status.tooltip.window">
+      <location filename="src/tray/TrayStatus.cpp" line="248"></location>
+      <source>Window: %1</source>
+      <translation>Вікно: %1</translation>
+    </message>
     <message id="gamehq.tray.take_screenshot">
-      <location filename="src/tray/TrayIcon.cpp" line="265"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="296"></location>
       <source>Take Screenshot</source>
       <translation>Зробити знімок екрана</translation>
     </message>

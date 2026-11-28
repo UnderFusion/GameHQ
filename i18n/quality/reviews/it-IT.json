@@ -12,7 +12,7 @@
     "method": "complete_source_location_context_review",
     "draft_provider": "machine draft followed by complete contextual review",
     "privacy": "product-owned English source only; no user data, telemetry, secrets, credentials, prompts, responses, or conversation contents",
-    "recorded_at": "2026-11-27T23:33:40Z"
+    "recorded_at": "2026-11-28T22:05:59Z"
   },
   "baseline": {
     "path": "git:e912cc8f358eae9ed767533f71284959808b13df:i18n/app/gamehq_it_IT.ts",
@@ -20,8 +20,8 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_it_IT.ts",
-    "sha256": "51f17d7817b07d4ead1c9b5acadd0c0523f1f2ef078e2eb0824a351af60ea611",
-    "message_count": 1145
+    "sha256": "f2eb1e58692c80288bb09147017909c62e61e9818c8b798fc430e90f13a1f978",
+    "message_count": 1147
   },
   "coverage": [
     {
@@ -9713,6 +9713,15 @@
       "decision": "accepted"
     },
     {
+      "id": "gamehq.tray.status.state.active_window",
+      "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+      "translation_hash": "feabd2efa9916575415b64684c5899167964a9ffa34ad14420aec8931e455ad3",
+      "locations": [
+        "src/tray/TrayStatus.cpp:189"
+      ],
+      "decision": "accepted"
+    },
+    {
       "id": "gamehq.tray.status.state.background",
       "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
       "translation_hash": "a3c2956c7139011ac7dfe23136fc3475bef3c6f7e8d25253eee8c1fbd2d2baaa",
@@ -9799,6 +9808,15 @@
       "translation_hash": "3834a6ed8459a1daa8837c70a0c40886681050c9aa71f0cea780094f04a42434",
       "locations": [
         "src/tray/TrayStatus.cpp:245"
+      ],
+      "decision": "accepted"
+    },
+    {
+      "id": "gamehq.tray.status.tooltip.window",
+      "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+      "translation_hash": "3d2595df50cc39126a4933099f053e641df187c1bbbabaa0e8ddc4d2db502b85",
+      "locations": [
+        "src/tray/TrayStatus.cpp:248"
       ],
       "decision": "accepted"
     },
@@ -16145,8 +16163,8 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_it_IT.ts",
-      "sha256": "51f17d7817b07d4ead1c9b5acadd0c0523f1f2ef078e2eb0824a351af60ea611",
-      "reviewed_units": 1145
+      "sha256": "f2eb1e58692c80288bb09147017909c62e61e9818c8b798fc430e90f13a1f978",
+      "reviewed_units": 1147
     },
     {
       "surface": "installer",

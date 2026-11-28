@@ -412,15 +412,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1324
-        },
-        {
-          "file": "src/ui/qml/Main.qml",
           "line": 1343
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1383
+          "line": 1362
+        },
+        {
+          "file": "src/ui/qml/Main.qml",
+          "line": 1402
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -4786,7 +4786,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1385
+          "line": 1404
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
@@ -4807,7 +4807,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1379
+          "line": 1398
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4828,7 +4828,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1381
+          "line": 1400
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4877,7 +4877,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1312
+          "line": 1331
         }
       ],
       "plural": false,
@@ -4897,7 +4897,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1322
+          "line": 1341
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -4918,7 +4918,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 570
+          "line": 589
         }
       ],
       "plural": true,
@@ -4937,7 +4937,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1341
+          "line": 1360
         }
       ],
       "plural": false,
@@ -5111,7 +5111,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 81
+          "line": 141
         }
       ],
       "plural": false,
@@ -5128,7 +5128,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 67
+          "line": 127
         }
       ],
       "plural": false,
@@ -5145,7 +5145,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 72
+          "line": 132
         }
       ],
       "plural": false,
@@ -5162,7 +5162,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 61
+          "line": 121
         }
       ],
       "plural": false,
@@ -5179,7 +5179,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 55
+          "line": 115
         }
       ],
       "plural": false,
@@ -7395,7 +7395,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1292
+          "line": 1311
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
@@ -8240,7 +8240,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 292
+          "line": 300
         }
       ],
       "plural": false,
@@ -8259,7 +8259,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 287
+          "line": 295
         }
       ],
       "plural": false,
@@ -8276,7 +8276,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 319
+          "line": 327
         }
       ],
       "plural": false,
@@ -8765,7 +8765,7 @@
       "locations": [
         {
           "file": "src/ui/AppController.cpp",
-          "line": 127
+          "line": 141
         }
       ],
       "plural": false,
@@ -18856,7 +18856,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 278
+          "line": 309
         }
       ],
       "plural": false,
@@ -18873,7 +18873,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 282
+          "line": 313
         }
       ],
       "plural": false,
@@ -18890,7 +18890,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 257
+          "line": 288
         }
       ],
       "plural": false,
@@ -18907,7 +18907,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 272
+          "line": 303
         }
       ],
       "plural": false,
@@ -18924,7 +18924,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 261
+          "line": 292
         }
       ],
       "plural": false,
@@ -18941,7 +18941,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 269
+          "line": 300
         }
       ],
       "plural": false,
@@ -18958,7 +18958,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 275
+          "line": 306
         }
       ],
       "plural": false,
@@ -18975,7 +18975,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 196
+          "line": 202
         }
       ],
       "plural": false,
@@ -18992,7 +18992,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 201
+          "line": 207
         }
       ],
       "plural": false,
@@ -19009,7 +19009,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 211
+          "line": 217
         }
       ],
       "plural": false,
@@ -19026,7 +19026,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 206
+          "line": 212
         }
       ],
       "plural": false,
@@ -19043,7 +19043,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 218
+          "line": 224
         }
       ],
       "plural": false,
@@ -19060,7 +19060,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 232
+          "line": 238
         }
       ],
       "plural": false,
@@ -19070,6 +19070,23 @@
       "source_hash": "96fedff499225cc8e7c91d614d8c461a4dcf8b4440867c0bb1ebcdbc0c042a42"
     },
     {
+      "id": "gamehq.tray.status.state.active_window",
+      "source": "Active window",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/tray/TrayStatus.cpp",
+          "line": 189
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888"
+    },
+    {
       "id": "gamehq.tray.status.state.background",
       "source": "Background game",
       "context": "ID",
@@ -19077,7 +19094,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 179
+          "line": 180
         }
       ],
       "plural": false,
@@ -19094,7 +19111,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 168
+          "line": 169
         }
       ],
       "plural": false,
@@ -19111,7 +19128,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 163
+          "line": 164
         }
       ],
       "plural": false,
@@ -19128,7 +19145,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 183
+          "line": 184
         }
       ],
       "plural": false,
@@ -19145,7 +19162,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 187
+          "line": 193
         }
       ],
       "plural": false,
@@ -19162,7 +19179,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 176
+          "line": 177
         }
       ],
       "plural": false,
@@ -19179,7 +19196,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 158
+          "line": 159
         }
       ],
       "plural": false,
@@ -19196,7 +19213,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 250
+          "line": 263
         }
       ],
       "plural": false,
@@ -19215,7 +19232,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 240
+          "line": 252
         }
       ],
       "plural": false,
@@ -19234,7 +19251,7 @@
       "locations": [
         {
           "file": "src/tray/TrayStatus.cpp",
-          "line": 245
+          "line": 258
         }
       ],
       "plural": false,
@@ -19246,6 +19263,25 @@
       "source_hash": "ca050bc6036367f8a5d05038ea2dcd1a65c66afeb54c99297f1e85afe83ec296"
     },
     {
+      "id": "gamehq.tray.status.tooltip.window",
+      "source": "Window: %1",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/tray/TrayStatus.cpp",
+          "line": 248
+        }
+      ],
+      "plural": false,
+      "placeholders": [
+        "%1"
+      ],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173"
+    },
+    {
       "id": "gamehq.tray.take_screenshot",
       "source": "Take Screenshot",
       "context": "ID",
@@ -19253,7 +19289,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 265
+          "line": 296
         }
       ],
       "plural": false,

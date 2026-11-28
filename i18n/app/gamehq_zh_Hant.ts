@@ -116,9 +116,9 @@
       <translation>取消</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1324"></location>
       <location filename="src/ui/qml/Main.qml" line="1343"></location>
-      <location filename="src/ui/qml/Main.qml" line="1383"></location>
+      <location filename="src/ui/qml/Main.qml" line="1362"></location>
+      <location filename="src/ui/qml/Main.qml" line="1402"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1134"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
@@ -1353,19 +1353,19 @@
       <translation>新增資料夾…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1385"></location>
+      <location filename="src/ui/qml/Main.qml" line="1404"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>批次選擇</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1379"></location>
+      <location filename="src/ui/qml/Main.qml" line="1398"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>分享</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1381"></location>
+      <location filename="src/ui/qml/Main.qml" line="1400"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>在資料夾中顯示</translation>
@@ -1378,7 +1378,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1312"></location>
+      <location filename="src/ui/qml/Main.qml" line="1331"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1387,13 +1387,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 該檔案將移至資源回收筒。監看資料夾中的檔案不會被變更。</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1322"></location>
+      <location filename="src/ui/qml/Main.qml" line="1341"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1132"></location>
       <source>Delete capture?</source>
       <translation>刪除該擷取內容？</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="570"></location>
+      <location filename="src/ui/qml/Main.qml" line="589"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1404,7 +1404,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1341"></location>
+      <location filename="src/ui/qml/Main.qml" line="1360"></location>
       <source>Delete selected captures?</source>
       <translation>刪除選取的擷取內容？</translation>
     </message>
@@ -1456,27 +1456,27 @@ Files in imported folders are left untouched.</oldsource>
       <translation>%1 檢視器</translation>
     </message>
     <message id="gamehq.hdr.detail.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="81"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="141"></location>
       <source>Check the current HDR state of every display.</source>
       <translation>檢查每個顯示器的目前 HDR 狀態。</translation>
     </message>
     <message id="gamehq.hdr.status.active">
-      <location filename="src/ui/AppController_Hdr.cpp" line="67"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="127"></location>
       <source>Windows HDR is active</source>
       <translation>Windows HDR 已啟用</translation>
     </message>
     <message id="gamehq.hdr.status.inactive">
-      <location filename="src/ui/AppController_Hdr.cpp" line="72"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="132"></location>
       <source>Windows HDR is inactive</source>
       <translation>Windows HDR 未啟用</translation>
     </message>
     <message id="gamehq.hdr.status.no_displays">
-      <location filename="src/ui/AppController_Hdr.cpp" line="61"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="121"></location>
       <source>No displays reported by the graphics driver</source>
       <translation>圖形驅動程式未報告任何顯示器</translation>
     </message>
     <message id="gamehq.hdr.status.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="55"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="115"></location>
       <source>Not checked yet</source>
       <translation>尚未檢查</translation>
     </message>
@@ -2113,7 +2113,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Windows 將 F12 保留供偵錯使用。請試用 F10 或 Ctrl+Shift+F10。</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1292"></location>
+      <location filename="src/ui/qml/Main.qml" line="1311"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
       <source>Choose a folder to watch</source>
       <translation>選擇要監看的資料夾</translation>
@@ -2363,17 +2363,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>螢幕截圖已儲存</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="292"></location>
+      <location filename="src/app/App.cpp" line="300"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ 已使用預設設定啟動。系統保留了之前的設定檔案，因此沒有遺失任何內容。</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="287"></location>
+      <location filename="src/app/App.cpp" line="295"></location>
       <source>Settings could not be read</source>
       <translation>無法讀取設定</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="319"></location>
+      <location filename="src/app/App.cpp" line="327"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>部分介面音效無法使用</translation>
     </message>
@@ -2514,7 +2514,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1 / %2</translation>
     </message>
     <message id="gamehq.release_notes.title">
-      <location filename="src/ui/AppController.cpp" line="127"></location>
+      <location filename="src/ui/AppController.cpp" line="141"></location>
       <source>Release notes</source>
       <translation>版本資訊</translation>
     </message>
@@ -5450,122 +5450,132 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Steam Input 也可能使用此按鈕</translation>
     </message>
     <message id="gamehq.tray.automatic_capture">
-      <location filename="src/tray/TrayIcon.cpp" line="278"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="309"></location>
       <source>Return to Automatic Capture</source>
       <translation>恢復自動擷取</translation>
     </message>
     <message id="gamehq.tray.exit">
-      <location filename="src/tray/TrayIcon.cpp" line="282"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="313"></location>
       <source>Exit</source>
       <translation>離開</translation>
     </message>
     <message id="gamehq.tray.open_gallery">
-      <location filename="src/tray/TrayIcon.cpp" line="257"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="288"></location>
       <source>Open Gallery</source>
       <translation>開啟圖庫</translation>
     </message>
     <message id="gamehq.tray.pin_current_game">
-      <location filename="src/tray/TrayIcon.cpp" line="272"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="303"></location>
       <source>Pin Current Game</source>
       <translation>釘選目前遊戲</translation>
     </message>
     <message id="gamehq.tray.rescan_captures">
-      <location filename="src/tray/TrayIcon.cpp" line="261"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="292"></location>
       <source>Rescan Captures</source>
       <translation>重新掃描擷取內容</translation>
     </message>
     <message id="gamehq.tray.save_replay">
-      <location filename="src/tray/TrayIcon.cpp" line="269"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="300"></location>
       <source>Save Replay</source>
       <translation>儲存重播</translation>
     </message>
     <message id="gamehq.tray.select_capture_target">
-      <location filename="src/tray/TrayIcon.cpp" line="275"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="306"></location>
       <source>Select Capture Target</source>
       <translation>選擇擷取目標</translation>
     </message>
     <message id="gamehq.tray.status.capture.paused">
-      <location filename="src/tray/TrayStatus.cpp" line="196"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="202"></location>
       <source>Paused</source>
       <translation>已暫停</translation>
     </message>
     <message id="gamehq.tray.status.capture.ready">
-      <location filename="src/tray/TrayStatus.cpp" line="201"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="207"></location>
       <source>Ready</source>
       <translation>就緒</translation>
     </message>
     <message id="gamehq.tray.status.capture.screenshots_only">
-      <location filename="src/tray/TrayStatus.cpp" line="211"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="217"></location>
       <source>Screenshots only</source>
       <translation>僅螢幕擷取畫面</translation>
     </message>
     <message id="gamehq.tray.status.capture.starting">
-      <location filename="src/tray/TrayStatus.cpp" line="206"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="212"></location>
       <source>Starting</source>
       <translation>正在啟動</translation>
     </message>
     <message id="gamehq.tray.status.capture.waiting">
-      <location filename="src/tray/TrayStatus.cpp" line="218"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="224"></location>
       <source>Waiting for a supported game</source>
       <translation>等待支援的遊戲</translation>
     </message>
     <message id="gamehq.tray.status.game.none">
-      <location filename="src/tray/TrayStatus.cpp" line="232"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="238"></location>
       <source>None detected</source>
       <translation>未偵測到</translation>
     </message>
+    <message id="gamehq.tray.status.state.active_window">
+      <location filename="src/tray/TrayStatus.cpp" line="189"></location>
+      <source>Active window</source>
+      <translation>作用中視窗</translation>
+    </message>
     <message id="gamehq.tray.status.state.background">
-      <location filename="src/tray/TrayStatus.cpp" line="179"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="180"></location>
       <source>Background game</source>
       <translation>背景遊戲</translation>
     </message>
     <message id="gamehq.tray.status.state.capture_problem">
-      <location filename="src/tray/TrayStatus.cpp" line="168"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="169"></location>
       <source>Capture problem</source>
       <translation>擷取問題</translation>
     </message>
     <message id="gamehq.tray.status.state.clip_saved">
-      <location filename="src/tray/TrayStatus.cpp" line="163"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="164"></location>
       <source>Clip saved</source>
       <translation>已儲存剪輯</translation>
     </message>
     <message id="gamehq.tray.status.state.game_detected">
-      <location filename="src/tray/TrayStatus.cpp" line="183"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="184"></location>
       <source>Game detected</source>
       <translation>偵測到遊戲</translation>
     </message>
     <message id="gamehq.tray.status.state.idle">
-      <location filename="src/tray/TrayStatus.cpp" line="187"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="193"></location>
       <source>Idle</source>
       <translation>閒置</translation>
     </message>
     <message id="gamehq.tray.status.state.pinned">
-      <location filename="src/tray/TrayStatus.cpp" line="176"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="177"></location>
       <source>Pinned game</source>
       <translation>已釘選遊戲</translation>
     </message>
     <message id="gamehq.tray.status.state.screenshot_saved">
-      <location filename="src/tray/TrayStatus.cpp" line="158"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="159"></location>
       <source>Screenshot saved</source>
       <translation>已儲存螢幕擷取畫面</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.capture">
-      <location filename="src/tray/TrayStatus.cpp" line="250"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="263"></location>
       <source>Capture: %1</source>
       <translation>擷取：%1</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.game">
-      <location filename="src/tray/TrayStatus.cpp" line="240"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="252"></location>
       <source>Game: %1</source>
       <translation>遊戲：%1</translation>
     </message>
     <message id="gamehq.tray.status.tooltip.status">
-      <location filename="src/tray/TrayStatus.cpp" line="245"></location>
+      <location filename="src/tray/TrayStatus.cpp" line="258"></location>
       <source>Status: %1</source>
       <translation>狀態：%1</translation>
     </message>
+    <message id="gamehq.tray.status.tooltip.window">
+      <location filename="src/tray/TrayStatus.cpp" line="248"></location>
+      <source>Window: %1</source>
+      <translation>視窗：%1</translation>
+    </message>
     <message id="gamehq.tray.take_screenshot">
-      <location filename="src/tray/TrayIcon.cpp" line="265"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="296"></location>
       <source>Take Screenshot</source>
       <translation>擷取螢幕截圖</translation>
     </message>

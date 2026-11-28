@@ -12,7 +12,7 @@
     "method": "complete_source_location_context_review",
     "draft_provider": "Google Translate draft from product-owned English followed by complete contextual Turkish review",
     "privacy": "product-owned English source only; no user data, telemetry, secrets, credentials, prompts, responses, or conversation contents",
-    "recorded_at": "2026-11-27T23:33:40Z"
+    "recorded_at": "2026-11-28T22:05:59Z"
   },
   "baseline": {
     "path": "git:1d04b6a5d5b5b41279d027aff302a154d8952c64:i18n/app/gamehq_tr_TR.ts",
@@ -20,8 +20,8 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_tr_TR.ts",
-    "sha256": "8edd5ed3b6c2122eea4901e9712bd908dd4b7eb7fbea85e22494426e87537745",
-    "message_count": 1145
+    "sha256": "5bb0df49aee6d04acbb317e23982af6f3b2cea40754df17043ef4625354f2e31",
+    "message_count": 1147
   },
   "coverage": [
     {
@@ -9713,6 +9713,15 @@
       "decision": "accepted"
     },
     {
+      "id": "gamehq.tray.status.state.active_window",
+      "source_hash": "727663826b7e987fb55e7b845c6e5888719a7c4597dfdafd0b42d0cc2239c888",
+      "translation_hash": "995f763cf7e870936814c443dc5b3715360808037d393ec5f11d428dce01d349",
+      "locations": [
+        "src/tray/TrayStatus.cpp:189"
+      ],
+      "decision": "accepted"
+    },
+    {
       "id": "gamehq.tray.status.state.background",
       "source_hash": "08c9c260205ae333be2345d599ca56247b84feda42ad8c6afb61aa3527001097",
       "translation_hash": "f35b9d9e1e76daa4ea6b6113d16d67be3b628d9aeb3ecc7ba8f0bf9b2137fb1a",
@@ -9799,6 +9808,15 @@
       "translation_hash": "c00d724af142dfd98ff7af8fc12c5ad9e14440daca7e06e8c4040bacbfd7ed38",
       "locations": [
         "src/tray/TrayStatus.cpp:245"
+      ],
+      "decision": "accepted"
+    },
+    {
+      "id": "gamehq.tray.status.tooltip.window",
+      "source_hash": "99ed433ca0bd6bedfa975efba8dac557e85c75779af00c0d7f911a8bca010173",
+      "translation_hash": "266c350eaa478bd53fea3f2cb1d0ed0027ccc3380bce247070a657db4f3e3b43",
+      "locations": [
+        "src/tray/TrayStatus.cpp:248"
       ],
       "decision": "accepted"
     },
@@ -16621,8 +16639,8 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_tr_TR.ts",
-      "sha256": "8edd5ed3b6c2122eea4901e9712bd908dd4b7eb7fbea85e22494426e87537745",
-      "reviewed_units": 1145
+      "sha256": "5bb0df49aee6d04acbb317e23982af6f3b2cea40754df17043ef4625354f2e31",
+      "reviewed_units": 1147
     },
     {
       "surface": "installer",
