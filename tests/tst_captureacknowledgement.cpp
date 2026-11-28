@@ -531,8 +531,27 @@ private slots:
         // #37: a desktop app in Always mode is captured although it is never kept.
         QCOMPARE(pump.selectTarget(app).hwnd, app.hwnd);
         QVERIFY(!pump.selectTarget({}).valid);
+        // The desktop and taskbar belong to explorer.exe, an excluded shell
+        // process; Always mode still offers them when no game is kept.
+        ForegroundGame shell = app;
+        shell.isExcludedProcess = true;
+        QCOMPARE(pump.selectTarget(shell).hwnd, shell.hwnd);
         config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
         QVERIFY(!pump.selectTarget(app).valid);
+        QVERIFY(!pump.selectTarget(shell).valid);
+
+        // A kept game still wins over whatever is in front afterwards.
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        HWND gameWindow = CreateWindowExW(0, L"STATIC", L"Game", 0, 0, 0, 32, 32,
+                                          HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(gameWindow);
+        const auto destroyGame = qScopeGuard([&] { DestroyWindow(gameWindow); });
+        ForegroundGame game = app;
+        game.hwnd = gameWindow;
+        game.isGame = true;
+        QCOMPARE(pump.selectTarget(game).hwnd, gameWindow);
+        QCOMPARE(pump.selectTarget(app).hwnd, gameWindow);
+        QCOMPARE(pump.selectTarget(shell).hwnd, gameWindow);
     }
 
     void backgroundAndPinResolveTheSameWindowForEveryCapture()
@@ -1121,6 +1140,156 @@ private slots:
         for (const QImage& frame : frames)
             QVERIFY2(nonFixtureEdge(frame).isEmpty(), qPrintable(nonFixtureEdge(frame)));
         QCOMPARE(reuseStops.count(), 0);
+    }
+
+    // #37: an idle window (a browser, an editor) presents no WGC frame once
+    // painted. With matching screenshot and replay pointer settings the
+    // screenshot waits for a live frame; after kFreshFrameMs it must fall
+    // back to a one-shot session instead of timing out after 5 s.
+    void aStaticWindowScreenshotFallsBackToAOneShotSession_data()
+    {
+        QTest::addColumn<bool>("pointer");
+        QTest::newRow("pointer off in both") << false;
+        QTest::newRow("pointer on in both") << true;
+    }
+
+    void aStaticWindowScreenshotFallsBackToAOneShotSession()
+    {
+        QFETCH(bool, pointer);
+        if (!qEnvironmentVariableIsSet("GAMEHQ_TEST_WGC_NATIVE"))
+            QSKIP("Requires an interactive Windows desktop and a WGC-capable GPU");
+        QVERIFY(GameDetector::onInputDesktop());
+        const auto previousDpi = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        QVERIFY(previousDpi);
+        const auto restoreDpi = qScopeGuard([&] { SetThreadDpiAwarenessContext(previousDpi); });
+        const HINSTANCE instance = GetModuleHandleW(nullptr);
+        const HBRUSH blue = CreateSolidBrush(RGB(0, 70, 220));
+        const HBRUSH green = CreateSolidBrush(RGB(40, 200, 60));
+        QVERIFY(blue && green);
+        const auto deleteBrushes = qScopeGuard([&] { DeleteObject(blue); DeleteObject(green); });
+        WNDCLASSW windowClass{};
+        windowClass.lpfnWndProc = DefWindowProcW;
+        windowClass.hInstance = instance;
+        windowClass.hbrBackground = blue;
+        windowClass.lpszClassName = L"GameHQIdleWindowFixture";
+        QVERIFY(RegisterClassW(&windowClass));
+        const auto unregister = qScopeGuard([&] { UnregisterClassW(windowClass.lpszClassName, instance); });
+        const HWND app = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windowClass.lpszClassName,
+            L"Idle fixture", WS_OVERLAPPEDWINDOW, 200, 220, 380, 260, nullptr, nullptr, instance, nullptr);
+        QVERIFY(app);
+        const auto destroyApp = qScopeGuard([&] { DestroyWindow(app); });
+        const DWORD squareCorners = 1;
+        DwmSetWindowAttribute(app, 33, &squareCorners, sizeof(squareCorners));
+        QVERIFY(SetWindowPos(app, HWND_BOTTOM, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW));
+        UpdateWindow(app);
+        QVERIFY(SUCCEEDED(DwmFlush()));
+        RECT client{};
+        QVERIFY(GetClientRect(app, &client));
+        const QSize clientSize(client.right, client.bottom);
+
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/wgc-idle-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        config.setValue(ConfigKeys::ReplayAuto, true);
+        config.setValue(ConfigKeys::InternalCaptureExperimentalHdr, false);
+        config.setValue(ConfigKeys::AudioSource, QStringLiteral("off"));
+        // Matching settings: the live replay frame would serve the screenshot,
+        // so only the stale-session fallback can reach a one-shot session.
+        config.setValue(ConfigKeys::CaptureScreenshotCursor, pointer);
+        config.setValue(ConfigKeys::ReplayCursor, pointer);
+        CaptureLocations locations(&config);
+        QVERIFY(locations.setBaseRoot(CaptureLocations::Kind::Clips, dir.path()));
+        ForegroundGame target;
+        target.valid = true;
+        target.hwnd = app;
+        target.pid = GetCurrentProcessId();
+        QVERIFY(ProcessIdentity::creationTimeOf(GetCurrentProcess(), target.processStarted));
+        target.w = clientSize.width();
+        target.h = clientSize.height();
+        target.executablePath = QCoreApplication::applicationFilePath();
+        target.gameName = QStringLiteral("Idle fixture");
+        QVERIFY(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
+        const auto uninitialize = qScopeGuard([] { CoUninitialize(); });
+        QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE)));
+        const auto shutdown = qScopeGuard([] { MFShutdown(); });
+        PointerLog pointerLog;
+        FramePumpService pump(&config, &locations);
+        pump.m_autoTimer->stop();
+        pump.pinTarget(target);
+        QVERIFY(pump.hasPinnedTarget());
+
+        // Frames while the buffer starts, then the final content and silence.
+        const QRect marker(40, 40, 60, 60);
+        bool alternate = false;
+        QTimer repaint;
+        connect(&repaint, &QTimer::timeout, this, [&] {
+            const HDC dc = GetDC(app);
+            if (!dc)
+                return;
+            RECT patch{clientSize.width() - 24, 8, clientSize.width() - 8, 24};
+            FillRect(dc, &patch, alternate ? blue : GetSysColorBrush(COLOR_WINDOW));
+            ReleaseDC(app, dc);
+            alternate = !alternate;
+        });
+        repaint.setTimerType(Qt::PreciseTimer);
+        repaint.start(16);
+        pump.restartBuffer();
+        QTRY_VERIFY_WITH_TIMEOUT(pump.bufferState() == ReplayBufferState::Recording, 7000);
+        QTest::qWait(400);
+        repaint.stop();
+        {
+            const HDC dc = GetDC(app);
+            QVERIFY(dc);
+            RECT patch{clientSize.width() - 24, 8, clientSize.width() - 8, 24};
+            FillRect(dc, &patch, blue);
+            RECT square{marker.left(), marker.top(), marker.right() + 1, marker.bottom() + 1};
+            FillRect(dc, &square, green);
+            ReleaseDC(app, dc);
+        }
+        QVERIFY(SUCCEEDED(DwmFlush()));
+        QTest::qWait(2600);     // longer than kFreshFrameMs without a frame
+        const bool pointerControl = !pointerLog.take().join(u'|')
+            .contains(QLatin1String("cannot change mouse pointer capture"));
+
+        QSignalSpy ready(&pump, &FramePumpService::windowScreenshotReady);
+        QSignalSpy failed(&pump, &FramePumpService::windowScreenshotFailed);
+        for (quint64 id = 1; id <= 2; ++id) {
+            ready.clear();
+            failed.clear();
+            QElapsedTimer clock;
+            clock.start();
+            pump.captureWindowScreenshot(id);
+            QTRY_VERIFY_WITH_TIMEOUT(!ready.isEmpty() || !failed.isEmpty(), 7000);
+            QVERIFY2(failed.isEmpty(), qPrintable(failed.isEmpty() ? QString()
+                                                                   : failed.constFirst().at(0).toString()));
+            // The 5 s screenshot timeout must not be what ended the wait.
+            QVERIFY2(clock.elapsed() < 2500, qPrintable(QString::number(clock.elapsed())));
+            const QStringList served = pointerLog.take();
+            const QString oneShot = QStringLiteral("one-shot session (pointer %1,")
+                .arg(pointer || !pointerControl ? QStringLiteral("on") : QStringLiteral("off"));
+            QVERIFY2(served.size() == 1 && served.constFirst().contains(oneShot),
+                     qPrintable(served.join(u'|')));
+            const QImage image = qvariant_cast<QImage>(ready.constFirst().at(0));
+            QCOMPARE(image.size(), clientSize);
+            // The content painted before the window went idle, not black.
+            int markerPixels = 0;
+            for (int y = marker.top() + 2; y < marker.bottom() - 1; ++y)
+                for (int x = marker.left() + 2; x < marker.right() - 1; ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (c.green() > 160 && c.red() < 90 && c.blue() < 110)
+                        ++markerPixels;
+                }
+            const int markerArea = (marker.width() - 4) * (marker.height() - 4);
+            // The owner's pointer may cover part of it when it is drawn.
+            QVERIFY2(markerPixels >= (pointer ? markerArea * 3 / 4 : markerArea),
+                     qPrintable(QStringLiteral("%1 of %2").arg(markerPixels).arg(markerArea)));
+            // Edge and centre samples miss the marker: only the client area,
+            // no title bar or desktop.
+            if (!pointer && pointerControl)
+                QVERIFY2(nonFixtureEdge(image).isEmpty(), qPrintable(nonFixtureEdge(image)));
+        }
     }
 
     // Issues #38 and #39: switching the pinned game repeatedly must keep one

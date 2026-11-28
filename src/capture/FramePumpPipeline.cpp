@@ -782,8 +782,14 @@ bool FramePumpWorker::startStillCapture(quint64 requestId, QString* reason)
     hr = still->framePool->CreateCaptureSession(pipe->item, &still->session);
     if (FAILED(hr) || !still->session)
         return fail(QStringLiteral("session"), hr);
-    if (setSessionCursor(still->session, still->cursor) != int(still->cursor))
+    // Without pointer control (pre-2004 builds) Windows draws the pointer in
+    // every session, the replay one included, so the one-shot frame matches
+    // what the live path would have saved. Only a refused setting fails.
+    const int cursorApplied = setSessionCursor(still->session, still->cursor);
+    if (cursorApplied >= 0 && cursorApplied != int(still->cursor))
         return fail(QStringLiteral("mouse pointer setting"), E_NOTIMPL);
+    if (cursorApplied < 0)
+        still->cursor = true;
     // Same border verdict as the replay session; never a new access prompt.
     if (pipe->borderState == CaptureBorder::Hidden) {
         IGraphicsCaptureSession3* session3 = nullptr;
