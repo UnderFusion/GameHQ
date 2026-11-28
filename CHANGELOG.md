@@ -4,6 +4,12 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+### 0.8.2 Beta 9
+
+- In **Always** mode the tray names the window being captured instead of showing Idle (#37). A saved replay shows a light orange dot and a capture problem a red exclamation mark, and a screenshot rejected for having no window to capture now shows the warning (#38).
+- A game started from Playnite through a launcher that closes is matched by its install folder, also when Playnite connects late (#43). It hasn't been tried with a real Playnite and Steam launch yet.
+- The tray menu opens beside its icon, and the window stays on the monitor you chose after a display sleeps, reconnects or switches HDR mode. See the [Beta 9 release notes](docs/releases/0.8.2-beta9.md).
+
 ### 0.8.2 Beta 8
 
 - The log explains how a game launched from Playnite was matched and why a screenshot or replay was skipped, without window titles (#43). Detection and whitelist rules are unchanged, and TF2 Classified is not fixed yet. See the [Beta 8 release notes](docs/releases/0.8.2-beta8.md).
