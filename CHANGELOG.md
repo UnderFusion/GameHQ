@@ -4,6 +4,12 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+### 0.8.2 Beta 7
+
+- With **Always** capture mode, screenshots of still windows such as browsers no longer time out, and with **Background capture** on the window in front is captured when no game is being kept (#37).
+- Game icons from executables without a large icon are cropped to the exact size Windows uses on scaled displays; library icons are re-extracted once (#42).
+- Playnite detection of windowed Steam games is unchanged; it gained tests with the integration's real messages (#43). See the [Beta 7 release notes](docs/releases/0.8.2-beta7.md).
+
 ### 0.8.2 Beta 6
 
 - Game icons from executables without a large icon fill their square instead of showing as a tiny glyph in a corner; library icons are re-extracted once (#42).
