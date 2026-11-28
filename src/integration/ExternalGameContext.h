@@ -9,6 +9,7 @@
 #include <QReadWriteLock>
 #include <QStringList>
 
+#include <atomic>
 #include <functional>
 
 class QTimer;
@@ -85,6 +86,9 @@ public:
 
     QList<ExternalGameSession> sessions() const;
     int sessionCount() const;
+    // Bumped on every session change, so diagnostics can tell that Playnite's
+    // view changed while the same process stayed in the foreground (#43).
+    quint64 stateVersion() const { return m_stateVersion.load(std::memory_order_relaxed); }
     // Started sessions whose launched process id is known: the only ones whose
     // windows can be verified by process identity rather than by name or path.
     QList<ExternalGameSession> launchedSessions() const;
@@ -116,6 +120,7 @@ private:
 
     QHash<QString, ExternalGameSession> m_sessions;
     quint64 m_nextSequence = 1;
+    std::atomic<quint64> m_stateVersion{0};
     mutable QReadWriteLock m_lock;
     QHash<QString, QTimer *> m_expiryTimers;
     QElapsedTimer m_logClock;

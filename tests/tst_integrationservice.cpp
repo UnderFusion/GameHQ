@@ -28,6 +28,7 @@ private slots:
     void storeUrlLaunchAcceptsThePluginsOwnMessages();
     void steamLaunchCasesStayStrictAndAreExplained();
     void lifecycleLogLinesAreSafeAndBounded();
+    void sessionChangesAreReexplainedForTheSameProcess();
     void xboxShellFallbackStaysNarrow();
     void overlappingPlayniteReconnectKeepsLiveState();
     void handlerDisconnectDuringBufferedFramesIsSafe();
@@ -789,6 +790,63 @@ void IntegrationServiceTest::lifecycleLogLinesAreSafeAndBounded()
     for (const QString &line : std::as_const(g_capturedInfo))
         QVERIFY(!line.contains(QLatin1Char('\n')));
     QCOMPARE(g_capturedInfo.size(), int(integration::ExternalGameContext::MaxLifecycleLogLines));
+}
+
+// The match line is keyed on the foreground process and on stateVersion(), so
+// a Playnite update while the same game keeps the foreground is explained again
+// (#43): every session change must bump the version and change the explanation.
+void IntegrationServiceTest::sessionChangesAreReexplainedForTheSameProcess()
+{
+    integration::ExternalGameContext context;
+    const QString source = QStringLiteral("GameHQ.Playnite");
+    const QString folder = QStringLiteral("E:/Games/Steam/steamapps/common/Team Fortress 2 Classified");
+    const QString game = folder + QStringLiteral("/tf2classified_win64.exe");
+    const quint32 gamePid = 31528;
+    const QDateTime starting = QDateTime(QDate(2026, 11, 28), QTime(10, 59, 46), QTimeZone::UTC);
+    const auto noParent = [](quint32, quint32) { return false; };
+    const auto explain = [&] {
+        return context.explainForeground(gamePid, game, noParent, starting.addSecs(3));
+    };
+    QJsonObject session{
+        { QStringLiteral("sessionId"), QStringLiteral("tf2c-launch") },
+        { QStringLiteral("name"), QStringLiteral("Team Fortress 2 Classified") },
+        { QStringLiteral("installDirectory"), folder },
+        { QStringLiteral("occurredAtUtc"), starting.toString(Qt::ISODate) }
+    };
+    QString error;
+    quint64 version = context.stateVersion();
+    const auto bumped = [&] {
+        const quint64 now = context.stateVersion();
+        const bool changed = now != version;
+        version = now;
+        return changed;
+    };
+
+    QVERIFY(context.upsert(source, session, QStringLiteral("starting"), error));
+    QVERIFY(bumped());
+    const QString whileStarting = explain();
+    QVERIFY2(whileStarting.contains(QStringLiteral("starting: pid none")), qPrintable(whileStarting));
+
+    // Same session reaches "started" with the game's pid: same foreground
+    // process, new Playnite view, new explanation.
+    session[QStringLiteral("startedProcessId")] = int(gamePid);
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QVERIFY(bumped());
+    QVERIFY2(explain().contains(QStringLiteral("started: pid 31528 (this process)")), qPrintable(explain()));
+    QVERIFY(explain() != whileStarting);
+
+    // A reconnect snapshot and a stop are session changes too.
+    const QJsonObject snapshot = session;
+    QVERIFY(context.replaceSource(source, QJsonArray{ snapshot }, error));
+    QVERIFY(bumped());
+    QVERIFY(context.remove(source, QStringLiteral("tf2c-launch")));
+    QVERIFY(bumped());
+    QCOMPARE(explain(), QStringLiteral("no Playnite game is running"));
+
+    // Reads never bump it.
+    explain();
+    context.sessions();
+    QVERIFY(!bumped());
 }
 
 QTEST_GUILESS_MAIN(IntegrationServiceTest)

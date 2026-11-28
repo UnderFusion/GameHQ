@@ -256,6 +256,7 @@ bool ExternalGameContext::upsert(const QString &sourceId, const QJsonObject &obj
     if (allowLifecycleLog())
         qInfo().noquote() << QStringLiteral("Playnite session %1: %2").arg(phase, sessionSummary(session));
     locker.unlock();
+    m_stateVersion.fetch_add(1, std::memory_order_relaxed);
     emit changed();
     return true;
 }
@@ -319,6 +320,7 @@ bool ExternalGameContext::replaceSource(const QString &sourceId, const QJsonArra
             }
         }
     }
+    m_stateVersion.fetch_add(1, std::memory_order_relaxed);
     emit changed();
     return true;
 }
@@ -335,6 +337,7 @@ bool ExternalGameContext::remove(const QString &sourceId, const QString &session
     }
     m_sessions.remove(key(sourceId, sessionId));
     locker.unlock();
+    m_stateVersion.fetch_add(1, std::memory_order_relaxed);
     emit changed();
     return true;
 }
@@ -354,6 +357,7 @@ void ExternalGameContext::clearSource(const QString &sourceId)
         }
     }
     if (removed)
+        m_stateVersion.fetch_add(1, std::memory_order_relaxed);
         emit changed();
 }
 

@@ -546,8 +546,9 @@ void logShellOutcome(const ForegroundGame& shell, const ForegroundGame* game)
     }
 }
 // current() runs on every capture tick: describe the Playnite match only when
-// the foreground process or its match changes, and only while a Playnite game
-// is running (#43). The window title is left out: it can hold private text.
+// the foreground process, its match or the Playnite sessions change, and only
+// while a Playnite game is running (#43). The window title is left out: it
+// can hold private text.
 std::atomic<size_t> g_lastPlayniteMatch{0};
 
 void logPlayniteMatch(const integration::ExternalGameContext& context, const ForegroundGame& g,
@@ -557,7 +558,10 @@ void logPlayniteMatch(const integration::ExternalGameContext& context, const For
         g_lastPlayniteMatch.store(0);
         return;
     }
-    const size_t key = qHashMulti(0x43, g.pid, g.processStarted, static_cast<int>(confidence)) | 1;
+    // A session update (pid reported, game stopped, snapshot) re-explains the
+    // match even when the same process keeps the foreground.
+    const size_t key = qHashMulti(0x43, g.pid, g.processStarted, static_cast<int>(confidence),
+                                  context.stateVersion()) | 1;
     if (g_lastPlayniteMatch.exchange(key) == key)
         return;
     const QDateTime started = processStartedUtc(g.processStarted);
