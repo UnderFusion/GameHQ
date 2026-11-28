@@ -1336,6 +1336,10 @@ private slots:
         target.h = clientSize.height();
         target.executablePath = QCoreApplication::applicationFilePath();
         target.gameName = QStringLiteral("Idle fixture");
+        // Pinning is how the test targets a window it never activates, and a
+        // pin is only kept for a game (or an allowed app). The stale-session
+        // fallback under test does not depend on why the window was selected.
+        target.isGame = true;
         QVERIFY(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
         const auto uninitialize = qScopeGuard([] { CoUninitialize(); });
         QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE)));
