@@ -29,6 +29,8 @@ private slots:
     void steamLaunchCasesStayStrictAndAreExplained();
     void lifecycleLogLinesAreSafeAndBounded();
     void sessionChangesAreReexplainedForTheSameProcess();
+    void diagnosticLogBudgetBoundsEachWindow();
+    void clearingAnUnknownSourceIsNotAChange();
     void xboxShellFallbackStaysNarrow();
     void overlappingPlayniteReconnectKeepsLiveState();
     void handlerDisconnectDuringBufferedFramesIsSafe();
@@ -847,6 +849,47 @@ void IntegrationServiceTest::sessionChangesAreReexplainedForTheSameProcess()
     explain();
     context.sessions();
     QVERIFY(!bumped());
+}
+
+void IntegrationServiceTest::diagnosticLogBudgetBoundsEachWindow()
+{
+    integration::DiagnosticLogBudget budget(3, 1000);
+    bool report = true;
+    for (int i = 0; i < 3; ++i) {
+        QVERIFY(budget.allow(5000 + i, report));
+        QVERIFY(!report);
+    }
+    QVERIFY(!budget.allow(5500, report));
+    QVERIFY(!report);
+    QVERIFY(!budget.allow(5999, report));
+    // A new window allows lines again and reports the drop once.
+    QVERIFY(budget.allow(6000, report));
+    QVERIFY(report);
+    QVERIFY(budget.allow(6001, report));
+    QVERIFY(!report);
+    // A window without drops reports nothing.
+    QVERIFY(budget.allow(7500, report));
+    QVERIFY(!report);
+}
+
+void IntegrationServiceTest::clearingAnUnknownSourceIsNotAChange()
+{
+    integration::ExternalGameContext context;
+    QSignalSpy changed(&context, &integration::ExternalGameContext::changed);
+    const quint64 before = context.stateVersion();
+    context.clearSource(QStringLiteral("GameHQ.Playnite"));
+    QCOMPARE(changed.count(), 0);
+    QCOMPARE(context.stateVersion(), before);
+
+    QString error;
+    QVERIFY(context.upsert(QStringLiteral("GameHQ.Playnite"),
+                           QJsonObject{ { QStringLiteral("sessionId"), QStringLiteral("one") },
+                                        { QStringLiteral("name"), QStringLiteral("Game") } },
+                           QStringLiteral("starting"), error));
+    changed.clear();
+    context.clearSource(QStringLiteral("GameHQ.Playnite"));
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(context.stateVersion() != before);
 }
 
 QTEST_GUILESS_MAIN(IntegrationServiceTest)

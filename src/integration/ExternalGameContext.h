@@ -61,6 +61,24 @@ struct ExternalGameMatch
 // these may hand the capture gate over to a verified Playnite game window.
 bool isXboxShellSurface(const QString &processName, const QString &windowTitle);
 
+// A fixed number of diagnostic log lines per time window. allow() reports, at
+// the start of the next window, that lines were dropped in the previous one.
+// Not thread-safe: the caller serialises access.
+class DiagnosticLogBudget
+{
+public:
+    DiagnosticLogBudget(int maxLines, qint64 windowMs) : m_maxLines(maxLines), m_windowMs(windowMs) {}
+    bool allow(qint64 nowMs, bool &reportSuppressed);
+
+private:
+    int m_maxLines;
+    qint64 m_windowMs;
+    qint64 m_windowStartMs = 0;
+    int m_lines = 0;
+    bool m_started = false;
+    bool m_suppressed = false;
+};
+
 class ExternalGameContext final : public QObject
 {
     Q_OBJECT
@@ -124,8 +142,6 @@ private:
     mutable QReadWriteLock m_lock;
     QHash<QString, QTimer *> m_expiryTimers;
     QElapsedTimer m_logClock;
-    qint64 m_logWindowStartMs = 0;
-    int m_logLinesInWindow = 0;
-    bool m_logSuppressed = false;
+    DiagnosticLogBudget m_lifecycleLogBudget{MaxLifecycleLogLines, LifecycleLogWindowMs};
 };
 } // namespace integration

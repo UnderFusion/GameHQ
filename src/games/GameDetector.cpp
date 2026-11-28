@@ -550,6 +550,25 @@ void logShellOutcome(const ForegroundGame& shell, const ForegroundGame* game)
 // while a Playnite game is running (#43). The window title is left out: it
 // can hold private text.
 std::atomic<size_t> g_lastPlayniteMatch{0};
+// Session updates can change the key often: at most 12 explanations a minute,
+// each costing a process snapshot. A denied explanation is retried, so the
+// state current when the window reopens is still logged.
+QMutex g_playniteMatchLogLock;
+integration::DiagnosticLogBudget g_playniteMatchLogBudget{12, 60 * 1000};
+
+bool allowPlayniteMatchLog()
+{
+    bool reportSuppressed = false;
+    bool allowed = false;
+    {
+        QMutexLocker locker(&g_playniteMatchLogLock);
+        allowed = g_playniteMatchLogBudget.allow(static_cast<qint64>(GetTickCount64()),
+                                                 reportSuppressed);
+    }
+    if (reportSuppressed)
+        qInfo().noquote() << "GameDetector: some Playnite match explanations were suppressed";
+    return allowed;
+}
 
 void logPlayniteMatch(const integration::ExternalGameContext& context, const ForegroundGame& g,
                       integration::MatchConfidence confidence)
@@ -564,6 +583,10 @@ void logPlayniteMatch(const integration::ExternalGameContext& context, const For
                                   context.stateVersion()) | 1;
     if (g_lastPlayniteMatch.exchange(key) == key)
         return;
+    if (!allowPlayniteMatchLog()) {
+        g_lastPlayniteMatch.store(0);
+        return;
+    }
     const QDateTime started = processStartedUtc(g.processStarted);
     qInfo().noquote() << QStringLiteral(
         "GameDetector: Playnite match for %1 pid %2 (started %3, %4): %5, windowed capture %6; %7")

@@ -110,6 +110,24 @@ bool isXboxShellSurface(const QString &processName, const QString &windowTitle)
         && windowTitle.trimmed().compare(QStringLiteral("Xbox"), Qt::CaseInsensitive) == 0;
 }
 
+bool DiagnosticLogBudget::allow(qint64 nowMs, bool &reportSuppressed)
+{
+    reportSuppressed = false;
+    if (!m_started || nowMs - m_windowStartMs >= m_windowMs) {
+        reportSuppressed = m_suppressed;
+        m_started = true;
+        m_windowStartMs = nowMs;
+        m_lines = 0;
+        m_suppressed = false;
+    }
+    if (m_lines >= m_maxLines) {
+        m_suppressed = true;
+        return false;
+    }
+    ++m_lines;
+    return true;
+}
+
 QString matchConfidenceName(MatchConfidence confidence)
 {
     switch (confidence) {
@@ -131,20 +149,11 @@ ExternalGameContext::ExternalGameContext(QObject *parent)
 
 bool ExternalGameContext::allowLifecycleLog()
 {
-    const qint64 now = m_logClock.elapsed();
-    if (now - m_logWindowStartMs >= LifecycleLogWindowMs) {
-        if (m_logSuppressed)
-            qInfo().noquote() << "Playnite session: some lifecycle log lines were suppressed";
-        m_logWindowStartMs = now;
-        m_logLinesInWindow = 0;
-        m_logSuppressed = false;
-    }
-    if (m_logLinesInWindow >= MaxLifecycleLogLines) {
-        m_logSuppressed = true;
-        return false;
-    }
-    ++m_logLinesInWindow;
-    return true;
+    bool reportSuppressed = false;
+    const bool allowed = m_lifecycleLogBudget.allow(m_logClock.elapsed(), reportSuppressed);
+    if (reportSuppressed)
+        qInfo().noquote() << "Playnite session: some lifecycle log lines were suppressed";
+    return allowed;
 }
 
 QString ExternalGameContext::key(const QString &sourceId, const QString &sessionId)
@@ -356,9 +365,10 @@ void ExternalGameContext::clearSource(const QString &sourceId)
             }
         }
     }
-    if (removed)
+    if (removed) {
         m_stateVersion.fetch_add(1, std::memory_order_relaxed);
         emit changed();
+    }
 }
 
 void ExternalGameContext::scheduleSourceExpiry(const QString &sourceId, int graceMs)
