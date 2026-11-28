@@ -629,6 +629,9 @@ gamehq_add_test(tst_gameiconcache
     "${CMAKE_SOURCE_DIR}/src/config/Paths.cpp"
     "${CMAKE_SOURCE_DIR}/src/config/LegacyMigration.cpp")
 target_link_libraries(tst_gameiconcache PRIVATE Qt6::Gui Qt6::Widgets)
+# Shell icons come from the Windows platform theme; the offscreen platform a
+# release run exports only has generic icons. No window is ever created.
+set_tests_properties(tst_gameiconcache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
 
 gamehq_add_test(tst_captureiconrefresh
     tst_captureiconrefresh.cpp
