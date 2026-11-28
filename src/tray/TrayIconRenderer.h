@@ -49,7 +49,10 @@ public:
     // in-app theme — the Windows tray has its own light/dark surface.
     static constexpr QRgb SuccessColor = 0xFF4ADE80;   // ready: green check
     static constexpr QRgb WarningColor = 0xFFFFC24D;   // screenshot: amber/yellow
-    static constexpr QRgb DangerColor = 0xFFFF5D73;    // clip: red record dot
+    // A saved replay and a capture problem must never look alike (#38): the
+    // clip is a light orange dot, the problem a red exclamation mark.
+    static constexpr QRgb ClipColor = 0xFFFF9A52;      // clip saved: light orange record dot
+    static constexpr QRgb DangerColor = 0xFFF0403C;    // capture problem: red exclamation
 
 private:
     static quint64 cacheKey(Mode mode, TrayStatus::Visual visual);

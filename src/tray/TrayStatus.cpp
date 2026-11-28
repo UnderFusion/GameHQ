@@ -32,12 +32,14 @@ void TrayStatus::setForegroundGame(const QString& name, bool recognizedGame, boo
 void TrayStatus::setCaptureTarget(const QString& name, bool recognizedGame, bool captureEligible,
                                   bool background, bool pinned, bool paused)
 {
-    // Only a recognized game counts. FramePumpService reports every valid
-    // foreground window, including ones the game heuristic rejects, and those
-    // must not make the badge green.
-    const QString trimmed = recognizedGame ? name.trimmed() : QString();
+    // Eligibility is what GameHQ will actually capture: the target
+    // FramePumpService selected under the capture mode. Recognition only says
+    // whether that target is a game. In Always mode an ordinary window is
+    // eligible without being one (#37), and is named as a window, never as a
+    // detected game. An ineligible window is never named.
+    const QString trimmed = (recognizedGame || captureEligible) ? name.trimmed() : QString();
     const bool recognized = recognizedGame && !trimmed.isEmpty();
-    const bool eligible = recognized && captureEligible;
+    const bool eligible = captureEligible;
     if (trimmed == m_gameName && recognized == m_recognized && eligible == m_eligible
         && background == m_background && pinned == m_pinned && paused == m_paused)
         return;
@@ -86,8 +88,7 @@ void TrayStatus::retranslate()
 TrayStatus::Visual TrayStatus::baseVisual() const
 {
     const Capture c = capture();
-    return (m_recognized && (c == Capture::Ready || c == Capture::ScreenshotsOnly))
-        ? Visual::Ready : Visual::Idle;
+    return (c == Capture::Ready || c == Capture::ScreenshotsOnly) ? Visual::Ready : Visual::Idle;
 }
 
 TrayStatus::Capture TrayStatus::capture() const
@@ -181,6 +182,11 @@ QString TrayStatus::statusText() const
             //: Tray tooltip status line when a supported game is in the foreground.
             //% "Game detected"
             QT_TRID_NOOP("gamehq.tray.status.state.game_detected"), "Game detected");
+    if (m_eligible)
+        return NativeText::get(
+            //: Tray tooltip status line when Capture mode is Always and the window in front, which is not a game, will be captured.
+            //% "Active window"
+            QT_TRID_NOOP("gamehq.tray.status.state.active_window"), "Active window");
     return NativeText::get(
         //: Tray tooltip status line when no supported game is in the foreground.
         //% "Idle"
@@ -230,14 +236,21 @@ QString TrayStatus::composeTooltip() const
         //: Tray tooltip game line when no supported game is in the foreground.
         //% "None detected"
         QT_TRID_NOOP("gamehq.tray.status.game.none"), "None detected");
-    const QString gameLabel = m_recognized ? m_gameName : noGame;
+    // A captured window that is not a game is named as a window (#37).
+    const bool namesWindow = !m_recognized && m_eligible && !m_gameName.isEmpty();
+    const QString gameLabel = (m_recognized || namesWindow) ? m_gameName : noGame;
 
     const auto assemble = [&](const QString& game) {
-        return header + QLatin1Char('\n')
-            + NativeText::get(
+        const QString first = namesWindow
+            ? NativeText::get(
+                  //: Tray tooltip line naming the window that will be captured when it is not a game (Capture mode Always); %1 is the window's program name.
+                  //% "Window: %1"
+                  QT_TRID_NOOP("gamehq.tray.status.tooltip.window"), "Window: %1").arg(game)
+            : NativeText::get(
                   //: Tray tooltip line naming the foreground game; %1 is the game name.
                   //% "Game: %1"
-                  QT_TRID_NOOP("gamehq.tray.status.tooltip.game"), "Game: %1").arg(game)
+                  QT_TRID_NOOP("gamehq.tray.status.tooltip.game"), "Game: %1").arg(game);
+        return header + QLatin1Char('\n') + first
             + QLatin1Char('\n')
             + NativeText::get(
                   //: Tray tooltip line summarizing the current state; %1 is the state.

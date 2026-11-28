@@ -241,12 +241,20 @@ bool App::init()
     connect(m_framePump.get(), &FramePumpService::selectedBufferStateChanged,
             trayStatus, &TrayStatus::setReplayBufferState);
     // Screenshot: only the confirmed save counts. `grabbed()` (pixels in hand)
-    // and `skipped()` deliberately do not light the badge.
+    // and `skipped()` do not light the success badge.
     connect(m_screenshots.get(), &ScreenshotService::captured, trayStatus,
             [trayStatus](const QString&, const QString&, const QString&, quint64) {
                 trayStatus->reportScreenshotSaved();
             });
     connect(m_screenshots.get(), &ScreenshotService::failed, trayStatus,
+            [trayStatus](const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // A screenshot the user asked for with no window GameHQ may capture is a
+    // capture problem, as the same rejection is for a replay (#38). Only this
+    // rejection warns: a skip while an update is prepared or while earlier
+    // screenshots are still being saved is not a problem with the window.
+    connect(m_framePump.get(), &FramePumpService::windowScreenshotSkipped, trayStatus,
             [trayStatus](const QString&, quint64) {
                 trayStatus->reportCaptureProblem();
             });

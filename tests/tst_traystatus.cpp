@@ -68,6 +68,8 @@ private slots:
     void pinnedTargetReportsPausedWithoutReadyBadge();
     void rapidScreenshotThenClipShowsNewest();
     void repeatedUpdatesStayBounded();
+    void alwaysModeWindowIsReadyWithoutBeingAGame();
+    void clipAndProblemBadgesNeverLookAlike();
 };
 
 void TestTrayStatus::idleBecomesReadyOnlyWithGameAndCapture()
@@ -77,9 +79,11 @@ void TestTrayStatus::idleBecomesReadyOnlyWithGameAndCapture()
     QVERIFY(status.tooltip().contains(QStringLiteral("None detected")));
     QVERIFY(status.tooltip().contains(QStringLiteral("Capture: Waiting for a supported game")));
 
-    // A foreground game that GameHQ would not capture: never green.
+    // A foreground window that GameHQ would not capture: never green.
     status.setForegroundGame(QStringLiteral("explorer"), false, false);
     QCOMPARE(visualName(status.visual()), QStringLiteral("idle"));
+    QVERIFY(status.tooltip().contains(QStringLiteral("Game: None detected")));
+    QVERIFY(!status.tooltip().contains(QStringLiteral("explorer")));
 
     // A recognized game GameHQ may not capture (whitelist): never green.
     status.setForegroundGame(QStringLiteral("Elden Ring"), true, false);
@@ -256,6 +260,88 @@ void TestTrayStatus::rendererCacheStaysBounded()
     for (int i = 0; i < 500; ++i)
         (void)renderer.icon(visuals[i % kVisualCount], modes[i % kModeCount]);
     QCOMPARE(renderer.cacheSize(), warmed);
+}
+
+// #37: in Always mode GameHQ captures Explorer, Edge or GameHQ itself, so the
+// tray must say so, naming the window as a window and never as a game.
+void TestTrayStatus::alwaysModeWindowIsReadyWithoutBeingAGame()
+{
+    TrayStatus status;
+    status.setForegroundGame(QStringLiteral("Microsoft Edge"), false, true);
+    QCOMPARE(captureName(status.capture()), QStringLiteral("screenshots"));
+    QCOMPARE(visualName(status.visual()), QStringLiteral("ready"));
+    QString tip = status.tooltip();
+    QVERIFY2(tip.contains(QStringLiteral("Window: Microsoft Edge")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Status: Active window")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Capture: Screenshots only")), qPrintable(tip));
+    QVERIFY(!tip.contains(QStringLiteral("Game:")));
+    QVERIFY(!tip.contains(QStringLiteral("Game detected")));
+    QVERIFY(!tip.contains(QStringLiteral("Waiting for a supported game")));
+
+    status.setReplayBufferState(kBufferRecording);
+    QVERIFY(status.tooltip().contains(QStringLiteral("Capture: Ready")));
+    QCOMPARE(visualName(status.visual()), QStringLiteral("ready"));
+
+    // A saved replay of that window still shows the clip badge, then Ready.
+    status.reportClipSaved();
+    QCOMPARE(visualName(status.visual()), QStringLiteral("clip"));
+    QTRY_COMPARE_WITH_TIMEOUT(visualName(status.visual()), QStringLiteral("ready"),
+                              kTransientDeadline);
+
+    // A game in front is named as a game again.
+    status.setForegroundGame(QStringLiteral("Team Fortress 2 Classified"), true, true);
+    tip = status.tooltip();
+    QVERIFY2(tip.contains(QStringLiteral("Game: Team Fortress 2 Classified")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Status: Game detected")), qPrintable(tip));
+
+    // Only in games: the same window is not eligible, so nothing is promised.
+    status.setForegroundGame(QStringLiteral("Microsoft Edge"), false, false);
+    QCOMPARE(visualName(status.visual()), QStringLiteral("idle"));
+    tip = status.tooltip();
+    QVERIFY2(tip.contains(QStringLiteral("Game: None detected")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Status: Idle")), qPrintable(tip));
+    QVERIFY2(tip.contains(QStringLiteral("Capture: Waiting for a supported game")), qPrintable(tip));
+
+    // A long window name is shortened like a game name.
+    status.setForegroundGame(QString(400, QLatin1Char('w')), false, true);
+    tip = status.tooltip();
+    QVERIFY(tip.size() <= TrayStatus::kTooltipMaxChars);
+    QVERIFY(tip.contains(QStringLiteral("Window: w")));
+    QVERIFY(tip.contains(QStringLiteral("Status: Active window")));
+}
+
+// #38: a saved replay and a capture problem must be told apart at a glance,
+// by colour and by shape, in every mode that draws a status.
+void TestTrayStatus::clipAndProblemBadgesNeverLookAlike()
+{
+    const QColor clip(TrayIconRenderer::ClipColor);
+    const QColor problem(TrayIconRenderer::DangerColor);
+    const QColor screenshot(TrayIconRenderer::WarningColor);
+    const QColor ready(TrayIconRenderer::SuccessColor);
+    // Light orange, red, yellow and green: distinct hues.
+    const auto hueGap = [](const QColor &a, const QColor &b) {
+        const int gap = qAbs(a.hslHue() - b.hslHue());
+        return qMin(gap, 360 - gap);
+    };
+    QVERIFY2(hueGap(clip, problem) >= 18, qPrintable(QString::number(hueGap(clip, problem))));
+    QVERIFY2(hueGap(clip, screenshot) >= 10, qPrintable(QString::number(hueGap(clip, screenshot))));
+    QVERIFY(hueGap(problem, ready) >= 90);
+    QVERIFY(clip.lightness() > problem.lightness());
+
+    TrayIconRenderer renderer;
+    for (const auto mode : { TrayIconRenderer::Mode::Badge, TrayIconRenderer::Mode::Replace }) {
+        const QImage clipImage = renderer.icon(TrayStatus::Visual::ClipSaved, mode)
+                                     .pixmap(32, 32).toImage();
+        const QImage problemImage = renderer.icon(TrayStatus::Visual::CaptureProblem, mode)
+                                        .pixmap(32, 32).toImage();
+        QVERIFY(!clipImage.isNull() && !problemImage.isNull());
+        QVERIFY(clipImage != problemImage);
+    }
+    // Static keeps the plain icon for both, as for every other state.
+    QVERIFY(renderer.icon(TrayStatus::Visual::ClipSaved, TrayIconRenderer::Mode::Static)
+                .pixmap(32, 32).toImage()
+            == renderer.icon(TrayStatus::Visual::CaptureProblem, TrayIconRenderer::Mode::Static)
+                   .pixmap(32, 32).toImage());
 }
 
 QTEST_MAIN(TestTrayStatus)
