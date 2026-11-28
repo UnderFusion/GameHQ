@@ -4,6 +4,10 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+### 0.8.2 Beta 8
+
+- The log explains how a game launched from Playnite was matched and why a screenshot or replay was skipped, without window titles (#43). Detection and whitelist rules are unchanged, and TF2 Classified is not fixed yet. See the [Beta 8 release notes](docs/releases/0.8.2-beta8.md).
+
 ### 0.8.2 Beta 7
 
 - With **Always** capture mode, screenshots of still windows such as browsers no longer time out, and with **Background capture** on the window in front is captured when no game is being kept (#37).
