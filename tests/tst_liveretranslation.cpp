@@ -85,6 +85,7 @@ class LiveRetranslationTest : public QObject
 private slots:
     void qtDisplayObserverIsReachable();
     void trayMenuHoldsStatusUpdatesUntilItCloses();
+    void trayMenuOpenedByHandClosesNormally();
     void repeatedSwitchesRefreshEveryRepresentativeSurfaceAtomically();
     void failedSwitchRetainsTheCompletePreviousState();
     void switchingObjectsAndTranslatorStackAreReleased();
@@ -362,6 +363,36 @@ void LiveRetranslationTest::trayMenuHoldsStatusUpdatesUntilItCloses()
     QCOMPARE(opening.count(), 1);
     tray.status()->clearForegroundGame();
     QVERIFY(!tray.tooltipText().contains(QStringLiteral("Celeste")));
+}
+
+// Reviewer, Beta 9 (t60): the menu GameHQ opens itself on a right-click opens
+// once, closes on Esc like any popup, and opens again afterwards. (Offscreen:
+// nothing appears on the desktop; a click in another program is not simulated.)
+void LiveRetranslationTest::trayMenuOpenedByHandClosesNormally()
+{
+    TrayIcon tray(nullptr, false);
+    QMenu *menu = tray.contextMenuForTesting();
+    QVERIFY(menu);
+    QSignalSpy opening(&tray, &TrayIcon::captureMenuOpening);
+    QSignalSpy closing(menu, &QMenu::aboutToHide);
+    tray.openContextMenuForTesting();
+    QTRY_VERIFY(menu->isVisible());
+    // A second right-click while it is open does not open it again.
+    tray.openContextMenuForTesting();
+    QCOMPARE(opening.count(), 1);
+
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QTRY_VERIFY(!menu->isVisible());
+    QCOMPARE(closing.count(), 1);
+    // Closed: status changes apply at once again.
+    tray.status()->setForegroundGame(QStringLiteral("Celeste"), true, true);
+    QVERIFY(tray.tooltipText().contains(QStringLiteral("Game: Celeste")));
+
+    tray.openContextMenuForTesting();
+    QTRY_VERIFY(menu->isVisible());
+    QCOMPARE(opening.count(), 2);
+    menu->hide();
+    QTRY_VERIFY(!menu->isVisible());
 }
 
 // t60/t61: the request to re-read the displays must reach Qt's own display

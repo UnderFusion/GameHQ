@@ -67,6 +67,32 @@ QPoint WindowPlacement::nativeToLogical(const QPoint& nativePoint, const QRect& 
                   qBound(logicalScreen.top(), mapped.y(), logicalScreen.bottom()));
 }
 
+std::optional<QPoint> WindowPlacement::popupPoint(const QPoint& nativePoint,
+                                                 const QList<ScreenMapping>& screens)
+{
+    const ScreenMapping* nearest = nullptr;
+    qint64 nearestDistance = std::numeric_limits<qint64>::max();
+    QPoint nearestPoint;
+    for (const ScreenMapping& screen : screens) {
+        if (screen.nativeMonitor.isEmpty() || screen.logicalScreen.isEmpty())
+            continue;
+        const QRect& monitor = screen.nativeMonitor;
+        const QPoint clamped(qBound(monitor.left(), nativePoint.x(), monitor.right()),
+                             qBound(monitor.top(), nativePoint.y(), monitor.bottom()));
+        const qint64 dx = clamped.x() - nativePoint.x();
+        const qint64 dy = clamped.y() - nativePoint.y();
+        const qint64 distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) {
+            nearest = &screen;
+            nearestDistance = distance;
+            nearestPoint = clamped;
+        }
+    }
+    if (!nearest)
+        return std::nullopt;
+    return nativeToLogical(nearestPoint, nearest->nativeMonitor, nearest->logicalScreen);
+}
+
 namespace {
 
 int displayFor(const QList<WindowPlacement::Display>& displays, quintptr monitor)

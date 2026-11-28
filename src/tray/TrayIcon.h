@@ -64,6 +64,10 @@ private:
     // the renderer serves everything from its cache.
     void refreshTray();
     void showContextMenu();
+public:
+    // Opens the menu as a right-click on the icon does; tests only.
+    void openContextMenuForTesting() { showContextMenu(); }
+private:
 
     QSystemTrayIcon* m_tray;
     QMenu* m_menu;

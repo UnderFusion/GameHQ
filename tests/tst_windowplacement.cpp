@@ -334,6 +334,37 @@ private slots:
             WindowPlacement::nativeToLogical(QPoint(-1, 1619), leftNative, leftLogical)));
     }
 
+    // Reviewer, Beta 9 (t60): Qt still lists only the BenQ after the TV
+    // switched HDR mode, and a re-read did not bring the TV back. The click
+    // on the TV's taskbar must open on the BenQ edge nearest to it, never at
+    // the TV's native pixels read as logical coordinates.
+    void trayClickOnAMonitorQtMissesStaysOnAListedScreen()
+    {
+        const QPoint click(3700, 2140);                    // the TV's tray, native
+        const QRect benq(3840, 522, 1920, 1080);           // 100 %: native == logical
+        const QList<WindowPlacement::ScreenMapping> onlyBenq{ { benq, benq } };
+        const auto point = WindowPlacement::popupPoint(click, onlyBenq);
+        QVERIFY(point);
+        QVERIFY(benq.contains(*point));
+        QCOMPARE(*point, QPoint(3840, 1601));             // its bottom-left edge, nearest the TV
+        QVERIFY(*point != click);
+
+        // With the TV listed again the click maps onto the TV.
+        const WindowPlacement::ScreenMapping tv{ QRect(0, 0, 3840, 2160), QRect(0, 0, 2194, 1234) };
+        QCOMPARE(*WindowPlacement::popupPoint(click, { { benq, benq }, tv }), QPoint(2114, 1222));
+        // A scaled screen that is the nearest one still converts.
+        const auto scaled = WindowPlacement::popupPoint(QPoint(-100, 500), { tv });
+        QVERIFY(scaled);
+        QCOMPARE(*scaled, QPoint(0, 285));
+
+        // Unusable entries are skipped; nothing usable means no point at all,
+        // and the caller falls back to Qt's own cursor position.
+        QVERIFY(!WindowPlacement::popupPoint(click, {}));
+        QVERIFY(!WindowPlacement::popupPoint(click, { { QRect(), benq }, { benq, QRect() } }));
+        QCOMPARE(*WindowPlacement::popupPoint(click, { { QRect(), QRect(0, 0, 10, 10) }, { benq, benq } }),
+                 QPoint(3840, 1601));
+    }
+
     void survivesWithoutScreens()
     {
         const QRect rect = WindowPlacement::restore(saved(200, 100), {}, QRect());

@@ -107,21 +107,37 @@ inline bool askQtToReadDisplays()
     return false;
 }
 
-// A native (physical pixel) point as a logical point on the Qt screen for its
-// monitor, so Qt places a popup on the monitor the point is on. Without a
-// matching Qt screen the point is returned unchanged.
-inline QPoint logicalFromNative(const QPoint& nativePoint)
+// Every screen Qt lists whose monitor Windows still knows, in native pixels
+// (from Windows) and logical coordinates (from Qt).
+inline QList<WindowPlacement::ScreenMapping> qtScreenMappings()
 {
-    const HMONITOR monitor = MonitorFromPoint(POINT{ nativePoint.x(), nativePoint.y() },
-                                              MONITOR_DEFAULTTONEAREST);
-    MONITORINFO info{};
-    info.cbSize = sizeof(info);
-    const QScreen* screen = screenFor(monitor);
-    if (!screen || !GetMonitorInfoW(monitor, &info))
-        return nativePoint;
-    const QRect nativeMonitor(QPoint(info.rcMonitor.left, info.rcMonitor.top),
-                              QPoint(info.rcMonitor.right - 1, info.rcMonitor.bottom - 1));
-    return WindowPlacement::nativeToLogical(nativePoint, nativeMonitor, screen->geometry());
+    QList<WindowPlacement::ScreenMapping> mappings;
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        const auto monitor = reinterpret_cast<HMONITOR>(monitorOf(screen));
+        if (!monitor || !GetMonitorInfoW(monitor, &info))
+            continue;
+        mappings.append({ QRect(QPoint(info.rcMonitor.left, info.rcMonitor.top),
+                                QPoint(info.rcMonitor.right - 1, info.rcMonitor.bottom - 1)),
+                          screen->geometry() });
+    }
+    return mappings;
+}
+
+// Whether Qt lists the monitor a native point is on.
+inline bool qtListsMonitorAt(const QPoint& nativePoint)
+{
+    return screenFor(MonitorFromPoint(POINT{ nativePoint.x(), nativePoint.y() },
+                                      MONITOR_DEFAULTTONULL)) != nullptr;
+}
+
+// A native (physical pixel) point as a logical point Qt can place a popup at:
+// on the point's own monitor when Qt lists it, otherwise at the nearest edge
+// of the nearest screen Qt lists. None when Qt lists no usable screen.
+inline std::optional<QPoint> logicalFromNative(const QPoint& nativePoint)
+{
+    return WindowPlacement::popupPoint(nativePoint, qtScreenMappings());
 }
 
 }  // namespace NativeDisplays

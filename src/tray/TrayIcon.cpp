@@ -187,16 +187,29 @@ void TrayIcon::showContextMenu()
 {
     if (m_menu->isVisible())
         return;
-    if (!NativeDisplays::qtMatchesWindows()) {
-        qInfo().noquote() << "Tray: Qt's display list differs from Windows'; reading the displays again";
-        NativeDisplays::askQtToReadDisplays();
-    }
+    // Shown like Qt's own setContextMenu() path shows a QMenu (popup(), no
+    // foreground change), so it closes the same way: Esc, a click outside or
+    // choosing an action.
     POINT cursor{};
-    if (!GetCursorPos(&cursor)) {
+    if (QGuiApplication::platformName() != QLatin1String("windows") || !GetCursorPos(&cursor)) {
         m_menu->popup(QCursor::pos());
         return;
     }
-    m_menu->popup(NativeDisplays::logicalFromNative(QPoint(cursor.x, cursor.y)));
+    const QPoint native(cursor.x, cursor.y);
+    // One re-read per opening, never a wait or a retry loop under the shell's
+    // right-click.
+    if (!NativeDisplays::qtMatchesWindows()) {
+        const bool asked = NativeDisplays::askQtToReadDisplays();
+        qInfo().noquote() << QStringLiteral("Tray: Qt's display list differed from Windows'; re-read %1, %2")
+                                 .arg(asked ? QStringLiteral("requested") : QStringLiteral("not possible"),
+                                      NativeDisplays::qtMatchesWindows()
+                                          ? QStringLiteral("now matching")
+                                          : QStringLiteral("still differing"));
+    }
+    if (!NativeDisplays::qtListsMonitorAt(native))
+        qInfo().noquote() << "Tray: Qt does not list the monitor under the cursor; "
+                             "opening the menu on the nearest screen it lists";
+    m_menu->popup(NativeDisplays::logicalFromNative(native).value_or(QCursor::pos()));
 }
 
 TrayIcon::~TrayIcon()

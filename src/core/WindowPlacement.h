@@ -5,6 +5,7 @@
 #include <QString>
 
 #include <limits>
+#include <optional>
 
 // Where the desktop window reopens. The saved rectangle is kept whenever the
 // user can still see and grab it on *some* connected screen — a monitor left of
@@ -77,6 +78,21 @@ QRect repair(const QRect& current,
 // monitor left of a scaled one keeps its own coordinates (t60).
 QPoint nativeToLogical(const QPoint& nativePoint, const QRect& nativeMonitor,
                        const QRect& logicalScreen);
+
+// One screen Qt lists: its monitor in native pixels and its geometry in Qt's
+// logical coordinates.
+struct ScreenMapping
+{
+    QRect nativeMonitor;
+    QRect logicalScreen;
+};
+
+// Where to open a popup for a native (physical pixel) point, in Qt's logical
+// coordinates (t60). On a screen Qt lists, the mapped point. On a monitor Qt
+// does not list (it missed a reconnect or HDR switch), the nearest point of the
+// nearest screen it does list: native pixels are never read as logical ones,
+// which put the tray menu on the other monitor. None without a usable screen.
+std::optional<QPoint> popupPoint(const QPoint& nativePoint, const QList<ScreenMapping>& screens);
 
 // One display as Qt lists it: the native monitor handle and device name it
 // belongs to, and its work area in Qt's logical coordinates.
