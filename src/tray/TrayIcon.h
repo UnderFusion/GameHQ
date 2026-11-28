@@ -63,6 +63,7 @@ private:
     // Repaints icon + tooltip from the model. Cheap after the first call:
     // the renderer serves everything from its cache.
     void refreshTray();
+    void showContextMenu();
 
     QSystemTrayIcon* m_tray;
     QMenu* m_menu;

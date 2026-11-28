@@ -53,6 +53,20 @@ QRect WindowPlacement::restore(const Saved& saved, const QList<QRect>& screens,
     return QRect(QPoint(x, y), recovered);
 }
 
+QPoint WindowPlacement::nativeToLogical(const QPoint& nativePoint, const QRect& nativeMonitor,
+                                       const QRect& logicalScreen)
+{
+    if (nativeMonitor.width() <= 0 || nativeMonitor.height() <= 0 || logicalScreen.isEmpty())
+        return nativePoint;
+    const QPoint offset = nativePoint - nativeMonitor.topLeft();
+    const qint64 x = qint64(offset.x()) * logicalScreen.width() / nativeMonitor.width();
+    const qint64 y = qint64(offset.y()) * logicalScreen.height() / nativeMonitor.height();
+    const QPoint mapped = logicalScreen.topLeft() + QPoint(int(x), int(y));
+    // A point on the monitor's last pixel row stays on the screen.
+    return QPoint(qBound(logicalScreen.left(), mapped.x(), logicalScreen.right()),
+                  qBound(logicalScreen.top(), mapped.y(), logicalScreen.bottom()));
+}
+
 namespace {
 
 int displayFor(const QList<WindowPlacement::Display>& displays, quintptr monitor)

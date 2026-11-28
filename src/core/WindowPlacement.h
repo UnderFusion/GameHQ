@@ -70,6 +70,14 @@ QRect repair(const QRect& current,
              const QRect& currentScreen,
              const QSize& minimumSize = QSize(kMinimumWidth, kMinimumHeight));
 
+// A point in native (physical) pixels on `nativeMonitor`, expressed in Qt's
+// logical coordinates on the screen Qt lists for that monitor
+// (`logicalScreen`). Qt on Windows keeps each screen's logical origin at its
+// native origin and divides only the offset inside it by the scale, so a
+// monitor left of a scaled one keeps its own coordinates (t60).
+QPoint nativeToLogical(const QPoint& nativePoint, const QRect& nativeMonitor,
+                       const QRect& logicalScreen);
+
 // One display as Qt lists it: the native monitor handle and device name it
 // belongs to, and its work area in Qt's logical coordinates.
 struct Display

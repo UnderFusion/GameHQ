@@ -303,6 +303,37 @@ private slots:
         }
     }
 
+    // t60: the tray on the TV's taskbar (native 3840x2160 at the origin,
+    // logical 2194x1234). Qt keeps each screen's origin and scales only the
+    // offset, so the click maps onto the TV, not the BenQ at (3840,522).
+    void trayClickOnTheTvMapsOntoTheTv()
+    {
+        const QRect tvNative(0, 0, 3840, 2160);
+        const QRect tvLogical(0, 0, 2194, 1234);
+        const QPoint mapped = WindowPlacement::nativeToLogical(QPoint(3700, 2140), tvNative, tvLogical);
+        QCOMPARE(mapped, QPoint(2114, 1222));
+        QVERIFY(tvLogical.contains(mapped));
+        // Without conversion the point lies on no logical screen, which is how
+        // the menu ended up at the BenQ's bottom-left corner.
+        QVERIFY(!tvLogical.contains(QPoint(3700, 2140)));
+        QVERIFY(!QRect(3840, 522, 1920, 1080).contains(QPoint(3700, 2140)));
+    }
+
+    // A 100 % monitor right of the TV maps one to one, and a scaled monitor
+    // left of the primary (negative origin) keeps its own origin.
+    void unscaledAndNegativeMonitorsMapExactly()
+    {
+        const QRect benq(3840, 522, 1920, 1080);
+        QCOMPARE(WindowPlacement::nativeToLogical(QPoint(5700, 1590), benq, benq), QPoint(5700, 1590));
+        const QRect leftNative(-2880, 0, 2880, 1620);
+        const QRect leftLogical(-2880, 0, 1920, 1080);   // 150 %
+        QCOMPARE(WindowPlacement::nativeToLogical(QPoint(-30, 1600), leftNative, leftLogical),
+                 QPoint(-2880 + 1900, 1066));
+        // The last pixel row and column stay on the screen.
+        QVERIFY(leftLogical.contains(
+            WindowPlacement::nativeToLogical(QPoint(-1, 1619), leftNative, leftLogical)));
+    }
+
     void survivesWithoutScreens()
     {
         const QRect rect = WindowPlacement::restore(saved(200, 100), {}, QRect());

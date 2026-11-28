@@ -38,6 +38,7 @@
 #include "share/providers/DiscordWebhookProvider.h"
 #include "share/providers/TelegramDesktopProvider.h"
 #include "tray/TrayIcon.h"
+#include "ui/NativeDisplays.h"
 #include "ui/AppController.h"
 #include "ui/GalleryModel.h"
 #include "ui/SteamInputHelper.h"
@@ -53,6 +54,7 @@
 #include <QQmlContext>
 #include <qqml.h>
 #include <QQuickWindow>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QUrl>
 
@@ -394,6 +396,27 @@ bool App::init()
             &AppController::scheduleHdrTopologyRefresh);
     connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(),
             &AppController::scheduleHdrTopologyRefresh);
+    // Qt can miss a monitor that comes back (sleep, reconnect, HDR switch) and
+    // keep a screen list without it, which misplaces the tray menu and the
+    // window's scale (t60, t61). A cheap check every few seconds: when Qt's
+    // list still differs from Windows' on the next check, ask Qt to read the
+    // displays again, at most once a minute while it stays different.
+    auto* displayGuard = new QTimer(this);
+    displayGuard->setInterval(5000);
+    displayGuard->setTimerType(Qt::VeryCoarseTimer);
+    connect(displayGuard, &QTimer::timeout, this,
+            [mismatches = 0, asked = QElapsedTimer()]() mutable {
+                if (NativeDisplays::qtMatchesWindows()) {
+                    mismatches = 0;
+                    return;
+                }
+                if (++mismatches < 2 || (asked.isValid() && !asked.hasExpired(60000)))
+                    return;
+                asked.start();
+                qInfo().noquote() << "Displays: Qt's monitor list differs from Windows'; reading it again";
+                NativeDisplays::askQtToReadDisplays();
+            });
+    displayGuard->start();
     return true;
 }
 

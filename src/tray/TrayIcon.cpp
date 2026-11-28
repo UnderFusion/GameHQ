@@ -3,7 +3,10 @@
 #include "config/ConfigManager.h"
 #include "localization/NativeText.h"
 
+#include "ui/NativeDisplays.h"
+
 #include <QAction>
+#include <QCursor>
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QCoreApplication>
@@ -162,16 +165,38 @@ TrayIcon::TrayIcon(QObject* parent, bool show)
     // repaints, and nothing here polls for state.
     connect(m_status, &TrayStatus::changed, this, &TrayIcon::refreshTray);
     refreshTray();
-    m_tray->setContextMenu(m_menu);
+    // The menu is shown here rather than through setContextMenu(): Qt maps
+    // the click through its own screen list, and after a display reconnects
+    // that list can miss the monitor the tray is on, which opened the menu at
+    // the corner of the other monitor (t60). The native cursor position is
+    // mapped through the screen Windows says it is on.
     connect(m_tray, &QSystemTrayIcon::activated, this,
             [this](QSystemTrayIcon::ActivationReason reason) {
                 if (reason == QSystemTrayIcon::Trigger
                     || reason == QSystemTrayIcon::DoubleClick)
                     emit openGalleryRequested();
+                else if (reason == QSystemTrayIcon::Context)
+                    showContextMenu();
             });
     retranslate();
     if (show)
         m_tray->show();
+}
+
+void TrayIcon::showContextMenu()
+{
+    if (m_menu->isVisible())
+        return;
+    if (!NativeDisplays::qtMatchesWindows()) {
+        qInfo().noquote() << "Tray: Qt's display list differs from Windows'; reading the displays again";
+        NativeDisplays::askQtToReadDisplays();
+    }
+    POINT cursor{};
+    if (!GetCursorPos(&cursor)) {
+        m_menu->popup(QCursor::pos());
+        return;
+    }
+    m_menu->popup(NativeDisplays::logicalFromNative(QPoint(cursor.x, cursor.y)));
 }
 
 TrayIcon::~TrayIcon()

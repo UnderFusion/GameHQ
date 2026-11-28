@@ -5,13 +5,13 @@
 #include "core/WindowPlacement.h"
 #include "storage/CaptureDatabase.h"
 #include "ui/GalleryModel.h"
+#include "ui/NativeDisplays.h"
 
 #include <QDebug>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QTimer>
 #include <QWindow>
-#include <QtGui/qscreen_platform.h>
 
 #include <windows.h>
 
@@ -26,11 +26,6 @@ QString monitorDevice(HMONITOR monitor)
     return QString::fromWCharArray(info.szDevice);
 }
 
-quintptr screenMonitor(const QScreen* screen)
-{
-    const auto* native = screen ? screen->nativeInterface<QNativeInterface::QWindowsScreen>() : nullptr;
-    return native ? reinterpret_cast<quintptr>(native->handle()) : 0;
-}
 
 struct PlacementFacts
 {
@@ -52,7 +47,7 @@ PlacementFacts placementFacts(QWindow* window)
     facts.native.nearestMonitor = reinterpret_cast<quintptr>(nearest);
     facts.native.nearestName = monitorDevice(nearest);
     for (QScreen* screen : QGuiApplication::screens()) {
-        const quintptr monitor = screenMonitor(screen);
+        const quintptr monitor = NativeDisplays::monitorOf(screen);
         facts.screens.append(screen);
         facts.displays.append({ monitor, monitorDevice(reinterpret_cast<HMONITOR>(monitor)),
                                 screen->availableGeometry() });
@@ -245,12 +240,7 @@ int AppController::settleWindowPlacement(QWindow* window)
         // again, at most every few seconds, through our own window only.
         if (!m_displayRefreshAsked.isValid() || m_displayRefreshAsked.hasExpired(3000)) {
             m_displayRefreshAsked.start();
-            const HDC dc = GetDC(nullptr);
-            const int depth = dc ? GetDeviceCaps(dc, BITSPIXEL) : 32;
-            if (dc)
-                ReleaseDC(nullptr, dc);
-            SendMessageW(hwnd, WM_DISPLAYCHANGE, WPARAM(depth),
-                         MAKELPARAM(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)));
+            NativeDisplays::askQtToReadDisplays();
         }
         return 2;
     }
