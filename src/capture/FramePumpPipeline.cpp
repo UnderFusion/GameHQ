@@ -1268,10 +1268,13 @@ void FramePumpWorker::poll()
     }
     if (m_pipe->still)
         pollStillCapture();
-    // A static window may present no frame after a pointer-setting change.
-    // A fresh session can only deliver frames with the current setting.
+    // A static window (an idle browser, the desktop, a paused game) presents
+    // no new frame, and none after a pointer-setting change either. A fresh
+    // session delivers the current content once, with the current setting (#37).
+    const bool sessionStale = m_pipe->paused || !m_pipe->frameClock.isValid()
+        || m_pipe->frameClock.elapsed() >= kFreshFrameMs;
     if (m_screenshotPending && !m_pipe->still && m_screenshotPendingClock.elapsed() >= 300
-        && m_pipe->lastFrameQpc100ns < m_pipe->cursorPolicyQpc100ns) {
+        && (sessionStale || m_pipe->lastFrameQpc100ns < m_pipe->cursorPolicyQpc100ns)) {
         m_screenshotPending = false;
         QString reason;
         if (!startStillCapture(m_screenshotRequestId, &reason))

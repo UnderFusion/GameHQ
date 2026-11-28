@@ -505,6 +505,36 @@ private slots:
         QVERIFY(!pump.m_owners.needsSession());
     }
 
+    void backgroundAlwaysModeCapturesTheForegroundWithoutAKeptGame()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        config.setValue(ConfigKeys::ReplayAuto, false);
+        config.setValue(ConfigKeys::CaptureBackground, true);
+        HWND window = CreateWindowExW(0, L"STATIC", L"Browser", 0, 0, 0, 32, 32,
+                                      HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto cleanup = qScopeGuard([&] { DestroyWindow(window); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        ForegroundGame app;
+        app.valid = true;
+        app.hwnd = window;
+        app.pid = GetCurrentProcessId();
+        app.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        app.w = app.h = 32;
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        // #37: a desktop app in Always mode is captured although it is never kept.
+        QCOMPARE(pump.selectTarget(app).hwnd, app.hwnd);
+        QVERIFY(!pump.selectTarget({}).valid);
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
+        QVERIFY(!pump.selectTarget(app).valid);
+    }
+
     void backgroundAndPinResolveTheSameWindowForEveryCapture()
     {
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");

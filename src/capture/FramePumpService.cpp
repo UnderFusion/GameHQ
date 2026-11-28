@@ -497,7 +497,10 @@ ForegroundGame FramePumpService::selectTarget(const ForegroundGame& foreground)
     if (backgroundEnabled()) {
         if (!retain(m_lastFocusedTarget))
             m_lastFocusedTarget = {};
-        return m_lastFocusedTarget;
+        // Keep the last game; with none to keep, capture what may be captured
+        // in front, as without background capture (#37: Always mode).
+        if (m_lastFocusedTarget.valid)
+            return m_lastFocusedTarget;
     }
     return foregroundEligible ? foreground : ForegroundGame{};
 }
