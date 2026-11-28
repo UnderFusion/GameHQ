@@ -98,6 +98,12 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
     // Qt's screen topology signals do not fire when Windows' per-display HDR
     // toggle changes. Poll only the lightweight DXGI/DisplayConfig snapshot;
     // the slow HEVC encoder probe remains a startup/manual-refresh operation.
+    m_hdrPool = std::make_unique<QThreadPool>();
+    m_hdrPool->setMaxThreadCount(1);
+    m_hdrTopologyTimer = new QTimer(this);
+    m_hdrTopologyTimer->setSingleShot(true);
+    m_hdrTopologyTimer->setInterval(750);
+    connect(m_hdrTopologyTimer, &QTimer::timeout, this, [this] { requestHdrDisplayRefresh(true); });
     m_hdrPollTimer = new QTimer(this);
     m_hdrPollTimer->setInterval(1000);
     m_hdrPollTimer->setTimerType(Qt::CoarseTimer);
@@ -112,6 +118,14 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
 
 AppController::~AppController()
 {
+    // A display-state refresh may still be running; its result is dropped
+    // (the queued delivery checks a QPointer), but it must finish first.
+    if (m_hdrPollTimer)
+        m_hdrPollTimer->stop();
+    if (m_hdrTopologyTimer)
+        m_hdrTopologyTimer->stop();
+    if (m_hdrPool && !m_hdrPool->waitForDone(5000))
+        qWarning() << "HDR: display-state refresh still running at shutdown";
     // A navigation save may still be waiting on its 500 ms debounce. The
     // config outlives this controller (App owns both), and save() does not
     // touch the disk when nothing is pending.

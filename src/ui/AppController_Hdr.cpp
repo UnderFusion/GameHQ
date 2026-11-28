@@ -4,10 +4,21 @@
 #include "config/ConfigManager.h"
 #include "localization/NativeText.h"
 
+#include "input/PerfTrace.h"
+
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QPointer>
+#include <QTimer>
+
 #include <utility>
 
 void AppController::refreshHdrStatus()
 {
+    // The full probe activates an encoder MFT: startup and the Advanced
+    // settings button only. A background refresh started before it is stale.
+    ++m_hdrGeneration;
+    m_hdrTopologyTimer->stop();
     const bool experimentalHdrEnabled =
         m_config->value(ConfigKeys::InternalCaptureExperimentalHdr,
                         ConfigKeys::InternalCaptureExperimentalHdrDefault).toBool();
@@ -23,23 +34,72 @@ void AppController::refreshHdrStatus()
         emit hdrDisplayConfigurationChanged();
 }
 
+void AppController::scheduleHdrTopologyRefresh()
+{
+    m_hdrTopologyTimer->start();
+}
+
 void AppController::pollHdrStatus()
+{
+    requestHdrDisplayRefresh(false);
+}
+
+// Windows' HDR toggle and topology: DXGI output enumeration only, which can
+// take tens of milliseconds and more while a display reconfigures, so it runs
+// on m_hdrPool. The encoder answer is reused from the last full probe.
+void AppController::requestHdrDisplayRefresh(bool topology)
 {
     if (!m_hdrProbed)
         return;
-
+    if (m_hdrRefreshBusy) {
+        m_hdrRefreshPending = true;
+        m_hdrPendingTopology = m_hdrPendingTopology || topology;
+        return;
+    }
+    m_hdrRefreshBusy = true;
     const bool experimentalHdrEnabled =
         m_config->value(ConfigKeys::InternalCaptureExperimentalHdr,
                         ConfigKeys::InternalCaptureExperimentalHdrDefault).toBool();
-    capture::HdrReport refreshed =
-        capture::HdrCapabilities::refreshDisplayState(m_hdr, experimentalHdrEnabled);
-    if (capture::HdrCapabilities::sameDisplayState(m_hdr, refreshed))
-        return;
+    const capture::HdrReport previous = m_hdr;
+    const quint64 generation = m_hdrGeneration;
+    const QPointer<AppController> self(this);
+    m_hdrPool->start([self, previous, experimentalHdrEnabled, generation, topology] {
+        const capture::HdrReport refreshed =
+            capture::HdrCapabilities::refreshDisplayState(previous, experimentalHdrEnabled);
+        QMetaObject::invokeMethod(QCoreApplication::instance(),
+                                  [self, refreshed, generation, topology] {
+                                      if (self)
+                                          self->applyHdrDisplayRefresh(refreshed, generation, topology);
+                                  }, Qt::QueuedConnection);
+    });
+}
 
-    m_hdr = std::move(refreshed);
-    capture::HdrCapabilities::logReport(m_hdr);
-    emit hdrStatusChanged();
-    emit hdrDisplayConfigurationChanged();
+void AppController::applyHdrDisplayRefresh(const capture::HdrReport& refreshed,
+                                           quint64 generation, bool topology)
+{
+    m_hdrRefreshBusy = false;
+    QElapsedTimer applying;
+    applying.start();
+    if (generation == m_hdrGeneration) {
+        if (!capture::HdrCapabilities::sameDisplayState(m_hdr, refreshed)) {
+            m_hdr = refreshed;
+            capture::HdrCapabilities::logReport(m_hdr);
+            emit hdrStatusChanged();
+            emit hdrDisplayConfigurationChanged();
+        } else if (topology) {
+            // Outputs may have been renamed or reordered without an HDR change.
+            m_hdr = refreshed;
+            emit hdrStatusChanged();
+        }
+    }
+    PerfTrace::reportSlow(topology ? "HDR topology refresh apply" : "HDR poll apply",
+                          applying.nsecsElapsed() / 1000, 20000);
+    if (m_hdrRefreshPending) {
+        m_hdrRefreshPending = false;
+        const bool next = m_hdrPendingTopology;
+        m_hdrPendingTopology = false;
+        requestHdrDisplayRefresh(next);
+    }
 }
 
 bool AppController::hdrDisplayActive() const

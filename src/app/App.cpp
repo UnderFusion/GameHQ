@@ -385,11 +385,15 @@ bool App::init()
     QTimer::singleShot(0, m_controller.get(), &AppController::rescan);
     QTimer::singleShot(0, m_controller.get(), &AppController::refreshHdrStatus);
 
-    // Topology changes get a full refresh; AppController also performs a
-    // lightweight one-second check for Windows' HDR toggle itself.
-    connect(qApp, &QGuiApplication::screenAdded, m_controller.get(), &AppController::refreshHdrStatus);
-    connect(qApp, &QGuiApplication::screenRemoved, m_controller.get(), &AppController::refreshHdrStatus);
-    connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(), &AppController::refreshHdrStatus);
+    // Topology changes get one coalesced display-state refresh off the GUI
+    // thread; AppController also checks Windows' HDR toggle every second the
+    // same way. The encoder does not change with the displays (t60).
+    connect(qApp, &QGuiApplication::screenAdded, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
+    connect(qApp, &QGuiApplication::screenRemoved, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
+    connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
     return true;
 }
 

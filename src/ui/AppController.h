@@ -2,6 +2,7 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QRect>
+#include <QThreadPool>
 #include <QVariantList>
 #include <QUrl>
 #include <memory>
@@ -116,6 +117,11 @@ public:
     // updates the Advanced page. Called once at startup and from its Refresh
     // button — HDR is a runtime toggle, so a cached answer goes stale silently.
     Q_INVOKABLE void refreshHdrStatus();
+    // A display was added, removed or became primary. Coalesces the burst a
+    // reconnect or HDR switch produces into one display-state refresh, run off
+    // the GUI thread (t60: the owner's log shows each event's full probe,
+    // encoder activation included, adding up to a 9.8 s GUI stall).
+    void scheduleHdrTopologyRefresh();
 
     Q_INVOKABLE void setCategory(const QString& category);
     Q_INVOKABLE void setGame(int gameId);
@@ -269,6 +275,9 @@ signals:
 
 private:
     void pollHdrStatus();
+    void requestHdrDisplayRefresh(bool topology);
+    void applyHdrDisplayRefresh(const capture::HdrReport& refreshed, quint64 generation,
+                                bool topology);
     void reportDeletionFailures(const CaptureDeletionResult& result);
     void applyFilter(const QString& category, int gameId, NavigationState::Persist persist);
     // Navigation happens at pad speed; batching the disk write keeps browsing
@@ -309,6 +318,15 @@ private:
     QString m_replayBufferGame;
     capture::HdrReport m_hdr;
     bool m_hdrProbed = false;
+    // Display-state refreshes run one at a time on m_hdrPool; a request while
+    // one runs is folded into a single follow-up. A full probe bumps the
+    // generation so an older background result is dropped.
+    QTimer* m_hdrTopologyTimer = nullptr;
+    std::unique_ptr<QThreadPool> m_hdrPool;
+    bool m_hdrRefreshBusy = false;
+    bool m_hdrRefreshPending = false;
+    bool m_hdrPendingTopology = false;
+    quint64 m_hdrGeneration = 0;
     QTimer* m_hdrPollTimer = nullptr;
     QString m_lastPlacementLog;          // t61: one line per placement situation
     QElapsedTimer m_displayRefreshAsked;  // t61: last WM_DISPLAYCHANGE nudge
