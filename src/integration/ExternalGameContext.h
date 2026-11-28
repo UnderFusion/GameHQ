@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -38,6 +39,9 @@ struct ExternalGameSession
 enum class MatchConfidence { None, InstallDirectory, LaunchedInstallDirectory, LaunchExecutable,
                              DescendantProcess, ExactProcess };
 
+// Short English name for logs ("exact process", "none", ...).
+QString matchConfidenceName(MatchConfidence confidence);
+
 struct ExternalGameMatch
 {
     MatchConfidence confidence = MatchConfidence::None;
@@ -64,6 +68,9 @@ public:
     // session beyond this evicts that source's least recently updated one, so
     // a client cannot grow GameHQ's memory without limit.
     static constexpr int MaxSessionsPerSource = 64;
+    // Lifecycle log lines kept per window; the rest are counted as suppressed.
+    static constexpr int MaxLifecycleLogLines = 32;
+    static constexpr qint64 LifecycleLogWindowMs = 60 * 1000;
 
     explicit ExternalGameContext(QObject *parent = nullptr);
 
@@ -85,6 +92,15 @@ public:
         quint32 foregroundPid, const QString &executablePath, bool alreadyGame,
         const std::function<bool(quint32, quint32)> &isDescendant,
         const QDateTime &processStartedUtc = QDateTime()) const;
+    // One bounded line per session (newest first, at most MaxExplainedSessions)
+    // saying how the process relates to it: reported pid, launch executable,
+    // install folder and start time against the launch. For logs only; it
+    // never changes what matchForeground() authorises (#43).
+    static constexpr int MaxExplainedSessions = 4;
+    QString explainForeground(
+        quint32 foregroundPid, const QString &executablePath,
+        const std::function<bool(quint32, quint32)> &isDescendant,
+        const QDateTime &processStartedUtc) const;
 
 signals:
     void changed();
@@ -94,10 +110,17 @@ private:
                              const QString &phase, ExternalGameSession &session,
                              QString &error);
     static QString key(const QString &sourceId, const QString &sessionId);
+    // Lifecycle log lines are rate-limited per window so a chatty client
+    // cannot flood the log. Called with m_lock held for writing.
+    bool allowLifecycleLog();
 
     QHash<QString, ExternalGameSession> m_sessions;
     quint64 m_nextSequence = 1;
     mutable QReadWriteLock m_lock;
     QHash<QString, QTimer *> m_expiryTimers;
+    QElapsedTimer m_logClock;
+    qint64 m_logWindowStartMs = 0;
+    int m_logLinesInWindow = 0;
+    bool m_logSuppressed = false;
 };
 } // namespace integration

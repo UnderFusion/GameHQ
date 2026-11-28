@@ -22,6 +22,7 @@ struct ForegroundGame
     QString externalSource;
     QString externalId;
     QString externalSessionId;
+    int externalMatch = 0;       // integration::MatchConfidence, for diagnostics
     QString processName;         // e.g. "Cyberpunk2077.exe"
     QString executablePath;      // full foreground executable path, when Windows exposes it
     QString gameName;            // resolved display title (best of the sources below)
@@ -38,6 +39,8 @@ namespace GameDetector
     void setExternalContext(const integration::ExternalGameContext *context);
 
     bool shouldCapture(const ForegroundGame& g, const ConfigManager* config);
+    // One log-safe line on why a window is or isn't capturable (no window title).
+    QString describeEligibility(const ForegroundGame& g, const ConfigManager* config);
     bool sameCaptureTarget(const ForegroundGame& first, const ForegroundGame& second);
     bool windowBelongsToProcess(void* hwnd, unsigned long pid);
     bool windowMatchesProcess(void* hwnd, unsigned long pid, quint64 processStarted);

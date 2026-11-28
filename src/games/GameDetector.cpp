@@ -545,7 +545,54 @@ void logShellOutcome(const ForegroundGame& shell, const ForegroundGame* game)
                           << "capture stays gated";
     }
 }
+// current() runs on every capture tick: describe the Playnite match only when
+// the foreground process or its match changes, and only while a Playnite game
+// is running (#43). The window title is left out: it can hold private text.
+std::atomic<size_t> g_lastPlayniteMatch{0};
+
+void logPlayniteMatch(const integration::ExternalGameContext& context, const ForegroundGame& g,
+                      integration::MatchConfidence confidence)
+{
+    if (context.sessionCount() == 0) {
+        g_lastPlayniteMatch.store(0);
+        return;
+    }
+    const size_t key = qHashMulti(0x43, g.pid, g.processStarted, static_cast<int>(confidence)) | 1;
+    if (g_lastPlayniteMatch.exchange(key) == key)
+        return;
+    const QDateTime started = processStartedUtc(g.processStarted);
+    qInfo().noquote() << QStringLiteral(
+        "GameDetector: Playnite match for %1 pid %2 (started %3, %4): %5, windowed capture %6; %7")
+        .arg(g.processName, QString::number(g.pid),
+             started.isValid() ? started.toString(QStringLiteral("HH:mm:ss.zzz'Z'"))
+                               : QStringLiteral("unknown"),
+             g.isFullscreen ? QStringLiteral("fullscreen") : QStringLiteral("windowed"),
+             integration::matchConfidenceName(confidence),
+             integration::ExternalGameMatch{confidence, {}}.authorizesWindowedCapture()
+                 ? QStringLiteral("allowed") : QStringLiteral("not allowed"),
+             context.explainForeground(static_cast<quint32>(g.pid), g.executablePath,
+                                       [](quint32 child, quint32 ancestor) {
+                                           return isDescendantProcess(child, ancestor);
+                                       }, started));
+}
 } // namespace
+
+QString GameDetector::describeEligibility(const ForegroundGame& g, const ConfigManager* config)
+{
+    if (!g.valid)
+        return QStringLiteral("no foreground window");
+    const QString mode = config ? config->value(ConfigKeys::CaptureMode).toString()
+                                : QStringLiteral("only_in_games");
+    const auto yesNo = [](bool value) { return value ? QStringLiteral("yes") : QStringLiteral("no"); };
+    return QStringLiteral("foreground %1 pid %2, %3x%4 %5, game %6, excluded %7, overlay %8, "
+                          "Playnite match %9, capture mode %10")
+        .arg(g.processName.isEmpty() ? QStringLiteral("unknown") : g.processName,
+             QString::number(g.pid), QString::number(g.w), QString::number(g.h),
+             g.isFullscreen ? QStringLiteral("fullscreen") : QStringLiteral("windowed"),
+             yesNo(g.isGame), yesNo(g.isExcludedProcess), yesNo(g.isOverlaySurface),
+             integration::matchConfidenceName(static_cast<integration::MatchConfidence>(g.externalMatch)),
+             mode);
+}
 
 ForegroundGame GameDetector::current()
 {
@@ -587,6 +634,10 @@ ForegroundGame GameDetector::current()
             if (match.authorizesWindowedCapture())
                 g.isGame = true;
         }
+        g.externalMatch = static_cast<int>(match.confidence);
+        logPlayniteMatch(*context, g, match.confidence);
+    } else if (context) {
+        g_lastPlayniteMatch.store(0);
     }
     return g;
 }

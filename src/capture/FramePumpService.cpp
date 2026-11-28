@@ -279,6 +279,8 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
         current = m_targetGame;
     }
     if (!current.valid) {
+        qInfo().noquote() << QStringLiteral("ReplaySave: no eligible window - %1")
+                                 .arg(GameDetector::describeEligibility(foreground, m_config));
         reject(QStringLiteral("Replay"), QStringLiteral("No eligible window for replay capture"));
         return;
     }
@@ -332,11 +334,16 @@ void FramePumpService::captureWindowScreenshot(quint64 operationId)
         emit windowScreenshotFailed(QStringLiteral("screenshot capture is paused for an update"), operationId);
         return;
     }
-    const auto current = GameDetector::onInputDesktop()
-        ? selectTarget(GameDetector::current()) : ForegroundGame{};
+    const bool onInputDesktop = GameDetector::onInputDesktop();
+    const auto foreground = onInputDesktop ? GameDetector::current() : ForegroundGame{};
+    const auto current = onInputDesktop ? selectTarget(foreground) : ForegroundGame{};
     if (!current.valid) {
         const QString reason = QStringLiteral("No eligible window for screenshot capture");
         qInfo().noquote() << QStringLiteral("Screenshot[%1]: skipped - %2").arg(operationId).arg(reason);
+        // Why, without the window title (#43): game flags, Playnite match, mode.
+        qInfo().noquote() << QStringLiteral("Screenshot[%1]: %2").arg(operationId)
+                                 .arg(onInputDesktop ? GameDetector::describeEligibility(foreground, m_config)
+                                                     : QStringLiteral("another desktop has the input"));
         emit windowScreenshotSkipped(reason, operationId);
         return;
     }

@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include "integration/ExternalGameContext.h"
 #include "integration/IntegrationProtocol.h"
 #include "integration/IntegrationService.h"
 #include "integration/LocalPeer.h"
@@ -25,6 +26,8 @@ private slots:
     void startedFileActionIdentifiesOnlyItsOwnWindow();
     void storeUrlLaunchIdentifiesAProcessStartedInItsFolder();
     void storeUrlLaunchAcceptsThePluginsOwnMessages();
+    void steamLaunchCasesStayStrictAndAreExplained();
+    void lifecycleLogLinesAreSafeAndBounded();
     void xboxShellFallbackStaysNarrow();
     void overlappingPlayniteReconnectKeepsLiveState();
     void handlerDisconnectDuringBufferedFramesIsSafe();
@@ -656,6 +659,136 @@ void IntegrationServiceTest::pipeClientsAreIdentifiedByProcessPath()
     QTRY_VERIFY_WITH_TIMEOUT(impostor.bytesAvailable() >= 4, 1000);
     QVERIFY(takeObject(impostor, reply));
     QCOMPARE(reply.value(QStringLiteral("type")).toString(), QStringLiteral("hello.ack"));
+}
+
+// #43 (TF2 Classified): the four ways a Playnite Steam launch can miss the
+// game's window. Only a real process relationship authorises it; every case is
+// explained in the log so a reporter's log names the rule that failed.
+void IntegrationServiceTest::steamLaunchCasesStayStrictAndAreExplained()
+{
+    integration::ExternalGameContext context;
+    const QString source = QStringLiteral("GameHQ.Playnite");
+    const QString folder = QStringLiteral("E:/Games/Steam/steamapps/common/Team Fortress 2 Classified");
+    const QString game = folder + QStringLiteral("/tf2classified_win64.exe");
+    const quint32 gamePid = 31528;
+    const quint32 launcherPid = 900;
+    const QDateTime starting = QDateTime(QDate(2026, 11, 28), QTime(10, 59, 46), QTimeZone::UTC);
+    const QDateTime gameStarted = starting.addSecs(3);
+    bool launcherIsParent = false;
+    const auto isDescendant = [&](quint32 child, quint32 ancestor) {
+        return launcherIsParent && child == gamePid && ancestor == launcherPid;
+    };
+    const auto match = [&] {
+        return context.matchForeground(gamePid, game, false, isDescendant, gameStarted);
+    };
+    const auto explain = [&] {
+        return context.explainForeground(gamePid, game, isDescendant, gameStarted);
+    };
+    QCOMPARE(explain(), QStringLiteral("no Playnite game is running"));
+
+    QJsonObject session{
+        { QStringLiteral("sessionId"), QStringLiteral("tf2c-launch") },
+        { QStringLiteral("name"), QStringLiteral("Team Fortress 2 Classified") },
+        { QStringLiteral("installDirectory"), folder },
+        { QStringLiteral("occurredAtUtc"), starting.toString(Qt::ISODate) }
+    };
+    QString error;
+
+    // 1. Missing started event: the launch never reached "started".
+    QVERIFY(context.upsert(source, session, QStringLiteral("starting"), error));
+    QCOMPARE(match().confidence, integration::MatchConfidence::None);
+    QVERIFY2(explain().contains(QStringLiteral("\"Team Fortress 2 Classified\" starting: pid none")),
+             qPrintable(explain()));
+    QVERIFY2(explain().contains(QStringLiteral("process start 3.0 s after the launch")),
+             qPrintable(explain()));
+
+    // 2. Incorrect launcher pid: Playnite's folder watcher reported a process
+    // that is neither the game nor its ancestor. The folder rule needs an
+    // unknown pid, so the window stays unauthorised.
+    session[QStringLiteral("startedProcessId")] = int(launcherPid);
+    session[QStringLiteral("occurredAtUtc")] = starting.addSecs(2).toString(Qt::ISODate);
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QCOMPARE(match().confidence, integration::MatchConfidence::None);
+    QVERIFY(!match().authorizesWindowedCapture());
+    QVERIFY2(explain().contains(QStringLiteral("pid 900 (another process)")), qPrintable(explain()));
+    QVERIFY2(explain().contains(QStringLiteral("install folder inside")), qPrintable(explain()));
+
+    // 3. Genuine descendant: the reported launcher started the game.
+    launcherIsParent = true;
+    QCOMPARE(match().confidence, integration::MatchConfidence::DescendantProcess);
+    QVERIFY(match().authorizesWindowedCapture());
+    QVERIFY2(explain().contains(QStringLiteral("pid 900 (an ancestor)")), qPrintable(explain()));
+    launcherIsParent = false;
+
+    // 4. Mismatched install directory: a mod entry makes Playnite watch the
+    // base game's folder. "Team Fortress 2" is a name prefix of the real folder
+    // but not a parent of it, so nothing matches, with or without a pid.
+    session[QStringLiteral("installDirectory")] =
+        QStringLiteral("E:/Games/Steam/steamapps/common/Team Fortress 2");
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QCOMPARE(match().confidence, integration::MatchConfidence::None);
+    QVERIFY2(explain().contains(QStringLiteral("install folder outside")), qPrintable(explain()));
+    session.remove(QStringLiteral("startedProcessId"));
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QCOMPARE(match().confidence, integration::MatchConfidence::None);
+    QCOMPARE(context.matchForeground(gamePid, game, true, isDescendant, gameStarted).confidence,
+             integration::MatchConfidence::None);
+
+    // The exact game pid still authorises, whatever the folder says.
+    session[QStringLiteral("startedProcessId")] = int(gamePid);
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QCOMPARE(match().confidence, integration::MatchConfidence::ExactProcess);
+    QVERIFY2(explain().contains(QStringLiteral("pid 31528 (this process)")), qPrintable(explain()));
+}
+
+namespace
+{
+QStringList g_capturedInfo;
+QtMessageHandler g_previousHandler = nullptr;
+void captureInfo(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (type == QtInfoMsg && message.startsWith(QStringLiteral("Playnite session")))
+        g_capturedInfo << message;
+    else if (g_previousHandler)
+        g_previousHandler(type, context, message);
+}
+}
+
+void IntegrationServiceTest::lifecycleLogLinesAreSafeAndBounded()
+{
+    integration::ExternalGameContext context;
+    const QString source = QStringLiteral("GameHQ.Playnite");
+    g_capturedInfo.clear();
+    g_previousHandler = qInstallMessageHandler(captureInfo);
+    QString error;
+    QJsonObject session{
+        { QStringLiteral("sessionId"), QStringLiteral("forged\nline-session") },
+        { QStringLiteral("name"), QStringLiteral("Game\nGameDetector: fake line") },
+        { QStringLiteral("installDirectory"), QStringLiteral("D:\\Steam\\steamapps\\common\\Game\\") },
+        { QStringLiteral("launchExecutable"), QStringLiteral("D:/Steam/steamapps/common/Game/game.exe") },
+        { QStringLiteral("startedProcessId"), 4242 }
+    };
+    QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    QVERIFY(context.remove(source, QStringLiteral("forged\nline-session")));
+    for (int i = 0; i < 100; ++i) {
+        session[QStringLiteral("sessionId")] = QStringLiteral("spam-%1").arg(i);
+        QVERIFY(context.upsert(source, session, QStringLiteral("started"), error));
+    }
+    qInstallMessageHandler(g_previousHandler);
+
+    QVERIFY(g_capturedInfo.size() >= 2);
+    const QString first = g_capturedInfo.first();
+    QVERIFY2(first.startsWith(QStringLiteral("Playnite session started: game=\"Game?GameDetector: fake line\"")),
+             qPrintable(first));
+    QVERIFY2(first.contains(QStringLiteral("pid=4242 launchExe=\"game.exe\"")), qPrintable(first));
+    QVERIFY2(first.contains(QStringLiteral("installDir=\"D:/Steam/steamapps/common/Game\"")),
+             qPrintable(first));
+    QVERIFY2(first.contains(QStringLiteral("session=\"forged?l\"")), qPrintable(first));
+    QVERIFY2(g_capturedInfo.at(1).startsWith(QStringLiteral("Playnite session stopped: game=")),
+             qPrintable(g_capturedInfo.at(1)));
+    for (const QString &line : std::as_const(g_capturedInfo))
+        QVERIFY(!line.contains(QLatin1Char('\n')));
+    QCOMPARE(g_capturedInfo.size(), int(integration::ExternalGameContext::MaxLifecycleLogLines));
 }
 
 QTEST_GUILESS_MAIN(IntegrationServiceTest)

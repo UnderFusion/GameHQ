@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QWriteLocker>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -58,6 +59,42 @@ bool pathInside(const QString &candidate, const QString &directory)
         && relative != QStringLiteral(".") && relative != QStringLiteral("..")
         && !relative.startsWith(QStringLiteral("../"));
 }
+
+// Client text in a log line: control characters cannot forge lines and the
+// length stays bounded.
+QString logSafe(const QString &text, int maximum = 120)
+{
+    if (text.isEmpty())
+        return QStringLiteral("none");
+    QString safe = text.left(maximum);
+    for (QChar &c : safe) {
+        if (c.unicode() < 0x20 || c.unicode() == 0x7f)
+            c = QLatin1Char('?');
+    }
+    if (text.size() > maximum)
+        safe += QStringLiteral("...");
+    return QLatin1Char('"') + safe + QLatin1Char('"');
+}
+
+QString logTime(const QDateTime &utc)
+{
+    return utc.isValid() ? utc.toUTC().toString(QStringLiteral("HH:mm:ss.zzz'Z'"))
+                         : QStringLiteral("none");
+}
+
+QString sessionSummary(const integration::ExternalGameSession &session)
+{
+    const QString exe = session.launchExecutable.isEmpty()
+        ? QStringLiteral("none")
+        : logSafe(QFileInfo(QDir::fromNativeSeparators(session.launchExecutable)).fileName(), 64);
+    return QStringLiteral("game=%1 session=%2 pid=%3 launchExe=%4 installDir=%5 requested=%6 occurred=%7")
+        .arg(logSafe(session.name, 64), logSafe(session.sessionId.left(8), 8),
+             session.startedProcessId ? QString::number(session.startedProcessId)
+                                      : QStringLiteral("none"),
+             exe,
+             logSafe(QDir::cleanPath(QDir::fromNativeSeparators(session.installDirectory)), 200),
+             logTime(session.launchRequestedAtUtc), logTime(session.occurredAtUtc));
+}
 }
 
 namespace integration
@@ -73,9 +110,41 @@ bool isXboxShellSurface(const QString &processName, const QString &windowTitle)
         && windowTitle.trimmed().compare(QStringLiteral("Xbox"), Qt::CaseInsensitive) == 0;
 }
 
+QString matchConfidenceName(MatchConfidence confidence)
+{
+    switch (confidence) {
+    case MatchConfidence::ExactProcess: return QStringLiteral("exact process");
+    case MatchConfidence::DescendantProcess: return QStringLiteral("descendant process");
+    case MatchConfidence::LaunchExecutable: return QStringLiteral("launch executable");
+    case MatchConfidence::LaunchedInstallDirectory: return QStringLiteral("launched from install folder");
+    case MatchConfidence::InstallDirectory: return QStringLiteral("install folder only");
+    case MatchConfidence::None: break;
+    }
+    return QStringLiteral("none");
+}
+
 ExternalGameContext::ExternalGameContext(QObject *parent)
     : QObject(parent)
 {
+    m_logClock.start();
+}
+
+bool ExternalGameContext::allowLifecycleLog()
+{
+    const qint64 now = m_logClock.elapsed();
+    if (now - m_logWindowStartMs >= LifecycleLogWindowMs) {
+        if (m_logSuppressed)
+            qInfo().noquote() << "Playnite session: some lifecycle log lines were suppressed";
+        m_logWindowStartMs = now;
+        m_logLinesInWindow = 0;
+        m_logSuppressed = false;
+    }
+    if (m_logLinesInWindow >= MaxLifecycleLogLines) {
+        m_logSuppressed = true;
+        return false;
+    }
+    ++m_logLinesInWindow;
+    return true;
 }
 
 QString ExternalGameContext::key(const QString &sourceId, const QString &sessionId)
@@ -184,6 +253,8 @@ bool ExternalGameContext::upsert(const QString &sourceId, const QJsonObject &obj
         session.launchRequestedAtUtc = session.occurredAtUtc;
     session.sequence = m_nextSequence++;
     m_sessions.insert(sessionKey, session);
+    if (allowLifecycleLog())
+        qInfo().noquote() << QStringLiteral("Playnite session %1: %2").arg(phase, sessionSummary(session));
     locker.unlock();
     emit changed();
     return true;
@@ -237,6 +308,16 @@ bool ExternalGameContext::replaceSource(const QString &sourceId, const QJsonArra
             session.sequence = m_nextSequence++;
             m_sessions.insert(key(sourceId, session.sessionId), session);
         }
+        if (allowLifecycleLog()) {
+            qInfo().noquote() << QStringLiteral("Playnite session snapshot: %1 running game(s)")
+                                     .arg(parsed.size());
+        }
+        for (int i = 0; i < parsed.size() && i < MaxExplainedSessions; ++i) {
+            if (allowLifecycleLog()) {
+                qInfo().noquote() << QStringLiteral("Playnite session snapshot: %1")
+                                         .arg(sessionSummary(parsed.at(i)));
+            }
+        }
     }
     emit changed();
     return true;
@@ -245,8 +326,14 @@ bool ExternalGameContext::replaceSource(const QString &sourceId, const QJsonArra
 bool ExternalGameContext::remove(const QString &sourceId, const QString &sessionId)
 {
     QWriteLocker locker(&m_lock);
-    if (m_sessions.remove(key(sourceId, sessionId)) == 0)
+    const auto known = m_sessions.constFind(key(sourceId, sessionId));
+    if (known == m_sessions.cend())
         return false;
+    if (allowLifecycleLog()) {
+        qInfo().noquote() << QStringLiteral("Playnite session stopped: game=%1 session=%2")
+                                 .arg(logSafe(known->name, 64), logSafe(sessionId.left(8), 8));
+    }
+    m_sessions.remove(key(sourceId, sessionId));
     locker.unlock();
     emit changed();
     return true;
@@ -399,5 +486,63 @@ ExternalGameMatch ExternalGameContext::matchForeground(
         }
     }
     return {};
+}
+
+QString ExternalGameContext::explainForeground(
+    quint32 foregroundPid, const QString &executablePath,
+    const std::function<bool(quint32, quint32)> &isDescendant,
+    const QDateTime &processStartedUtc) const
+{
+    QList<ExternalGameSession> snapshot = sessions();
+    if (snapshot.isEmpty())
+        return QStringLiteral("no Playnite game is running");
+    std::sort(snapshot.begin(), snapshot.end(),
+              [](const ExternalGameSession &a, const ExternalGameSession &b) {
+                  return a.sequence > b.sequence;
+              });
+    const QString path = QDir::cleanPath(QDir::fromNativeSeparators(executablePath));
+    QStringList parts;
+    for (int i = 0; i < snapshot.size() && i < MaxExplainedSessions; ++i) {
+        const ExternalGameSession &session = snapshot.at(i);
+        QString pid = QStringLiteral("none");
+        if (session.startedProcessId) {
+            const bool self = session.startedProcessId == foregroundPid;
+            const bool ancestor = !self && foregroundPid && isDescendant
+                && isDescendant(foregroundPid, session.startedProcessId);
+            const QString relation = self ? QStringLiteral("this process")
+                : ancestor ? QStringLiteral("an ancestor") : QStringLiteral("another process");
+            pid = QStringLiteral("%1 (%2)").arg(session.startedProcessId).arg(relation);
+        }
+        QString exe = QStringLiteral("none");
+        if (!session.launchExecutable.isEmpty()) {
+            const QString launch = QDir::cleanPath(QDir::fromNativeSeparators(session.launchExecutable));
+            exe = path.compare(launch, Qt::CaseInsensitive) == 0 ? QStringLiteral("this file")
+                                                                  : QStringLiteral("another file");
+        }
+        QString folder = QStringLiteral("none");
+        if (!session.installDirectory.isEmpty()) {
+            if (!pathInside(executablePath, session.installDirectory))
+                folder = QStringLiteral("outside");
+            else if (isSpecificInstallDirectory(session.installDirectory))
+                folder = QStringLiteral("inside");
+            else
+                folder = QStringLiteral("inside a too broad folder");
+        }
+        const bool fromLaunch = session.launchRequestedAtUtc.isValid();
+        const QDateTime reference = fromLaunch ? session.launchRequestedAtUtc : session.occurredAtUtc;
+        QString start = QStringLiteral("unknown");
+        if (processStartedUtc.isValid() && reference.isValid()) {
+            const qint64 ms = reference.msecsTo(processStartedUtc.toUTC());
+            start = QStringLiteral("%1 s %2 %3")
+                        .arg(QString::number(qAbs(ms) / 1000.0, 'f', 1),
+                             ms < 0 ? QStringLiteral("before") : QStringLiteral("after"),
+                             fromLaunch ? QStringLiteral("the launch") : QStringLiteral("the event"));
+        }
+        parts << QStringLiteral("%1 %2: pid %3, launch exe %4, install folder %5, process start %6")
+                     .arg(logSafe(session.name, 64), session.phase, pid, exe, folder, start);
+    }
+    if (snapshot.size() > MaxExplainedSessions)
+        parts << QStringLiteral("%1 more").arg(snapshot.size() - MaxExplainedSessions);
+    return parts.join(QStringLiteral("; "));
 }
 } // namespace integration
