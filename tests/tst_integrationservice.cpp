@@ -27,6 +27,7 @@ private slots:
     void storeUrlLaunchIdentifiesAProcessStartedInItsFolder();
     void storeUrlLaunchAcceptsThePluginsOwnMessages();
     void steamLaunchCasesStayStrictAndAreExplained();
+    void snapshotOnlySteamRestartMatchesTheGame();
     void lifecycleLogLinesAreSafeAndBounded();
     void sessionChangesAreReexplainedForTheSameProcess();
     void diagnosticLogBudgetBoundsEachWindow();
@@ -796,6 +797,103 @@ void IntegrationServiceTest::lifecycleLogLinesAreSafeAndBounded()
 
 // The match line is keyed on the foreground process and on stateVersion(), so
 // a Playnite update while the same game keeps the foreground is explained again
+
+// #43 Beta 8 log: Playnite's plugin connected after TF2 Classified had started,
+// so the session arrived only in a reconnect snapshot (no event times), naming
+// pid 30452, a process that was neither the game nor its ancestor: a launch
+// stub that restarted the game through Steam. The game's folder and its start
+// shortly before the snapshot identify it; nothing else does.
+void IntegrationServiceTest::snapshotOnlySteamRestartMatchesTheGame()
+{
+    const QString source = QStringLiteral("GameHQ.Playnite");
+    const QString folder = QStringLiteral("E:/Games/Steam/steamapps/common/Team Fortress 2 Classified");
+    const QString game = QStringLiteral(
+        "E:\\Games\\Steam\\steamapps\\common\\Team Fortress 2 Classified\\tf2classified_win64.exe");
+    const quint32 gamePid = 33032;
+    const quint32 reportedPid = 30452;
+    const QDateTime gameStarted = QDateTime(QDate(2026, 11, 28), QTime(19, 10, 28, 262), QTimeZone::UTC);
+    const QDateTime connected = QDateTime(QDate(2026, 11, 28), QTime(19, 10, 44, 555), QTimeZone::UTC);
+    const auto noParent = [](quint32, quint32) { return false; };
+    integration::ReportedProcess reported; // exited
+    const integration::ProcessLookup lookup = [&](quint32 pid) {
+        return pid == reportedPid ? reported : integration::ReportedProcess{};
+    };
+    const QJsonObject snapshot{
+        { QStringLiteral("sessionId"), QStringLiteral("bb9eddb2-0000-4000-8000-000000000000") },
+        { QStringLiteral("name"), QStringLiteral("Team Fortress 2 Classified") },
+        { QStringLiteral("sourceName"), QStringLiteral("Steam") },
+        { QStringLiteral("installDirectory"), folder },
+        { QStringLiteral("startedProcessId"), int(reportedPid) }
+    };
+    QDateTime now = connected;
+    integration::ExternalGameContext context;
+    context.setClockForTesting([&] { return now; });
+    QString error;
+    QVERIFY2(context.replaceSource(source, QJsonArray{snapshot}, error), qPrintable(error));
+    now = connected.addSecs(1); // the first screenshot after the snapshot
+    const auto match = [&](const QString &path, const QDateTime &started,
+                           const integration::ProcessLookup &facts) {
+        return context.matchForeground(gamePid, path, false, noParent, started, facts);
+    };
+
+    // The reported stub has exited: the game started 16 s before the snapshot.
+    const auto handedOff = match(game, gameStarted, lookup);
+    QCOMPARE(handedOff.confidence, integration::MatchConfidence::LaunchedInstallDirectory);
+    QVERIFY(handedOff.authorizesWindowedCapture());
+    QCOMPARE(handedOff.session.name, QStringLiteral("Team Fortress 2 Classified"));
+    const QString explained = context.explainForeground(gamePid, game, noParent, gameStarted, lookup);
+    QVERIFY2(explained.contains(QStringLiteral("pid 30452 (another process, exited)")), qPrintable(explained));
+    QVERIFY2(explained.contains(QStringLiteral("process start 16.3 s before the snapshot")),
+             qPrintable(explained));
+
+    // Without being able to check the reported process nothing changes.
+    QCOMPARE(match(game, gameStarted, {}).confidence, integration::MatchConfidence::None);
+
+    // A program from another folder, or the game's folder long before the
+    // snapshot (GameHQ restarted mid-session), is not this launch.
+    QVERIFY(!match(QStringLiteral("E:/Games/Steam/steam.exe"), gameStarted, lookup)
+                 .authorizesWindowedCapture());
+    QVERIFY(!match(game, connected.addSecs(-11 * 60), lookup).authorizesWindowedCapture());
+    QVERIFY(!match(game, connected.addSecs(11 * 60), lookup).authorizesWindowedCapture());
+
+    // The pid now belongs to an unrelated running program: it contradicts the folder.
+    reported.running = true;
+    reported.executablePath = QStringLiteral("C:/Windows/System32/notepad.exe");
+    reported.startedUtc = gameStarted.addSecs(-2);
+    QCOMPARE(match(game, gameStarted, lookup).confidence, integration::MatchConfidence::None);
+    QVERIFY2(context.explainForeground(gamePid, game, noParent, gameStarted, lookup)
+                 .contains(QStringLiteral("running outside the install folder")),
+             qPrintable(context.explainForeground(gamePid, game, noParent, gameStarted, lookup)));
+    // A running process GameHQ cannot inspect does not vouch for the folder.
+    reported.executablePath.clear();
+    QCOMPARE(match(game, gameStarted, lookup).confidence, integration::MatchConfidence::None);
+
+    // A launcher still open in the game's folder dates the launch itself.
+    reported.executablePath = folder + QStringLiteral("/tf2classified.exe");
+    QCOMPARE(match(game, gameStarted, lookup).confidence,
+             integration::MatchConfidence::LaunchedInstallDirectory);
+    QVERIFY2(context.explainForeground(gamePid, game, noParent, gameStarted, lookup)
+                 .contains(QStringLiteral("2.0 s after the reported process")),
+             qPrintable(context.explainForeground(gamePid, game, noParent, gameStarted, lookup)));
+    QVERIFY(!match(game, reported.startedUtc.addSecs(-30), lookup).authorizesWindowedCapture());
+    reported = {};
+
+    // A second session holding the same folder makes it ambiguous.
+    QJsonObject second = snapshot;
+    second[QStringLiteral("sessionId")] = QStringLiteral("second-session");
+    second.remove(QStringLiteral("startedProcessId"));
+    QVERIFY2(context.replaceSource(source, QJsonArray{snapshot, second}, error), qPrintable(error));
+    QCOMPARE(match(game, gameStarted, lookup).confidence, integration::MatchConfidence::None);
+
+    // A later snapshot keeps the time GameHQ first saw the launch.
+    QVERIFY2(context.replaceSource(source, QJsonArray{snapshot}, error), qPrintable(error));
+    now = connected.addSecs(30 * 60);
+    QVERIFY2(context.replaceSource(source, QJsonArray{snapshot}, error), qPrintable(error));
+    QCOMPARE(match(game, gameStarted, lookup).confidence,
+             integration::MatchConfidence::LaunchedInstallDirectory);
+    QCOMPARE(context.sessions().constFirst().firstSeenAtUtc, connected);
+}
+
 // (#43): every session change must bump the version and change the explanation.
 void IntegrationServiceTest::sessionChangesAreReexplainedForTheSameProcess()
 {

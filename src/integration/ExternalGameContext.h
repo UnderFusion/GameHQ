@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <functional>
+#include <utility>
 
 class QTimer;
 
@@ -30,6 +31,10 @@ struct ExternalGameSession
     quint32 startedProcessId = 0;
     QDateTime occurredAtUtc;
     QDateTime launchRequestedAtUtc; // the "starting" event, kept across later phases
+    // GameHQ's own clock when it first heard of this session, kept across
+    // updates. The only timing a reconnect snapshot leaves for a launch that
+    // happened before the plugin connected (#43).
+    QDateTime firstSeenAtUtc;
     QString phase;
     quint64 sequence = 0;   // insertion/update order, for evicting the oldest
 };
@@ -39,6 +44,15 @@ struct ExternalGameSession
 // started inside the game's folder during that launch (#43).
 enum class MatchConfidence { None, InstallDirectory, LaunchedInstallDirectory, LaunchExecutable,
                              DescendantProcess, ExactProcess };
+
+// What GameHQ can see of the process Playnite reported for a launch.
+struct ReportedProcess
+{
+    bool running = false;   // false: it has exited (or never existed)
+    QString executablePath; // empty when it runs but cannot be inspected
+    QDateTime startedUtc;
+};
+using ProcessLookup = std::function<ReportedProcess(quint32)>;
 
 // Short English name for logs ("exact process", "none", ...).
 QString matchConfidenceName(MatchConfidence confidence);
@@ -113,7 +127,8 @@ public:
     ExternalGameMatch matchForeground(
         quint32 foregroundPid, const QString &executablePath, bool alreadyGame,
         const std::function<bool(quint32, quint32)> &isDescendant,
-        const QDateTime &processStartedUtc = QDateTime()) const;
+        const QDateTime &processStartedUtc = QDateTime(),
+        const ProcessLookup &lookupReported = {}) const;
     // One bounded line per session (newest first, at most MaxExplainedSessions)
     // saying how the process relates to it: reported pid, launch executable,
     // install folder and start time against the launch. For logs only; it
@@ -122,7 +137,10 @@ public:
     QString explainForeground(
         quint32 foregroundPid, const QString &executablePath,
         const std::function<bool(quint32, quint32)> &isDescendant,
-        const QDateTime &processStartedUtc) const;
+        const QDateTime &processStartedUtc,
+        const ProcessLookup &lookupReported = {}) const;
+    // Replaces the clock that stamps firstSeenAtUtc; tests only.
+    void setClockForTesting(std::function<QDateTime()> nowUtc) { m_nowUtc = std::move(nowUtc); }
 
 signals:
     void changed();
@@ -135,12 +153,14 @@ private:
     // Lifecycle log lines are rate-limited per window so a chatty client
     // cannot flood the log. Called with m_lock held for writing.
     bool allowLifecycleLog();
+    QDateTime nowUtc() const { return m_nowUtc ? m_nowUtc() : QDateTime::currentDateTimeUtc(); }
 
     QHash<QString, ExternalGameSession> m_sessions;
     quint64 m_nextSequence = 1;
     std::atomic<quint64> m_stateVersion{0};
     mutable QReadWriteLock m_lock;
     QHash<QString, QTimer *> m_expiryTimers;
+    std::function<QDateTime()> m_nowUtc;
     QElapsedTimer m_logClock;
     DiagnosticLogBudget m_lifecycleLogBudget{MaxLifecycleLogLines, LifecycleLogWindowMs};
 };

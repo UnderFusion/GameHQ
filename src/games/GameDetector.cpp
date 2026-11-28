@@ -22,6 +22,7 @@
 #include <winver.h>
 
 #include <atomic>
+#include <iterator>
 #include <unordered_map>
 
 namespace
@@ -527,6 +528,36 @@ QDateTime processStartedUtc(quint64 fileTime)
                                           QTimeZone::UTC);
 }
 
+// Whether the process Playnite reported for a launch still runs, and from
+// where (#43). A process GameHQ may not open still runs; its path stays
+// unknown, which never vouches for an install folder.
+integration::ReportedProcess lookupReportedProcess(quint32 pid)
+{
+    integration::ReportedProcess facts;
+    if (pid == 0)
+        return facts;
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        facts.running = GetLastError() == ERROR_ACCESS_DENIED;
+        return facts;
+    }
+    DWORD exitCode = 0;
+    if (GetExitCodeProcess(process, &exitCode) && exitCode != STILL_ACTIVE) {
+        CloseHandle(process);
+        return facts;
+    }
+    facts.running = true;
+    wchar_t path[1024]{};
+    DWORD size = static_cast<DWORD>(std::size(path));
+    if (QueryFullProcessImageNameW(process, 0, path, &size))
+        facts.executablePath = QString::fromWCharArray(path, static_cast<int>(size));
+    quint64 created = 0;
+    if (ProcessIdentity::creationTimeOf(process, created))
+        facts.startedUtc = processStartedUtc(created);
+    CloseHandle(process);
+    return facts;
+}
+
 // current() runs on every capture tick; log only when the outcome changes.
 std::atomic<quintptr> g_lastShellOutcome{0};
 
@@ -600,7 +631,7 @@ void logPlayniteMatch(const integration::ExternalGameContext& context, const For
              context.explainForeground(static_cast<quint32>(g.pid), g.executablePath,
                                        [](quint32 child, quint32 ancestor) {
                                            return isDescendantProcess(child, ancestor);
-                                       }, started));
+                                       }, started, lookupReportedProcess));
 }
 } // namespace
 
@@ -648,7 +679,7 @@ ForegroundGame GameDetector::current()
             static_cast<quint32>(g.pid), g.executablePath, g.isGame,
             [](quint32 child, quint32 ancestor) {
                 return isDescendantProcess(child, ancestor);
-            }, processStartedUtc(g.processStarted));
+            }, processStartedUtc(g.processStarted), lookupReportedProcess);
         if (match.confidence != integration::MatchConfidence::None) {
             g.hasExternalIdentity = true;
             g.externalSource = match.session.sourceId;
@@ -741,7 +772,8 @@ bool GameDetector::canRetainCaptureTarget(const ForegroundGame& target, const Co
         if (!context) return false;
         const auto match = context->matchForeground(target.pid, target.executablePath,
                                                     target.isGame, isDescendantProcess,
-                                                    processStartedUtc(target.processStarted));
+                                                    processStartedUtc(target.processStarted),
+                                                    lookupReportedProcess);
         return match.confidence != integration::MatchConfidence::None
             && match.session.sourceId == target.externalSource
             && match.session.sessionId == target.externalSessionId

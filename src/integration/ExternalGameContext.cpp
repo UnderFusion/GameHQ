@@ -76,6 +76,53 @@ QString logSafe(const QString &text, int maximum = 120)
     return QLatin1Char('"') + safe + QLatin1Char('"');
 }
 
+// The span in which a launch's own process may have started, and what it is
+// measured from. Invalid when nothing dates the launch.
+struct LaunchWindow
+{
+    QDateTime earliest;
+    QDateTime latest;
+    QDateTime reference; // shown in the log against the process start
+    QString basis;
+};
+
+LaunchWindow launchWindowFor(const integration::ExternalGameSession &session,
+                             const integration::ReportedProcess *reported)
+{
+    LaunchWindow window;
+    if (session.launchRequestedAtUtc.isValid()) {
+        // The "starting" event precedes the process.
+        window.reference = session.launchRequestedAtUtc;
+        window.earliest = window.reference.addSecs(-5);
+        window.basis = QStringLiteral("the launch");
+    } else if (session.occurredAtUtc.isValid()) {
+        // Without it, Playnite reports "started" shortly after the process appears.
+        window.reference = session.occurredAtUtc;
+        window.earliest = window.reference.addSecs(-120);
+        window.basis = QStringLiteral("the event");
+    } else if (reported && reported->running && reported->startedUtc.isValid()) {
+        // A snapshot without times: the launcher Playnite still tracks in the
+        // game's folder dates the launch.
+        window.reference = reported->startedUtc.toUTC();
+        window.earliest = window.reference.addSecs(-5);
+        window.basis = QStringLiteral("the reported process");
+    } else if (session.firstSeenAtUtc.isValid()) {
+        // A snapshot without times, for a launch made before the plugin
+        // connected: the game is already running, but only recently.
+        window.reference = session.firstSeenAtUtc;
+        window.earliest = window.reference.addSecs(-kLaunchWindowSecs);
+        window.latest = window.reference.addSecs(kLaunchWindowSecs);
+        window.basis = QStringLiteral("the snapshot");
+        return window;
+    } else {
+        return window;
+    }
+    // A program first started long after the launch (a bundled tool, a crash
+    // reporter) is not the game the launch started.
+    window.latest = window.earliest.addSecs(kLaunchWindowSecs);
+    return window;
+}
+
 QString logTime(const QDateTime &utc)
 {
     return utc.isValid() ? utc.toUTC().toString(QStringLiteral("HH:mm:ss.zzz'Z'"))
@@ -256,6 +303,8 @@ bool ExternalGameContext::upsert(const QString &sourceId, const QJsonObject &obj
         }
     }
     const auto previous = m_sessions.constFind(sessionKey);
+    session.firstSeenAtUtc = previous != m_sessions.cend() && previous->firstSeenAtUtc.isValid()
+        ? previous->firstSeenAtUtc : nowUtc();
     if (previous != m_sessions.cend() && previous->launchRequestedAtUtc.isValid())
         session.launchRequestedAtUtc = previous->launchRequestedAtUtc;
     else if (phase == QStringLiteral("starting"))
@@ -300,10 +349,14 @@ bool ExternalGameContext::replaceSource(const QString &sourceId, const QJsonArra
         QWriteLocker locker(&m_lock);
         // A reconnect snapshot carries no event times; keep the ones already
         // known for the same launch so its timing evidence survives.
+        const QDateTime now = nowUtc();
         for (ExternalGameSession &session : parsed) {
             const auto known = m_sessions.constFind(key(sourceId, session.sessionId));
-            if (known == m_sessions.cend())
+            if (known == m_sessions.cend()) {
+                session.firstSeenAtUtc = now;
                 continue;
+            }
+            session.firstSeenAtUtc = known->firstSeenAtUtc.isValid() ? known->firstSeenAtUtc : now;
             if (!session.occurredAtUtc.isValid())
                 session.occurredAtUtc = known->occurredAtUtc;
             session.launchRequestedAtUtc = known->launchRequestedAtUtc;
@@ -418,7 +471,7 @@ QList<ExternalGameSession> ExternalGameContext::launchedSessions() const
 ExternalGameMatch ExternalGameContext::matchForeground(
     quint32 foregroundPid, const QString &executablePath, bool alreadyGame,
     const std::function<bool(quint32, quint32)> &isDescendant,
-    const QDateTime &processStartedUtc) const
+    const QDateTime &processStartedUtc, const ProcessLookup &lookupReported) const
 {
     const QList<ExternalGameSession> snapshot = sessions();
     for (const ExternalGameSession &session : snapshot) {
@@ -458,10 +511,10 @@ ExternalGameMatch ExternalGameContext::matchForeground(
     }
     // A Steam (or other store URL) launch gives Playnite neither the game's
     // process nor its executable, so a windowed game never matched above and
-    // "Any games" skipped it (#43). Accept the install folder only when the
-    // launch named nothing more specific, exactly one running session holds the
-    // path, and the process started during that launch: a tool already running
-    // from the folder, or a second game sharing it, stays unauthorised.
+    // "Only in games" skipped it (#43). Accept the install folder only when the
+    // launch named no executable, exactly one running session holds the path,
+    // and the process started during that launch: a tool already running from
+    // the folder, or a second game sharing it, stays unauthorised.
     if (foregroundPid && processStartedUtc.isValid()
         && executablePath.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) {
         const ExternalGameSession* candidate = nullptr;
@@ -478,18 +531,24 @@ ExternalGameMatch ExternalGameContext::matchForeground(
             candidate = &session;
         }
         if (candidate && !ambiguous && candidate->phase == QStringLiteral("started")
-            && candidate->startedProcessId == 0 && candidate->launchExecutable.isEmpty()) {
-            // The "starting" event precedes the process; without it, Playnite
-            // reports "started" shortly after the process appears.
-            const QDateTime earliest = candidate->launchRequestedAtUtc.isValid()
-                ? candidate->launchRequestedAtUtc.addSecs(-5)
-                : candidate->occurredAtUtc.isValid() ? candidate->occurredAtUtc.addSecs(-120)
-                                                     : QDateTime();
-            // A program first started long after the launch (a bundled tool,
-            // a crash reporter) is not the game the launch started.
+            && candidate->launchExecutable.isEmpty()) {
+            // Playnite's folder watcher can report another process: a launch
+            // stub that restarted the game through Steam and exited (#43,
+            // Beta 8 log), or a launcher still open in the same folder. It is
+            // neither the game nor its ancestor (checked above) and does not
+            // contradict the folder. A reported process running elsewhere does.
+            bool reportedAllows = candidate->startedProcessId == 0;
+            ReportedProcess reported;
+            if (!reportedAllows && lookupReported) {
+                reported = lookupReported(candidate->startedProcessId);
+                reportedAllows = !reported.running
+                    || pathInside(reported.executablePath, candidate->installDirectory);
+            }
+            const LaunchWindow window = launchWindowFor(
+                *candidate, candidate->startedProcessId ? &reported : nullptr);
             const QDateTime started = processStartedUtc.toUTC();
-            if (earliest.isValid() && started >= earliest
-                && started <= earliest.addSecs(kLaunchWindowSecs))
+            if (reportedAllows && window.earliest.isValid() && started >= window.earliest
+                && started <= window.latest)
                 return { MatchConfidence::LaunchedInstallDirectory, *candidate };
         }
     }
@@ -505,7 +564,7 @@ ExternalGameMatch ExternalGameContext::matchForeground(
 QString ExternalGameContext::explainForeground(
     quint32 foregroundPid, const QString &executablePath,
     const std::function<bool(quint32, quint32)> &isDescendant,
-    const QDateTime &processStartedUtc) const
+    const QDateTime &processStartedUtc, const ProcessLookup &lookupReported) const
 {
     QList<ExternalGameSession> snapshot = sessions();
     if (snapshot.isEmpty())
@@ -519,12 +578,23 @@ QString ExternalGameContext::explainForeground(
     for (int i = 0; i < snapshot.size() && i < MaxExplainedSessions; ++i) {
         const ExternalGameSession &session = snapshot.at(i);
         QString pid = QStringLiteral("none");
+        ReportedProcess reported;
+        bool haveReported = false;
         if (session.startedProcessId) {
             const bool self = session.startedProcessId == foregroundPid;
             const bool ancestor = !self && foregroundPid && isDescendant
                 && isDescendant(foregroundPid, session.startedProcessId);
-            const QString relation = self ? QStringLiteral("this process")
+            QString relation = self ? QStringLiteral("this process")
                 : ancestor ? QStringLiteral("an ancestor") : QStringLiteral("another process");
+            if (!self && !ancestor && lookupReported) {
+                reported = lookupReported(session.startedProcessId);
+                haveReported = true;
+                relation += !reported.running ? QStringLiteral(", exited")
+                    : reported.executablePath.isEmpty() ? QStringLiteral(", running, path unknown")
+                    : pathInside(reported.executablePath, session.installDirectory)
+                        ? QStringLiteral(", running inside the install folder")
+                        : QStringLiteral(", running outside the install folder");
+            }
             pid = QStringLiteral("%1 (%2)").arg(session.startedProcessId).arg(relation);
         }
         QString exe = QStringLiteral("none");
@@ -542,15 +612,14 @@ QString ExternalGameContext::explainForeground(
             else
                 folder = QStringLiteral("inside a too broad folder");
         }
-        const bool fromLaunch = session.launchRequestedAtUtc.isValid();
-        const QDateTime reference = fromLaunch ? session.launchRequestedAtUtc : session.occurredAtUtc;
+        const LaunchWindow window = launchWindowFor(session, haveReported ? &reported : nullptr);
         QString start = QStringLiteral("unknown");
-        if (processStartedUtc.isValid() && reference.isValid()) {
-            const qint64 ms = reference.msecsTo(processStartedUtc.toUTC());
+        if (processStartedUtc.isValid() && window.reference.isValid()) {
+            const qint64 ms = window.reference.msecsTo(processStartedUtc.toUTC());
             start = QStringLiteral("%1 s %2 %3")
                         .arg(QString::number(qAbs(ms) / 1000.0, 'f', 1),
                              ms < 0 ? QStringLiteral("before") : QStringLiteral("after"),
-                             fromLaunch ? QStringLiteral("the launch") : QStringLiteral("the event"));
+                             window.basis);
         }
         parts << QStringLiteral("%1 %2: pid %3, launch exe %4, install folder %5, process start %6")
                      .arg(logSafe(session.name, 64), session.phase, pid, exe, folder, start);
