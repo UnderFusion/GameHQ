@@ -4,6 +4,8 @@
 #include "localization/NativeText.h"
 
 #include <QAction>
+#include <QDebug>
+#include <QElapsedTimer>
 #include <QCoreApplication>
 #include <QIcon>
 #include <QMenu>
@@ -11,6 +13,7 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QPixmap>
+#include <QTimer>
 
 namespace {
 
@@ -130,7 +133,26 @@ TrayIcon::TrayIcon(QObject* parent, bool show)
     m_captureTargetsMenu = m_menu->addMenu(QString());
     m_automaticCaptureAction = m_menu->addAction(QString(), this, &TrayIcon::automaticCaptureRequested);
     setCaptureTargets({}, false);
-    connect(m_menu, &QMenu::aboutToShow, this, &TrayIcon::captureMenuOpening);
+    connect(m_menu, &QMenu::aboutToShow, this, [this] {
+        m_menuOpen = true;
+        m_preparingMenu = true;
+        QElapsedTimer opening;
+        opening.start();
+        emit captureMenuOpening();
+        m_preparingMenu = false;
+        // The shell only lets the menu take the foreground briefly after the
+        // click; work here delays the popup (t60).
+        if (opening.elapsed() >= 50)
+            qWarning().noquote() << QStringLiteral("Tray: menu preparation took %1 ms")
+                                        .arg(opening.elapsed());
+    });
+    // Status changes while the menu is open are applied when it closes, so the
+    // shell never modifies the icon under the open menu (t60).
+    connect(m_menu, &QMenu::aboutToHide, this, [this] {
+        m_menuOpen = false;
+        if (m_refreshPending)
+            QTimer::singleShot(0, this, &TrayIcon::refreshTray);
+    });
     m_menu->addSeparator();
 
     m_quitAction = m_menu->addAction(makeGlyph(ink, drawExit), QString());
@@ -210,6 +232,15 @@ void TrayIcon::applyStatusMode(const QString& value)
 
 void TrayIcon::refreshTray()
 {
+    // A menu that never appeared (or closed without aboutToHide) must not
+    // hold the icon forever.
+    if (m_menuOpen && !m_preparingMenu && !m_menu->isVisible())
+        m_menuOpen = false;
+    if (m_menuOpen) {
+        m_refreshPending = true;
+        return;
+    }
+    m_refreshPending = false;
     m_tray->setIcon(m_renderer.icon(m_status->visual(), m_mode));
     m_tray->setToolTip(m_status->tooltip());
 }

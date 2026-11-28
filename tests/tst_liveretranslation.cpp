@@ -5,6 +5,7 @@
 
 #include <QAction>
 #include <QList>
+#include <QMenu>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -81,6 +82,7 @@ class LiveRetranslationTest : public QObject
     Q_OBJECT
 
 private slots:
+    void trayMenuHoldsStatusUpdatesUntilItCloses();
     void repeatedSwitchesRefreshEveryRepresentativeSurfaceAtomically();
     void failedSwitchRetainsTheCompletePreviousState();
     void switchingObjectsAndTranslatorStackAreReleased();
@@ -330,6 +332,34 @@ void LiveRetranslationTest::switchingObjectsAndTranslatorStackAreReleased()
     QVERIFY(qmlObject.isNull());
     QCOMPARE(qtTrId("gamehq.release_notes.title"),
              QStringLiteral("gamehq.release_notes.title"));
+}
+
+// t60: opening the tray menu must only read cached state, and the icon and
+// tooltip must not be modified under the open menu; the latest status is
+// applied once it closes.
+void LiveRetranslationTest::trayMenuHoldsStatusUpdatesUntilItCloses()
+{
+    TrayIcon tray(nullptr, false);
+    QMenu *menu = tray.contextMenuForTesting();
+    QVERIFY(menu);
+    QSignalSpy opening(&tray, &TrayIcon::captureMenuOpening);
+    const QString before = tray.tooltipText();
+    menu->popup(QPoint(10, 10));
+    QTRY_VERIFY(menu->isVisible());
+    QCOMPARE(opening.count(), 1);
+
+    tray.status()->setForegroundGame(QStringLiteral("Celeste"), true, true);
+    tray.status()->reportScreenshotSaved();
+    QCOMPARE(tray.tooltipText(), before);
+
+    menu->hide();
+    QTRY_VERIFY(tray.tooltipText().contains(QStringLiteral("Game: Celeste")));
+    QVERIFY(tray.tooltipText().contains(QStringLiteral("Screenshot saved")));
+
+    // Closed again: updates apply at once.
+    QCOMPARE(opening.count(), 1);
+    tray.status()->clearForegroundGame();
+    QVERIFY(!tray.tooltipText().contains(QStringLiteral("Celeste")));
 }
 
 QTEST_MAIN(LiveRetranslationTest)

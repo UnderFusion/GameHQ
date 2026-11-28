@@ -28,6 +28,7 @@ public:
     // The status model behind the icon. Never null: it exists from
     // construction so wiring can happen before the tray is shown.
     TrayStatus* status() const { return m_status; }
+    QMenu* contextMenuForTesting() const { return m_menu; }
 
     // Reads ui.tray_status_display and follows later changes to it, so
     // switching the mode in Settings repaints the tray without a restart.
@@ -78,4 +79,7 @@ private:
     TrayStatus* m_status = nullptr;
     TrayIconRenderer m_renderer;
     TrayIconRenderer::Mode m_mode = TrayIconRenderer::Mode::Badge;
+    bool m_menuOpen = false;        // icon/tooltip updates wait for the menu to close
+    bool m_refreshPending = false;
+    bool m_preparingMenu = false;
 };

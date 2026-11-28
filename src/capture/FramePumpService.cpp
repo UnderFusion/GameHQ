@@ -514,11 +514,15 @@ ForegroundGame FramePumpService::selectTarget(const ForegroundGame& foreground)
 
 QList<ForegroundGame> FramePumpService::captureTargets()
 {
-    if (m_preparingForUpdate || m_exitRequested || !GameDetector::onInputDesktop())
+    // Runs while the tray menu opens, inside the shell's right-click: no
+    // foreground detection, process snapshot or Playnite match here (t60). The
+    // capture tick keeps the list current; a window that closed since is left
+    // out, and pinTarget() verifies the chosen one fully.
+    if (m_preparingForUpdate || m_exitRequested)
         return {};
-    selectTarget(GameDetector::current());
     m_recentTargets.removeIf([this](const ForegroundGame& game) {
-        return !GameDetector::canRetainCaptureTarget(game, m_config);
+        return !GameDetector::shouldCapture(game, m_config)
+            || !GameDetector::windowMatchesProcess(game.hwnd, game.pid, game.processStarted);
     });
     return m_recentTargets;
 }
