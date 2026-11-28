@@ -346,6 +346,48 @@ private slots:
         QCOMPARE(saveFinished.first().at(0).toULongLong(), 12ULL);
     }
 
+    // #37: an idle app that starts drawing again while its one-shot
+    // screenshot is in flight must not stop the poll timer serving that
+    // screenshot; the replay rebuild waits until the screenshot is done.
+    void framesResumingDuringAOneShotScreenshotKeepItsPollTimer()
+    {
+        FramePumpWorker worker;
+        worker.m_pumpGeneration = 5;
+        worker.m_pipe = new FramePumpWorker::Pipeline;
+        auto* pipe = worker.m_pipe;
+        pipe->timer = new QTimer;
+        pipe->timer->start(1000);
+        pipe->recorder = new SegmentRecorder;
+        pipe->paused = true;
+        pipe->still = new FramePumpWorker::Pipeline::StillCapture;
+        pipe->still->requestId = 21;
+        QSignalSpy pausedChanged(&worker, &FramePumpWorker::capturePausedChanged);
+        QSignalSpy restart(&worker, &FramePumpWorker::restartRequested);
+
+        worker.resumeAfterPause();
+        QVERIFY(pipe->paused);
+        QVERIFY(pipe->timer->isActive());
+        QVERIFY(pausedChanged.isEmpty());
+        QVERIFY(restart.isEmpty());
+
+        // A stale cancel leaves the screenshot in flight.
+        worker.cancelScreenshotOnWorker(20);
+        QVERIFY(pipe->still);
+        worker.resumeAfterPause();
+        QVERIFY(restart.isEmpty());
+
+        worker.cancelScreenshotOnWorker(21);
+        QVERIFY(!pipe->still);
+        worker.resumeAfterPause();
+        QVERIFY(!pipe->paused);
+        QVERIFY(!pipe->timer->isActive());
+        QCOMPARE(pausedChanged.size(), 1);
+        QCOMPARE(pausedChanged.constFirst().at(0).toULongLong(), 5ULL);
+        QCOMPARE(pausedChanged.constFirst().at(1).toBool(), false);
+        QCOMPARE(restart.size(), 1);
+        QCOMPARE(restart.constFirst().at(0).toULongLong(), 5ULL);
+    }
+
     void busyFramePoolYieldsToQueuedCaptureControls()
     {
         // Windows can supply a new frame as soon as the last one is released.
@@ -1249,7 +1291,10 @@ private slots:
             ReleaseDC(app, dc);
         }
         QVERIFY(SUCCEEDED(DwmFlush()));
-        QTest::qWait(2600);     // longer than kFreshFrameMs without a frame
+        // Frame starvation as the worker sees it: no WGC frame for
+        // kFreshFrameMs pauses the session, not merely elapsed time.
+        QVERIFY(!pump.m_capturePaused);
+        QTRY_VERIFY_WITH_TIMEOUT(pump.m_capturePaused, 5000);
         const bool pointerControl = !pointerLog.take().join(u'|')
             .contains(QLatin1String("cannot change mouse pointer capture"));
 

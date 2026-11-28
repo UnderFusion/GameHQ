@@ -103,6 +103,7 @@ private:
     bool screenshotNeedsStillCapture() const;
     bool startStillCapture(quint64 requestId, QString* reason);
     void pollStillCapture();
+    void resumeAfterPause();
     void finishStillCapture(const QImage& image, const QString& failure);
 
     // startPump bring-up, one phase per step, in call order. Each reports its own

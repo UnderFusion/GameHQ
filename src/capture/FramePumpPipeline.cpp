@@ -866,6 +866,23 @@ void FramePumpWorker::pollStillCapture()
                                              : QString());
 }
 
+// Frames are back after a pause; the replay rebuild stops this poll timer.
+// A one-shot screenshot in flight (the #37 static-window fallback) is served
+// by this timer and owns the session, so the service would defer the rebuild
+// until the screenshot timed out. Stay paused until it is done: the next
+// frame afterwards resumes normally.
+void FramePumpWorker::resumeAfterPause()
+{
+    if (!m_pipe || !m_pipe->paused || m_pipe->still)
+        return;
+    m_pipe->paused = false;
+    emit capturePausedChanged(m_pumpGeneration, false);
+    if (m_pipe->recorder) {
+        m_pipe->timer->stop();
+        emit restartRequested(m_pumpGeneration, QStringLiteral("Game frames resumed"));
+    }
+}
+
 void FramePumpWorker::finishStillCapture(const QImage& image, const QString& failure)
 {
     const quint64 requestId = m_pipe->still->requestId;
@@ -1245,12 +1262,7 @@ void FramePumpWorker::poll()
                             && frameTime.Duration >= m_pipe->cursorPolicyQpc100ns)
                             completeScreenshot();
                         if (m_pipe->paused) {
-                            m_pipe->paused = false;
-                            emit capturePausedChanged(m_pumpGeneration, false);
-                            if (m_pipe->recorder) {
-                                m_pipe->timer->stop();
-                                emit restartRequested(m_pumpGeneration, QStringLiteral("Game frames resumed"));
-                            }
+                            resumeAfterPause();
                         } else if (m_pipe->recorder && frameTime.Duration >= m_pipe->encStartQpc100ns) {
                             if (m_bufferState == ReplayBufferState::Starting && m_pipe->recorder->isActive())
                                 reportBufferState(ReplayBufferState::Recording);
