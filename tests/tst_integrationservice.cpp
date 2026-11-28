@@ -24,6 +24,7 @@ private slots:
     void unknownStartedProcessIdKeepsTheSession();
     void startedFileActionIdentifiesOnlyItsOwnWindow();
     void storeUrlLaunchIdentifiesAProcessStartedInItsFolder();
+    void storeUrlLaunchAcceptsThePluginsOwnMessages();
     void xboxShellFallbackStaysNarrow();
     void overlappingPlayniteReconnectKeepsLiveState();
     void handlerDisconnectDuringBufferedFramesIsSafe();
@@ -377,6 +378,65 @@ void IntegrationServiceTest::externalIdentityRequiresProcessOrSafeGamePath()
     const auto crossDrive = context.matchForeground(
         99, QStringLiteral("D:/Other/game.exe"), true, noDescendant);
     QCOMPARE(crossDrive.confidence, integration::MatchConfidence::None);
+}
+
+// #43 with the exact shapes GameHQ.Playnite 0.4.14 sends: .NET round-trip
+// ("o") UTC times with seven fractional digits, Windows paths as Playnite
+// stores them (backslashes, trailing separator, any letter case), no pid and
+// no executable for a steam:// launch, then a reconnect snapshot.
+void IntegrationServiceTest::storeUrlLaunchAcceptsThePluginsOwnMessages()
+{
+    integration::ExternalGameContext context;
+    const QString source = QStringLiteral("GameHQ.Playnite");
+    const QDateTime starting = QDateTime(QDate(2026, 11, 28), QTime(1, 0, 0), QTimeZone::UTC);
+    const auto dotNet = [](const QDateTime& time) {
+        return time.toUTC().toString(QStringLiteral("yyyy-MM-ddTHH:mm:ss.zzz")) + QStringLiteral("4567Z");
+    };
+    QJsonObject message{
+        { QStringLiteral("sessionId"), QStringLiteral("6f1c2a52-6e0b-4f5e-9a51-1b2f9c0d7e11") },
+        { QStringLiteral("playniteGameId"), QStringLiteral("0b6f6b8c-3f1d-4d4f-a2d5-7a8f2b9c1e33") },
+        { QStringLiteral("name"), QStringLiteral("Team Fortress 2 Classified") },
+        { QStringLiteral("sourceName"), QStringLiteral("Steam") },
+        { QStringLiteral("platformNames"), QJsonArray{ QStringLiteral("PC (Windows)") } },
+        { QStringLiteral("installDirectory"),
+          QStringLiteral("D:\\SteamLibrary\\steamapps\\common\\Team Fortress 2 Classified\\") },
+        { QStringLiteral("occurredAtUtc"), dotNet(starting) }
+    };
+    QString error;
+    QVERIFY2(context.upsert(source, message, QStringLiteral("starting"), error), qPrintable(error));
+    message[QStringLiteral("occurredAtUtc")] = dotNet(starting.addSecs(35));
+    QVERIFY2(context.upsert(source, message, QStringLiteral("started"), error), qPrintable(error));
+
+    // QueryFullProcessImageName spelling, which need not match Playnite's case.
+    const QString game = QStringLiteral(
+        "D:\\SteamLibrary\\SteamApps\\common\\Team Fortress 2 Classified\\tf2classified_win64.exe");
+    const auto match = [&](const QDateTime& started) {
+        return context.matchForeground(4242, game, false, {}, started);
+    };
+    const integration::ExternalGameMatch launched = match(starting.addSecs(25));
+    QCOMPARE(launched.confidence, integration::MatchConfidence::LaunchedInstallDirectory);
+    QVERIFY(launched.authorizesWindowedCapture());
+    QCOMPARE(launched.session.name, QStringLiteral("Team Fortress 2 Classified"));
+    QVERIFY(!match(starting.addSecs(-30)).authorizesWindowedCapture());
+    QVERIFY(!context.matchForeground(4242, QStringLiteral("D:\\SteamLibrary\\steam.exe"), false, {},
+                                     starting.addSecs(25)).authorizesWindowedCapture());
+
+    // The plugin's reconnect snapshot carries neither phase nor time.
+    QJsonObject snapshot = message;
+    snapshot.remove(QStringLiteral("occurredAtUtc"));
+    QVERIFY2(context.replaceSource(source, QJsonArray{snapshot}, error), qPrintable(error));
+    QVERIFY(match(starting.addSecs(25)).authorizesWindowedCapture());
+
+    // GameHQ started after the launch: the snapshot is all it knows, and
+    // without launch timing nothing proves which program is the game.
+    integration::ExternalGameContext late;
+    QVERIFY2(late.replaceSource(source, QJsonArray{snapshot}, error), qPrintable(error));
+    QVERIFY(!late.matchForeground(4242, game, false, {}, starting.addSecs(25))
+                 .authorizesWindowedCapture());
+
+    // Stopping the game withdraws the identity at once.
+    QVERIFY(context.remove(source, message.value(QStringLiteral("sessionId")).toString()));
+    QVERIFY(!match(starting.addSecs(25)).authorizesWindowedCapture());
 }
 
 void IntegrationServiceTest::xboxShellFallbackStaysNarrow()

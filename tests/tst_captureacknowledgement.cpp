@@ -596,6 +596,90 @@ private slots:
         QCOMPARE(pump.selectTarget(shell).hwnd, gameWindow);
     }
 
+    // #43 with #37: a windowed Steam game Playnite launched by URL is a game
+    // only while its launch session lives, in every capture mode, and capture
+    // follows a mode change on the next selection; a replay cache plays no part.
+    void storeUrlGameEligibilityFollowsModeAndSession()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/storeurl-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::ReplayAuto, false);
+        config.setValue(ConfigKeys::CaptureBackground, true);
+        HWND window = CreateWindowExW(0, L"STATIC", L"Steam game", 0, 0, 0, 32, 32,
+                                      HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto destroyWindow = qScopeGuard([&] { DestroyWindow(window); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        const quint64 startedTicks = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        const QDateTime startedUtc = QDateTime::fromMSecsSinceEpoch(
+            qint64(startedTicks / 10000) - 11644473600000LL, QTimeZone::UTC);
+
+        integration::ExternalGameContext context;
+        GameDetector::setExternalContext(&context);
+        const auto detach = qScopeGuard([] { GameDetector::setExternalContext(nullptr); });
+        const QString source = QStringLiteral("GameHQ.Playnite");
+        QJsonObject launch{
+            { QStringLiteral("sessionId"), QStringLiteral("steam-url") },
+            { QStringLiteral("playniteGameId"), QStringLiteral("steam-game") },
+            { QStringLiteral("name"), QStringLiteral("Steam game") },
+            { QStringLiteral("installDirectory"), QCoreApplication::applicationDirPath() },
+            { QStringLiteral("occurredAtUtc"), startedUtc.addSecs(-2).toString(Qt::ISODateWithMs) }
+        };
+        QString error;
+        QVERIFY2(context.upsert(source, launch, QStringLiteral("starting"), error), qPrintable(error));
+        launch[QStringLiteral("occurredAtUtc")] = startedUtc.addSecs(30).toString(Qt::ISODateWithMs);
+        QVERIFY2(context.upsert(source, launch, QStringLiteral("started"), error), qPrintable(error));
+
+        ForegroundGame app;
+        app.valid = true;
+        app.hwnd = window;
+        app.pid = GetCurrentProcessId();
+        app.processStarted = startedTicks;
+        app.w = app.h = 32;
+        app.executablePath = QCoreApplication::applicationFilePath();
+        const auto identify = [&](ForegroundGame g) {
+            const auto match = context.matchForeground(quint32(g.pid), g.executablePath, g.isGame, {},
+                                                       startedUtc);
+            if (match.confidence != integration::MatchConfidence::None) {
+                g.hasExternalIdentity = true;
+                g.externalSource = match.session.sourceId;
+                g.externalSessionId = match.session.sessionId;
+                g.externalId = match.session.playniteGameId;
+                g.isGame = g.isGame || match.authorizesWindowedCapture();
+            }
+            return g;
+        };
+        const ForegroundGame game = identify(app);
+        QVERIFY(game.isGame);
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
+        QVERIFY(GameDetector::shouldCapture(game, &config));
+        QVERIFY(GameDetector::canRetainCaptureTarget(game, &config));
+        QCOMPARE(pump.selectTarget(game).hwnd, window);
+        // Strict list: a Playnite identity never stands in for the owner's list.
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("whitelist"));
+        QVERIFY(!GameDetector::shouldCapture(game, &config));
+        QVERIFY(!pump.selectTarget(game).valid);
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        QCOMPARE(pump.selectTarget(game).hwnd, window);
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
+        QCOMPARE(pump.selectTarget(game).hwnd, window);
+
+        // The game stops: the kept target is dropped on the next selection,
+        // and the same window is no longer a game anywhere but Always mode.
+        QVERIFY(context.remove(source, QStringLiteral("steam-url")));
+        QVERIFY(!GameDetector::canRetainCaptureTarget(game, &config));
+        const ForegroundGame after = identify(app);
+        QVERIFY(!after.isGame);
+        QVERIFY(!pump.selectTarget(after).valid);
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        QCOMPARE(pump.selectTarget(after).hwnd, window);
+    }
+
     void backgroundAndPinResolveTheSameWindowForEveryCapture()
     {
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");
