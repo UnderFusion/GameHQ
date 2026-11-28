@@ -1,4 +1,5 @@
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QRect>
 #include <QVariantList>
@@ -26,6 +27,8 @@ class QTimer;
 
 // The single QML-facing bridge ("app" context property). QML never talks to
 // engines or Win32 directly — see docs/architecture.md dependency rules.
+class QWindow;
+
 class AppController : public QObject
 {
     Q_OBJECT
@@ -132,6 +135,15 @@ public:
     // The rectangle a running window should snap back to when Windows shrank it
     // below its minimum; returns `current` when nothing needs repairing.
     Q_INVOKABLE QRect repairedWindowGeometry(const QRectF& current) const;
+    // Mixed-monitor placement (t61), decided from the monitor Windows says
+    // holds the window (core/WindowPlacement.h settle()). Never moves a window
+    // that is on a connected monitor to another one. Returns 0 when settled,
+    // 1 when it applied a repaired rectangle, 2 when Qt's view of the displays
+    // was corrected or refreshed and QML should settle again shortly.
+    Q_INVOKABLE int settleWindowPlacement(QWindow* window);
+    // True while Qt and Windows agree on the window's monitor and the window
+    // is a normal on-screen window: only such geometry is worth saving.
+    Q_INVOKABLE bool windowPlacementSettled(QWindow* window) const;
     Q_INVOKABLE void setPage(const QString& page);
     Q_INVOKABLE QString settingsCategory() const;
     Q_INVOKABLE void setSettingsCategory(const QString& category);
@@ -298,6 +310,8 @@ private:
     capture::HdrReport m_hdr;
     bool m_hdrProbed = false;
     QTimer* m_hdrPollTimer = nullptr;
+    QString m_lastPlacementLog;          // t61: one line per placement situation
+    QElapsedTimer m_displayRefreshAsked;  // t61: last WM_DISPLAYCHANGE nudge
     QTimer* m_navigationSaveTimer = nullptr;
     int m_lastScanAdded = -1;   // -1 = not yet scanned this session
 };

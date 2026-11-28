@@ -359,6 +359,14 @@ ApplicationWindow {
 
     function doPersistGeometry() {
         persistTimer.stop()
+        // Only a settled normal window is saved: a rectangle measured while Qt
+        // ties the window to the wrong display, or while it is maximized,
+        // minimized or hidden, would reopen GameHQ in the wrong place or at
+        // the wrong size (t61).
+        if (!app.windowPlacementSettled(window)) {
+            app.setConfigValues({ "ui.zoom_level": window.zoomLevel })
+            return
+        }
         // One write for the whole geometry instead of one per value.
         app.setConfigValues({
             "ui.window_width": window.width,
@@ -374,28 +382,39 @@ ApplicationWindow {
             window.doPersistGeometry()
     }
 
-    // Windows can squeeze the window below its minimum when a monitor sleeps or
-    // the DPI/topology changes, which shrinks the whole scaled interface. Snap it
-    // back whenever the window is focused or moves to another screen.
-    function repairShrunkGeometry() {
-        if (window.visibility !== Window.Windowed)
-            return
-        const repaired = app.repairedWindowGeometry(Qt.rect(window.x, window.y,
-                                                            window.width, window.height))
-        if (repaired.x === window.x && repaired.y === window.y
-                && repaired.width === window.width && repaired.height === window.height)
-            return
-        window.x = repaired.x
-        window.y = repaired.y
-        window.width = repaired.width
-        window.height = repaired.height
+    // Mixed monitors (t61): a sleeping or reconnecting display, a DPI change or
+    // an HDR switch can leave Qt with a stale view of where the window is. Once
+    // the window has settled after a screen change or focus, AppController
+    // checks it against the monitor Windows says it is on: it fixes Qt's view
+    // or repairs the size on that same monitor, and never moves the window to
+    // another monitor while the chosen one is connected.
+    property int placementRetries: 0
+    Timer {
+        id: placementTimer
+        interval: 400
+        repeat: false
+        onTriggered: window.settlePlacement()
     }
-    onScreenChanged: Qt.callLater(window.repairShrunkGeometry)
+    function schedulePlacement() {
+        window.placementRetries = 0
+        placementTimer.restart()
+    }
+    function settlePlacement() {
+        const outcome = app.settleWindowPlacement(window)
+        if (outcome === 2 && window.placementRetries < 5) {
+            window.placementRetries += 1
+            placementTimer.restart()
+        } else if (outcome === 0) {
+            // Settled: save where the user put it (no-op when unchanged).
+            window.persistGeometry()
+        }
+    }
+    onScreenChanged: window.schedulePlacement()
 
     onActiveChanged: {
         input.setDesktopFocused(window.active || lightbox.active)
         if (window.active) {
-            Qt.callLater(window.repairShrunkGeometry)
+            window.schedulePlacement()
             Qt.callLater(window.finishControllerFocusRestore)
             Qt.callLater(window.maybeShowPostUpdateGreeting)
         }

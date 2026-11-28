@@ -2,6 +2,7 @@
 #include <QList>
 #include <QRect>
 #include <QSize>
+#include <QString>
 
 #include <limits>
 
@@ -68,5 +69,50 @@ QRect repair(const QRect& current,
              const QList<QRect>& screens,
              const QRect& currentScreen,
              const QSize& minimumSize = QSize(kMinimumWidth, kMinimumHeight));
+
+// One display as Qt lists it: the native monitor handle and device name it
+// belongs to, and its work area in Qt's logical coordinates.
+struct Display
+{
+    quintptr monitor = 0;
+    QString name;
+    QRect workArea;
+};
+
+// The native monitor Windows says holds the window (0: none, the window is
+// off every monitor) and the nearest one, by handle and device name.
+struct NativeWindow
+{
+    quintptr monitor = 0;
+    QString monitorName;
+    quintptr nearestMonitor = 0;
+    QString nearestName;
+};
+
+enum class Settle
+{
+    Keep,           // nothing to do; the geometry may be saved
+    Resize,         // grow or pull it back inside the monitor it is on
+    MoveToNearest,  // it is on no monitor at all: centre it on the nearest
+    FixScreen,      // Qt ties the window to another display than the one it is on
+    RefreshScreens, // Qt does not list the monitor the window is on (yet)
+};
+
+struct Settlement
+{
+    Settle action = Settle::Keep;
+    QRect geometry;    // the rectangle to apply (Resize, MoveToNearest)
+    int display = -1;  // index into the display list it concerns
+};
+
+// Mixed-monitor placement (t61). Windows, not Qt's screen list, decides which
+// monitor the window is on: after a display sleeps, reconnects or switches HDR
+// mode Qt can tie the window to the wrong display (wrong scale) or briefly not
+// list a monitor at all. A window that is on a connected monitor is never
+// moved to another one; only its size is repaired, on that same monitor.
+// `qtDisplay` is the index of the display Qt ties the window to (-1: none).
+Settlement settle(const QRect& current, const QList<Display>& displays,
+                  const NativeWindow& native, int qtDisplay,
+                  const QSize& minimumSize = QSize(kMinimumWidth, kMinimumHeight));
 
 }  // namespace WindowPlacement

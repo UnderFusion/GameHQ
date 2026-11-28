@@ -164,6 +164,145 @@ private slots:
                  QRect(0, 0, 800, 600));
     }
 
+private:
+    // t61: the owner's desktop from the 2026-11-28 log. A 4K TV at 175 %
+    // (logical 2194x1186 work area at the origin) and a 1920x1080 BenQ at
+    // 100 % whose logical origin keeps its native position (3840,522).
+    static constexpr quintptr kTv = 0x10001;
+    static constexpr quintptr kBenq = 0x10002;
+    static WindowPlacement::Display tv()
+    {
+        return { kTv, QStringLiteral("\\\\.\\DISPLAY1"), QRect(0, 0, 2194, 1186) };
+    }
+    static WindowPlacement::Display benq()
+    {
+        return { kBenq, QStringLiteral("\\\\.\\DISPLAY2"), QRect(3840, 522, 1920, 1032) };
+    }
+    static WindowPlacement::NativeWindow onMonitor(quintptr monitor, const QString& name)
+    {
+        WindowPlacement::NativeWindow native;
+        native.monitor = monitor;
+        native.monitorName = name;
+        native.nearestMonitor = monitor;
+        native.nearestName = name;
+        return native;
+    }
+
+private slots:
+    // The jump back: after the TV reconnected in HDR mode Qt no longer listed
+    // it, so the window the owner dragged onto the TV looked unreachable and was
+    // clamped onto the BenQ, five times. Now it stays where the owner put it.
+    void tvMissingFromQtNeverMovesTheWindow()
+    {
+        const QRect onTv(4, 44, 3832, 2112);   // as Qt reported it in the log
+        const auto result = WindowPlacement::settle(
+            onTv, { benq() }, onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::RefreshScreens));
+        QCOMPARE(result.geometry, onTv);
+        QCOMPARE(result.display, -1);
+        // The old repair moved exactly this rectangle onto the BenQ.
+        QCOMPARE(WindowPlacement::repair(onTv, { benq().workArea }, benq().workArea),
+                 QRect(3840, 522, 1920, 1032));
+    }
+
+    // Qt lists the TV but ties the window to the BenQ (wrong scale): fix the
+    // association before judging the rectangle, and do not move it.
+    void staleScreenAssociationIsFixedNotMoved()
+    {
+        const QRect onTv(676, 326, 2657, 1442);
+        const auto result = WindowPlacement::settle(
+            onTv, { tv(), benq() }, onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 1);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::FixScreen));
+        QCOMPARE(result.display, 0);
+        QCOMPARE(result.geometry, onTv);
+    }
+
+    // A stale monitor handle with a matching device name is still "Qt does
+    // not know this monitor yet", never a reason to move.
+    void staleHandleWithKnownNameAsksForRefresh()
+    {
+        WindowPlacement::Display oldTv = tv();
+        oldTv.monitor = 0x9999;
+        const auto result = WindowPlacement::settle(
+            QRect(100, 100, 1500, 820), { oldTv, benq() },
+            onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::RefreshScreens));
+        QCOMPARE(result.display, 0);
+    }
+
+    // Consistent and big enough on the TV: kept, in both directions.
+    void consistentWindowStaysOnTheChosenMonitor()
+    {
+        const auto onTv = WindowPlacement::settle(
+            QRect(386, 186, 1518, 824), { tv(), benq() },
+            onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0);
+        QCOMPARE(int(onTv.action), int(WindowPlacement::Settle::Keep));
+        const auto onBenq = WindowPlacement::settle(
+            QRect(3900, 600, 1280, 760), { tv(), benq() },
+            onMonitor(kBenq, QStringLiteral("\\\\.\\DISPLAY2")), 1);
+        QCOMPARE(int(onBenq.action), int(WindowPlacement::Settle::Keep));
+        // The display order Qt reports does not matter.
+        const auto reordered = WindowPlacement::settle(
+            QRect(386, 186, 1518, 824), { benq(), tv() },
+            onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 1);
+        QCOMPARE(int(reordered.action), int(WindowPlacement::Settle::Keep));
+    }
+
+    // Shrunk below the minimum on the TV: grown on the TV, never moved off it.
+    void shrunkWindowGrowsOnItsOwnMonitor()
+    {
+        const auto result = WindowPlacement::settle(
+            QRect(1900, 1000, 600, 300), { tv(), benq() },
+            onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::Resize));
+        QCOMPARE(result.geometry, QRect(2194 - 1024, 1186 - 640, 1024, 640));
+        QVERIFY(tv().workArea.contains(result.geometry));
+    }
+
+    // Only a window on no monitor moves, to the nearest one Windows names,
+    // not the primary.
+    void offEveryMonitorMovesToTheNearest()
+    {
+        WindowPlacement::NativeWindow native;
+        native.nearestMonitor = kBenq;
+        native.nearestName = QStringLiteral("\\\\.\\DISPLAY2");
+        const auto result = WindowPlacement::settle(
+            QRect(9000, 3000, 1280, 760), { tv(), benq() }, native, 0);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::MoveToNearest));
+        QCOMPARE(result.display, 1);
+        QVERIFY(benq().workArea.contains(result.geometry));
+        QCOMPARE(result.geometry.size(), QSize(1280, 760));
+        // With nothing usable listed it waits instead of guessing.
+        QCOMPARE(int(WindowPlacement::settle(QRect(9000, 3000, 1280, 760), {}, native, -1).action),
+                 int(WindowPlacement::Settle::Keep));
+    }
+
+    // Repeated moves between the monitors, with each transient state Qt can
+    // report on the way, never produce a move to the other monitor.
+    void repeatedMovesNeverCrossMonitors()
+    {
+        const QList<WindowPlacement::Display> both{ tv(), benq() };
+        for (int round = 0; round < 10; ++round) {
+            const bool toTv = round % 2 == 0;
+            const quintptr monitor = toTv ? kTv : kBenq;
+            const QString name = toTv ? QStringLiteral("\\\\.\\DISPLAY1")
+                                      : QStringLiteral("\\\\.\\DISPLAY2");
+            const QRect rect = toTv ? QRect(200, 150, 1518, 824) : QRect(4000, 600, 1518, 824);
+            const QRect home = toTv ? tv().workArea : benq().workArea;
+            for (const int qtDisplay : { 0, 1, -1 }) {
+                for (const auto& listed : { both, QList<WindowPlacement::Display>{ toTv ? benq() : tv() } }) {
+                    const auto result = WindowPlacement::settle(rect, listed, onMonitor(monitor, name),
+                                                                qtDisplay);
+                    if (result.action == WindowPlacement::Settle::Resize
+                        || result.action == WindowPlacement::Settle::MoveToNearest)
+                        QVERIFY2(home.intersects(result.geometry), "moved to another monitor");
+                    else
+                        QCOMPARE(result.geometry, rect);
+                }
+            }
+        }
+    }
+
     void survivesWithoutScreens()
     {
         const QRect rect = WindowPlacement::restore(saved(200, 100), {}, QRect());

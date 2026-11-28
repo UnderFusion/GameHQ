@@ -53,6 +53,87 @@ QRect WindowPlacement::restore(const Saved& saved, const QList<QRect>& screens,
     return QRect(QPoint(x, y), recovered);
 }
 
+namespace {
+
+int displayFor(const QList<WindowPlacement::Display>& displays, quintptr monitor)
+{
+    if (monitor == 0)
+        return -1;
+    for (int i = 0; i < displays.size(); ++i) {
+        if (displays.at(i).monitor == monitor)
+            return i;
+    }
+    return -1;
+}
+
+int displayNamed(const QList<WindowPlacement::Display>& displays, const QString& name)
+{
+    if (name.isEmpty())
+        return -1;
+    for (int i = 0; i < displays.size(); ++i) {
+        if (displays.at(i).name.compare(name, Qt::CaseInsensitive) == 0)
+            return i;
+    }
+    return -1;
+}
+
+}  // namespace
+
+WindowPlacement::Settlement WindowPlacement::settle(const QRect& current,
+                                                    const QList<Display>& displays,
+                                                    const NativeWindow& native, int qtDisplay,
+                                                    const QSize& minimumSize)
+{
+    Settlement result;
+    result.geometry = current;
+    if (native.monitor != 0) {
+        const int on = displayFor(displays, native.monitor);
+        if (on < 0) {
+            // Qt lists no display with this handle: the monitor was just
+            // (re)connected, or Qt kept a stale handle for it. Its rectangles
+            // cannot be trusted; leave the window where the user put it.
+            result.action = Settle::RefreshScreens;
+            result.display = displayNamed(displays, native.monitorName);
+            return result;
+        }
+        result.display = on;
+        if (qtDisplay != on) {
+            // Geometry and scale are measured against the wrong display until
+            // Qt ties the window to the one it is on.
+            result.action = Settle::FixScreen;
+            return result;
+        }
+        const QRect work = displays.at(on).workArea;
+        const bool tooSmall = current.width() < minimumSize.width()
+            || current.height() < minimumSize.height();
+        if (!tooSmall && isReachable(current, { work }))
+            return result;
+        // Repair on the monitor it is on, never on another one.
+        const QRect repaired = repair(current, { work }, work, minimumSize);
+        if (repaired == current)
+            return result;
+        result.action = Settle::Resize;
+        result.geometry = repaired;
+        return result;
+    }
+
+    // On no monitor at all: the only case that moves the window, and to the
+    // nearest monitor, not the primary or the last saved one.
+    int nearest = displayFor(displays, native.nearestMonitor);
+    if (nearest < 0)
+        nearest = displayNamed(displays, native.nearestName);
+    if (nearest < 0)
+        return result;   // Qt lists nothing usable yet; wait for it
+    const QRect work = displays.at(nearest).workArea;
+    Saved unset;
+    unset.width = current.width();
+    unset.height = current.height();
+    result.action = Settle::MoveToNearest;
+    result.display = nearest;
+    result.geometry = restore(unset, {}, work, current.size(), minimumSize);
+    return result;
+}
+
 QRect WindowPlacement::repair(const QRect& current, const QList<QRect>& screens,
                               const QRect& currentScreen, const QSize& minimumSize)
 {
