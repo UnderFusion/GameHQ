@@ -2,6 +2,7 @@
 #include "localization/LanguageManager.h"
 #include "localization/LocaleRegistry.h"
 #include "tray/TrayIcon.h"
+#include "ui/NativeDisplays.h"
 
 #include <QAction>
 #include <QList>
@@ -82,6 +83,7 @@ class LiveRetranslationTest : public QObject
     Q_OBJECT
 
 private slots:
+    void qtDisplayObserverIsReachable();
     void trayMenuHoldsStatusUpdatesUntilItCloses();
     void repeatedSwitchesRefreshEveryRepresentativeSurfaceAtomically();
     void failedSwitchRetainsTheCompletePreviousState();
@@ -360,6 +362,18 @@ void LiveRetranslationTest::trayMenuHoldsStatusUpdatesUntilItCloses()
     QCOMPARE(opening.count(), 1);
     tray.status()->clearForegroundGame();
     QVERIFY(!tray.tooltipText().contains(QStringLiteral("Celeste")));
+}
+
+// t60/t61: the request to re-read the displays must reach Qt's own display
+// observer (a message-only window, nothing is shown). Only meaningful on the
+// real Windows platform plugin.
+void LiveRetranslationTest::qtDisplayObserverIsReachable()
+{
+    if (QGuiApplication::platformName() != QLatin1String("windows"))
+        QSKIP("needs the Windows platform plugin");
+    QVERIFY(NativeDisplays::askQtToReadDisplays());
+    QVERIFY(NativeDisplays::qtMatchesWindows());
+    QVERIFY(!QGuiApplication::screens().isEmpty());
 }
 
 QTEST_MAIN(LiveRetranslationTest)

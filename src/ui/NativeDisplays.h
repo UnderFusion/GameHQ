@@ -76,21 +76,25 @@ inline bool askQtToReadDisplays()
     if (dc)
         ReleaseDC(nullptr, dc);
     const LPARAM size = MAKELPARAM(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-    bool sent = false;
-    // Qt's screen manager listens on a message-only "...ScreenChangeObserverWindow".
-    HWND window = nullptr;
-    while ((window = FindWindowExW(HWND_MESSAGE, window, nullptr, nullptr)) != nullptr) {
+    // Qt's screen manager listens on a hidden top-level
+    // "Qt<version>ScreenChangeObserverWindow", which is how the WM_DISPLAYCHANGE
+    // broadcast reaches it.
+    struct Search { DWORD self; WPARAM depth; LPARAM size; bool sent; } search{ self, depth, size, false };
+    EnumWindows([](HWND window, LPARAM data) -> BOOL {
+        auto* search = reinterpret_cast<Search*>(data);
         DWORD owner = 0;
         GetWindowThreadProcessId(window, &owner);
-        if (owner != self)
-            continue;
+        if (owner != search->self)
+            return TRUE;
         wchar_t name[128]{};
         GetClassNameW(window, name, int(std::size(name)));
-        if (wcsstr(name, L"ScreenChangeObserver")) {
-            SendMessageW(window, WM_DISPLAYCHANGE, depth, size);
-            sent = true;
+        if (wcsstr(name, L"ScreenChangeObserverWindow")) {
+            SendMessageW(window, WM_DISPLAYCHANGE, search->depth, search->size);
+            search->sent = true;
         }
-    }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&search));
+    const bool sent = search.sent;
     if (sent)
         return true;
     // Older layouts: every Qt window procedure handles it.
