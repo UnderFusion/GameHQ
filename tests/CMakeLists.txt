@@ -1667,6 +1667,9 @@ gamehq_add_test(tst_inputreleasehandoff tst_inputreleasehandoff.cpp ${PRESET_SWI
 target_link_libraries(tst_inputreleasehandoff PRIVATE ${PRESET_SWITCH_LIBS})
 target_include_directories(tst_inputreleasehandoff PRIVATE "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
 target_compile_definitions(tst_inputreleasehandoff PRIVATE UNICODE _UNICODE)
+# 47 cases of real-time hold and release timing: about 95 s on an idle machine
+# (Qt 6.8.3 and 6.11.3 alike), which went past the default 120 s under load.
+set_tests_properties(tst_inputreleasehandoff PROPERTIES TIMEOUT 300)
 
 # t41/A11: shutdown waits report and never abandon.
 gamehq_add_test(tst_shutdownwait tst_shutdownwait.cpp)
