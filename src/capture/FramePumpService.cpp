@@ -520,10 +520,7 @@ ForegroundGame FramePumpService::selectTarget(const ForegroundGame& foreground)
         && GameDetector::shouldCapture(foreground, m_config)
         && GameDetector::windowMatchesProcess(foreground.hwnd, foreground.pid, foreground.processStarted);
     if (foregroundEligible && !foreground.viaShellFallback && retain(foreground)) {
-        // A window replay cannot record (the taskbar strip) stays capturable,
-        // but never replaces the game background capture keeps (#37).
-        if (replayEncodable(foreground))
-            m_lastFocusedTarget = foreground;
+        m_lastFocusedTarget = foreground;
         m_recentTargets.removeIf([&](const ForegroundGame& recent) { return recent.hwnd == foreground.hwnd; });
         m_recentTargets.prepend(foreground);
         if (m_recentTargets.size() > 8)
@@ -687,6 +684,12 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
         if (m_targetGame.valid && !sameTarget) {
             m_owners.releaseColdManual();
             stopBuffer();
+        } else if (sameTarget && (m_restartPending
+                                  || (m_targetHasReplay && m_buffer.startRequested()))) {
+            // The recording window shrank below the minimum (the worker may
+            // already wait for a rebuild): continue it capture-only, so
+            // screenshots keep working and readiness stops claiming a replay.
+            startBuffer(selected);
         }
         return;
     }
@@ -824,10 +827,19 @@ void FramePumpService::publishCursorPolicy()
 
 void FramePumpService::enforceTargetPolicy()
 {
-    if (m_preparingForUpdate || !m_targetGame.valid
-        || (GameDetector::shouldCapture(m_targetGame, m_config)
-            && GameDetector::windowMatchesProcess(m_targetGame.hwnd, m_targetGame.pid,
-                                                  m_targetGame.processStarted)))
+    if (m_preparingForUpdate || !m_targetGame.valid)
+        return;
+    // In Only in games a target that is a game only because Playnite's launch
+    // authorized it must prove that again: its stored verdict, an explicit
+    // owner or the foreground grace never outlive the authorization (#43).
+    const QString mode = m_config ? m_config->value(ConfigKeys::CaptureMode).toString()
+                                  : QStringLiteral("only_in_games");
+    const bool reprove = m_targetGame.externallyAuthorized
+        && mode != QLatin1String("always") && mode != QLatin1String("whitelist");
+    if (GameDetector::shouldCapture(m_targetGame, m_config)
+        && GameDetector::windowMatchesProcess(m_targetGame.hwnd, m_targetGame.pid,
+                                              m_targetGame.processStarted)
+        && (!reprove || GameDetector::canRetainCaptureTarget(m_targetGame, m_config)))
         return;
     m_owners.setAuto(false);
     m_owners.releaseColdManual();

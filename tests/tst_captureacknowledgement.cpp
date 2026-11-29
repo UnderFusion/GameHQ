@@ -766,10 +766,32 @@ private slots:
         QCOMPARE(pump.selectTarget(game).hwnd, window);
         QVERIFY(!pump.hasPinnedTarget());
 
-        // Always mode does not depend on the authorization.
+        // A manually armed replay of the authorized game, without background
+        // capture: withdrawing the authorization stops it, although the stored
+        // target still says "game" and the manual owner still holds it.
+        config.setValue(ConfigKeys::CaptureBackground, false);
+        pump.m_lastFocusedTarget = {};
+        pump.m_targetGame = game;
+        pump.m_targetHasReplay = true;
+        QVERIFY(pump.m_owners.acquireManual(0, 90));
+        const auto generation = pump.m_buffer.requestStart(QStringLiteral("Folder game"));
+        QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Recording));
+        pump.updateAutoTarget(game);
+        QCOMPARE(pump.m_buffer.generation(), generation);
+        QVERIFY(pump.m_buffer.canSave());
         QVERIFY2(context.replaceSource(source, QJsonArray{launch, second}, error), qPrintable(error));
+        pump.updateAutoTarget(inFront);
+        QCOMPARE(pump.m_buffer.state(), ReplayBufferState::Stopped);
+        QVERIFY(!pump.m_targetGame.valid);
+        QVERIFY(!pump.m_owners.needsSession());
+
+        // Always mode does not depend on the authorization.
         config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
         QCOMPARE(pump.selectTarget(game).hwnd, window);
+        pump.m_targetGame = game;
+        pump.enforceTargetPolicy();
+        QVERIFY(pump.m_targetGame.valid);
+        pump.m_targetGame = {};
     }
 
     void backgroundAndPinResolveTheSameWindowForEveryCapture()
@@ -1084,6 +1106,65 @@ private slots:
         QCOMPARE(pump.m_buffer.generation(), stopped);
         QCOMPARE(pump.m_selectedTarget.hwnd, taskbar.hwnd);
         QVERIFY(!pump.m_targetGame.valid);
+    }
+
+    // The recording window itself shrinks below the replay minimum, then
+    // grows back: capture-only meanwhile, replay again afterwards.
+    void recordingWindowShrinkingBelowTheMinimumKeepsScreenshots()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        config.setValue(ConfigKeys::ReplayResolution, QStringLiteral("1280x720"));
+        HWND window = CreateWindowExW(0, L"STATIC", L"Resizable", 0, 0, 0, 32, 32,
+                                      HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto cleanup = qScopeGuard([&] { DestroyWindow(window); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        ForegroundGame app;
+        app.valid = true;
+        app.hwnd = window;
+        app.pid = GetCurrentProcessId();
+        app.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        app.w = 1280;
+        app.h = 720;
+        ForegroundGame shrunk = app;
+        shrunk.h = 48;
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        pump.m_targetGame = app;
+        pump.m_targetHasReplay = true;
+        pump.m_owners.setAuto(true);
+        const auto generation = pump.m_buffer.requestStart("Resizable");
+        QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Recording));
+        QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Ready));
+        // The worker asks for a rebuild after the resize.
+        pump.updateAutoTarget(shrunk, true);
+        QCOMPARE(pump.m_buffer.generation(), generation + 1);
+        QCOMPARE(pump.m_targetGame.hwnd, app.hwnd);
+        QVERIFY(!pump.m_targetHasReplay);           // capture-only: screenshots stay
+        QVERIFY(!pump.m_restartPending);
+        QCOMPARE(pump.selectTarget(shrunk).hwnd, app.hwnd);
+        QSignalSpy bufferState(&pump, &FramePumpService::selectedBufferStateChanged);
+        pump.publishCaptureTarget();
+        QCOMPARE(bufferState.last().at(0).toInt(), int(ReplayBufferState::Stopped));  // Screenshots only
+        for (int tick = 0; tick < 4; ++tick)
+            pump.updateAutoTarget(shrunk);
+        QCOMPARE(pump.m_buffer.generation(), generation + 1);
+        // Back to an encodable size: the replay starts again.
+        pump.updateAutoTarget(app);
+        QCOMPARE(pump.m_buffer.generation(), generation + 2);
+        QVERIFY(pump.m_targetHasReplay);
+
+        // Shrinking before the worker has noticed is handled the same way.
+        const auto recording = pump.m_buffer.generation();
+        QVERIFY(pump.m_buffer.confirm(recording, ReplayBufferState::Recording));
+        pump.updateAutoTarget(shrunk);
+        QCOMPARE(pump.m_buffer.generation(), recording + 1);
+        QVERIFY(!pump.m_targetHasReplay);
     }
 
     void failedReplayStartIsNotRebuiltEveryTick()
