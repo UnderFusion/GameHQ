@@ -106,6 +106,21 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
     connect(m_worker, &FramePumpWorker::bufferStateChanged, this,
             [this](quint64 generation, ReplayBufferState::State state, const QString& reason) {
                 m_buffer.confirm(generation, state, reason);
+                if (generation != m_buffer.generation() || !m_targetHasReplay || !m_targetGame.valid)
+                    return;
+                // #37: a recorder that cannot start for this window and size is
+                // not rebuilt every capture tick; screenshots keep working.
+                const QString key = replayStartKey(m_targetGame);
+                if (state == ReplayBufferState::Failed
+                    && ReplayEncodeLimits::isDeterministicStartFailure(reason)) {
+                    m_replayBackoff.failed(key, m_ownerClock.elapsed());
+                    qInfo().noquote() << QStringLiteral("FramePump: replay for %1 (%2x%3) did not start (%4) - "
+                                                        "screenshots only, replay retried later")
+                                             .arg(m_targetGame.gameName).arg(m_targetGame.w)
+                                             .arg(m_targetGame.h).arg(reason);
+                } else if (ReplayBufferState::isRecording(state)) {
+                    m_replayBackoff.succeeded(key);
+                }
             });
     connect(m_worker, &FramePumpWorker::borderStateChanged, this,
             [this](quint64 generation, int state, const QString& detail) {
@@ -126,7 +141,7 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
                     return;
                 qInfo().noquote() << QStringLiteral("FramePump: %1 — rebuilding capture pipeline")
                                          .arg(reason);
-                restartBuffer();
+                restartPipeline();
             });
     connect(m_worker, &FramePumpWorker::capturePausedChanged, this,
             [this](quint64 generation, bool paused) {
@@ -284,6 +299,16 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
         reject(QStringLiteral("Replay"), QStringLiteral("No eligible window for replay capture"));
         return;
     }
+    if (!replayStartAllowed(current)) {
+        // The replay kept behind the taskbar or a thin window is the one saved.
+        if (keepsReplayBehind(current)) {
+            current = m_targetGame;
+        } else {
+            reject(current.gameName, replayEncodable(current) ? ReplayEncodeLimits::retryPendingFailure()
+                                                              : ReplayEncodeLimits::tooSmallFailure());
+            return;
+        }
+    }
     const bool changeTarget = !GameDetector::sameCaptureTarget(current, m_targetGame);
     if (!GameDetector::captureWindowAvailable(current.hwnd) || (!changeTarget && m_capturePaused)) {
         reject(current.gameName, QStringLiteral("Capture is paused because the game has no fresh frames"));
@@ -426,6 +451,13 @@ void FramePumpService::cancelUpdatePreparation()
 
 void FramePumpService::restartBuffer()
 {
+    // Settings changed: resolution or encoder settings may now be accepted.
+    m_replayBackoff.clear();
+    restartPipeline();
+}
+
+void FramePumpService::restartPipeline()
+{
     m_autoEnabled = m_config ? m_config->value(ConfigKeys::ReplayAuto, true).toBool() : true;
     if (m_preparingForUpdate)
         return;
@@ -491,7 +523,10 @@ ForegroundGame FramePumpService::selectTarget(const ForegroundGame& foreground)
         && GameDetector::shouldCapture(foreground, m_config)
         && GameDetector::windowMatchesProcess(foreground.hwnd, foreground.pid, foreground.processStarted);
     if (foregroundEligible && !foreground.viaShellFallback && retain(foreground)) {
-        m_lastFocusedTarget = foreground;
+        // A window replay cannot record (the taskbar strip) stays capturable,
+        // but never replaces the game background capture keeps (#37).
+        if (replayEncodable(foreground))
+            m_lastFocusedTarget = foreground;
         m_recentTargets.removeIf([&](const ForegroundGame& recent) { return recent.hwnd == foreground.hwnd; });
         m_recentTargets.prepend(foreground);
         if (m_recentTargets.size() > 8)
@@ -597,6 +632,19 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
     } else {
         emit foregroundGameDetected({}, {}, false);
     }
+    // #37: clicking the taskbar must not throw away the replay of the window
+    // in use for a strip the encoder refuses. That replay keeps recording and
+    // is reported as running behind the window in front.
+    if (m_autoEnabled && keepsReplayBehind(selected)) {
+        logReplaySkipped(selected, "kept the replay of the window behind it");
+        m_selectedTarget = m_targetGame;
+        m_selectedInBackground = true;
+        m_noGameTicks = 0;
+        // A settings or recovery restart is for the kept replay: run it now.
+        if (m_restartPending)
+            startBuffer(ForegroundGame(m_targetGame));
+        return;
+    }
     if (m_autoEnabled && selected.valid) {
         m_noGameTicks = 0;
         if (!m_owners.owns(ReplayBufferOwners::Auto)) {
@@ -634,8 +682,74 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
         return;
     if (sticky && !GameDetector::captureWindowAvailable(selected.hwnd))
         return;
+    // Screenshots only: too small for the encoder, or its recorder failed and
+    // waits out its retry delay. Never rebuilt every tick (#37).
+    if (!replayStartAllowed(selected)) {
+        logReplaySkipped(selected, replayEncodable(selected) ? "replay start failed, retried later"
+                                                             : "too small for replay recording");
+        if (m_targetGame.valid && !sameTarget) {
+            m_owners.releaseColdManual();
+            stopBuffer();
+        }
+        return;
+    }
     if (m_restartPending || !m_buffer.startRequested() || !sameTarget || !m_targetHasReplay)
         startBuffer(selected);
+}
+
+QSize FramePumpService::replayResolution() const
+{
+    return parseResolution(
+        m_config ? m_config->value(ConfigKeys::ReplayResolution,
+                                   QStringLiteral("1920x1080")).toString()
+                 : QStringLiteral("1920x1080"),
+        QSize(1920, 1080));
+}
+
+QString FramePumpService::replayStartKey(const ForegroundGame& target) const
+{
+    return replayCacheKey(target) + QStringLiteral("-%1x%2").arg(target.w).arg(target.h);
+}
+
+bool FramePumpService::replayEncodable(const ForegroundGame& target) const
+{
+    return ReplayEncodeLimits::encodable(QSize(target.w, target.h), replayResolution());
+}
+
+bool FramePumpService::replayStartAllowed(const ForegroundGame& target) const
+{
+    return replayEncodable(target)
+        && !m_replayBackoff.blocked(replayStartKey(target), m_ownerClock.elapsed());
+}
+
+bool FramePumpService::keepsReplayBehind(const ForegroundGame& selected) const
+{
+    // Never against a pin or a game background capture keeps: those win. With
+    // neither, the window in front wins unless replay cannot record it. The
+    // kept replay must still pass the capture policy its session runs under
+    // (an ordinary app in Always mode too: not background's game retention).
+    return selected.valid && !replayStartAllowed(selected) && !m_pinnedTarget.valid
+        && (!backgroundEnabled() || !m_lastFocusedTarget.valid)
+        && m_targetGame.valid && m_targetHasReplay
+        && m_buffer.startRequested()
+        && !GameDetector::sameCaptureTarget(m_targetGame, selected)
+        && GameDetector::shouldCapture(m_targetGame, m_config)
+        && GameDetector::windowMatchesProcess(m_targetGame.hwnd, m_targetGame.pid,
+                                              m_targetGame.processStarted);
+}
+
+void FramePumpService::logReplaySkipped(const ForegroundGame& target, const char* why)
+{
+    const QString key = replayStartKey(target) + QLatin1Char('|') + QLatin1String(why);
+    if (m_replaySkipLogged.contains(key))
+        return;
+    if (m_replaySkipLogged.size() >= 32)
+        m_replaySkipLogged.clear();
+    m_replaySkipLogged.insert(key);
+    const QSize encode = ReplayEncodeLimits::fitInsideEven(QSize(target.w, target.h), replayResolution());
+    qInfo().noquote() << QStringLiteral("FramePump: no replay for %1 (%2x%3, encodes at %4x%5): %6")
+                             .arg(target.gameName).arg(target.w).arg(target.h)
+                             .arg(encode.width()).arg(encode.height()).arg(QLatin1String(why));
 }
 
 void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
@@ -650,6 +764,9 @@ void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
                          QStringLiteral("No eligible foreground game for replay capture"));
         return;
     }
+    // A screenshot of a window replay cannot record runs capture-only (#37).
+    if (recordReplay && !replayStartAllowed(g))
+        recordReplay = false;
     m_targetGame = g;
     m_targetHasReplay = recordReplay;
     m_capturePaused = false;
@@ -660,11 +777,7 @@ void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
     const int mbps = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayBitrateMbps, 14).toInt() : 14, 500);
     const int seg  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplaySegmentSeconds, 5).toInt() : 5, 60);
     const int len  = qBound(5, m_config ? m_config->value(ConfigKeys::ReplayLengthSeconds, 300).toInt() : 300, 7200);
-    const QSize res = parseResolution(
-        m_config ? m_config->value(ConfigKeys::ReplayResolution,
-                                   QStringLiteral("1920x1080")).toString()
-                 : QStringLiteral("1920x1080"),
-        QSize(1920, 1080));
+    const QSize res = replayResolution();
     const AudioSourcePolicy::Resolution audio = AudioSourcePolicy::resolve(
         m_config ? m_config->value(ConfigKeys::AudioSource, QStringLiteral("auto")).toString()
                  : QStringLiteral("auto"),

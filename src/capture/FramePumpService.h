@@ -6,11 +6,13 @@
 #include "capture/SegmentLease.h"
 #include "capture/ReplayBufferState.h"
 #include "capture/ReplayBufferOwners.h"
+#include "capture/ReplayEncodeLimits.h"
 #include "games/GameDetector.h"
 
 #include <QObject>
 #include <QElapsedTimer>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QThread>
 #include <memory>
@@ -233,6 +235,20 @@ private:
     friend class CaptureAcknowledgementTest;
     void updateAutoTarget(const ForegroundGame& current, bool restartRequested = false);
     ForegroundGame selectTarget(const ForegroundGame& current);
+    // Replay eligibility, separate from capture eligibility (#37): a window may
+    // be screenshotted but be too small for the encoder, or have a recorder
+    // that just failed to start and is waiting out its retry delay.
+    QSize replayResolution() const;
+    QString replayStartKey(const ForegroundGame& target) const;
+    bool replayEncodable(const ForegroundGame& target) const;
+    bool replayStartAllowed(const ForegroundGame& target) const;
+    // The running replay of another window keeps recording while the window in
+    // front cannot be recorded (a taskbar click, a thin tool window).
+    bool keepsReplayBehind(const ForegroundGame& selected) const;
+    void logReplaySkipped(const ForegroundGame& target, const char* why);
+    // restartBuffer() without forgetting failed replay starts: the worker asks
+    // for this, settings changes go through restartBuffer().
+    void restartPipeline();
     bool backgroundEnabled() const;
     void clearCaptureTargets();
     void publishCaptureTarget();
@@ -269,4 +285,6 @@ private:
     bool m_autoEnabled = true;
     bool m_restartPending = false;
     int m_noGameTicks = 0;                 // grace period before auto-disarm
+    ReplayEncodeLimits::StartBackoff m_replayBackoff;
+    QSet<QString> m_replaySkipLogged;      // one log line per skipped window, size and reason
 };

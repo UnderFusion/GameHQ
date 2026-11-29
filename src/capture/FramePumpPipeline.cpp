@@ -14,6 +14,7 @@
 #include "capture/SegmentRecorder.h"
 #include "capture/WindowCaptureGeometry.h"
 #include "capture/ReplayExportTask.h"
+#include "capture/ReplayEncodeLimits.h"
 #include "config/Paths.h"
 #include "core/GameIdentity.h"
 
@@ -240,21 +241,6 @@ ID3D11Texture2D* copyClientTexture(ID3D11Texture2D* source, ID3D11Texture2D*& ta
     return target;
 }
 
-QSize fitInsideEven(QSize source, QSize limit)
-{
-    if (source.width() < 2 || source.height() < 2)
-        return source;
-    if (limit.width() < 2 || limit.height() < 2)
-        return source;
-    if (source.width() <= limit.width() && source.height() <= limit.height())
-        return QSize(source.width() & ~1, source.height() & ~1);
-    const double scale = std::min(double(limit.width()) / double(source.width()),
-                                  double(limit.height()) / double(source.height()));
-    int w = std::max(2, int(source.width() * scale)) & ~1;
-    int h = std::max(2, int(source.height() * scale)) & ~1;
-    return QSize(w, h);
-}
-
 long long qpcNow100ns()
 {
     return CaptureUtil::qpcNow100ns();
@@ -468,6 +454,19 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
                                      int encodeWidth, int encodeHeight, int fps, int bitrateMbps,
                                      int segmentSeconds, int lengthSeconds, int audioSource)
 {
+    const QSize encodeSize = ReplayEncodeLimits::fitInsideEven(QSize(srcW, srcH),
+                                                               QSize(encodeWidth, encodeHeight));
+    // Below the encoder's minimum frame size the recorder would only fail
+    // (#37: a 1280x32 taskbar strip). Screenshots keep the capture-only pipeline.
+    if (!ReplayEncodeLimits::encodable(encodeSize)) {
+        qInfo().noquote() << QStringLiteral("FramePump: %1x%2 source encodes at %3x%4, below the "
+                                            "%5-pixel replay minimum - screenshots only")
+                                 .arg(srcW).arg(srcH).arg(encodeSize.width())
+                                 .arg(encodeSize.height()).arg(ReplayEncodeLimits::kMinEncodeDimension);
+        reportBufferState(ReplayBufferState::Failed, ReplayEncodeLimits::tooSmallFailure());
+        pipe->encStartQpc100ns = qpcNow100ns();
+        return;
+    }
     // Record the configured source: the game's own process tree by default,
     // the default output on request, or nothing. When audio is wanted it is
     // never silently dropped, and game audio never silently becomes desktop
@@ -511,7 +510,6 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
         pipe->audioBuf.resize(int(pipe->audio->bufferFrames() * pipe->audio->channels()));
         qInfo() << "FramePump: audio attached";
     }
-    const QSize encodeSize = fitInsideEven(QSize(srcW, srcH), QSize(encodeWidth, encodeHeight));
     QString cacheProfile = QStringLiteral("%1-%2x%3-%4fps")
                                // Never restore desktop-audio segments into a
                                // game-audio ring (or the reverse) after a switch.
@@ -537,7 +535,7 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
         qWarning() << "FramePump: refusing a replay cache folder outside the cache root"
                    << cacheDir << "— capture-only";
         reportBufferState(ReplayBufferState::Failed,
-                          QStringLiteral("Replay recorder could not start"));
+                          ReplayEncodeLimits::recorderStartFailure());
     } else if (pipe->recorder = new SegmentRecorder();
                !pipe->recorder->begin(srcW, srcH, encodeSize.width(), encodeSize.height(),
                                fps, bitrateMbps, segmentSeconds, lengthSeconds, cacheDir,
@@ -550,7 +548,7 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
         delete pipe->recorder;
         pipe->recorder = nullptr;
         reportBufferState(ReplayBufferState::Failed,
-                          QStringLiteral("Replay recorder could not start"));
+                          ReplayEncodeLimits::recorderStartFailure());
     } else if (pipe->audio && !pipe->recorder->hasAudio()) {
         // The AAC encoder refused the audio input; the recorder would carry on
         // video-only, which is exactly the silent clip this must prevent.

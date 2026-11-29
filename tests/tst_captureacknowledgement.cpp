@@ -471,7 +471,8 @@ private slots:
         game.valid = game.isGame = game.hasExternalIdentity = true;
         game.hwnd = window;
         game.pid = GetCurrentProcessId();
-        game.w = game.h = 32;
+        game.w = 1280;
+        game.h = 720;
         game.externalSource = "playnite";
         game.externalSessionId = "launch-1";
         integration::ExternalGameContext context;
@@ -566,7 +567,8 @@ private slots:
         app.hwnd = window;
         app.pid = GetCurrentProcessId();
         app.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
-        app.w = app.h = 32;
+        app.w = 1280;
+        app.h = 720;
 
         FramePumpService pump(&config, nullptr);
         pump.m_autoTimer->stop();
@@ -637,7 +639,8 @@ private slots:
         app.hwnd = window;
         app.pid = GetCurrentProcessId();
         app.processStarted = startedTicks;
-        app.w = app.h = 32;
+        app.w = 1280;
+        app.h = 720;
         app.executablePath = QCoreApplication::applicationFilePath();
         // As GameDetector::current() does, with Windows' real process facts:
         // this test process, started by its runner outside its folder.
@@ -716,7 +719,8 @@ private slots:
         game.hwnd = window;
         game.pid = GetCurrentProcessId();
         game.processStarted = startedTicks;
-        game.w = game.h = 32;
+        game.w = 1280;
+        game.h = 720;
         game.executablePath = QCoreApplication::applicationFilePath();
         // As GameDetector::current() records it, with Windows' real process
         // facts: this test process, started by its runner outside its folder.
@@ -793,7 +797,8 @@ private slots:
         gameA.hwnd = first;
         gameA.pid = GetCurrentProcessId();
         gameA.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
-        gameA.w = gameA.h = 32;
+        gameA.w = 1280;
+        gameA.h = 720;
         ForegroundGame gameB = gameA;
         gameB.hwnd = second;
         const auto desktopApp = [&] {
@@ -848,6 +853,30 @@ private slots:
         // Partial overlap is still inconsistent geometry, never a guess.
         QVERIFY(WindowCaptureGeometry::clientCrop(frame, QRect(-8, 40, 1936, 1048), frame.size()).isEmpty());
         QVERIFY(WindowCaptureGeometry::clientCrop(frame, QRect(5000, 0, 800, 600), frame.size()).isEmpty());
+        // A maximized standard-frame window keeps its title bar out of the crop.
+        QCOMPARE(WindowCaptureGeometry::clientCrop(frame, QRect(0, 23, 1920, 1009), frame.size()),
+                 QRect(0, 23, 1920, 1009));
+
+        // Whatever the layout, a crop is client area and inside the delivered
+        // frame: no border or title bar, nothing outside the window (Beta 10).
+        int accepted = 0;
+        for (int dx = -12; dx <= 12; dx += 4) {
+            for (int dy = -12; dy <= 12; dy += 4) {
+                for (int grow = -16; grow <= 32; grow += 8) {
+                    const QRect probe(dx, dy, 1920 + grow, 1032 + grow);
+                    const QRect crop = WindowCaptureGeometry::clientCrop(frame, probe, frame.size());
+                    if (crop.isEmpty())
+                        continue;
+                    ++accepted;
+                    const QRect onScreen = crop.translated(frame.topLeft());
+                    QVERIFY2(probe.contains(onScreen), qPrintable(QStringLiteral("client %1,%2 +%3")
+                                                                     .arg(dx).arg(dy).arg(grow)));
+                    QVERIFY(QRect(QPoint(0, 0), frame.size()).contains(crop));
+                    QVERIFY(frame.contains(probe) || probe.contains(frame));
+                }
+            }
+        }
+        QVERIFY(accepted > 0);
     }
 
     void clientCropOfACustomFrameWindowIsTheVisibleFrame()
@@ -899,58 +928,207 @@ private slots:
                  QRect(QPoint(0, 0), frame.size()));
     }
 
-    void taskbarAndDesktopAreNeverCaptureTargets()
+    // #37: the taskbar and desktop stay screenshot targets in Always mode; only
+    // replay needs a frame the encoder accepts.
+    void replayEligibilityIsSeparateFromCaptureEligibility()
     {
-        // #37: clicking the taskbar made it the Always-mode target.
+        using namespace ReplayEncodeLimits;
+        const QSize hd(1280, 720);
+        // Reporter's taskbar: 1920x48, encoded at 1280x32, refused by AMD.
+        QCOMPARE(fitInsideEven(QSize(1920, 48), hd), QSize(1280, 32));
+        QVERIFY(!encodable(QSize(1920, 48), hd));
+        QVERIFY(!encodable(QSize(62, 1032), hd));        // taskbar docked at the side
+        QVERIFY(!encodable(QSize(1920, 90), hd));        // thin window: 1280x60
+        QVERIFY(encodable(QSize(1920, 90), QSize(1920, 1080)));
+        QVERIFY(encodable(QSize(1920, 1080), hd));       // desktop
+        QVERIFY(encodable(QSize(1920, 1032), hd));       // maximized Paint.NET
+        QVERIFY(encodable(QSize(120, 120), hd));
+        QVERIFY(isDeterministicStartFailure(recorderStartFailure()));
+        QVERIFY(isDeterministicStartFailure(tooSmallFailure()));
+        QVERIFY(!isDeterministicStartFailure(ReplayBufferState::audioFailure()));
+
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/shell-XXXXXX");
         QVERIFY(dir.isValid());
         ConfigManager config(dir.filePath("config.json"));
-        const HINSTANCE instance = GetModuleHandleW(nullptr);
-        QList<HWND> windows;
-        const auto cleanup = qScopeGuard([&] {
-            for (HWND window : windows)
-                DestroyWindow(window);
-            for (const wchar_t* name : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"WorkerW"})
-                UnregisterClassW(name, instance);
-        });
-        for (const wchar_t* name : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"WorkerW"}) {
-            WNDCLASSW windowClass{};
-            windowClass.lpfnWndProc = DefWindowProcW;
-            windowClass.hInstance = instance;
-            windowClass.lpszClassName = name;
-            QVERIFY(RegisterClassW(&windowClass));
-            const HWND window = CreateWindowExW(0, name, L"", 0, 0, 0, 32, 32,
-                                                HWND_MESSAGE, nullptr, instance, nullptr);
-            QVERIFY(window);
-            windows.append(window);
-            QVERIFY(GameDetector::isShellSurfaceWindow(window));
-        }
-        const HWND ordinary = CreateWindowExW(0, L"STATIC", L"Paint", 0, 0, 0, 32, 32,
-                                              HWND_MESSAGE, nullptr, nullptr, nullptr);
-        QVERIFY(ordinary);
-        windows.append(ordinary);
-        QVERIFY(!GameDetector::isShellSurfaceWindow(ordinary));
-
         ForegroundGame taskbar;
-        taskbar.valid = true;
-        taskbar.hwnd = windows.first();
+        taskbar.valid = taskbar.isExcludedProcess = true;   // explorer.exe
         taskbar.w = 1920;
         taskbar.h = 48;
-        taskbar.isShellSurface = true;
-        ForegroundGame app = taskbar;
-        app.hwnd = ordinary;
-        app.isShellSurface = false;
-        for (const QString mode : {QStringLiteral("always"), QStringLiteral("only_in_games"),
-                                   QStringLiteral("whitelist")}) {
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        QVERIFY(GameDetector::shouldCapture(taskbar, &config));
+        ForegroundGame desktop = taskbar;
+        desktop.h = 1080;
+        QVERIFY(GameDetector::shouldCapture(desktop, &config));
+        for (const QString mode : {QStringLiteral("only_in_games"), QStringLiteral("whitelist")}) {
             config.setValue(ConfigKeys::CaptureMode, mode);
             QVERIFY2(!GameDetector::shouldCapture(taskbar, &config), qPrintable(mode));
         }
+    }
+
+    void replayStartBackoffSpacesOutRepeatedFailures()
+    {
+        ReplayEncodeLimits::StartBackoff backoff;
+        const QString key = QStringLiteral("window-1280x720");
+        QVERIFY(!backoff.blocked(key, 0));
+        backoff.failed(key, 1000);
+        QVERIFY(backoff.blocked(key, 1000));
+        QVERIFY(backoff.blocked(key, 30999));
+        QVERIFY(!backoff.blocked(QStringLiteral("window-1280x800"), 1000));   // resized: retry now
+        backoff.failed(key, 20000);              // same attempt reported twice
+        QVERIFY(!backoff.blocked(key, 31000));
+        backoff.failed(key, 31000);              // the retry failed: twice as long
+        QVERIFY(backoff.blocked(key, 90999));
+        QVERIFY(!backoff.blocked(key, 91000));
+        for (qint64 now = 91000; now < 4000000; now += 400000)
+            backoff.failed(key, now);
+        backoff.failed(key, 4000000);
+        QVERIFY(backoff.blocked(key, 4000000 + ReplayEncodeLimits::StartBackoff::kMaxRetryMs - 1));
+        QVERIFY(!backoff.blocked(key, 4000000 + ReplayEncodeLimits::StartBackoff::kMaxRetryMs));
+        backoff.succeeded(key);
+        QVERIFY(!backoff.blocked(key, 4000001));
+        backoff.failed(key, 0);
+        backoff.clear();
+        QVERIFY(backoff.isEmpty());
+    }
+
+    // #37 taskbar log: clicking the taskbar replaced the Notepad++ replay with a
+    // 1280x32 strip the encoder refused, retried every tick.
+    void taskbarClickKeepsTheReplayOfTheWindowInUse()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
         config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
-        QVERIFY(GameDetector::shouldCapture(app, &config));
-        auto taskbarGame = taskbar;
-        taskbarGame.isGame = taskbarGame.isFullscreen = true;
-        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
-        QVERIFY(!GameDetector::shouldCapture(taskbarGame, &config));
+        config.setValue(ConfigKeys::ReplayResolution, QStringLiteral("1280x720"));
+        HWND appWindow = CreateWindowExW(0, L"STATIC", L"Editor", 0, 0, 0, 32, 32,
+                                         HWND_MESSAGE, nullptr, nullptr, nullptr);
+        HWND barWindow = CreateWindowExW(0, L"STATIC", L"Taskbar", 0, 0, 0, 32, 32,
+                                         HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(appWindow && barWindow);
+        const auto cleanup = qScopeGuard([&] { DestroyWindow(appWindow); DestroyWindow(barWindow); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        ForegroundGame app;
+        app.valid = true;
+        app.hwnd = appWindow;
+        app.pid = GetCurrentProcessId();
+        app.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        app.w = 1280;
+        app.h = 720;
+        ForegroundGame taskbar = app;
+        taskbar.hwnd = barWindow;
+        taskbar.isExcludedProcess = true;
+        taskbar.w = 1920;
+        taskbar.h = 48;
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        // Screenshots of the taskbar stay available in Always mode.
+        QCOMPARE(pump.selectTarget(taskbar).hwnd, taskbar.hwnd);
+        QVERIFY(pump.replayEncodable(app));
+        QVERIFY(!pump.replayEncodable(taskbar));
+
+        pump.m_targetGame = app;
+        pump.m_targetHasReplay = true;
+        pump.m_owners.setAuto(true);
+        const auto generation = pump.m_buffer.requestStart("Editor");
+        QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Recording));
+        QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Ready));
+        for (int tick = 0; tick < 6; ++tick)
+            pump.updateAutoTarget(taskbar);
+        QCOMPARE(pump.m_buffer.generation(), generation);
+        QVERIFY(pump.m_buffer.canSave());
+        QCOMPARE(pump.m_targetGame.hwnd, app.hwnd);
+        // Reported honestly: the editor's replay runs behind the taskbar.
+        QCOMPARE(pump.m_selectedTarget.hwnd, app.hwnd);
+        QVERIFY(pump.m_selectedInBackground);
+        QVERIFY(pump.keepsReplayBehind(taskbar));
+        pump.updateAutoTarget(app);
+        QCOMPARE(pump.m_buffer.generation(), generation);
+        QVERIFY(!pump.m_selectedInBackground);
+        // A restart for the kept replay is not deferred behind the taskbar.
+        pump.updateAutoTarget(taskbar, true);
+        QCOMPARE(pump.m_buffer.generation(), generation + 1);
+        QCOMPARE(pump.m_targetGame.hwnd, app.hwnd);
+        QVERIFY(pump.m_targetHasReplay);
+        QVERIFY(!pump.m_restartPending);
+
+        // A pin wins over the kept replay, as before.
+        pump.m_pinnedTarget = taskbar;
+        QVERIFY(!pump.keepsReplayBehind(taskbar));
+        pump.m_pinnedTarget = {};
+        // A window the encoder can take is never kept behind: it wins.
+        ForegroundGame other = app;
+        other.hwnd = barWindow;
+        QVERIFY(!pump.keepsReplayBehind(other));
+
+        // No replay to keep: the taskbar is screenshots only and nothing is
+        // started for it, on any tick.
+        pump.stopBuffer();
+        const auto stopped = pump.m_buffer.generation();
+        for (int tick = 0; tick < 4; ++tick)
+            pump.updateAutoTarget(taskbar);
+        QCOMPARE(pump.m_buffer.generation(), stopped);
+        QCOMPARE(pump.m_selectedTarget.hwnd, taskbar.hwnd);
+        QVERIFY(!pump.m_targetGame.valid);
+    }
+
+    void failedReplayStartIsNotRebuiltEveryTick()
+    {
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/policy-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        HWND window = CreateWindowExW(0, L"STATIC", L"Tool", 0, 0, 0, 32, 32,
+                                      HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto cleanup = qScopeGuard([&] { DestroyWindow(window); });
+        FILETIME created{}, exited{}, kernel{}, user{};
+        QVERIFY(GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user));
+        ForegroundGame app;
+        app.valid = true;
+        app.hwnd = window;
+        app.pid = GetCurrentProcessId();
+        app.processStarted = (quint64(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+        app.w = 1280;
+        app.h = 120;
+
+        FramePumpService pump(&config, nullptr);
+        pump.m_autoTimer->stop();
+        pump.m_targetGame = app;
+        pump.m_targetHasReplay = true;
+        pump.m_owners.setAuto(true);
+        const auto generation = pump.m_buffer.requestStart("Tool");
+        emit pump.m_worker->bufferStateChanged(generation, ReplayBufferState::Failed,
+                                               ReplayEncodeLimits::recorderStartFailure());
+        QCOMPARE(pump.m_buffer.state(), ReplayBufferState::Failed);
+        QVERIFY(!pump.replayStartAllowed(app));
+        for (int tick = 0; tick < 5; ++tick)
+            pump.updateAutoTarget(app);
+        QCOMPARE(pump.m_buffer.generation(), generation);
+        // Screenshots stay: the window is still the capture target.
+        QCOMPARE(pump.m_selectedTarget.hwnd, app.hwnd);
+        QCOMPARE(pump.selectTarget(app).hwnd, app.hwnd);
+        // A resize is a new size for the encoder: retried at once.
+        ForegroundGame resized = app;
+        resized.h = 720;
+        QVERIFY(pump.replayStartAllowed(resized));
+        // An audio failure is not deterministic for the window: not delayed.
+        pump.m_replayBackoff.clear();
+        const auto audio = pump.m_buffer.requestStart("Tool");
+        emit pump.m_worker->bufferStateChanged(audio, ReplayBufferState::Failed,
+                                               ReplayBufferState::audioFailure());
+        QVERIFY(pump.replayStartAllowed(app));
+        // Changed settings retry a blocked window immediately.
+        const auto again = pump.m_buffer.requestStart("Tool");
+        emit pump.m_worker->bufferStateChanged(again, ReplayBufferState::Failed,
+                                               ReplayEncodeLimits::recorderStartFailure());
+        QVERIFY(!pump.replayStartAllowed(app));
+        // restartBuffer() reads the real foreground window: keep it ineligible
+        // so this test never starts a capture on the desktop it runs on.
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("whitelist"));
+        pump.restartBuffer();
+        QVERIFY(pump.replayStartAllowed(app));
     }
 
     void retiredReplaySegmentSurvivesUntilTheLastExportLeaseEnds()
@@ -2315,7 +2493,8 @@ private slots:
         FramePumpService pump(&config, nullptr);
         auto& target = pump.m_targetGame;
         target.valid = true;
-        target.w = target.h = 32;
+        target.w = 1280;
+        target.h = 720;
         target.executablePath = exe;
         QVERIFY(GameDetector::shouldCapture(target, &config));
         pump.m_owners.setAuto(true);

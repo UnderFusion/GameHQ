@@ -16,8 +16,6 @@ struct ForegroundGame
     bool isFullscreen = false;   // window rect == monitor rect
     bool isExcludedProcess = false; // shell/system/GameHQ surfaces are never games
     bool isOverlaySurface = false;
-    // Taskbar or desktop background: never a capture target, in any mode (#37).
-    bool isShellSurface = false;
     bool isPlaynitePauseMenu = false;
     bool hasExternalIdentity = false;
     // isGame holds only because the Playnite match authorized windowed capture;
@@ -50,8 +48,6 @@ namespace GameDetector
     void applyExternalMatch(ForegroundGame& g, const integration::ExternalGameMatch& match);
 
     bool shouldCapture(const ForegroundGame& g, const ConfigManager* config);
-    // Taskbar or desktop background window, by window class (#37).
-    bool isShellSurfaceWindow(void* hwnd);
     // One log-safe line on why a window is or isn't capturable (no window title).
     QString describeEligibility(const ForegroundGame& g, const ConfigManager* config);
     bool sameCaptureTarget(const ForegroundGame& first, const ForegroundGame& second);
