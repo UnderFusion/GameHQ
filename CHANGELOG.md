@@ -4,6 +4,12 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+### 0.8.2 Beta 10
+
+- In **Always** mode, maximized Paint.NET is captured, and the taskbar no longer drops the replay of the window in use or retries every 1.5 seconds. The taskbar and desktop stay screenshot targets; a window too small for the video encoder gets screenshots only, and a failed replay start is retried after 30 seconds (#37).
+- A saved screenshot shows a light blue camera and a saved replay a yellow dot (#38).
+- In **Only in games**, a program found only through the install folder counts only when a program outside the folder, such as Steam, started it (#43). The tray menu opens on a listed monitor when Qt misses one. See the [Beta 10 release notes](docs/releases/0.8.2-beta10.md).
+
 ### 0.8.2 Beta 9
 
 - In **Always** mode the tray names the window being captured instead of showing Idle (#37). A saved replay shows a light orange dot and a capture problem a red exclamation mark, and a screenshot rejected for having no window to capture now shows the warning (#38).
