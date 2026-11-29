@@ -1034,24 +1034,37 @@ private slots:
         const auto generation = pump.m_buffer.requestStart("Editor");
         QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Recording));
         QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Ready));
-        for (int tick = 0; tick < 6; ++tick)
-            pump.updateAutoTarget(taskbar);
+        // Background capture off, no pin: a brief taskbar click keeps the
+        // editor's replay for the usual foreground grace only.
+        QVERIFY(!pump.backgroundEnabled());
+        QVERIFY(pump.keepsReplayBehind(taskbar));
+        pump.updateAutoTarget(taskbar);
         QCOMPARE(pump.m_buffer.generation(), generation);
         QVERIFY(pump.m_buffer.canSave());
         QCOMPARE(pump.m_targetGame.hwnd, app.hwnd);
-        // Reported honestly: the editor's replay runs behind the taskbar.
-        QCOMPARE(pump.m_selectedTarget.hwnd, app.hwnd);
-        QVERIFY(pump.m_selectedInBackground);
-        QVERIFY(pump.keepsReplayBehind(taskbar));
-        pump.updateAutoTarget(app);
+        pump.updateAutoTarget(app);                  // back in time: same session
         QCOMPARE(pump.m_buffer.generation(), generation);
+        QVERIFY(pump.m_buffer.canSave());
         QVERIFY(!pump.m_selectedInBackground);
-        // A restart for the kept replay is not deferred behind the taskbar.
-        pump.updateAutoTarget(taskbar, true);
-        QCOMPARE(pump.m_buffer.generation(), generation + 1);
-        QCOMPARE(pump.m_targetGame.hwnd, app.hwnd);
-        QVERIFY(pump.m_targetHasReplay);
-        QVERIFY(!pump.m_restartPending);
+        // Staying on the taskbar: the editor is not recorded on while unfocused,
+        // and nothing is started for the taskbar.
+        pump.updateAutoTarget(taskbar);
+        QVERIFY(pump.m_buffer.canSave());
+        pump.updateAutoTarget(taskbar);
+        QVERIFY(!pump.m_targetGame.valid);
+        QCOMPARE(pump.m_buffer.state(), ReplayBufferState::Stopped);
+        QCOMPARE(pump.m_selectedTarget.hwnd, taskbar.hwnd);
+        QVERIFY(!pump.m_selectedInBackground);
+        const auto afterGrace = pump.m_buffer.generation();
+        for (int tick = 0; tick < 4; ++tick)
+            pump.updateAutoTarget(taskbar);
+        QCOMPARE(pump.m_buffer.generation(), afterGrace);
+
+        // The same check against a running editor replay again.
+        pump.m_targetGame = app;
+        pump.m_targetHasReplay = true;
+        const auto again = pump.m_buffer.requestStart("Editor");
+        QVERIFY(pump.m_buffer.confirm(again, ReplayBufferState::Recording));
 
         // A pin wins over the kept replay, as before.
         pump.m_pinnedTarget = taskbar;

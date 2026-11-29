@@ -242,8 +242,8 @@ private:
     QString replayStartKey(const ForegroundGame& target) const;
     bool replayEncodable(const ForegroundGame& target) const;
     bool replayStartAllowed(const ForegroundGame& target) const;
-    // The running replay of another window keeps recording while the window in
-    // front cannot be recorded (a taskbar click, a thin tool window).
+    // The running replay of another window may ride out the short foreground
+    // grace while the window in front cannot be recorded (a taskbar click).
     bool keepsReplayBehind(const ForegroundGame& selected) const;
     void logReplaySkipped(const ForegroundGame& target, const char* why);
     // restartBuffer() without forgetting failed replay starts: the worker asks
@@ -285,6 +285,7 @@ private:
     bool m_autoEnabled = true;
     bool m_restartPending = false;
     int m_noGameTicks = 0;                 // grace period before auto-disarm
+    int m_unrecordableTicks = 0;           // same grace, unrecordable window in front
     ReplayEncodeLimits::StartBackoff m_replayBackoff;
     QSet<QString> m_replaySkipLogged;      // one log line per skipped window, size and reason
 };

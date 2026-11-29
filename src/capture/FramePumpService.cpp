@@ -299,15 +299,12 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
         reject(QStringLiteral("Replay"), QStringLiteral("No eligible window for replay capture"));
         return;
     }
+    // Never a replay of another application than the one selected: a save
+    // while the taskbar or a thin window is selected says why it cannot record.
     if (!replayStartAllowed(current)) {
-        // The replay kept behind the taskbar or a thin window is the one saved.
-        if (keepsReplayBehind(current)) {
-            current = m_targetGame;
-        } else {
-            reject(current.gameName, replayEncodable(current) ? ReplayEncodeLimits::retryPendingFailure()
-                                                              : ReplayEncodeLimits::tooSmallFailure());
-            return;
-        }
+        reject(current.gameName, replayEncodable(current) ? ReplayEncodeLimits::retryPendingFailure()
+                                                          : ReplayEncodeLimits::tooSmallFailure());
+        return;
     }
     const bool changeTarget = !GameDetector::sameCaptureTarget(current, m_targetGame);
     if (!GameDetector::captureWindowAvailable(current.hwnd) || (!changeTarget && m_capturePaused)) {
@@ -632,18 +629,18 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
     } else {
         emit foregroundGameDetected({}, {}, false);
     }
-    // #37: clicking the taskbar must not throw away the replay of the window
-    // in use for a strip the encoder refuses. That replay keeps recording and
-    // is reported as running behind the window in front.
+    // #37: a taskbar click must not instantly throw away the replay of the
+    // window in use for a strip the encoder refuses. Like any foreground
+    // change it only gets the short grace: without background capture or a
+    // pin the previous application is never recorded on (kept footage stays
+    // in the segment cache for its return). Selection shows the window in front.
     if (m_autoEnabled && keepsReplayBehind(selected)) {
-        logReplaySkipped(selected, "kept the replay of the window behind it");
-        m_selectedTarget = m_targetGame;
-        m_selectedInBackground = true;
-        m_noGameTicks = 0;
-        // A settings or recovery restart is for the kept replay: run it now.
-        if (m_restartPending)
-            startBuffer(ForegroundGame(m_targetGame));
-        return;
+        if (++m_unrecordableTicks < 2) {
+            logReplaySkipped(selected, "previous replay kept for the foreground grace");
+            return;
+        }
+    } else {
+        m_unrecordableTicks = 0;
     }
     if (m_autoEnabled && selected.valid) {
         m_noGameTicks = 0;
@@ -724,10 +721,9 @@ bool FramePumpService::replayStartAllowed(const ForegroundGame& target) const
 
 bool FramePumpService::keepsReplayBehind(const ForegroundGame& selected) const
 {
-    // Never against a pin or a game background capture keeps: those win. With
-    // neither, the window in front wins unless replay cannot record it. The
-    // kept replay must still pass the capture policy its session runs under
-    // (an ordinary app in Always mode too: not background's game retention).
+    // Never against a pin or a game background capture keeps: those win. The
+    // previous replay must still pass the capture policy its session runs
+    // under. updateAutoTarget() bounds this to the foreground grace.
     return selected.valid && !replayStartAllowed(selected) && !m_pinnedTarget.valid
         && (!backgroundEnabled() || !m_lastFocusedTarget.valid)
         && m_targetGame.valid && m_targetHasReplay
