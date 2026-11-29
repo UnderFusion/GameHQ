@@ -412,6 +412,7 @@ void describeWindow(HWND hwnd, ForegroundGame& g)
     // "Covers the monitor" alone is not a game: it also matches every overlay,
     // which is how the replay buffer ended up recording the desktop.
     g.isOverlaySurface = isOverlayWindow(hwnd);
+    g.isShellSurface = GameDetector::isShellSurfaceWindow(hwnd);
     g.isGame = g.isFullscreen && !g.isExcludedProcess && !g.isOverlaySurface;
 }
 
@@ -683,13 +684,14 @@ QString GameDetector::describeEligibility(const ForegroundGame& g, const ConfigM
                                 : QStringLiteral("only_in_games");
     const auto yesNo = [](bool value) { return value ? QStringLiteral("yes") : QStringLiteral("no"); };
     return QStringLiteral("foreground %1 pid %2, %3x%4 %5, game %6, excluded %7, overlay %8, "
-                          "Playnite match %9, capture mode %10")
+                          "Playnite match %9, capture mode %10, shell surface %11")
         .arg(g.processName.isEmpty() ? QStringLiteral("unknown") : g.processName,
              QString::number(g.pid), QString::number(g.w), QString::number(g.h),
              g.isFullscreen ? QStringLiteral("fullscreen") : QStringLiteral("windowed"),
              yesNo(g.isGame), yesNo(g.isExcludedProcess), yesNo(g.isOverlaySurface),
              integration::matchConfidenceName(static_cast<integration::MatchConfidence>(g.externalMatch)),
-             mode);
+             mode)
+        .arg(yesNo(g.isShellSurface));
 }
 
 ForegroundGame GameDetector::current()
@@ -847,9 +849,29 @@ bool GameDetector::canRetainBehindPauseMenu(const ForegroundGame& menu,
     return menu.isPlaynitePauseMenu && canRetainCaptureTarget(target, config);
 }
 
+// Taskbar and desktop background windows. Clicking the taskbar to switch
+// windows makes it the foreground window for a moment; in Always mode that
+// replaced the replay of the window being used with a 48-pixel strip no
+// encoder accepts, retried every tick (#37 reporter log, 2026-11-29).
+bool GameDetector::isShellSurfaceWindow(void* window)
+{
+    const HWND hwnd = static_cast<HWND>(window);
+    wchar_t name[64] = {};
+    if (!GetClassNameW(hwnd, name, int(std::size(name))))
+        return false;
+    static const wchar_t* const kClasses[] = {
+        L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Progman", L"WorkerW",
+    };
+    for (const wchar_t* cls : kClasses) {
+        if (wcscmp(name, cls) == 0)
+            return true;
+    }
+    return false;
+}
+
 bool GameDetector::shouldCapture(const ForegroundGame& g, const ConfigManager* config)
 {
-    if (!g.valid || g.w <= 0 || g.h <= 0)
+    if (!g.valid || g.w <= 0 || g.h <= 0 || g.isShellSurface)
         return false;
     const QString captureMode = config ? config->value(ConfigKeys::CaptureMode).toString()
                                        : QStringLiteral("only_in_games");

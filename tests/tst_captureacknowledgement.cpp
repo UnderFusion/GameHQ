@@ -806,6 +806,10 @@ private slots:
         pump.m_autoTimer->stop();
         QCOMPARE(pump.selectTarget(gameA).hwnd, gameA.hwnd);
         QVERIFY(!pump.selectTarget({}).valid);
+        // #37/#43: without background capture or a pin, the eligible window
+        // in front wins over the game used before it.
+        QCOMPARE(pump.selectTarget(gameA).hwnd, gameA.hwnd);
+        QCOMPARE(pump.selectTarget(desktopApp).hwnd, desktopApp.hwnd);
         config.setValue(ConfigKeys::CaptureBackground, true);
         QCOMPARE(pump.selectTarget(gameA).hwnd, gameA.hwnd);
         QCOMPARE(pump.selectTarget(desktopApp).hwnd, gameA.hwnd);
@@ -831,6 +835,122 @@ private slots:
         QCOMPARE(WindowCaptureGeometry::clientCrop(client, client, client.size()), QRect(0, 0, 800, 600));
         QVERIFY(WindowCaptureGeometry::clientCrop(frame, client, QSize(816, 600)).isEmpty());
         QVERIFY(WindowCaptureGeometry::clientCrop(frame, client.translated(20, 0), frame.size()).isEmpty());
+    }
+
+    void clientCropKeepsTheVisiblePartOfAClientLargerThanItsFrame()
+    {
+        // #37 Paint.NET, maximized: its client area covers the invisible
+        // resize borders past the monitor, while WGC delivers only the frame.
+        const QRect frame(0, 0, 1920, 1032);
+        const QRect client(-8, -8, 1936, 1048);
+        QCOMPARE(WindowCaptureGeometry::clientCrop(frame, client, frame.size()), QRect(0, 0, 1920, 1032));
+        QVERIFY(WindowCaptureGeometry::clientCrop(frame, client, QSize(1936, 1048)).isEmpty());
+        // Partial overlap is still inconsistent geometry, never a guess.
+        QVERIFY(WindowCaptureGeometry::clientCrop(frame, QRect(-8, 40, 1936, 1048), frame.size()).isEmpty());
+        QVERIFY(WindowCaptureGeometry::clientCrop(frame, QRect(5000, 0, 800, 600), frame.size()).isEmpty());
+    }
+
+    void clientCropOfACustomFrameWindowIsTheVisibleFrame()
+    {
+        // A window that makes its whole rectangle client area, as Paint.NET's
+        // own title bar does: its client rectangle includes the invisible
+        // resize borders, so it is larger than the visible DWM frame.
+        // Physical pixels, as the capture worker reads them.
+        const auto previousDpi = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        QVERIFY(previousDpi);
+        const auto restoreDpi = qScopeGuard([&] { SetThreadDpiAwarenessContext(previousDpi); });
+        const HINSTANCE instance = GetModuleHandleW(nullptr);
+        WNDCLASSW windowClass{};
+        windowClass.lpfnWndProc = [](HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) -> LRESULT {
+            if (message == WM_NCCALCSIZE)
+                return 0;   // the whole window rectangle is client area
+            return DefWindowProcW(hwnd, message, wParam, lParam);
+        };
+        windowClass.hInstance = instance;
+        windowClass.lpszClassName = L"GameHQCustomFrameFixture";
+        QVERIFY(RegisterClassW(&windowClass));
+        const auto unregister = qScopeGuard([&] { UnregisterClassW(windowClass.lpszClassName, instance); });
+        // Off screen, no taskbar button, never activated: nothing appears.
+        const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windowClass.lpszClassName, L"Custom frame",
+            WS_OVERLAPPEDWINDOW, -32000, -32000, 400, 300, nullptr, nullptr, instance, nullptr);
+        QVERIFY(window);
+        const auto destroy = qScopeGuard([&] { DestroyWindow(window); });
+        QVERIFY(SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER
+                                 | SWP_NOACTIVATE | SWP_FRAMECHANGED));
+        ShowWindow(window, SW_SHOWNOACTIVATE);
+        WINDOWINFO info{};
+        info.cbSize = sizeof(info);
+        QVERIFY(GetWindowInfo(window, &info));
+        RECT visible{};
+        if (FAILED(DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, &visible, sizeof(visible))))
+            QSKIP("Desktop composition does not report frame bounds here");
+        const auto rect = [](const RECT& r) { return QRect(r.left, r.top, r.right - r.left, r.bottom - r.top); };
+        const QRect frame = rect(visible);
+        const QRect client = rect(info.rcClient);
+        // Restored, such a window has no invisible border: its frame is its
+        // client. Maximized, its client also covers the borders past the
+        // monitor edge; that case cannot be made without moving a window on
+        // the owner's desktop and is covered by the Paint.NET geometry above.
+        QCOMPARE(frame, client);
+        QCOMPARE(WindowCaptureGeometry::clientCrop(frame, client, frame.size()),
+                 QRect(QPoint(0, 0), frame.size()));
+        const QRect maximizedClient = client.adjusted(-8, -8, 8, 8);
+        QCOMPARE(WindowCaptureGeometry::clientCrop(frame, maximizedClient, frame.size()),
+                 QRect(QPoint(0, 0), frame.size()));
+    }
+
+    void taskbarAndDesktopAreNeverCaptureTargets()
+    {
+        // #37: clicking the taskbar made it the Always-mode target.
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/shell-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        const HINSTANCE instance = GetModuleHandleW(nullptr);
+        QList<HWND> windows;
+        const auto cleanup = qScopeGuard([&] {
+            for (HWND window : windows)
+                DestroyWindow(window);
+            for (const wchar_t* name : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"WorkerW"})
+                UnregisterClassW(name, instance);
+        });
+        for (const wchar_t* name : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"WorkerW"}) {
+            WNDCLASSW windowClass{};
+            windowClass.lpfnWndProc = DefWindowProcW;
+            windowClass.hInstance = instance;
+            windowClass.lpszClassName = name;
+            QVERIFY(RegisterClassW(&windowClass));
+            const HWND window = CreateWindowExW(0, name, L"", 0, 0, 0, 32, 32,
+                                                HWND_MESSAGE, nullptr, instance, nullptr);
+            QVERIFY(window);
+            windows.append(window);
+            QVERIFY(GameDetector::isShellSurfaceWindow(window));
+        }
+        const HWND ordinary = CreateWindowExW(0, L"STATIC", L"Paint", 0, 0, 0, 32, 32,
+                                              HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(ordinary);
+        windows.append(ordinary);
+        QVERIFY(!GameDetector::isShellSurfaceWindow(ordinary));
+
+        ForegroundGame taskbar;
+        taskbar.valid = true;
+        taskbar.hwnd = windows.first();
+        taskbar.w = 1920;
+        taskbar.h = 48;
+        taskbar.isShellSurface = true;
+        ForegroundGame app = taskbar;
+        app.hwnd = ordinary;
+        app.isShellSurface = false;
+        for (const QString mode : {QStringLiteral("always"), QStringLiteral("only_in_games"),
+                                   QStringLiteral("whitelist")}) {
+            config.setValue(ConfigKeys::CaptureMode, mode);
+            QVERIFY2(!GameDetector::shouldCapture(taskbar, &config), qPrintable(mode));
+        }
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("always"));
+        QVERIFY(GameDetector::shouldCapture(app, &config));
+        auto taskbarGame = taskbar;
+        taskbarGame.isGame = taskbarGame.isFullscreen = true;
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
+        QVERIFY(!GameDetector::shouldCapture(taskbarGame, &config));
     }
 
     void retiredReplaySegmentSurvivesUntilTheLastExportLeaseEnds()
