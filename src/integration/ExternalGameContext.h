@@ -5,7 +5,6 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QMutex>
 #include <QObject>
 #include <QReadWriteLock>
 #include <QStringList>
@@ -54,6 +53,17 @@ struct ReportedProcess
     QDateTime startedUtc;
 };
 using ProcessLookup = std::function<ReportedProcess(quint32)>;
+
+// One running process: who started it and from where (empty: not readable).
+struct RunningProcess
+{
+    quint32 pid = 0;
+    quint32 parentPid = 0;
+    QString executablePath;
+};
+// Every running process GameHQ can see. A folder-only launch match needs it to
+// prove the window's program is the one a launcher started (#43 hardening).
+using ProcessListLookup = std::function<QList<RunningProcess>()>;
 
 // Short English name for logs ("exact process", "none", ...).
 QString matchConfidenceName(MatchConfidence confidence);
@@ -137,7 +147,8 @@ public:
         quint32 foregroundPid, const QString &executablePath, bool alreadyGame,
         const std::function<bool(quint32, quint32)> &isDescendant,
         const QDateTime &processStartedUtc = QDateTime(),
-        const ProcessLookup &lookupReported = {}) const;
+        const ProcessLookup &lookupReported = {},
+        const ProcessListLookup &runningProcesses = {}) const;
     // One bounded line per session (newest first, at most MaxExplainedSessions)
     // saying how the process relates to it: reported pid, launch executable,
     // install folder and start time against the launch. For logs only; it
@@ -162,11 +173,6 @@ private:
     // Lifecycle log lines are rate-limited per window so a chatty client
     // cannot flood the log. Called with m_lock held for writing.
     bool allowLifecycleLog();
-    // Records pid as the process a folder-only match for session vouches for,
-    // or refuses it while another such process still holds the launch.
-    bool bindFolderLaunch(const ExternalGameSession &session, quint32 pid,
-                          const QDateTime &startedUtc, const ProcessLookup &lookup,
-                          const QList<ExternalGameSession> &current) const;
     QDateTime nowUtc() const { return m_nowUtc ? m_nowUtc() : QDateTime::currentDateTimeUtc(); }
 
     QHash<QString, ExternalGameSession> m_sessions;
@@ -177,16 +183,5 @@ private:
     std::function<QDateTime()> m_nowUtc;
     QElapsedTimer m_logClock;
     DiagnosticLogBudget m_lifecycleLogBudget{MaxLifecycleLogLines, LifecycleLogWindowMs};
-    // The one process a folder-only launch match has vouched for, per session:
-    // the launch authorizes that process until it exits, not every program
-    // in the folder.
-    struct FolderBinding
-    {
-        quint32 pid = 0;
-        QDateTime startedUtc;
-        QDateTime sessionSeenUtc; // tells a new launch reusing the session id apart
-    };
-    mutable QMutex m_bindingLock;
-    mutable QHash<QString, FolderBinding> m_folderBindings;
 };
 } // namespace integration

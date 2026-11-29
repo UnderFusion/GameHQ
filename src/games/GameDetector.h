@@ -1,7 +1,7 @@
 #pragma once
 #include <QString>
 
-namespace integration { class ExternalGameContext; }
+namespace integration { class ExternalGameContext; struct ExternalGameMatch; }
 class ConfigManager;
 
 // Identifies the current foreground window and decides whether it is a
@@ -40,6 +40,12 @@ namespace GameDetector
 {
     ForegroundGame current();
     void setExternalContext(const integration::ExternalGameContext *context);
+    // The Playnite match for a window, with Windows' process facts (none
+    // without a context). alreadyGame: GameHQ's own heuristic calls it a game.
+    integration::ExternalGameMatch matchExternal(const ForegroundGame& g, bool alreadyGame);
+    // Records a Playnite match on the window GameHQ found, as current() does:
+    // identity, name, and windowed authorization where the match grants it.
+    void applyExternalMatch(ForegroundGame& g, const integration::ExternalGameMatch& match);
 
     bool shouldCapture(const ForegroundGame& g, const ConfigManager* config);
     // One log-safe line on why a window is or isn't capturable (no window title).

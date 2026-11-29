@@ -14,6 +14,7 @@
 #include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -558,6 +559,45 @@ integration::ReportedProcess lookupReportedProcess(quint32 pid)
     return facts;
 }
 
+// Every running process with its parent and, where readable, its executable,
+// for the folder-only launch match (#43 hardening). current() asks on every
+// capture tick, so one listing serves all callers for a second.
+QList<integration::RunningProcess> listRunningProcesses()
+{
+    static QMutex cacheLock;
+    static QElapsedTimer age;
+    static QList<integration::RunningProcess> cached;
+    QMutexLocker locker(&cacheLock);
+    if (age.isValid() && age.elapsed() < 1000)
+        return cached;
+    QList<integration::RunningProcess> processes;
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof(entry);
+        if (Process32FirstW(snapshot, &entry)) {
+            do {
+                integration::RunningProcess process;
+                process.pid = entry.th32ProcessID;
+                process.parentPid = entry.th32ParentProcessID;
+                if (const HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+                                                      entry.th32ProcessID)) {
+                    wchar_t path[1024]{};
+                    DWORD size = static_cast<DWORD>(std::size(path));
+                    if (QueryFullProcessImageNameW(handle, 0, path, &size))
+                        process.executablePath = QString::fromWCharArray(path, static_cast<int>(size));
+                    CloseHandle(handle);
+                }
+                processes.append(process);
+            } while (Process32NextW(snapshot, &entry));
+        }
+        CloseHandle(snapshot);
+    }
+    cached = processes;
+    age.start();
+    return cached;
+}
+
 // current() runs on every capture tick; log only when the outcome changes.
 std::atomic<quintptr> g_lastShellOutcome{0};
 
@@ -675,31 +715,43 @@ ForegroundGame GameDetector::current()
         g_lastShellOutcome.store(0);
     }
     if (context && !g.isExcludedProcess && !g.isOverlaySurface) {
-        const integration::ExternalGameMatch match = context->matchForeground(
-            static_cast<quint32>(g.pid), g.executablePath, g.isGame,
-            [](quint32 child, quint32 ancestor) {
-                return isDescendantProcess(child, ancestor);
-            }, processStartedUtc(g.processStarted), lookupReportedProcess);
-        if (match.confidence != integration::MatchConfidence::None) {
-            g.hasExternalIdentity = true;
-            g.externalSource = match.session.sourceId;
-            g.externalSessionId = match.session.sessionId;
-            g.externalId = match.session.playniteGameId;
-            if (!match.session.name.isEmpty())
-                g.gameName = match.session.name;
-            // An exact process, its descendant or the selected play action's
-            // executable identifies a windowed game. A directory hint alone cannot.
-            if (match.authorizesWindowedCapture() && !g.isGame) {
-                g.isGame = true;
-                g.externallyAuthorized = true;
-            }
-        }
-        g.externalMatch = static_cast<int>(match.confidence);
+        const integration::ExternalGameMatch match = GameDetector::matchExternal(g, g.isGame);
+        GameDetector::applyExternalMatch(g, match);
         logPlayniteMatch(*context, g, match.confidence);
     } else if (context) {
         g_lastPlayniteMatch.store(0);
     }
     return g;
+}
+
+integration::ExternalGameMatch GameDetector::matchExternal(const ForegroundGame& g, bool alreadyGame)
+{
+    const integration::ExternalGameContext* context = g_externalContext.load();
+    if (!context)
+        return {};
+    return context->matchForeground(static_cast<quint32>(g.pid), g.executablePath, alreadyGame,
+                                    isDescendantProcess, processStartedUtc(g.processStarted),
+                                    lookupReportedProcess, listRunningProcesses);
+}
+
+void GameDetector::applyExternalMatch(ForegroundGame& g, const integration::ExternalGameMatch& match)
+{
+    if (match.confidence != integration::MatchConfidence::None) {
+        g.hasExternalIdentity = true;
+        g.externalSource = match.session.sourceId;
+        g.externalSessionId = match.session.sessionId;
+        g.externalId = match.session.playniteGameId;
+        if (!match.session.name.isEmpty())
+            g.gameName = match.session.name;
+        // An exact process, its descendant, the selected play action's
+        // executable or the launcher-started program of a store launch
+        // identifies a windowed game. A directory hint alone cannot.
+        if (match.authorizesWindowedCapture() && !g.isGame) {
+            g.isGame = true;
+            g.externallyAuthorized = true;
+        }
+    }
+    g.externalMatch = static_cast<int>(match.confidence);
 }
 
 void GameDetector::setExternalContext(const integration::ExternalGameContext *context)
@@ -780,10 +832,7 @@ bool GameDetector::canRetainCaptureTarget(const ForegroundGame& target, const Co
             && (!config || config->value(ConfigKeys::CaptureMode).toString() != QLatin1String("always"));
         const bool reprove = gameOnly && target.externallyAuthorized;
         const bool heuristicGame = target.isGame && !reprove;
-        const auto match = context->matchForeground(target.pid, target.executablePath,
-                                                    heuristicGame, isDescendantProcess,
-                                                    processStartedUtc(target.processStarted),
-                                                    lookupReportedProcess);
+        const auto match = matchExternal(target, heuristicGame);
         return integration::retainsExternalIdentity(match, reprove,
                                                     target.externalSource, target.externalSessionId,
                                                     target.externalId);

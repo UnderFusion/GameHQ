@@ -639,16 +639,10 @@ private slots:
         app.processStarted = startedTicks;
         app.w = app.h = 32;
         app.executablePath = QCoreApplication::applicationFilePath();
+        // As GameDetector::current() does, with Windows' real process facts:
+        // this test process, started by its runner outside its folder.
         const auto identify = [&](ForegroundGame g) {
-            const auto match = context.matchForeground(quint32(g.pid), g.executablePath, g.isGame, {},
-                                                       startedUtc);
-            if (match.confidence != integration::MatchConfidence::None) {
-                g.hasExternalIdentity = true;
-                g.externalSource = match.session.sourceId;
-                g.externalSessionId = match.session.sessionId;
-                g.externalId = match.session.playniteGameId;
-                g.isGame = g.isGame || match.authorizesWindowedCapture();
-            }
+            GameDetector::applyExternalMatch(g, GameDetector::matchExternal(g, g.isGame));
             return g;
         };
         const ForegroundGame game = identify(app);
@@ -724,16 +718,13 @@ private slots:
         game.processStarted = startedTicks;
         game.w = game.h = 32;
         game.executablePath = QCoreApplication::applicationFilePath();
-        const auto match = context.matchForeground(quint32(game.pid), game.executablePath, false, {},
-                                                   startedUtc);
+        // As GameDetector::current() records it, with Windows' real process
+        // facts: this test process, started by its runner outside its folder.
+        const auto match = GameDetector::matchExternal(game, false);
         QCOMPARE(match.confidence, integration::MatchConfidence::LaunchedInstallDirectory);
-        // As GameDetector::current() records it.
-        game.hasExternalIdentity = true;
-        game.externalSource = match.session.sourceId;
-        game.externalSessionId = match.session.sessionId;
-        game.externalId = match.session.playniteGameId;
-        game.isGame = true;
-        game.externallyAuthorized = true;
+        GameDetector::applyExternalMatch(game, match);
+        QVERIFY(game.isGame);
+        QVERIFY(game.externallyAuthorized);
 
         FramePumpService pump(&config, nullptr);
         pump.m_autoTimer->stop();
@@ -753,14 +744,16 @@ private slots:
         QVERIFY(!pump.hasPinnedTarget());
         QVERIFY(!pump.m_lastFocusedTarget.valid);
         // What GameDetector::current() now reports for the same window in front.
-        QCOMPARE(context.matchForeground(quint32(game.pid), game.executablePath, false, {},
-                                         startedUtc).confidence,
-                 integration::MatchConfidence::None);
         ForegroundGame inFront = game;
         inFront.isGame = inFront.externallyAuthorized = inFront.hasExternalIdentity = false;
         inFront.externalSource.clear();
         inFront.externalSessionId.clear();
         inFront.externalId.clear();
+        const auto fresh = GameDetector::matchExternal(inFront, false);
+        QVERIFY(!fresh.authorizesWindowedCapture());
+        GameDetector::applyExternalMatch(inFront, fresh);
+        QVERIFY(!inFront.isGame);
+        QVERIFY(!GameDetector::shouldCapture(inFront, &config));
         QVERIFY(!pump.selectTarget(inFront).valid);
 
         // The authorization returns: so does capture, without a stale pin.

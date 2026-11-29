@@ -4,7 +4,6 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
-#include <QMutexLocker>
 #include <QReadLocker>
 #include <QTimer>
 #include <QWriteLocker>
@@ -126,6 +125,52 @@ LaunchWindow launchWindowFor(const integration::ExternalGameSession &session,
     // reporter) is not the game the launch started.
     window.latest = window.earliest.addSecs(kLaunchWindowSecs);
     return window;
+}
+
+// The folder and the timing say a program belongs to the launch; they do not
+// say it is the game. A helper from the same folder (a crash reporter, an
+// anti-cheat or a mod tool) passes both. What a launch leaves that a helper
+// does not: the game is started by its launcher or store client, outside the
+// folder, and is the only program from the folder started that way. Children
+// of a program in the folder are never the game, and two such programs, or
+// processes GameHQ cannot inspect, authorize nothing.
+bool startedFromOutside(const integration::RunningProcess &process, const QDateTime &startedUtc,
+                        const QString &folder, const QHash<quint32, integration::RunningProcess> &all,
+                        const integration::ProcessLookup &lookup)
+{
+    if (!process.parentPid || !startedUtc.isValid())
+        return false;
+    const auto parent = all.constFind(process.parentPid);
+    if (parent == all.cend() || parent->executablePath.isEmpty()
+        || pathInside(parent->executablePath, folder))
+        return false;
+    // A parent pid can be reused: the parent must be older than its child.
+    const integration::ReportedProcess facts = lookup(process.parentPid);
+    return facts.running && facts.startedUtc.isValid() && facts.startedUtc.toUTC() <= startedUtc;
+}
+
+bool launcherStartedOnlyThis(quint32 pid, const QDateTime &startedUtc, const QString &folder,
+                             quint32 reportedPid, const integration::ProcessLookup &lookup,
+                             const integration::ProcessListLookup &runningProcesses)
+{
+    if (!lookup || !runningProcesses)
+        return false;
+    QHash<quint32, integration::RunningProcess> all;
+    for (const integration::RunningProcess &process : runningProcesses())
+        all.insert(process.pid, process);
+    const auto self = all.constFind(pid);
+    if (self == all.cend() || !startedFromOutside(*self, startedUtc, folder, all, lookup))
+        return false;
+    for (const integration::RunningProcess &other : std::as_const(all)) {
+        // Playnite's reported process is the launch's own launcher (checked above).
+        if (other.pid == pid || other.pid == reportedPid || other.executablePath.isEmpty()
+            || !pathInside(other.executablePath, folder))
+            continue;
+        const integration::ReportedProcess facts = lookup(other.pid);
+        if (facts.running && startedFromOutside(other, facts.startedUtc.toUTC(), folder, all, lookup))
+            return false;
+    }
+    return true;
 }
 
 QString logTime(const QDateTime &utc)
@@ -476,7 +521,8 @@ QList<ExternalGameSession> ExternalGameContext::launchedSessions() const
 ExternalGameMatch ExternalGameContext::matchForeground(
     quint32 foregroundPid, const QString &executablePath, bool alreadyGame,
     const std::function<bool(quint32, quint32)> &isDescendant,
-    const QDateTime &processStartedUtc, const ProcessLookup &lookupReported) const
+    const QDateTime &processStartedUtc, const ProcessLookup &lookupReported,
+    const ProcessListLookup &runningProcesses) const
 {
     const QList<ExternalGameSession> snapshot = sessions();
     for (const ExternalGameSession &session : snapshot) {
@@ -554,7 +600,9 @@ ExternalGameMatch ExternalGameContext::matchForeground(
             const QDateTime started = processStartedUtc.toUTC();
             if (reportedAllows && window.earliest.isValid() && started >= window.earliest
                 && started <= window.latest
-                && bindFolderLaunch(*candidate, foregroundPid, started, lookupReported, snapshot))
+                && launcherStartedOnlyThis(foregroundPid, started, candidate->installDirectory,
+                                           candidate->startedProcessId, lookupReported,
+                                           runningProcesses))
                 return { MatchConfidence::LaunchedInstallDirectory, *candidate };
         }
     }
@@ -565,38 +613,6 @@ ExternalGameMatch ExternalGameContext::matchForeground(
         }
     }
     return {};
-}
-
-bool ExternalGameContext::bindFolderLaunch(const ExternalGameSession &session, quint32 pid,
-                                           const QDateTime &startedUtc,
-                                           const ProcessLookup &lookup,
-                                           const QList<ExternalGameSession> &current) const
-{
-    const QString sessionKey = key(session.sourceId, session.sessionId);
-    QMutexLocker locker(&m_bindingLock);
-    // Forget launches Playnite no longer reports.
-    for (auto it = m_folderBindings.begin(); it != m_folderBindings.end();) {
-        const bool known = std::any_of(current.cbegin(), current.cend(),
-                                       [&](const ExternalGameSession &s) {
-                                           return key(s.sourceId, s.sessionId) == it.key();
-                                       });
-        it = known ? std::next(it) : m_folderBindings.erase(it);
-    }
-    const auto bound = m_folderBindings.constFind(sessionKey);
-    if (bound != m_folderBindings.cend() && bound->sessionSeenUtc == session.firstSeenAtUtc
-        && (bound->pid != pid || bound->startedUtc != startedUtc)) {
-        // Another process from the folder already holds this launch. It keeps
-        // it while it runs; a reused pid (another start time) or an exit frees
-        // it. Without a way to check, it keeps it.
-        if (!lookup)
-            return false;
-        const ReportedProcess holder = lookup(bound->pid);
-        if (holder.running
-            && (!holder.startedUtc.isValid() || holder.startedUtc.toUTC() == bound->startedUtc))
-            return false;
-    }
-    m_folderBindings.insert(sessionKey, { pid, startedUtc, session.firstSeenAtUtc });
-    return true;
 }
 
 bool retainsExternalIdentity(const ExternalGameMatch &match, bool windowedAuthorizationRequired,
