@@ -80,7 +80,7 @@ QColor statusColor(TrayStatus::Visual visual)
     case TrayStatus::Visual::Ready:
         return QColor(TrayIconRenderer::SuccessColor);
     case TrayStatus::Visual::ScreenshotSaved:
-        return QColor(TrayIconRenderer::WarningColor);
+        return QColor(TrayIconRenderer::ScreenshotColor);
     case TrayStatus::Visual::ClipSaved:
         return QColor(TrayIconRenderer::ClipColor);
     case TrayStatus::Visual::CaptureProblem:

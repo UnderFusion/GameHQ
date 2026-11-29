@@ -316,16 +316,22 @@ void TestTrayStatus::clipAndProblemBadgesNeverLookAlike()
 {
     const QColor clip(TrayIconRenderer::ClipColor);
     const QColor problem(TrayIconRenderer::DangerColor);
-    const QColor screenshot(TrayIconRenderer::WarningColor);
+    const QColor screenshot(TrayIconRenderer::ScreenshotColor);
     const QColor ready(TrayIconRenderer::SuccessColor);
-    // Light orange, red, yellow and green: distinct hues.
+    // Yellow, red, light blue and green: four clearly separate hues (#38).
     const auto hueGap = [](const QColor &a, const QColor &b) {
         const int gap = qAbs(a.hslHue() - b.hslHue());
         return qMin(gap, 360 - gap);
     };
-    QVERIFY2(hueGap(clip, problem) >= 18, qPrintable(QString::number(hueGap(clip, problem))));
-    QVERIFY2(hueGap(clip, screenshot) >= 10, qPrintable(QString::number(hueGap(clip, screenshot))));
-    QVERIFY(hueGap(problem, ready) >= 90);
+    const QList<QColor> palette{clip, problem, screenshot, ready};
+    for (int i = 0; i < palette.size(); ++i) {
+        for (int j = i + 1; j < palette.size(); ++j) {
+            QVERIFY2(hueGap(palette[i], palette[j]) >= 35,
+                     qPrintable(QStringLiteral("%1 vs %2: %3").arg(palette[i].name(),
+                         palette[j].name()).arg(hueGap(palette[i], palette[j]))));
+        }
+    }
+    QVERIFY(hueGap(clip, screenshot) >= 120);
     QVERIFY(clip.lightness() > problem.lightness());
 
     TrayIconRenderer renderer;
@@ -337,6 +343,38 @@ void TestTrayStatus::clipAndProblemBadgesNeverLookAlike()
         QVERIFY(!clipImage.isNull() && !problemImage.isNull());
         QVERIFY(clipImage != problemImage);
     }
+    // At every tray size each status paints its own colour, and no two
+    // statuses render the same image (#38: screenshot vs replay).
+    const QList<QPair<TrayStatus::Visual, QColor>> states{
+        {TrayStatus::Visual::Ready, ready}, {TrayStatus::Visual::ScreenshotSaved, screenshot},
+        {TrayStatus::Visual::ClipSaved, clip}, {TrayStatus::Visual::CaptureProblem, problem}};
+    const auto paints = [](const QImage &image, const QColor &colour) {
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor pixel = image.pixelColor(x, y);
+                if (pixel.alpha() == 255 && qAbs(pixel.red() - colour.red()) <= 12
+                    && qAbs(pixel.green() - colour.green()) <= 12
+                    && qAbs(pixel.blue() - colour.blue()) <= 12)
+                    return true;
+            }
+        }
+        return false;
+    };
+    for (const int size : {16, 20, 24, 32, 48}) {
+        for (const auto mode : { TrayIconRenderer::Mode::Badge, TrayIconRenderer::Mode::Replace }) {
+            QList<QImage> images;
+            for (const auto &state : states) {
+                const QImage image = renderer.icon(state.first, mode).pixmap(size, size).toImage()
+                                         .convertToFormat(QImage::Format_ARGB32);
+                QVERIFY2(paints(image, state.second),
+                         qPrintable(QStringLiteral("size %1 colour %2").arg(size).arg(state.second.name())));
+                for (const QImage &other : images)
+                    QVERIFY(image != other);
+                images.append(image);
+            }
+        }
+    }
+
     // Static keeps the plain icon for both, as for every other state.
     QVERIFY(renderer.icon(TrayStatus::Visual::ClipSaved, TrayIconRenderer::Mode::Static)
                 .pixmap(32, 32).toImage()

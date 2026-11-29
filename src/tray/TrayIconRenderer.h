@@ -43,15 +43,16 @@ public:
     int cacheSize() const { return m_cache.size(); }
     void clearCache() { m_cache.clear(); }
 
-    // Status colours. These mirror the skin tokens in
-    // src/ui/qml/themes/Skin.qml (success / warning / danger) because a tray
-    // icon is painted by the process, not by QML, and must not change with the
-    // in-app theme — the Windows tray has its own light/dark surface.
+    // Status colours. Ready and problem mirror the skin tokens in
+    // src/ui/qml/themes/Skin.qml (success / danger) because a tray icon is
+    // painted by the process, not by QML, and must not change with the in-app
+    // theme — the Windows tray has its own light/dark surface.
     static constexpr QRgb SuccessColor = 0xFF4ADE80;   // ready: green check
-    static constexpr QRgb WarningColor = 0xFFFFC24D;   // screenshot: amber/yellow
-    // A saved replay and a capture problem must never look alike (#38): the
-    // clip is a light orange dot, the problem a red exclamation mark.
-    static constexpr QRgb ClipColor = 0xFFFF9A52;      // clip saved: light orange record dot
+    // The two save confirmations must not look alike either (#38 reporter,
+    // 2026-11-29: yellow and orange were too close): the screenshot is light
+    // blue, the replay yellow, and neither is near the green or the red.
+    static constexpr QRgb ScreenshotColor = 0xFF5CC8FF; // screenshot saved: light blue camera
+    static constexpr QRgb ClipColor = 0xFFFFC24D;      // replay saved: yellow record dot
     static constexpr QRgb DangerColor = 0xFFF0403C;    // capture problem: red exclamation
 
 private:
