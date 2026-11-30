@@ -397,23 +397,30 @@ bool App::init()
     connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(),
             &AppController::scheduleHdrTopologyRefresh);
     // Qt can miss a monitor that comes back (sleep, reconnect, HDR switch) and
-    // keep a screen list without it, which misplaces the tray menu and the
-    // window's scale (t60, t61). A cheap check every few seconds: when Qt's
-    // list still differs from Windows' on the next check, ask Qt to read the
-    // displays again, at most once a minute while it stays different.
+    // keep a screen list without it, or keep the scale it read on the way,
+    // which misplaces the tray menu and draws the window at the wrong size
+    // (t60, t61). A cheap check every few seconds, also while the window is in
+    // the tray: when Qt's list or scales still differ from Windows' on the next
+    // check, ask Qt to read the displays again, at most once a minute while
+    // they stay different, and log that once per episode.
     auto* displayGuard = new QTimer(this);
     displayGuard->setInterval(5000);
     displayGuard->setTimerType(Qt::VeryCoarseTimer);
     connect(displayGuard, &QTimer::timeout, this,
             [mismatches = 0, asked = QElapsedTimer()]() mutable {
                 if (NativeDisplays::qtMatchesWindows()) {
+                    if (asked.isValid())
+                        qInfo().noquote() << "Displays: Qt's monitors match Windows' again";
                     mismatches = 0;
+                    asked.invalidate();
                     return;
                 }
                 if (++mismatches < 2 || (asked.isValid() && !asked.hasExpired(60000)))
                     return;
+                if (!asked.isValid())
+                    qInfo().noquote() << "Displays: Qt's monitors or scales differ from "
+                                         "Windows'; reading them again";
                 asked.start();
-                qInfo().noquote() << "Displays: Qt's monitor list differs from Windows'; reading it again";
                 NativeDisplays::askQtToReadDisplays();
             });
     displayGuard->start();

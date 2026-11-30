@@ -50,7 +50,8 @@ PlacementFacts placementFacts(QWindow* window)
         const quintptr monitor = NativeDisplays::monitorOf(screen);
         facts.screens.append(screen);
         facts.displays.append({ monitor, monitorDevice(reinterpret_cast<HMONITOR>(monitor)),
-                                screen->availableGeometry() });
+                                screen->availableGeometry(), NativeDisplays::qtScaleOf(screen),
+                                NativeDisplays::nativeScaleOf(monitor) });
         if (screen == window->screen())
             facts.qtDisplay = int(facts.screens.size()) - 1;
     }
@@ -67,10 +68,11 @@ QString describeDisplays(const PlacementFacts& facts)
         const QRect area = facts.displays.at(i).workArea;
         const QString name = facts.displays.at(i).name.isEmpty() ? screen->name()
                                                                  : facts.displays.at(i).name;
-        parts << QStringLiteral("%1%2 %3,%4 %5x%6 @%7")
+        parts << QStringLiteral("%1%2 %3,%4 %5x%6 @%7 (Windows @%8)")
                      .arg(name, i == facts.qtDisplay ? QStringLiteral(" (window)") : QString())
                      .arg(area.x()).arg(area.y()).arg(area.width()).arg(area.height())
-                     .arg(screen->devicePixelRatio(), 0, 'f', 2);
+                     .arg(screen->devicePixelRatio(), 0, 'f', 2)
+                     .arg(facts.displays.at(i).nativeScale, 0, 'f', 2);
     }
     return parts.join(QStringLiteral(", "));
 }
@@ -233,8 +235,12 @@ int AppController::settleWindowPlacement(QWindow* window)
         return 2;
     }
     case WindowPlacement::Settle::RefreshScreens:
-        logOnce(QStringLiteral("Window: Qt does not list the window's monitor yet; "
-                               "leaving the window in place %1").arg(where));
+    case WindowPlacement::Settle::RefreshScale:
+        logOnce(settled.action == WindowPlacement::Settle::RefreshScale
+                    ? QStringLiteral("Window: Qt draws the window's monitor at an outdated "
+                                     "scale; reading the displays again %1").arg(where)
+                    : QStringLiteral("Window: Qt does not list the window's monitor yet; "
+                                     "leaving the window in place %1").arg(where));
         // Qt re-enumerates the monitors on WM_DISPLAYCHANGE. After a display
         // reconnects (sleep, HDR switch) it can miss the monitor; ask it
         // again, at most every few seconds, through our own window only.

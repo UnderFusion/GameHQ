@@ -22,6 +22,7 @@
 #include <iterator>
 
 #include <windows.h>
+#include <shellscalingapi.h>
 
 namespace NativeDisplays {
 
@@ -55,12 +56,49 @@ inline QSet<quintptr> windowsMonitors()
     return monitors;
 }
 
-// True when Qt lists exactly the monitors Windows has.
+// The scale Windows uses for a monitor now (1.75 = 175 %); 0 when unknown.
+inline qreal nativeScaleOf(quintptr monitor)
+{
+    UINT dpiX = 0;
+    UINT dpiY = 0;
+    if (!monitor
+        || FAILED(GetDpiForMonitor(reinterpret_cast<HMONITOR>(monitor), MDT_EFFECTIVE_DPI,
+                                   &dpiX, &dpiY))
+        || dpiX == 0)
+        return 0;
+    return qreal(dpiX) / 96.0;
+}
+
+// The scale Qt renders a screen at, when it is meant to equal Windows' own:
+// with a rounding policy or a QT_*SCALE* override Qt deliberately differs, so
+// there is nothing to compare (0).
+inline qreal qtScaleOf(const QScreen* screen)
+{
+    if (!screen
+        || QGuiApplication::highDpiScaleFactorRoundingPolicy()
+               != Qt::HighDpiScaleFactorRoundingPolicy::PassThrough
+        || qEnvironmentVariableIsSet("QT_SCALE_FACTOR")
+        || qEnvironmentVariableIsSet("QT_SCREEN_SCALE_FACTORS")
+        || qEnvironmentVariableIsSet("QT_ENABLE_HIGHDPI_SCALING")
+        || qEnvironmentVariableIsSet("QT_USE_PHYSICAL_DPI"))
+        return 0;
+    return screen->devicePixelRatio();
+}
+
+// True when Qt lists exactly the monitors Windows has, each at the scale
+// Windows uses for it now. A monitor that comes back from sleep can keep the
+// handle Qt knows but not the scale Qt read on the way (wrong-size window).
 inline bool qtMatchesWindows()
 {
     QSet<quintptr> qt;
-    for (const QScreen* screen : QGuiApplication::screens())
-        qt.insert(monitorOf(screen));
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        const quintptr monitor = monitorOf(screen);
+        qt.insert(monitor);
+        const qreal qtScale = qtScaleOf(screen);
+        const qreal nativeScale = nativeScaleOf(monitor);
+        if (qtScale > 0 && nativeScale > 0 && qAbs(qtScale - nativeScale) > 0.01)
+            return false;
+    }
     const QSet<quintptr> native = windowsMonitors();
     return !native.isEmpty() && qt == native;
 }

@@ -17,6 +17,13 @@ QSize resolveSize(const WindowPlacement::Saved& saved, const QSize& defaultSize,
 
 }  // namespace
 
+bool WindowPlacement::scaleIsStale(const Display& display)
+{
+    // Scales are DPI / 96; anything within 1 % is the same scale.
+    return display.qtScale > 0 && display.nativeScale > 0
+        && qAbs(display.qtScale - display.nativeScale) > 0.01;
+}
+
 bool WindowPlacement::isReachable(const QRect& rect, const QList<QRect>& screens)
 {
     for (const QRect& screen : screens) {
@@ -141,6 +148,13 @@ WindowPlacement::Settlement WindowPlacement::settle(const QRect& current,
             // Geometry and scale are measured against the wrong display until
             // Qt ties the window to the one it is on.
             result.action = Settle::FixScreen;
+            return result;
+        }
+        if (scaleIsStale(displays.at(on))) {
+            // The monitor came back (sleep, reconnect, HDR switch) and Qt kept
+            // the scale it read on the way: everything is drawn at the wrong
+            // size and measured in the wrong units until Qt reads it again.
+            result.action = Settle::RefreshScale;
             return result;
         }
         const QRect work = displays.at(on).workArea;

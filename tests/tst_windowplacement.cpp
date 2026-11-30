@@ -230,6 +230,67 @@ private slots:
         QCOMPARE(result.display, 0);
     }
 
+    // The overnight case: the TV slept and came back, Qt still lists it with
+    // the same handle and ties the window to it, but kept a 100 % scale while
+    // Windows uses 175 % again. Every other check passes, so the window was
+    // drawn tiny. Now Qt is asked to read the displays again; nothing moves.
+    void staleScaleOnTheRightMonitorAsksForRefresh()
+    {
+        WindowPlacement::Display staleTv = tv();
+        staleTv.qtScale = 1.0;
+        staleTv.nativeScale = 1.75;
+        WindowPlacement::Display benqNow = benq();
+        benqNow.qtScale = 1.0;
+        benqNow.nativeScale = 1.0;
+        const QRect onTv(386, 186, 1518, 824);
+        const auto result = WindowPlacement::settle(
+            onTv, { staleTv, benqNow }, onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::RefreshScale));
+        QCOMPARE(result.display, 0);
+        QCOMPARE(result.geometry, onTv);
+        // Once Qt has read 175 % again the same window is kept.
+        staleTv.qtScale = 1.75;
+        QCOMPARE(int(WindowPlacement::settle(onTv, { staleTv, benqNow },
+                                             onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0)
+                         .action),
+                 int(WindowPlacement::Settle::Keep));
+        // A stale scale on the other monitor is not this window's problem.
+        WindowPlacement::Display staleBenq = benqNow;
+        staleBenq.nativeScale = 1.25;
+        QCOMPARE(int(WindowPlacement::settle(onTv, { staleTv, staleBenq },
+                                             onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 0)
+                         .action),
+                 int(WindowPlacement::Settle::Keep));
+    }
+
+    // The wrong display is fixed first; its scale is judged only after that.
+    void wrongDisplayIsFixedBeforeTheScale()
+    {
+        WindowPlacement::Display staleTv = tv();
+        staleTv.qtScale = 1.0;
+        staleTv.nativeScale = 1.75;
+        const auto result = WindowPlacement::settle(
+            QRect(386, 186, 1518, 824), { staleTv, benq() },
+            onMonitor(kTv, QStringLiteral("\\\\.\\DISPLAY1")), 1);
+        QCOMPARE(int(result.action), int(WindowPlacement::Settle::FixScreen));
+    }
+
+    // Unknown scales (a rounding policy or a QT_*SCALE* override, or Windows
+    // not answering) and rounding noise never count as stale.
+    void unknownOrEqualScalesAreNotStale()
+    {
+        WindowPlacement::Display display = tv();
+        QVERIFY(!WindowPlacement::scaleIsStale(display));
+        display.nativeScale = 1.75;
+        QVERIFY(!WindowPlacement::scaleIsStale(display));
+        display.qtScale = 1.75000001;
+        QVERIFY(!WindowPlacement::scaleIsStale(display));
+        display.qtScale = 1.5;
+        QVERIFY(WindowPlacement::scaleIsStale(display));
+        display.nativeScale = 0;
+        QVERIFY(!WindowPlacement::scaleIsStale(display));
+    }
+
     // Consistent and big enough on the TV: kept, in both directions.
     void consistentWindowStaysOnTheChosenMonitor()
     {

@@ -1483,7 +1483,7 @@ gamehq_add_test(tst_liveretranslation
     "${CMAKE_SOURCE_DIR}/src/core/WindowPlacement.cpp"
     "${CMAKE_SOURCE_DIR}/src/tray/TrayIconRenderer.cpp"
     "${CMAKE_SOURCE_DIR}/src/tray/TrayStatus.cpp")
-target_link_libraries(tst_liveretranslation PRIVATE Qt6::Quick Qt6::Widgets)
+target_link_libraries(tst_liveretranslation PRIVATE Qt6::Quick Qt6::Widgets shcore)
 target_compile_definitions(tst_liveretranslation PRIVATE
     GAMEHQ_VERSION="${GAMEHQ_VERSION_FULL}")
 gamehq_add_id_translations(tst_liveretranslation

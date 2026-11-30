@@ -95,13 +95,20 @@ struct ScreenMapping
 std::optional<QPoint> popupPoint(const QPoint& nativePoint, const QList<ScreenMapping>& screens);
 
 // One display as Qt lists it: the native monitor handle and device name it
-// belongs to, and its work area in Qt's logical coordinates.
+// belongs to, and its work area in Qt's logical coordinates. `qtScale` is the
+// scale Qt renders that display at and `nativeScale` the one Windows uses for
+// it now (1.75 = 175 %); 0 means unknown, which skips the scale check.
 struct Display
 {
     quintptr monitor = 0;
     QString name;
     QRect workArea;
+    qreal qtScale = 0;
+    qreal nativeScale = 0;
 };
+
+// Whether Qt still renders a display at a scale Windows no longer uses for it.
+bool scaleIsStale(const Display& display);
 
 // The native monitor Windows says holds the window (0: none, the window is
 // off every monitor) and the nearest one, by handle and device name.
@@ -120,6 +127,7 @@ enum class Settle
     MoveToNearest,  // it is on no monitor at all: centre it on the nearest
     FixScreen,      // Qt ties the window to another display than the one it is on
     RefreshScreens, // Qt does not list the monitor the window is on (yet)
+    RefreshScale,   // Qt lists the monitor, but at a scale Windows no longer uses
 };
 
 struct Settlement
