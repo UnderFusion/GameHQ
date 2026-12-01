@@ -153,6 +153,8 @@ private slots:
 
     // --- popups stay inside the overlay window -------------------------------
     void overlayPopupsRemainInWindow();
+    void showRefusesWithoutAScreenBeforeChangingState();
+    void appTeardownDetachesCrossOrderCallbacks();
 };
 
 void OverlayLifetimeTest::decisionNamesAreStable()
@@ -528,6 +530,51 @@ void OverlayLifetimeTest::overlayPopupsRemainInWindow()
     // about the real delete-confirm and action-menu paths.
     QVERIFY(shell.contains(QLatin1String("ConfirmDialog {")));
     QVERIFY(shell.contains(QLatin1String("OverlayActionMenu {")));
+}
+
+// aud3-f6: with every monitor gone there is no screen to cover. show() must
+// refuse before its first state change (remembering the foreground), so the
+// later screen->geometry() can never see a null screen. A real screenless
+// session cannot be produced under the offscreen platform, so the order is
+// audited in the source, like the popup audit above.
+void OverlayLifetimeTest::showRefusesWithoutAScreenBeforeChangingState()
+{
+    const QString manager = readSource(QStringLiteral("overlay/OverlayManager.cpp"));
+    QVERIFY(!manager.isEmpty());
+    const qsizetype show = manager.indexOf(QStringLiteral("void OverlayManager::show()"));
+    QVERIFY(show >= 0);
+    const qsizetype guard = manager.indexOf(QStringLiteral("if (!QGuiApplication::primaryScreen())"), show);
+    const qsizetype firstChange = manager.indexOf(QStringLiteral("m_previousForeground = "), show);
+    const qsizetype geometry = manager.indexOf(QStringLiteral("target->geometry()"), show);
+    QVERIFY2(guard > show, "show() must refuse when no screen is attached");
+    QVERIFY2(firstChange > guard, "the no-screen refusal must come before any state change");
+    QVERIFY2(geometry > guard, "screen geometry is only read after the no-screen refusal");
+}
+
+// aud3-f6: App members die in reverse declaration order, so the sound engine
+// and screenshot service go before the overlay and the controller, and the
+// QML engine goes first of all. ~App must cut every callback that crosses that
+// order before any member is destroyed.
+void OverlayLifetimeTest::appTeardownDetachesCrossOrderCallbacks()
+{
+    const QString app = readSource(QStringLiteral("app/App.cpp"));
+    QVERIFY(!app.isEmpty());
+    const qsizetype dtor = app.indexOf(QStringLiteral("App::~App()"));
+    const qsizetype end = app.indexOf(QRegularExpression(QStringLiteral("\\n\\}\\r?\\n")), dtor);
+    QVERIFY(dtor >= 0 && end > dtor);
+    const QString body = app.mid(dtor, end - dtor);
+    QVERIFY(body.contains(QStringLiteral("disconnect(m_overlay.get(), nullptr, this, nullptr)")));
+    QVERIFY(body.contains(QStringLiteral("m_controller->setSoundEngine(nullptr)")));
+    QVERIFY(body.contains(QStringLiteral("m_controller->setScreenshotService(nullptr)")));
+    QVERIFY(body.contains(QStringLiteral("setQmlRetranslateCallback({})")));
+
+    const QString header = readSource(QStringLiteral("app/App.h"));
+    // The premise of the detach: these really are declared in this order.
+    const qsizetype controller = header.indexOf(QStringLiteral("std::unique_ptr<AppController> m_controller;"));
+    const qsizetype overlay = header.indexOf(QStringLiteral("std::unique_ptr<OverlayManager> m_overlay;"));
+    const qsizetype sounds = header.indexOf(QStringLiteral("std::unique_ptr<SoundEngine> m_sounds;"));
+    const qsizetype engine = header.indexOf(QStringLiteral("QQmlApplicationEngine m_engine;"));
+    QVERIFY(controller >= 0 && overlay > controller && sounds > overlay && engine > sounds);
 }
 
 QTEST_MAIN(OverlayLifetimeTest)

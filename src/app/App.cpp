@@ -75,7 +75,20 @@ App::~App()
     //    reach the destroyed engine.
     if (m_overlay)
         m_overlay->setNeutralHandoffSource(nullptr);
-    // 3. Input and capture stop in their own destructors. The session marker
+    // 3. Callbacks that cross the destruction order. m_sounds and
+    //    m_screenshots die before m_overlay and m_controller (reverse
+    //    declaration order), so the overlay's visibleChanged sound lambda and
+    //    the controller's raw service pointers must not outlive them; the
+    //    QML retranslate hook must not outlive m_engine, which goes first.
+    if (m_overlay)
+        disconnect(m_overlay.get(), nullptr, this, nullptr);
+    if (m_controller) {
+        m_controller->setSoundEngine(nullptr);
+        m_controller->setScreenshotService(nullptr);
+    }
+    if (m_languageManager)
+        m_languageManager->setQmlRetranslateCallback({});
+    // 4. Input and capture stop in their own destructors. The session marker
     //    is removed by main() only after all of this has finished.
 }
 
