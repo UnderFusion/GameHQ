@@ -160,9 +160,11 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
     }
 
     if (handle == m_activeHandle) {
-        // On any button change, dump the raw report so offsets can be
-        // confirmed/corrected against real hardware.
-        if (changed) {
+        // On a button change, dump the raw report so offsets can be
+        // confirmed/corrected against real hardware - only while the
+        // controller diagnostics probe is running: every press otherwise paid
+        // for a hex string and a log line on the window thread (aud3-p2).
+        if (changed && InputDiagnostics::instance().probeActive()) {
             const int n = qMin(len, 16);
             QString hex;
             for (int i = 0; i < n; ++i)
