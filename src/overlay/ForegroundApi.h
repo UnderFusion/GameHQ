@@ -25,6 +25,13 @@ public:
     // remembered HWND be checked against recycling before it is reused.
     virtual unsigned long windowProcessId(void* window) { (void)window; return 0; }
 
+    // Lifts a cursor confinement (ClipCursor) another application left behind
+    // after it lost the foreground. Games commonly pin the cursor to a small
+    // rectangle in the middle of the screen; one that misses its deactivation
+    // keeps the mouse stuck there while our window is in front. Returns true
+    // when a confinement smaller than the virtual desktop was released.
+    virtual bool releaseCursorConfinement() { return false; }
+
     // Production implementation (Win32). Caller owns the result.
     static ForegroundApi* createSystem();
 };

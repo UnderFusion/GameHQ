@@ -54,6 +54,7 @@ private:
     void focusDesktopWindow();
     void openGallery();
     void toggleDesktopWindow();
+    void releaseGameCursorConfinement();
 
     // init() wiring steps, each in its own App_*Wiring.cpp. init() calls them
     // at fixed points; their order and position there are part of the startup

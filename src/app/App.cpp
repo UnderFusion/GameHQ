@@ -526,6 +526,31 @@ void App::toggleDesktopWindow()
     showWindow();
     m_desktopFocus->acquire(reinterpret_cast<void*>(window->winId()),
                             QStringLiteral("desktop show"));
+    releaseGameCursorConfinement();
+}
+
+// A game confines the cursor (ClipCursor, usually a tiny rectangle in the
+// middle of the screen) while it plays and should lift it when it loses the
+// foreground. Summoned over a game by a controller hold, the desktop window
+// takes focus through the AttachThreadInput bypass and some games miss that
+// deactivation: the mouse stayed pinned to the screen centre and could not
+// reach GameHQ. The user explicitly left the game here, so lift a leftover
+// confinement now and once more after the game has handled its deactivation.
+// The overlay never does this: it is controller-driven and returns to the game.
+void App::releaseGameCursorConfinement()
+{
+    if (!m_foregroundApi)
+        return;
+    if (m_foregroundApi->releaseCursorConfinement())
+        qInfo() << "Desktop summon: released a cursor confinement left by the game";
+    QTimer::singleShot(250, this, [this] {
+        auto* window = m_engine.rootObjects().isEmpty()
+            ? nullptr : qobject_cast<QQuickWindow*>(m_engine.rootObjects().first());
+        if (!window || !window->isVisible() || !window->isActive() || !m_foregroundApi)
+            return;
+        if (m_foregroundApi->releaseCursorConfinement())
+            qInfo() << "Desktop summon: released a cursor confinement the game re-applied";
+    });
 }
 
 void App::openGallery()

@@ -76,6 +76,23 @@ public:
 
         return ok;
     }
+
+    bool releaseCursorConfinement() override
+    {
+        RECT clip{};
+        if (!GetClipCursor(&clip))
+            return false;
+        const RECT desktop{
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN)};
+        const bool confined = clip.left > desktop.left || clip.top > desktop.top
+            || clip.right < desktop.right || clip.bottom < desktop.bottom;
+        if (!confined)
+            return false;
+        return ClipCursor(nullptr) != 0;
+    }
 };
 } // namespace
 
