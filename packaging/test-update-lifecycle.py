@@ -7,6 +7,7 @@ psutil is used only to identify and wait for the exact disposable executable.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import ctypes
 from ctypes import wintypes
 import hashlib
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import time
 from typing import TYPE_CHECKING
+import uuid
 import zipfile
 
 if TYPE_CHECKING:
@@ -212,11 +214,47 @@ def handoff(transaction: Path, helper: Path) -> None:
     tx["callerPid"] = os.getpid()
     tx["callerCreationTime"] = (created.dwHighDateTime << 32) | created.dwLowDateTime
     write_json(transaction, tx)
-    process = subprocess.Popen([str(helper), "--apply", str(transaction)],
-        cwd=transaction.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (transaction.parent / "helper.pid").write_text(str(process.pid), encoding="ascii")
-    # The caller can exit immediately; creation-time validation still pins its identity.
+    kernel32.CreateEventW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+    kernel32.CreateEventW.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+    kernel32.WaitForMultipleObjects.argtypes = [
+        wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL, wintypes.DWORD]
+    kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
+
+    attempt = uuid.uuid4().hex
+    with ExitStack() as handles:
+        def fresh_event(role: str):
+            name = f"Local\\GameHQUpdater-{attempt}-{role}"
+            handle = kernel32.CreateEventW(None, True, False, name)
+            error = ctypes.get_last_error()
+            if not handle:
+                raise ctypes.WinError(error)
+            handles.callback(kernel32.CloseHandle, handle)
+            if error == 183:  # ERROR_ALREADY_EXISTS
+                raise RuntimeError(f"Stale handoff event: {name}")
+            return handle
+
+        ready, commit, cancel = (fresh_event(role) for role in ("ready", "commit", "cancel"))
+        process = subprocess.Popen([str(helper), "--apply", str(transaction), attempt],
+            cwd=transaction.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            process_handle = kernel32.OpenProcess(0x00100000, False, process.pid)  # SYNCHRONIZE
+            if not process_handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+            handles.callback(kernel32.CloseHandle, process_handle)
+            (transaction.parent / "helper.pid").write_text(str(process.pid), encoding="ascii")
+            wait_handles = (wintypes.HANDLE * 2)(process_handle, ready)
+            result = kernel32.WaitForMultipleObjects(2, wait_handles, False, 15000)
+            if result != 1:  # WAIT_OBJECT_0 + index of READY
+                raise RuntimeError(f"Helper did not become ready (wait result {result})")
+            if not kernel32.SetEvent(commit):
+                raise ctypes.WinError(ctypes.get_last_error())
+        except BaseException:
+            kernel32.SetEvent(cancel)
+            raise
 
 
 def main() -> None:

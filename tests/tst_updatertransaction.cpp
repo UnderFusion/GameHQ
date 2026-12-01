@@ -20,8 +20,10 @@
 #include "updater/UpdaterRecovery.h"
 #include "launcher/UpdaterPromotion.h"
 #include "core/UpdateMaintenance.h"
+#include "core/UpdaterHandshake.h"
 #include "core/PathContainment.h"
 #include <windows.h>
+#include <fstream>
 
 class UpdaterTransactionTest : public QObject
 {
@@ -48,18 +50,25 @@ private Q_SLOTS:
     void refusesOlderVersionAndForeignDataDir();
     void failedHealthRollbackRestoresProgramAndData();
     void interruptedMixedSwapRecoversPreviousProgram();
+    void clockRollbackLaunchRecoversMixedInstall();
+    void uncertainRecoveryPreservesEvidence();
+    void validatingWithoutRollbackCanOnlyConfirmHealth();
     void rejectsPackageRequiringNewerUpdater();
     void promotesOnlySelfTestingPendingHelper();
     void completeApplyCleansStaleStagingAndPreservesUserData();
+    void handoffRequiresCallerCommit_data();
+    void handoffRequiresCallerCommit();
     void bindsHandoffToTheExactAuthorisingProcess();
     void shippedHelperRefusesTestTrustMaterial();
 
 private:
-    static QString writeFixture(const QString &root, const QString &backupDir);
+    static QString writeFixture(const QString &root, const QString &backupDir,
+                                qint64 callerPid = QCoreApplication::applicationPid());
     // Re-signs the staged package so the transaction still carries evidence a
     // real release manifest would have produced.
     static bool refreshEvidence(const QString &packagePath, QJsonObject &object);
     static bool writeZip(const QString &path, const QList<QPair<QByteArray, QByteArray>> &entries);
+    static bool stageHealthyRelease(const QString &transactionPath);
     static bool syncTransactionHash(const QString &transaction, const QString &package);
     static QProcess *runHelper(const QString &mode, const QString &transaction, QObject *parent);
 };
@@ -68,19 +77,25 @@ namespace
 {
 // The helper now pins its wait to one exact process, so fixtures must carry a
 // creation time that really belongs to the process id they name.
-quint64 currentProcessCreationTime()
+quint64 processCreationTime(qint64 pid)
 {
     FILETIME created{};
     FILETIME exited{};
     FILETIME kernel{};
     FILETIME user{};
-    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+    if (!process)
+        return 0;
+    const bool ok = GetProcessTimes(process, &created, &exited, &kernel, &user);
+    CloseHandle(process);
+    if (!ok)
         return 0;
     return (static_cast<quint64>(created.dwHighDateTime) << 32) | created.dwLowDateTime;
 }
 } // namespace
 
-QString UpdaterTransactionTest::writeFixture(const QString &root, const QString &backupDir)
+QString UpdaterTransactionTest::writeFixture(const QString &root, const QString &backupDir,
+                                             qint64 callerPid)
 {
     const QString updateDir = QDir(root).filePath(QStringLiteral(".update"));
     const QString downloadsDir = QDir(updateDir).filePath(QStringLiteral("downloads"));
@@ -105,8 +120,8 @@ QString UpdaterTransactionTest::writeFixture(const QString &root, const QString 
         { QStringLiteral("healthTokenPath"), QDir::toNativeSeparators(QDir(updateDir).filePath(QStringLiteral("healthy.token"))) },
         { QStringLiteral("dataDir"), QDir::toNativeSeparators(QDir(root).filePath(QStringLiteral("gamehq-data"))) },
         { QStringLiteral("dataSnapshotDir"), QDir::toNativeSeparators(QDir(updateDir).filePath(QStringLiteral("data-snapshot"))) },
-        { QStringLiteral("callerPid"), static_cast<qint64>(QCoreApplication::applicationPid()) },
-        { QStringLiteral("callerCreationTime"), static_cast<qint64>(currentProcessCreationTime()) },
+        { QStringLiteral("callerPid"), callerPid },
+        { QStringLiteral("callerCreationTime"), static_cast<qint64>(processCreationTime(callerPid)) },
         { QStringLiteral("phase"), QStringLiteral("download_verified") }
     };
     if (!refreshEvidence(packagePath, object))
@@ -886,6 +901,111 @@ void UpdaterTransactionTest::interruptedMixedSwapRecoversPreviousProgram()
     QVERIFY(!QFileInfo::exists(backup));
 }
 
+void UpdaterTransactionTest::clockRollbackLaunchRecoversMixedInstall()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-clock-recovery-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QDir root(dir.path());
+    const auto json = writeFixture(dir.path(), root.filePath(".update/backup"));
+    updater::Transaction tx;
+    std::string error;
+    QVERIFY2(updater::loadAndValidateTransaction(json.toStdWString(), tx, error), error.c_str());
+    QVERIFY(root.mkpath(".update/staging"));
+    QVERIFY(root.mkpath("app"));
+    QVERIFY(QFile::copy(QStringLiteral(HEALTH_FIXTURE_EXE), root.filePath("GameHQ.exe")));
+    QVERIFY(QFile::copy(QStringLiteral(LAUNCHER_EXE), root.filePath(".update/staging/GameHQ.exe")));
+    QVERIFY(QFile::copy(QStringLiteral(UPDATER_EXE), root.filePath("GameHQUpdater.exe")));
+    std::ofstream(tx.packageRoot / L"app" / L"sentinel") << "previous app";
+    std::ofstream(tx.dataDir / L"config.json") << "previous data";
+    QVERIFY2(updater::createDataSnapshot(tx.dataDir, tx.dataSnapshotDir, error), error.c_str());
+    QCOMPARE(maintenance::assessRecovery(tx.packageRoot).action, maintenance::RecoveryAction::Blocked);
+    std::ofstream(tx.dataDir / L"config.json") << "new data";
+    QVERIFY2(updater::swapProgramFiles(tx, error), error.c_str());
+    QVERIFY(!root.exists("app"));
+    QVERIFY2(maintenance::begin(tx.packageRoot, error), error.c_str());
+    const auto marker = tx.packageRoot / L".update" / L"maintenance.lock";
+    const auto now = std::filesystem::file_time_type::clock::now();
+    std::filesystem::last_write_time(marker, now + std::chrono::hours(24));
+    QCOMPARE(maintenance::inspect(tx.packageRoot, true, now).state, maintenance::State::Active);
+    QCOMPARE(maintenance::inspect(tx.packageRoot, false, now).state, maintenance::State::StaleRecovery);
+
+    QProcess launcher;
+    launcher.start(root.filePath("GameHQ.exe"), {QStringLiteral("--smoke-test")});
+    QVERIFY(launcher.waitForFinished(5000));
+    QCOMPARE(launcher.exitCode(), 0);
+    QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 10000);
+    QFile data(root.filePath("gamehq-data/config.json"));
+    QVERIFY(data.open(QIODevice::ReadOnly));
+    QCOMPARE(data.readAll(), QByteArray("previous data"));
+    QVERIFY(root.exists("app/sentinel"));
+    QVERIFY(!std::filesystem::exists(marker));
+    QCOMPARE(maintenance::assessRecovery(tx.packageRoot).action, maintenance::RecoveryAction::None);
+}
+
+void UpdaterTransactionTest::uncertainRecoveryPreservesEvidence()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-clock-evidence-XXXXXX")));
+    QVERIFY(dir.isValid());
+    updater::Transaction tx;
+    tx.packageRoot = dir.path().toStdWString();
+    const auto update = tx.packageRoot / L".update";
+    tx.backupDir = update / L"backup";
+    tx.dataSnapshotDir = update / L"data-snapshot";
+    tx.healthTokenPath = update / L"healthy.token";
+    std::filesystem::create_directories(tx.backupDir);
+    std::ofstream(tx.backupDir / L"sentinel") << "previous program";
+    std::string error;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        QCOMPARE(maintenance::assessRecovery(tx.packageRoot).action, maintenance::RecoveryAction::Blocked);
+        QVERIFY(!updater::recoverInterruptedUpdate(tx, error));
+        QVERIFY(std::filesystem::exists(tx.backupDir / L"sentinel"));
+    }
+    std::ofstream(update / L"swap.manifest") << "truncated";
+    QVERIFY(!updater::recoverInterruptedUpdate(tx, error));
+    QVERIFY(std::filesystem::exists(update / L"swap.manifest"));
+    QVERIFY(std::filesystem::exists(tx.backupDir / L"sentinel"));
+    const auto phase = update / L"transaction.phase";
+    std::ofstream(phase) << "healthy\n";
+    HANDLE locked = CreateFileW(phase.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    QVERIFY(locked != INVALID_HANDLE_VALUE);
+    const auto action = maintenance::assessRecovery(tx.packageRoot).action;
+    CloseHandle(locked);
+    QCOMPARE(action, maintenance::RecoveryAction::Blocked);
+    QCOMPARE(maintenance::assessRecovery(tx.packageRoot).action, maintenance::RecoveryAction::None);
+}
+
+void UpdaterTransactionTest::validatingWithoutRollbackCanOnlyConfirmHealth()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-clock-health-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QDir root(dir.path());
+    const auto json = writeFixture(dir.path(), root.filePath(".update/backup"));
+    QVERIFY(!json.isEmpty());
+    // Install the launcher under a separate name so the helper's verified
+    // restart target can report success without starting GameHQ.
+    QVERIFY(QFile::copy(QStringLiteral(LAUNCHER_EXE), root.filePath("launcher.exe")));
+    QVERIFY(QFile::copy(QStringLiteral(UPDATER_EXE), root.filePath("GameHQUpdater.exe")));
+    QVERIFY(QFile::copy(QStringLiteral(HEALTH_FIXTURE_EXE), root.filePath("GameHQ.exe")));
+    const std::filesystem::path package = dir.path().toStdWString();
+    const auto update = package / L".update";
+    std::ofstream(update / L"transaction.phase") << "validating\n";
+    std::ofstream(update / L"healthy.token") << "9.8.6\n";
+    QCOMPARE(maintenance::assessRecovery(package).action, maintenance::RecoveryAction::ConfirmHealth);
+    auto *helper = runHelper(QStringLiteral("--confirm-health"), json, this);
+    QVERIFY(helper->waitForFinished(5000));
+    QCOMPARE(helper->exitCode(), 11);
+    QVERIFY(!root.exists("previous-started.token"));
+    QCOMPARE(maintenance::assessRecovery(package).action, maintenance::RecoveryAction::ConfirmHealth);
+
+    std::ofstream(update / L"healthy.token") << "9.8.7\n";
+    QProcess launcher;
+    launcher.start(root.filePath("launcher.exe"), {QStringLiteral("--smoke-test")});
+    QVERIFY(launcher.waitForFinished(5000));
+    QCOMPARE(launcher.exitCode(), 0);
+    QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 10000);
+    QCOMPARE(maintenance::assessRecovery(package).phase, std::string("healthy"));
+}
+
 void UpdaterTransactionTest::rejectsPackageRequiringNewerUpdater()
 {
     QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-updater-minimum-XXXXXX")));
@@ -952,16 +1072,7 @@ void UpdaterTransactionTest::completeApplyCleansStaleStagingAndPreservesUserData
     const QString staging = QDir(update).filePath(QStringLiteral("staging"));
     QDir().mkpath(staging);
     QVERIFY(write(QDir(staging).filePath(QStringLiteral("abandoned.tmp")), "stale"));
-    QFile fixture(QStringLiteral(HEALTH_FIXTURE_EXE));
-    QVERIFY(fixture.open(QIODevice::ReadOnly));
-    const QByteArray newLauncher = fixture.readAll();
-    QVERIFY(!newLauncher.isEmpty());
-    const QString package = QDir(update).filePath(
-        QStringLiteral("downloads/GameHQ-9.8.7-win64-update.zip"));
-    const QByteArray manifest = R"({"schemaVersion":1,"productId":"underfusion.gamehq","appVersion":"9.8.7","layoutVersion":1,"minimumUpdaterVersion":"0.6.10"})";
-    QVERIFY(writeZip(package, {{"GameHQ.exe", newLauncher}, {"app/GameHQ.exe", "new app"},
-                               {"update-package.json", manifest}}));
-    QVERIFY(syncTransactionHash(transactionPath, package));
+    QVERIFY(stageHealthyRelease(transactionPath));
     updater::Transaction tx;
     std::string error;
     QVERIFY2(updater::loadAndValidateTransaction(transactionPath.toStdWString(), tx, error), error.c_str());
@@ -977,6 +1088,102 @@ void UpdaterTransactionTest::completeApplyCleansStaleStagingAndPreservesUserData
     QCOMPARE(read(QDir(backup).filePath(QStringLiteral("GameHQ.exe"))), QByteArray("old root"));
 }
 
+
+bool UpdaterTransactionTest::stageHealthyRelease(const QString &transactionPath)
+{
+    QFile fixture(QStringLiteral(HEALTH_FIXTURE_EXE));
+    if (!fixture.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray newLauncher = fixture.readAll();
+    const QString package = QFileInfo(transactionPath).dir().filePath(
+        QStringLiteral("downloads/GameHQ-9.8.7-win64-update.zip"));
+    const QByteArray manifest = R"({"schemaVersion":1,"productId":"underfusion.gamehq","appVersion":"9.8.7","layoutVersion":1,"minimumUpdaterVersion":"0.6.10"})";
+    return !newLauncher.isEmpty()
+        && writeZip(package, {{"GameHQ.exe", newLauncher}, {"app/GameHQ.exe", "new app"},
+                              {"update-package.json", manifest}})
+        && syncTransactionHash(transactionPath, package);
+}
+
+void UpdaterTransactionTest::handoffRequiresCallerCommit_data()
+{
+    QTest::addColumn<QString>("scenario");
+    for (const char *name : {"timeout-before-ready", "caller-exits-after-ready", "commit-on-retry"})
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
+void UpdaterTransactionTest::handoffRequiresCallerCommit()
+{
+    QFETCH(QString, scenario);
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-handoff-XXXXXX")));
+    QVERIFY(dir.isValid());
+    QProcess caller;
+    caller.start(QStringLiteral(HEALTH_FIXTURE_EXE), {QStringLiteral("--handoff-caller")});
+    QVERIFY(caller.waitForStarted());
+    const QDir update(dir.filePath(QStringLiteral(".update")));
+    const QString tx = writeFixture(dir.path(), update.filePath(QStringLiteral("backup")), caller.processId());
+    QVERIFY(!tx.isEmpty());
+    QVERIFY(stageHealthyRelease(tx));
+    std::string error;
+    QVERIFY(maintenance::begin(dir.path().toStdWString(), error));
+
+    handshake::Attempt abandoned;
+    const auto abandonedId = QUuid::createUuid().toString(QUuid::Id128);
+    QVERIFY(abandoned.createForCaller(abandonedId.toStdWString()));
+    // The disposable caller stays alive until we close its input. Use it as
+    // an unsignalled waitable process before the delayed helper starts.
+    HANDLE live = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(caller.processId()));
+    QVERIFY(live);
+    const auto expired = abandoned.waitAndDecide(live, 0);
+    CloseHandle(live);
+    QCOMPARE(expired, handshake::Decision::TimedOut);
+    handshake::Attempt stale;
+    QVERIFY(!stale.createForCaller(abandonedId.toStdWString()));
+
+    const bool late = scenario == QStringLiteral("timeout-before-ready");
+    const bool commit = scenario == QStringLiteral("commit-on-retry");
+    const QString id = late ? abandonedId : QUuid::createUuid().toString(QUuid::Id128);
+    handshake::Attempt retry;
+    if (!late)
+        QVERIFY(retry.createForCaller(id.toStdWString()));
+    QProcess helper;
+    helper.start(QStringLiteral(UPDATER_EXE), {QStringLiteral("--apply"), tx, id});
+    QVERIFY(helper.waitForStarted());
+    if (commit) {
+        HANDLE child = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(helper.processId()));
+        QVERIFY(child);
+        const auto decision = retry.waitAndDecide(child, 15000);
+        CloseHandle(child);
+        QCOMPARE(decision, handshake::Decision::Committed);
+    } else if (!late) {
+        const auto readyName = (QStringLiteral("Local\\GameHQUpdater-") + id + QStringLiteral("-ready")).toStdWString();
+        HANDLE ready = OpenEventW(SYNCHRONIZE, FALSE, readyName.c_str());
+        QVERIFY(ready);
+        const DWORD result = WaitForSingleObject(ready, 5000);
+        CloseHandle(ready);
+        QCOMPARE(result, DWORD(WAIT_OBJECT_0));
+    } else {
+        // The helper must stand down while the caller is still running.
+        QVERIFY(helper.waitForFinished(5000));
+    }
+    caller.closeWriteChannel();
+    QVERIFY(caller.waitForFinished(5000));
+    if (helper.state() != QProcess::NotRunning)
+        QVERIFY(helper.waitForFinished(5000));
+    QCOMPARE(helper.exitStatus(), QProcess::NormalExit);
+    if (commit) {
+        QVERIFY2(helper.exitCode() == 0, helper.readAllStandardError().constData());
+        QFile phase(update.filePath(QStringLiteral("transaction.phase")));
+        QVERIFY(phase.open(QIODevice::ReadOnly));
+        QCOMPARE(phase.readAll().trimmed(), QByteArray("healthy"));
+    } else {
+        QCOMPARE(helper.exitCode(), 12);
+        QVERIFY(helper.readAllStandardError().contains("not committed"));
+        QVERIFY(QFileInfo::exists(update.filePath(QStringLiteral("maintenance.lock"))));
+        QVERIFY(!QFileInfo::exists(update.filePath(QStringLiteral("transaction.phase"))));
+        QVERIFY(!QFileInfo::exists(update.filePath(QStringLiteral("staging"))));
+        QVERIFY(!QFileInfo::exists(update.filePath(QStringLiteral("backup"))));
+    }
+}
 
 void UpdaterTransactionTest::bindsHandoffToTheExactAuthorisingProcess()
 {

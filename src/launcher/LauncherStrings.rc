@@ -12,6 +12,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "app\\GameHQ.exe not found next to the launcher."
     IDS_LAUNCHER_COMMAND_TOO_LONG "The command line passed to GameHQ is too long for Windows."
     IDS_LAUNCHER_START_FAILED "Failed to start app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ could not finish recovering from an interrupted update, so it cannot start."
     IDS_LAUNCHER_ENGLISH_FALLBACK_PROBE "English fallback probe"
 END
 
@@ -24,6 +25,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "在启动器旁未找到 app\\GameHQ.exe。"
     IDS_LAUNCHER_COMMAND_TOO_LONG "传递给 GameHQ 的命令行对 Windows 来说过长。"
     IDS_LAUNCHER_START_FAILED "无法启动 app\\GameHQ.exe。"
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ 无法完成从中断的更新中恢复，因此无法启动。"
 END
 
 LANGUAGE LANG_RUSSIAN, SUBLANG_DEFAULT
@@ -35,6 +37,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "Рядом с программой запуска не найден файл app\\GameHQ.exe."
     IDS_LAUNCHER_COMMAND_TOO_LONG "Командная строка, переданная GameHQ, слишком длинная для Windows."
     IDS_LAUNCHER_START_FAILED "Не удалось запустить app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ не смог завершить восстановление после прерванного обновления, поэтому запуск невозможен."
 END
 
 LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MODERN
@@ -46,6 +49,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "No se encontró app\\GameHQ.exe junto al iniciador."
     IDS_LAUNCHER_COMMAND_TOO_LONG "La línea de comandos enviada a GameHQ es demasiado larga para Windows."
     IDS_LAUNCHER_START_FAILED "No se pudo iniciar app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ no pudo terminar de recuperarse de una actualización interrumpida, por lo que no puede iniciarse."
 END
 
 LANGUAGE LANG_PORTUGUESE, SUBLANG_PORTUGUESE_BRAZILIAN
@@ -57,6 +61,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "app\\GameHQ.exe não foi encontrado ao lado do inicializador."
     IDS_LAUNCHER_COMMAND_TOO_LONG "A linha de comando enviada ao GameHQ é longa demais para o Windows."
     IDS_LAUNCHER_START_FAILED "Falha ao iniciar app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "O GameHQ não conseguiu concluir a recuperação de uma atualização interrompida, portanto não pode ser iniciado."
 END
 
 LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
@@ -68,6 +73,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "app\\GameHQ.exe wurde nicht neben dem Startprogramm gefunden."
     IDS_LAUNCHER_COMMAND_TOO_LONG "Die an GameHQ übergebene Befehlszeile ist für Windows zu lang."
     IDS_LAUNCHER_START_FAILED "app\\GameHQ.exe konnte nicht gestartet werden."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ konnte die Wiederherstellung nach einem unterbrochenen Update nicht abschließen und kann daher nicht starten."
 END
 
 LANGUAGE LANG_JAPANESE, SUBLANG_DEFAULT
@@ -79,6 +85,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "ランチャーの隣に app\\GameHQ.exe が見つかりません。"
     IDS_LAUNCHER_COMMAND_TOO_LONG "GameHQ に渡されたコマンド ラインは Windows の上限を超えています。"
     IDS_LAUNCHER_START_FAILED "app\\GameHQ.exe を起動できませんでした。"
+    IDS_LAUNCHER_RECOVERY_FAILED "中断された更新からの復旧を完了できなかったため、GameHQ を起動できません。"
 END
 
 LANGUAGE LANG_FRENCH, SUBLANG_FRENCH
@@ -90,6 +97,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "app\\GameHQ.exe est introuvable à côté du lanceur."
     IDS_LAUNCHER_COMMAND_TOO_LONG "La ligne de commande transmise à GameHQ est trop longue pour Windows."
     IDS_LAUNCHER_START_FAILED "Impossible de démarrer app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ n’a pas pu terminer la récupération après une mise à jour interrompue ; il ne peut donc pas démarrer."
 END
 
 LANGUAGE LANG_POLISH, SUBLANG_DEFAULT
@@ -101,6 +109,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "Nie znaleziono pliku app\\GameHQ.exe obok programu uruchamiającego."
     IDS_LAUNCHER_COMMAND_TOO_LONG "Wiersz polecenia przekazany do GameHQ jest zbyt długi dla systemu Windows."
     IDS_LAUNCHER_START_FAILED "Nie udało się uruchomić app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ nie mógł dokończyć odzyskiwania po przerwanej aktualizacji, więc nie może się uruchomić."
 END
 
 LANGUAGE LANG_KOREAN, SUBLANG_DEFAULT
@@ -112,6 +121,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "런처 옆에서 app\\GameHQ.exe를 찾을 수 없습니다."
     IDS_LAUNCHER_COMMAND_TOO_LONG "GameHQ에 전달된 명령줄이 Windows 제한보다 깁니다."
     IDS_LAUNCHER_START_FAILED "app\\GameHQ.exe를 시작하지 못했습니다."
+    IDS_LAUNCHER_RECOVERY_FAILED "중단된 업데이트에서 복구를 완료하지 못해 GameHQ를 시작할 수 없습니다."
 END
 
 LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL
@@ -123,6 +133,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "在啟動器旁找不到 app\\GameHQ.exe。"
     IDS_LAUNCHER_COMMAND_TOO_LONG "傳遞給 GameHQ 的命令列對 Windows 而言過長。"
     IDS_LAUNCHER_START_FAILED "無法啟動 app\\GameHQ.exe。"
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ 無法完成從中斷的更新中復原，因此無法啟動。"
 END
 
 LANGUAGE LANG_TURKISH, SUBLANG_DEFAULT
@@ -134,6 +145,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "Başlatıcının yanında app\\GameHQ.exe bulunamadı."
     IDS_LAUNCHER_COMMAND_TOO_LONG "GameHQ'ya iletilen komut satırı Windows için çok uzun."
     IDS_LAUNCHER_START_FAILED "app\\GameHQ.exe başlatılamadı."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ yarıda kalan bir güncellemeden kurtarmayı tamamlayamadığı için başlatılamıyor."
 END
 
 LANGUAGE LANG_THAI, SUBLANG_DEFAULT
@@ -145,6 +157,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "ไม่พบ app\\GameHQ.exe ข้างตัวเรียกใช้งาน"
     IDS_LAUNCHER_COMMAND_TOO_LONG "บรรทัดคำสั่งที่ส่งไปยัง GameHQ ยาวเกินขีดจำกัดของ Windows"
     IDS_LAUNCHER_START_FAILED "ไม่สามารถเริ่ม app\\GameHQ.exe ได้"
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ ไม่สามารถกู้คืนจากการอัปเดตที่ถูกขัดจังหวะได้สำเร็จ จึงไม่สามารถเริ่มทำงานได้"
 END
 
 LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MEXICAN
@@ -156,6 +169,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "No se encontró app\\GameHQ.exe junto al iniciador."
     IDS_LAUNCHER_COMMAND_TOO_LONG "La línea de comandos enviada a GameHQ es demasiado larga para Windows."
     IDS_LAUNCHER_START_FAILED "No se pudo iniciar app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ no pudo terminar de recuperarse de una actualización interrumpida, por lo que no puede iniciarse."
 END
 
 LANGUAGE LANG_UKRAINIAN, SUBLANG_DEFAULT
@@ -167,6 +181,7 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "Поруч із засобом запуску не знайдено app\\GameHQ.exe."
     IDS_LAUNCHER_COMMAND_TOO_LONG "Командний рядок, переданий GameHQ, надто довгий для Windows."
     IDS_LAUNCHER_START_FAILED "Не вдалося запустити app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ не вдалося завершити відновлення після перерваного оновлення, тому запуск неможливий."
 END
 
 LANGUAGE LANG_ITALIAN, SUBLANG_ITALIAN
@@ -178,4 +193,5 @@ BEGIN
     IDS_LAUNCHER_EXE_MISSING "app\\GameHQ.exe non è stato trovato accanto al programma di avvio."
     IDS_LAUNCHER_COMMAND_TOO_LONG "La riga di comando passata a GameHQ è troppo lunga per Windows."
     IDS_LAUNCHER_START_FAILED "Impossibile avviare app\\GameHQ.exe."
+    IDS_LAUNCHER_RECOVERY_FAILED "GameHQ non è riuscito a completare il ripristino da un aggiornamento interrotto, quindi non può avviarsi."
 END

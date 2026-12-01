@@ -220,6 +220,9 @@ bool rollbackProgramFiles(const Transaction &tx, std::string &error)
             std::filesystem::create_directories(live.parent_path(), ec);
             if (ec || !moveWithRetry(backup, live, error))
                 return false;
+        } else if (it->oldPresent && !std::filesystem::exists(live)) {
+            error = "rollback cannot find the previous program file or its backup";
+            return false;
         } else if (!it->oldPresent && it->newPresent && std::filesystem::exists(live)) {
             if (std::filesystem::exists(staged)) {
                 error = "rollback found both live and staged copies of a newly added path";
@@ -232,7 +235,8 @@ bool rollbackProgramFiles(const Transaction &tx, std::string &error)
     }
     std::filesystem::remove_all(tx.backupDir, ec);
     std::filesystem::remove_all(failedDir, ec);
-    std::filesystem::remove(journalPath(tx), ec);
+    // Keep the journal until the terminal phase is durable. A restart can
+    // then repeat the already-restored entries and finish the rollback.
     std::filesystem::remove(tx.healthTokenPath, ec);
     return true;
 }

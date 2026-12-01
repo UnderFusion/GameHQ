@@ -1339,6 +1339,7 @@ target_link_libraries(tst_updateinstaller PRIVATE Qt6::Network gamehq_test_relea
 
 gamehq_add_test(tst_updatertransaction
     tst_updatertransaction.cpp
+    "${CMAKE_SOURCE_DIR}/src/core/UpdaterHandshake.cpp"
     "${CMAKE_SOURCE_DIR}/src/updater/UpdaterDataSnapshot.cpp"
     "${CMAKE_SOURCE_DIR}/src/updater/UpdaterSwap.cpp"
     "${CMAKE_SOURCE_DIR}/src/updater/UpdaterHealth.cpp"
@@ -1354,11 +1355,12 @@ target_link_options(updater_health_fixture PRIVATE -static -municode)
 # release actually ships: the suite asserts that it refuses exactly the same
 # material, which is what proves the test key never reaches a shipped binary.
 target_compile_definitions(tst_updatertransaction PRIVATE
+    LAUNCHER_EXE="$<TARGET_FILE:GameHQLauncher>"
     UPDATER_EXE="$<TARGET_FILE:updater_test_trust_fixture>"
     PRODUCTION_UPDATER_EXE="$<TARGET_FILE:GameHQUpdater>"
     HEALTH_FIXTURE_EXE="$<TARGET_FILE:updater_health_fixture>"
     GAMEHQ_UPDATER_VERSION="${GAMEHQ_VERSION_FULL}")
-add_dependencies(tst_updatertransaction GameHQUpdater updater_test_trust_fixture
+add_dependencies(tst_updatertransaction GameHQLauncher GameHQUpdater updater_test_trust_fixture
                  updater_health_fixture)
 target_link_libraries(tst_updatertransaction PRIVATE miniz bcrypt shell32 ole32 Qt6::Sql gamehq_test_release_signer)
 

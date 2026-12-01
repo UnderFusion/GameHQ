@@ -10,3 +10,4 @@
 // English-only test seam proving that a missing localized entry resolves
 // through the complete en-US table rather than leaking an empty string.
 #define IDS_LAUNCHER_ENGLISH_FALLBACK_PROBE 106
+#define IDS_LAUNCHER_RECOVERY_FAILED 107

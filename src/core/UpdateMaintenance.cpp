@@ -11,14 +11,23 @@ std::filesystem::path markerPath(const std::filesystem::path &root)
     return root / L".update" / L"maintenance.lock";
 }
 
-std::string readPhase(const std::filesystem::path &root)
+std::string readPhase(const std::filesystem::path &updateDir)
 {
-    std::ifstream input(root / L".update" / L"transaction.phase", std::ios::binary);
+    std::ifstream input(updateDir / L"transaction.phase", std::ios::binary);
     std::string phase;
     std::getline(input, phase);
     if (!phase.empty() && phase.back() == '\r')
         phase.pop_back();
-    return phase;
+    return input.peek() == std::char_traits<char>::eof() && !input.bad() ? phase : std::string{};
+}
+
+std::filesystem::file_type artifactType(const std::filesystem::path &path)
+{
+    std::error_code ec;
+    const auto type = std::filesystem::symlink_status(path, ec).type();
+    if (ec == std::errc::no_such_file_or_directory)
+        return std::filesystem::file_type::not_found;
+    return ec ? std::filesystem::file_type::unknown : type;
 }
 
 bool updaterHelperActive()
@@ -68,18 +77,57 @@ void finish(const std::filesystem::path &packageRoot)
 
 bool recoveryRequired(const std::filesystem::path &packageRoot)
 {
-    const std::string phase = readPhase(packageRoot);
+    return assessRecovery(packageRoot).action != RecoveryAction::None;
+}
+
+RecoveryInfo assessRecovery(const std::filesystem::path &packageRoot)
+{
+    const auto update = packageRoot / L".update";
+    return assessRecovery(update, update / L"backup", update / L"data-snapshot");
+}
+
+RecoveryInfo assessRecovery(const std::filesystem::path &updateDir,
+                            const std::filesystem::path &backupDir,
+                            const std::filesystem::path &snapshotDir)
+{
+    using Type = std::filesystem::file_type;
+    const Type phaseFile = artifactType(updateDir / L"transaction.phase");
+    const std::string phase = phaseFile == Type::regular ? readPhase(updateDir) : std::string{};
     if (completedPhase(phase))
-        return false;
-    std::error_code ec;
-    return !phase.empty()
-        || std::filesystem::exists(packageRoot / L".update" / L"swap.manifest", ec);
+        return {RecoveryAction::None, phase};
+    const Type journal = artifactType(updateDir / L"swap.manifest");
+    const Type backup = artifactType(backupDir);
+    const Type snapshot = artifactType(snapshotDir);
+    // Missing metadata is distinct from metadata we cannot read. A backup
+    // cannot tell us which files to restore without its write-ahead journal.
+    if ((phaseFile != Type::not_found && phase.empty())
+        || (journal != Type::not_found && journal != Type::regular)
+        || (backup != Type::not_found && backup != Type::directory)
+        || (snapshot != Type::not_found && snapshot != Type::directory))
+        return {RecoveryAction::Blocked, phase};
+    const bool swapped = phase == "swapped" || phase == "validating";
+    if (phase == "validating" && (journal == Type::not_found || snapshot == Type::not_found))
+        return {RecoveryAction::ConfirmHealth, phase};
+    if (journal == Type::not_found && (backup == Type::directory || swapped))
+        return {RecoveryAction::Blocked, phase};
+    if (snapshot == Type::not_found && (swapped || phase == "data_snapshotted"))
+        return {RecoveryAction::Blocked, phase};
+    // A snapshot alone could be a half-written copy. Without the phase or
+    // swap journal there is no evidence it finished before the interruption.
+    if (phase.empty() && journal == Type::not_found && snapshot == Type::directory)
+        return {RecoveryAction::Blocked, phase};
+    if (!phase.empty() && phase != "staged" && phase != "data_snapshotted"
+        && phase != "swapped" && phase != "validating")
+        return {RecoveryAction::Blocked, phase};
+    if (!phase.empty() || journal == Type::regular)
+        return {RecoveryAction::Recover, phase};
+    return {RecoveryAction::None, phase};
 }
 
 bool cleanupCompleted(const std::filesystem::path &packageRoot, std::string &error)
 {
     error.clear();
-    if (!completedPhase(readPhase(packageRoot))) {
+    if (!completedPhase(readPhase(packageRoot / L".update"))) {
         error = "update cleanup requires a completed transaction";
         return false;
     }
@@ -115,10 +163,13 @@ Info inspect(const std::filesystem::path &packageRoot, bool helperActive,
 {
     const std::filesystem::path marker = markerPath(packageRoot);
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(marker, ec))
+    const auto markerType = artifactType(marker);
+    if (markerType == std::filesystem::file_type::not_found)
         return {};
+    if (markerType != std::filesystem::file_type::regular)
+        return { State::Active, {} };
 
-    const std::string phase = readPhase(packageRoot);
+    const std::string phase = readPhase(packageRoot / L".update");
     if (helperActive)
         return { State::Active, phase };
     if (completedPhase(phase))

@@ -76,7 +76,8 @@ std::wstring mutexNameFor(const std::filesystem::path &transactionPath)
     return L"Local\\GameHQUpdater-" + std::to_wstring(hash);
 }
 
-int runTransaction(const std::filesystem::path &transactionPath, const std::wstring &mode)
+int runTransaction(const std::filesystem::path &transactionPath, const std::wstring &mode,
+                   const std::wstring &attemptId)
 {
     if (mode != L"--dry-run")
         openLog(transactionPath);
@@ -97,7 +98,8 @@ int runTransaction(const std::filesystem::path &transactionPath, const std::wstr
     // Schema 1 identified the caller by process id alone. Recovery only
     // restores what is already on disk and needs no caller identity, but every
     // mode that installs or moves files does.
-    if (transaction.schemaVersion < 2 && mode != L"--dry-run" && mode != L"--recover")
+    const bool recoveryMode = mode == L"--recover" || mode == L"--confirm-health";
+    if (transaction.schemaVersion < 2 && mode != L"--dry-run" && !recoveryMode)
         return failWith("this update was prepared by an older GameHQ; run the update again", 2);
     if (mode != L"--dry-run")
         note("GameHQUpdater " GAMEHQ_UPDATER_VERSION " starting mode "
@@ -137,50 +139,30 @@ int runTransaction(const std::filesystem::path &transactionPath, const std::wstr
         return 0;
     }
     if (mode == L"--apply") {
-        // Handshake with the caller (docs/updater.md). Order matters: the exact
-        // authorising process is opened and its identity confirmed BEFORE READY
-        // is signalled, so the app only exits once the helper is already
-        // holding a handle it can meaningfully wait on. Nothing has been
-        // mutated yet, so every failure below aborts without needing recovery
-        // and must release maintenance: leaving the marker behind would block
-        // Setup and the next launch over a failure that changed no file.
-        const auto failHandoff = [&](const std::string &reason) {
-            maintenance::finish(transaction.packageRoot);
-            return failWith(reason + " (no files were changed)", 12);
-        };
-
+        // The app owns the maintenance marker until it commits. A late helper
+        // from an abandoned attempt must never clear a retry's marker.
         bool callerAlreadyExited = false;
         UniqueHandle caller(updater::openAuthorisingCaller(transaction, callerAlreadyExited, error));
-        if (!caller && !callerAlreadyExited)
-            return failHandoff(error);
+        if (!caller)
+            return failWith(callerAlreadyExited ? "caller exited before authorising the update" : error, 12);
+        handshake::Attempt attempt;
+        if (!attempt.openForHelper(attemptId) || !attempt.signalReadyAndAwaitCommit(caller.get()))
+            return failWith("update handoff was not committed", 12);
 
-        UniqueHandle ready(CreateEventW(nullptr, TRUE, FALSE,
-                                        handshake::readyEventNameFor(transactionPath).c_str()));
-        if (!ready)
-            return failHandoff("could not open the updater handshake event");
-        if (!SetEvent(ready.get()))
-            return failHandoff("could not signal the updater handshake event");
-
-        if (caller) {
-            // Only a clean, observed exit permits mutation. A timeout, an
-            // abandoned wait or a failed wait all leave the old process
-            // possibly alive and holding files.
-            const DWORD waited = WaitForSingleObject(caller.get(), 60000);
-            if (waited != WAIT_OBJECT_0) {
-                return failHandoff(waited == WAIT_TIMEOUT
-                    ? "the running application did not exit before the update"
-                    : waited == WAIT_ABANDONED
-                        ? "the wait for the running application was abandoned"
-                        : "the wait for the running application failed");
-            }
+        const DWORD waited = WaitForSingleObject(caller.get(), 60000);
+        if (waited != WAIT_OBJECT_0) {
+            maintenance::finish(transaction.packageRoot);
+            return failWith(waited == WAIT_TIMEOUT
+                ? "the running application did not exit before the update"
+                : "the wait for the running application failed", 12);
         }
         if (!updater::applyUpdate(transaction, updater::kHealthTimeoutMs, error))
             return failWith(error, 10);
         note("UPDATE APPLIED AND HEALTHY");
         return 0;
     }
-    if (mode == L"--recover") {
-        if (!updater::recoverInterruptedUpdate(transaction, error))
+    if (recoveryMode) {
+        if (!updater::recoverInterruptedUpdate(transaction, error, mode == L"--confirm-health"))
             return failWith(error, 11);
         note("UPDATE RECOVERY COMPLETE");
         return 0;
@@ -220,12 +202,22 @@ int wmain(int argc, wchar_t **argv)
         std::cout << "GameHQUpdater release trust self-test passed\n";
         return 0;
     }
-    if (argc != 3 || (mode != L"--dry-run" && mode != L"--stage"
+    if (argc != (mode == L"--apply" ? 4 : 3) || (mode != L"--dry-run" && mode != L"--stage"
                       && mode != L"--snapshot-data" && mode != L"--restore-data"
                       && mode != L"--swap" && mode != L"--wait-health"
-                      && mode != L"--apply" && mode != L"--recover")) {
-        std::cerr << "Usage: GameHQUpdater.exe <mode> <transaction.json>\n";
+                      && mode != L"--apply" && mode != L"--recover" && mode != L"--confirm-health")) {
+        std::cerr << "Usage: GameHQUpdater.exe <mode> <transaction.json> [apply-attempt-id]\n";
         return 1;
     }
-    return runTransaction(std::filesystem::path(argv[2]), mode);
+    // The launcher exits before recovery so the helper can replace its image.
+    // Carry its localized failure dialog across that handoff, once only.
+    wchar_t recoveryMessage[512]{};
+    const DWORD messageLength = GetEnvironmentVariableW(L"GAMEHQ_LAUNCHER_RECOVERY_ERROR",
+                                                        recoveryMessage, 512);
+    SetEnvironmentVariableW(L"GAMEHQ_LAUNCHER_RECOVERY_ERROR", nullptr);
+    const int result = runTransaction(std::filesystem::path(argv[2]), mode, argc == 4 ? argv[3] : L"");
+    if (result != 0 && (mode == L"--recover" || mode == L"--confirm-health")
+        && messageLength > 0 && messageLength < 512)
+        MessageBoxW(nullptr, recoveryMessage, L"GameHQ", MB_ICONERROR);
+    return result;
 }

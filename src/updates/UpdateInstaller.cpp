@@ -13,6 +13,7 @@
 #include <QProcess>
 #include <QSaveFile>
 #include <QRegularExpression>
+#include <QUuid>
 
 #include <limits>
 
@@ -173,13 +174,9 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
             "%1 is missing or cannot run.").arg(QStringLiteral("GameHQUpdater.exe"));
         return false;
     }
-    // Create the READY event before the helper starts so its SetEvent can
-    // never race ahead of us; only quit the app once the helper has validated
-    // the transaction (docs/updater.md "Handoff").
-    const std::wstring readyName =
-        handshake::readyEventNameFor(transactionPath.toStdWString());
-    HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, readyName.c_str());
-    if (!ready) {
+    const QString attemptId = QUuid::createUuid().toString(QUuid::Id128);
+    handshake::Attempt attempt;
+    if (!attempt.createForCaller(attemptId.toStdWString())) {
         error = NativeText::get(
             //: Update installer handoff process failure.
             //% "GameHQ could not prepare the updater handshake."
@@ -189,9 +186,8 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
     }
     qint64 processId = 0;
     if (!QProcess::startDetached(helper,
-                                 { QStringLiteral("--apply"), transactionPath },
+                                 { QStringLiteral("--apply"), transactionPath, attemptId },
                                  root, &processId) || processId <= 0) {
-        CloseHandle(ready);
         error = NativeText::get(
             //: Update installer handoff process failure.
             //% "GameHQ could not start the updater helper."
@@ -200,15 +196,19 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
         return false;
     }
     HANDLE helperProcess = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(processId));
-    HANDLE waitees[2] = { ready, helperProcess };
-    const DWORD count = helperProcess ? 2 : 1;
-    const DWORD result = WaitForMultipleObjects(count, waitees, FALSE, 15000);
+    const auto decision = attempt.waitAndDecide(helperProcess, 15000);
     if (helperProcess)
         CloseHandle(helperProcess);
-    CloseHandle(ready);
-    if (result == WAIT_OBJECT_0)
+    if (decision == handshake::Decision::Committed)
         return true;
-    error = result == WAIT_OBJECT_0 + 1
+    if (decision == handshake::Decision::Failed) {
+        error = NativeText::get(
+            //% "GameHQ could not prepare the updater handshake."
+            QT_TRID_NOOP("gamehq.error.update.install.handshake_failed"),
+            "GameHQ could not prepare the updater handshake.");
+        return false;
+    }
+    error = decision == handshake::Decision::HelperExited
         ? NativeText::get(
               //: Update installer handoff process failure.
               //% "The updater helper rejected the update before it became ready."

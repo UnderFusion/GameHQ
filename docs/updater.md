@@ -193,22 +193,22 @@ identical after any update, successful or rolled back.
    hash, signature, key id, release sequence and authorised artifact
    name/size/hash. A process id alone is not an identity: Windows reuses ids,
    so an id-only wait can return instantly for an unrelated process while
-   GameHQ is still running and holding files. The app then launches
-   `GameHQUpdater.exe` from the install root and waits on a named READY event.
-   The helper validates the transaction *and opens the exact authorising
-   process*, comparing its creation time, before it signals READY, so the app
-   only exits once the helper already holds a handle worth waiting on. If the
-   helper never becomes ready or exits early, the app cancels the update and
-   stays running. Any handoff failure releases maintenance mode, because no
-   file has been touched at that point.
+   GameHQ is still running and holding files. For each launch the app creates
+   fresh READY, COMMIT and CANCEL events and passes their random attempt ID to
+   `GameHQUpdater.exe --apply <transaction.json> <attempt-id>`. The helper
+   validates the transaction, opens the exact caller and opens the existing
+   events before signalling READY. The app waits up to 15 seconds for READY.
+   On success it signals COMMIT and exits. On failure it cancels maintenance
+   and stays running. A helper that starts late, observes CANCEL or loses its
+   caller before COMMIT exits without installing. A retry gets fresh events.
+   The app owns the maintenance marker until COMMIT transfers it to the helper.
 5. **Swap** — the helper independently re-verifies the signed manifest on disk
    before it touches the archive (`updater::verifyReleaseAuthorisation`): the
    signature must still verify with a compiled key, the manifest and signature
    must match the transaction, and the manifest must authorise exactly this
    version, artifact name, size and hash. It then waits on the retained handle
-   for that exact process. Only `WAIT_OBJECT_0` — an observed clean exit —
-   permits mutation; a timeout, an access failure, a reused process id, an
-   abandoned wait and a failed wait all abort before any file is touched. It
+   for that exact process. After COMMIT it requires an observed process exit
+   within 60 seconds before changing the installation. It
    then extracts and
    validates the package in staging, backs up the current program-owned files,
    installs the new ones, and restarts the app in post-update validation mode.
@@ -313,8 +313,9 @@ different stage count or a temp-located helper.
    longer be measured and must not block starts until the clock catches up.
    A smaller skew stays active and expires within ten minutes of real time.
    Stale recovery never skips work: a running helper always wins, and an
-   incomplete transaction still goes through `GameHQUpdater --recover` before
-   any normal start, with the marker, journal and backup left untouched.
+   recoverable transaction goes directly to the installed static
+   `GameHQUpdater --recover` before the launcher loads `app/` or promotes a
+   pending helper. Missing or unreadable recovery evidence stops the launch.
 
    `packaging/GameHQ.iss` mirrors that same contract in `MaintenanceState`, and
    both `PrepareToInstall` and `InitializeUninstall` use it. Uninstall
@@ -449,8 +450,13 @@ active maintenance, and retains rollback material until a subsequent successful
 start has run for seven seconds. Cleanup stops at the first failure and removes
 `transaction.phase` last. A locked file therefore leaves a completed state that
 can start again and retry cleanup; `updater.log` remains for diagnostics.
-Incomplete or unknown phases, and a journal without a terminal phase, continue
-through recovery.
+An interrupted swap with a readable journal goes through recovery even if its
+phase is missing. An unreadable or unknown phase, an orphan snapshot, or a
+backup without a journal stops startup and preserves the files for repair.
+During validation, missing rollback files allow only `--confirm-health`.
+The helper verifies the transaction and accepts a matching health token before
+restarting. A missing or mismatched token leaves the installation untouched.
+Rollback retains its journal and snapshot until the terminal phase is durable.
 
 For an affected 0.8.0 installation that cannot open, use the fixed installer
 over the existing installation once the hotfix is published. Do not uninstall
