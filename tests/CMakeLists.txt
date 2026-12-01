@@ -1779,6 +1779,7 @@ gamehq_add_test(tst_overlaynative
     "${CMAKE_SOURCE_DIR}/src/overlay/OverlayManager_ExternalApp.cpp"
     "${CMAKE_SOURCE_DIR}/src/overlay/OverlayManager_GameWindow.cpp"
     "${CMAKE_SOURCE_DIR}/src/overlay/OverlayManager_Probe.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/ProcessIdentity.cpp"
     "${CMAKE_SOURCE_DIR}/src/overlay/OverlayPresenter.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoff.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoffRunner.cpp"

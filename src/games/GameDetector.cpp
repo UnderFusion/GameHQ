@@ -371,10 +371,9 @@ void describeWindow(HWND hwnd, ForegroundGame& g)
         HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
         if (proc) {
             ProcessIdentity::creationTimeOf(proc, g.processStarted);
-            wchar_t buf[MAX_PATH] = {};
-            DWORD size = MAX_PATH;
-            if (QueryFullProcessImageNameW(proc, 0, buf, &size)) {
-                fullPath = QString::fromWCharArray(buf, size);
+            const QString imagePath = ProcessIdentity::imagePathOf(proc);
+            if (!imagePath.isEmpty()) {
+                fullPath = imagePath;
                 g.executablePath = fullPath;
                 g.processName = QFileInfo(fullPath).fileName();
             }
@@ -548,10 +547,7 @@ integration::ReportedProcess lookupReportedProcess(quint32 pid)
         return facts;
     }
     facts.running = true;
-    wchar_t path[1024]{};
-    DWORD size = static_cast<DWORD>(std::size(path));
-    if (QueryFullProcessImageNameW(process, 0, path, &size))
-        facts.executablePath = QString::fromWCharArray(path, static_cast<int>(size));
+    facts.executablePath = ProcessIdentity::imagePathOf(process);
     quint64 created = 0;
     if (ProcessIdentity::creationTimeOf(process, created))
         facts.startedUtc = processStartedUtc(created);
@@ -582,10 +578,7 @@ QList<integration::RunningProcess> listRunningProcesses()
                 process.parentPid = entry.th32ParentProcessID;
                 if (const HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
                                                       entry.th32ProcessID)) {
-                    wchar_t path[1024]{};
-                    DWORD size = static_cast<DWORD>(std::size(path));
-                    if (QueryFullProcessImageNameW(handle, 0, path, &size))
-                        process.executablePath = QString::fromWCharArray(path, static_cast<int>(size));
+                    process.executablePath = ProcessIdentity::imagePathOf(handle);
                     CloseHandle(handle);
                 }
                 processes.append(process);

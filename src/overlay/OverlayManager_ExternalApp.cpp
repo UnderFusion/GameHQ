@@ -1,5 +1,6 @@
 // OverlayManager: close the overlay and raise an external app (Share targets).
 #include "overlay/OverlayManager.h"
+#include "core/ProcessIdentity.h"
 #include "overlay/OverlayManagerInternal.h"
 
 #include "input/InputDiagnostics.h"
@@ -36,13 +37,10 @@ QString processImageName(DWORD pid)
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!process)
         return {};
-    wchar_t path[MAX_PATH]{};
-    DWORD size = MAX_PATH;
-    const bool ok = QueryFullProcessImageNameW(process, 0, path, &size) != 0;
+    const QString full = ProcessIdentity::imagePathOf(process);
     CloseHandle(process);
-    if (!ok)
+    if (full.isEmpty())
         return {};
-    const QString full = QString::fromWCharArray(path, int(size));
     return full.mid(full.lastIndexOf(QLatin1Char('\\')) + 1).toLower();
 }
 

@@ -1,4 +1,5 @@
 #include "ui/CurrentGameService.h"
+#include "core/ProcessIdentity.h"
 #include "core/GameIdentity.h"
 #include "games/GameDetector.h"
 #include "storage/CaptureDatabase.h"
@@ -25,10 +26,9 @@ QSet<QString> runningExecutablePaths()
         if (!proc)
             continue;
 
-        wchar_t buf[MAX_PATH] = {};
-        DWORD size = MAX_PATH;
-        if (QueryFullProcessImageNameW(proc, 0, buf, &size))
-            paths.insert(GameIdentity::executableKey(QString::fromWCharArray(buf, size)));
+        const QString imagePath = ProcessIdentity::imagePathOf(proc);
+        if (!imagePath.isEmpty())
+            paths.insert(GameIdentity::executableKey(imagePath));
         CloseHandle(proc);
     }
 

@@ -23,6 +23,10 @@ enum class WaitOutcome {
 QString currentToken();
 QString tokenFor(quint32 processId);
 bool creationTimeOf(void* processHandle, quint64& creationTime);
+// Full image path of an open process handle (needs PROCESS_QUERY_LIMITED_
+// INFORMATION), or empty on failure. Not limited to MAX_PATH: a game
+// installed under a long path must still be recognised (aud3-f10).
+QString imagePathOf(void* processHandle);
 
 bool parseToken(const QString& token, quint32& processId, quint64& creationTime);
 

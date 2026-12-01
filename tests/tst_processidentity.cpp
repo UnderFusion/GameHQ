@@ -1,11 +1,16 @@
 #include "core/ProcessIdentity.h"
 
 #include <QElapsedTimer>
+#include <QCoreApplication>
+#include <QDir>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QString>
 #include <QTest>
 
 #include <windows.h>
+
+#include <string>
 
 // The portable import waits for the running GameHQ to close before it replaces
 // the data folder. It used to do that with a bare process id: Windows reuses
@@ -108,6 +113,45 @@ private slots:
             QSKIP("This session may inspect the System process, so the denial path cannot be exercised.");
         }
         QCOMPARE(ProcessIdentity::waitForExit(QStringLiteral("4:1"), 0), Outcome::Unverifiable);
+    }
+    // aud3-f10: the game detector reads each window's executable through
+    // imagePathOf. It used a MAX_PATH buffer, so a game installed under a
+    // longer path became "Unknown Game" and was refused for capture.
+    void imagePathMatchesThisProcess()
+    {
+        const QString path = ProcessIdentity::imagePathOf(GetCurrentProcess());
+        QCOMPARE(QDir::fromNativeSeparators(path).toLower(),
+                 QCoreApplication::applicationFilePath().toLower());
+    }
+
+    void imagePathIsNotLimitedToMaxPath()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        std::wstring dir = L"\\\\?\\" + QDir::toNativeSeparators(root.path()).toStdWString();
+        while (dir.size() < MAX_PATH + 40) {
+            dir += L"\\long_directory_segment_for_path_test";
+            QVERIFY(CreateDirectoryW(dir.c_str(), nullptr));
+        }
+        const std::wstring exe = dir + L"\\fixture.exe";
+        const std::wstring source = QDir::toNativeSeparators(
+            QStringLiteral(PROCESS_IDENTITY_FIXTURE)).toStdWString();
+        QVERIFY(CopyFileW(source.c_str(), exe.c_str(), FALSE));
+
+        STARTUPINFOW startup{};
+        startup.cb = sizeof(startup);
+        PROCESS_INFORMATION info{};
+        std::wstring command = L"fixture.exe 3000";
+        if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE,
+                            CREATE_NO_WINDOW, nullptr, nullptr, &startup, &info))
+            QSKIP("Windows refused to start a process from a long path here");
+        const QString path = ProcessIdentity::imagePathOf(info.hProcess);
+        TerminateProcess(info.hProcess, 0);
+        WaitForSingleObject(info.hProcess, 5000);
+        CloseHandle(info.hThread);
+        CloseHandle(info.hProcess);
+        QVERIFY2(path.size() > MAX_PATH, qPrintable(QStringLiteral("got: ") + path));
+        QVERIFY(path.endsWith(QStringLiteral("fixture.exe"), Qt::CaseInsensitive));
     }
 };
 
