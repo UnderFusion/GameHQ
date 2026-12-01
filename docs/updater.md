@@ -308,6 +308,13 @@ different stage count or a temp-located helper.
    active; the helper clears it only after a durable `healthy` or
    `rolled_back` phase. A missing helper plus a marker older than five minutes
    enters stale recovery, so a crash can never lock the user out permanently.
+   A marker dated more than five minutes *ahead* of the clock is stale too:
+   the clock was moved back after the hand-off, so the marker's age can no
+   longer be measured and must not block starts until the clock catches up.
+   A smaller skew stays active and expires within ten minutes of real time.
+   Stale recovery never skips work: a running helper always wins, and an
+   incomplete transaction still goes through `GameHQUpdater --recover` before
+   any normal start, with the marker, journal and backup left untouched.
 
    `packaging/GameHQ.iss` mirrors that same contract in `MaintenanceState`, and
    both `PrepareToInstall` and `InitializeUninstall` use it. Uninstall

@@ -127,7 +127,18 @@ Info inspect(const std::filesystem::path &packageRoot, bool helperActive,
     const auto modified = std::filesystem::last_write_time(marker, ec);
     if (ec)
         return { State::Active, phase };
-    if (now > modified && now - modified > staleAfter)
+    // The marker's age is only meaningful while the clock that stamped it and
+    // the clock reading it agree. A marker dated further ahead than the stale
+    // window cannot have been written "just now": the system clock was moved
+    // back (or the timestamp was altered), so its age can never be measured
+    // and waiting would block every start until the clock catches up. Treat it
+    // like an expired marker. That is not permission to start over an update:
+    // a live helper was already excluded above, and StaleRecovery sends an
+    // incomplete transaction through the updater's own recovery before any
+    // normal start. A smaller skew keeps the marker active; it then expires
+    // within at most two stale windows of real time.
+    const auto age = now - modified;
+    if (age > staleAfter || age < -staleAfter)
         return { State::StaleRecovery, phase };
     return { State::Active, phase };
 }
