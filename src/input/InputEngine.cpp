@@ -519,8 +519,16 @@ InputEngine::InputEngine(ConfigManager* config, CaptureDatabase* db,
     m_repeatTick->setTimerType(Qt::PreciseTimer);
     m_repeatTick->setInterval(220);
     connect(m_repeatTick, &QTimer::timeout, this, [this] {
-        if (m_repeatEmitter)
-            m_repeatEmitter(m_repeatDirection);
+        // The emitter can stop or replace this repeat from inside the call
+        // (closing the overlay runs stopNavRepeat, which resets the member
+        // std::function that is executing). Call a local copy, then leave
+        // the timer alone unless the same repeat is still running.
+        const auto emitter = m_repeatEmitter;
+        const quint64 generation = m_repeatGeneration;
+        if (emitter)
+            emitter(m_repeatDirection);
+        if (generation != m_repeatGeneration || !m_repeatTick->isActive())
+            return;
         // Accelerate: shrink the interval toward the floor.
         // 0.77 = 0.88² — twice the shrink-per-tick of the old 0.88, so the
         // ramp reaches its floor in half as many ticks (2x faster ramp).
@@ -558,6 +566,7 @@ void InputEngine::shutdown()
     stopNavRepeat();
     m_runtime->cancelAll();
     m_legacyViewFallbackHeld.clear();
+    m_heldKeyTriggers.clear();
     m_bindingEditor->cancelCapture();
     m_bindingEditor->cancelTriggerCapture();
 
@@ -567,6 +576,22 @@ void InputEngine::shutdown()
     m_mouse->stop();
     if (m_gameInput)
         m_gameInput->shutdown();
+
+    // The HidHide fix watch reads m_sonyPad; stop it and release our handle
+    // to the elevated helper (the helper itself finishes on its own).
+    if (m_fixWatch)
+        m_fixWatch->stop();
+    if (m_fixProcess) {
+        CloseHandle(static_cast<HANDLE>(m_fixProcess));
+        m_fixProcess = nullptr;
+    }
+
+    // The raw backend pointers alias m_pads; null them before the pads die
+    // so nothing that runs later can reach a destroyed backend.
+    m_activeBackend = nullptr;
+    m_sonyPad = nullptr;
+    m_xinputPad = nullptr;
+    m_winmmPad = nullptr;
     m_pads.clear();
 }
 
@@ -1533,8 +1558,13 @@ void InputEngine::onControlReleased(const QString& controlId, int, const QString
 void InputEngine::startNavRepeat(const QString& triggerCode, int direction,
                                  std::function<void(int)> emitter)
 {
-    // First, fire immediately so a quick tap still does one step.
+    // First, fire immediately so a quick tap still does one step. That step
+    // can itself end navigation (closing the overlay runs stopNavRepeat) or
+    // start another repeat; either way this one must not be armed afterwards.
+    const quint64 generation = m_repeatGeneration;
     emitter(direction);
+    if (generation != m_repeatGeneration)
+        return;
     // Record what we're now repeating — stopNavRepeat() uses m_repeatButton.
     m_repeatTrigger = triggerCode;
     // A chord trigger serializes both controls, but releases arrive one
@@ -1550,6 +1580,7 @@ void InputEngine::startNavRepeat(const QString& triggerCode, int direction,
     m_repeatRouteProfile = m_dispatchProfile;
     m_repeatDirection = direction;
     m_repeatEmitter = std::move(emitter);
+    ++m_repeatGeneration;
     // NO initial delay — kick off the accelerating tick immediately. The
     // first tick fires 220 ms after press, which doubles as the natural
     // "this was just a tap" guard: anything released before then is a
@@ -1575,6 +1606,7 @@ void InputEngine::stopNavRepeat()
     m_repeatRouteProfile.clear();
     m_repeatDirection = 0;
     m_repeatEmitter = {};
+    ++m_repeatGeneration;
 }
 
 ActionCatalog::Scope InputEngine::primaryScope() const

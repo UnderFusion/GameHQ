@@ -558,5 +558,8 @@ private:
     QString m_repeatRouteProfile;
     int m_repeatDirection = 0;
     std::function<void(int)> m_repeatEmitter;
+    // Bumped by every start/stop: a tick whose emitter restarted or ended the
+    // repeat (e.g. an overlay close) must not touch the new state afterwards.
+    quint64 m_repeatGeneration = 0;
 };
 class Gamepad;

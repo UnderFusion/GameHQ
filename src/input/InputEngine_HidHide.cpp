@@ -58,7 +58,8 @@ void InputEngine::fixHiddenController()
                                     "the controller if it does not appear within a few "
                                     "seconds."),
                     false);
-                m_sonyPad->rescan();
+                if (m_sonyPad)
+                    m_sonyPad->rescan();
             } else {
                 qWarning() << "Input: HidHide whitelist helper failed, code" << code;
                 setControllerWarning(
