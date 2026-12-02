@@ -32,15 +32,21 @@ portable package.
 
 ```powershell
 . ./packaging/resolve-qt.ps1
+. ./packaging/resolve-ninja.ps1
 $kit = Resolve-GameHQQtKit -Root $PWD.Path -QtPrefix $env:GAMEHQ_DEV_QT_PREFIX
+$ninja = Resolve-GameHQNinja
 $env:PATH = "$($kit.CompilerBin);$($kit.Bin);$env:PATH"
 & tools/cmake/bin/cmake.exe -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Debug `
   "-DCMAKE_PREFIX_PATH=$($kit.Prefix)" "-DQt6_DIR=$($kit.Prefix)/lib/cmake/Qt6" `
   "-DCMAKE_C_COMPILER=$($kit.CompilerBin)/gcc.exe" `
   "-DCMAKE_CXX_COMPILER=$($kit.CompilerBin)/g++.exe" `
-  "-DCMAKE_MAKE_PROGRAM=$PWD/tools/Ninja/1.13.2/ninja.exe"
+  "-DCMAKE_MAKE_PROGRAM=$ninja"
 & tools/cmake/bin/cmake.exe --build out
 ```
+
+`Resolve-GameHQNinja` is the one Ninja resolver (`start.bat`, clean-source
+validation and CI use it too): `-NinjaPath`, `NINJA_EXE`, the pinned
+`tools/Ninja/1.13.2/ninja.exe`, the older `tools/ninja.exe`, then `PATH`.
 
 `start.bat` and `tools/i18n/sync.ps1` default to the checked-in pin. For local
 compatibility work, set `GAMEHQ_DEV_QT_PREFIX` to an explicit older MinGW Qt

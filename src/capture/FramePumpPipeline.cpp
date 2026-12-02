@@ -322,7 +322,7 @@ IDirect3D11CaptureFramePoolStatics2* framePoolStatics(HRESULT* result)
 
 // Step 9 — stale replay-cache cleanup. On worker start, drop segment files a
 // previous session left behind (same 10-minute threshold the ring restore in
-// SegmentRecorder::begin uses, so a quick app restart keeps its ring) and
+// SegmentRecorder::restoreRing uses, so a quick app restart keeps its ring) and
 // prune emptied per-game cache folders.
 void sweepStaleReplayCache()
 {

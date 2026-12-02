@@ -1,43 +1,58 @@
 # Architecture
 
-Current architecture reviewed against `e6c50b0` on 2026-11-27. Each module
+Current architecture reviewed against `b19b3e9` on 2026-12-02. Each module
 keeps one primary responsibility. Product behavior and earlier findings are
 recorded separately. [Product specification](product-spec.md), [July audit snapshot](technical-audit.md)
 
-## Module Diagram
+## Module map
 
-```txt
-GameHQ.exe
-|-- app/           App lifecycle and service wiring, StartupManager (Windows Run entry), ReleaseNotes
-|-- ui/            QML windows/components + AppController + GalleryModel + UI facade helpers
-|                  (CaptureLibraryService, CurrentGameService, NavigationState, SettingsRouter, ShellActions)
-|-- overlay/       OverlayManager, OverlayPresenter, ForegroundAcquirer: lazy overlay load, topmost show/hide, focus return
-|-- notify/        NotificationCenter + ToastModel: non-activating, capture-excluded toast window
-|-- capture/       ScreenshotService, FramePumpService, SegmentRecorder, ReplayExporter, ReplayExportTask, AudioCapture, CaptureUtil
-|-- core/          Shared helpers: GameIdentity, GamePins, ProcessIdentity, WindowPlacement, ApplicationMutex, UpdateMaintenance
-|-- sound/         SoundEngine for UI sounds
-|-- input/         InputEngine, DualSenseDevice (behind the RawInputApi seam) with the opt-in SonyHidReader,
-|                  XInputDevice, WinMMDevice, MouseHookDevice, HotkeyManager, ControllerArbitration,
-|                  PhysicalControllerRegistry, binding resolution/runtime, mapping presets, HidCloakMonitor
-|-- gameinput/     GameInputRouter over Microsoft GameInput (IGameInputApi seam, GameInputQtDispatcher)
-|-- games/         GameDetector: foreground process, title resolution (cached per process), fullscreen heuristic; SteamAppLookup
-|-- storage/       CaptureDatabase, CaptureQueries, CaptureScanner, CaptureFolderWatcher, ThumbnailScheduler, ThumbnailService, GameIconCache,
-|                  GameMetadataBackfill, GameRowRepair
-|-- config/        ConfigManager, ConfigKeys, SettingsCategories, SettingsApplyPolicy, CaptureLocations, LegacyMigration,
-|                  PortableProfileImporter, and Paths
-|-- localization/  LanguageManager, LocaleRegistry, StartupLocalization: UI language selection and translators
-|-- share/         ShareService + ShareProviderRegistry; built-in providers and the external provider host
-|-- telegram/      TDLib runtime loader, transport and TelegramAccount for Telegram Integrated (dormant unless built in)
-|-- integration/   IntegrationService over LocalIntegrationServer (`GameHQ.Local.v1` pipe, e.g. Playnite plugin)
-|-- updates/       UpdateService: GitHub discovery, signed manifest and artifact verification, handoff to the updater
-|-- security/      ReleaseManifest + ReleaseTrust: signed release manifest verification (shared with GameHQUpdater)
-|-- tray/          TrayIcon and menu
-`-- diagnostics/   Logger
+Every unit under `src/` (a `.h`/`.cpp` pair unless noted). `Foo_*` files are
+translation-unit splits of class `Foo`; `*Internal.h` / `*Detail.h` headers are
+private to those splits. Each folder also has a short `README.md` with purpose,
+threading and dependencies. Recipes for common changes: [extending.md](extending.md).
 
-Separate executables built from src/:
-|-- launcher/      GameHQLauncher: package entry point that forwards its command line to app\GameHQ.exe
-`-- updater/       GameHQUpdater: staged, transactional package swap with data snapshot, health check and recovery
-```
+### GameHQ.exe
+
+| Module | Units | Role |
+| --- | --- | --- |
+| `app/` | `App` (+ `App_CaptureWiring`, `App_InputWiring`, `App_ShareWiring`, `App_UpdateWiring`), `StartupManager`, `ReleaseNotes`, `PackagedLocalizationProbe` | Composition root and lifecycle, Windows Run entry, bundled release-notes parser, packaged-localization self-test |
+| `ui/` | `AppController` (+ `_Hdr`, `_Navigation`, `_Profile`, `_Settings`), `GalleryModel`, `CaptureLibraryService`, `CurrentGameService`, `NavigationState`, `SettingsRouter`, `ShellActions`, `NativeDisplays`, `SteamInputHelper`, `qml/` | QML facade (`app`), gallery model, capture commit/delete, current-game context, last-view memory, side-effecting settings, Explorer actions, native monitor list, Steam Input advice; QML views, components, settings pages and skins |
+| `overlay/` | `OverlayManager` (+ `_Close`, `_ExternalApp`, `_GameWindow`, `_Probe`, `OverlayManagerInternal.h`), `OverlayPresenter`, `OverlayLifetimePolicy`, `OverlayFocusTrace`, `ForegroundAcquirer`, `ForegroundApi` | In-game overlay window lifecycle, non-activating presentation, foreground-change policy, open/close evidence record, foreground acquisition with retries, Win32 foreground seam (also used by the desktop summon, including cursor-confinement release) |
+| `notify/` | `NotificationCenter`, `ToastModel` | Non-activating, capture-excluded toast window and its model |
+| `capture/` frame source | `FramePumpService` (+ `FramePumpPipeline`, private), `WindowCaptureGeometry`, `CaptureBorderState`, `GdiReadback`, `wgc_shims.h` | MTA capture worker (WGC + D3D11), client-area crop, capture-border reporting, GDI screenshot readback, hand-written WGC ABI |
+| `capture/` screenshots | `ScreenshotService`, `CapturePublisher`, `CaptureRequest` | Encode pool, `.part` reservation/publish journal, one press → one traced request |
+| `capture/` replay | `SegmentRecorder`, `HwH264Encoder`, `SegmentLease`, `ReplayBufferState`, `ReplayBufferOwners`, `ReplayEncodeLimits`, `ReplaySaveCoordinator` (`.cpp`), `ReplayExportTask`, `ReplayExporter` (+ `ReplayExporterDetail.h`), `Fmp4Index` | fMP4 segment ring, reused hardware encoder, export leases, buffer state machine and owners, encoder size gate, save orchestration, export thread, remux-concat, bounded fMP4 box index |
+| `capture/` audio | `AudioCapture`, `AudioSourcePolicy`, `wasapi_shims.h` | WASAPI game (process-tree) or desktop loopback, `audio.source` resolution, process-loopback ABI |
+| `capture/` HDR | `HdrCapabilities`, `hdr/GpuToneMapper`, `hdr/HdrToneMapMath`, `hdr/HdrStateResolver.h` | Per-output HDR state and encoder probe (run off the GUI thread by `AppController`), FP16 → BGRA8 tone mapping |
+| `capture/` shared | `CaptureUtil.h` | HRESULT logging, QPC clock, stale replay-cache age |
+| `input/` engine | `InputEngine` (+ `_Arbitration`, `_HidHide`, `_Mapping`), `Gamepad`, `ControllerArbitration`, `ProviderIntegration`, `CapabilityEventRouter`, `PhysicalControllerRegistry`, `ControllerIdentity`, `HeldControlTracker`, `OverlayInputPolicy`, `StickNav`, `GestureTiming` | Backend ownership and action dispatch, mirrored-backend dedupe, shared provider registry and router, physical identity, held state for the overlay handoff, overlay routing, stick-as-D-pad, gesture timing rules |
+| `input/` backends | `DualSenseDevice` (+ `_RawInputWindow`, `_ReportDecoding`, `_SourceArbitration`, `DualSenseDeviceInternal.h`), `RawInputApi`, `SonyHidReader`, `SonyHidReaderPolicy.h`, `SonyReportQueue`, `SonyReportLayout.h`, `SupportedPads.h`, `XInputDevice`, `WinMMDevice`, `MouseHookDevice`, `MouseMonitorPolicy`, `HotkeyManager`, `SelectiveRawHidFallback`, `PnpDeviceApi` | Sony Raw Input reader behind its OS seam, opt-in direct HID reader with its coalescing queue, report offsets, known VID/PIDs, XInput and WinMM fallbacks, lazy low-level mouse hook, global keyboard hotkeys, selective Raw HID producer, PnP topology seam |
+| `input/` bindings | `ActionCatalog`, `ControlId`, `DefaultBindings`, `BindingResolver`, `BindingRuntime`, `BindingPattern`, `BindingRelation`, `InputPatternRecognizer`, `ContextOverrideCatalog`, `ExtraButtonCatalog`, `RawHidBindingCatalog`, `BindingEditorModel` (+ `_AssignmentEditor`, `_Persistence`, `BindingEditorModelInternal.h`) | Action identity, canonical control ids, code-owned defaults, effective binding view, tap/hold/chord recognition, binding conflicts, contextual overrides, extra-button layouts, QML binding editor |
+| `input/` mapping presets | `MappingPresetModel`, `MappingPresetMaterializer`, `MappingAssignmentResolver`, `GameSessionPresetBinder` | Preset library facade, migration and materialization, winner rule, game-session context ([mapping-presets.md](mapping-presets.md)) |
+| `input/` diagnostics | `InputDiagnostics`, `InputRateMonitor`, `EventLoopStallMonitor`, `PerfTrace`, `HidCloakMonitor`, `SteamInputAdvice` | Probe and export, per-device rate accounting, GUI stall detector, slow-call reporting, HidHide cloak detection, Steam Input conflict logic |
+| `gameinput/` | `IGameInputApi`, `ProductionGameInputApi`, `FakeGameInputApi`, `GameInputWrapper`, `GameInputEvent`, `GameInputEventQueue`, `GameInputQtDispatcher`, `GameInputRouter`, `GameInputFocusPolicy`, `GameInputFocusController`, `NeutralHandoff`, `NeutralHandoffRunner`, `IsolationCapability`, `StandardControlMap`, `GameInputLabelMap.h`, `GameInputRuntimeProbe.cpp` (separate probe executable) | Microsoft GameInput provider: runtime seam (real and fake), callback queue and Qt dispatcher, routing into the shared registry, process-wide focus-policy owner, neutral-state release, isolation claims, control maps |
+| `games/` | `GameDetector`, `SteamAppLookup` | Foreground game detection and capture gate; executable → Steam app from install manifests |
+| `storage/` | `CaptureDatabase` (+ `_Bindings`, `_MappingPresets`, `_Migrations`), `CaptureQueries`, `SqlTransaction`, `CaptureScanner`, `CaptureFolderWatcher`, `ThumbnailScheduler`, `ThumbnailService`, `GameIconCache`, `GameMetadataBackfill`, `GameRowRepair` | SQLite facade and migrations, read-only listings, scoped transaction, async library scan and folder watch, thumbnails, game icons, startup repairs |
+| `config/` | `ConfigManager`, `ConfigKeys.h`, `SettingsApplyPolicy`, `SettingsCategories`, `CaptureLocations`, `Paths`, `LegacyMigration`, `PortableProfileImporter`, `Brand.h.in` | `config.json` with sparse overrides, key constants, live vs replay-restart policy, page → group taxonomy, capture roots, data paths, legacy-name adoption (with in-place fallback for a locked legacy database), portable → installed import, generated brand header |
+| `localization/` | `LanguageManager`, `LanguagePreference`, `LocaleRegistry`, `NativeText`, `StartupLocalization` | UI language selection and translators, Setup → app language hand-off, locale manifest, ID lookup with English fallback, translator installed before `App` exists |
+| `share/` | `ShareService`, `ShareProvider`, `ShareProviderRegistry`, `ShareTypes`, `ShareSecurity`, `TelegramWiring`; `providers/` (`ClipboardShareProvider`, `DiscordDesktopProvider`, `DiscordWebhookProvider`, `DiscordWebhookStore`, `DiscordWebhookUpload`, `TelegramDesktopProvider`, `TelegramIntegratedProvider`); `external/` (`ExternalProviderHost`, `ExternalProvider`, `ExternalProviderProtocol`) | Share session orchestration, provider contract and registry, value types, secret store and temporary sessions, built-in providers, out-of-process provider pipe |
+| `telegram/` | `TdTransport`, `TdJsonTransport`, `TdRuntime`, `TdRuntimePin.h`, `TelegramAccount` | TDLib seam, receive thread, runtime loader and pin, account state machine (dormant unless built in) |
+| `integration/` | `IntegrationService`, `LocalIntegrationServer`, `IntegrationProtocol`, `IntegrationMessage`, `IntegrationClient`, `LocalPeer`, `ExternalGameContext` | `GameHQ.Local.v1` pipe server and client (Playnite plugin, second-instance forwarding), framing, peer identity, external game sessions |
+| `updates/` | `UpdateService`, `GitHubReleaseSource`, `ReleaseCatalog`, `ReleaseInfo`, `RemoteReleaseNotes`, `VersionNumber`, `UpdateSchedule`, `UpdateDownloader`, `UpdatePreflight`, `UpdateInstaller` | Update-check state machine, GitHub discovery, release parsing, version comparison, check schedule, signed download, disk preflight, transaction hand-off to the helper |
+| `security/` | `ReleaseManifest`, `ReleaseTrust`, `ReleaseTrustConfig.h.in` | Qt-free signed-manifest reader and Ed25519 trust, linked into GameHQ and GameHQUpdater (`gamehq_release_trust`) |
+| `sound/` | `SoundEngine`, `SoundLevels`, `SoundLoadTracker` | UI sound playback, volume rules, load bookkeeping |
+| `tray/` | `TrayIcon`, `TrayIconRenderer`, `TrayStatus` | Tray menu, icon composition, status model |
+| `core/` | `GameIdentity` (static library `gamehq_game_identity`), `GamePins`, `WindowPlacement`, `ProcessIdentity`, `ApplicationMutex`, `DllSearchPolicy`, `DurableFile`, `PathContainment`, `ShutdownWait`, `UpdateMaintenance`, `UpdaterHandshake` | Shared domain helpers; several are Qt-free and also compiled into the launcher or updater |
+| `diagnostics/` | `Logger`, `CrashDump` | File log with rotation, local minidumps |
+| — | `main.cpp` | Process entry: DLL search policy, probes, update recovery, single instance, `App` |
+
+### Separate executables built from `src/`
+
+| Target | Units | Role |
+| --- | --- | --- |
+| `GameHQLauncher` | `launcher/` (`LauncherMain`, `LauncherCommandLine`, `LauncherLocalization`, `LauncherResources.h`, `LauncherStrings.rc`, `UpdaterPromotion`) + `core/UpdateMaintenance` | Static package entry point: forwards its command line to `app\GameHQ.exe`, promotes a pending updater |
+| `GameHQUpdater` | `updater/` (`UpdaterMain`, `UpdaterTransaction`, `UpdaterStaging`, `UpdaterSwap`, `UpdaterDataSnapshot`, `UpdaterHealth`, `UpdaterRecovery`) + `core/UpdateMaintenance`, `core/UpdaterHandshake`, `gamehq_release_trust` | Static, Qt-free helper: `--dry-run`, `--stage`, `--apply`, `--recover`, `--confirm-health` ([updater.md](updater.md), helper modes table) |
+| `GameInputRuntimeProbe` | `gameinput/GameInputRuntimeProbe.cpp` | Standalone check that the GameInput runtime resolves; never needed at startup |
 
 ## Dependency Rules
 
@@ -74,7 +89,7 @@ is a Qt Core-only static target shared by GameHQ and its tests.
 | Input producers | Backend readers publish events. The GameInput dispatcher bounds queued delivery and routes the drain to the GUI. Binding and overlay routing stay in the input engine. |
 | Updater helper | Separate native process owns staged install, recovery and rollback. The running application provides its own health result. |
 
-[Capture worker](../src/capture/FramePumpService.cpp), [Capture pipeline](../src/capture/FramePumpPipeline.cpp), [Scanner](../src/storage/CaptureScanner.cpp), [Thumbnail scheduler](../src/storage/ThumbnailScheduler.cpp), [GameInput delivery](../src/gameinput/GameInputQtDispatcher.cpp), [Shutdown contracts](threading-and-shutdown.md)
+[Capture worker](../src/capture/FramePumpService.cpp), [Capture pipeline](../src/capture/FramePumpPipeline.cpp), [Scanner](../src/storage/CaptureScanner.cpp), [Thumbnail scheduler](../src/storage/ThumbnailScheduler.cpp), [GameInput delivery](../src/gameinput/GameInputQtDispatcher.cpp), [Shutdown contracts](threading-and-lifecycle.md#3-exit-and-shutdown)
 
 ## Decisions that affect extensions
 
@@ -136,17 +151,20 @@ progress signal. Outcome comes through the saved or failed path.
 
 **Overlay toggle:** InputEngine or hotkey -> OverlayManager show/hide -> foreground HWND remembered/restored -> QML overlay uses its own GalleryModel -> input routing follows overlay visibility.
 
+**Desktop summon:** controller hold -> `App::toggleDesktopWindow` -> overlay hidden without returning focus, game window remembered as the return target -> `showWindow` + `ForegroundAcquirer` -> `App::releaseGameCursorConfinement` lifts a `ClipCursor` rectangle a game left behind (now and once more 250 ms later). The overlay never does this; it returns to the game.
+
 **Current-game section:** FramePumpService foreground poll, OverlayManager about-to-show, or a fresh capture commit -> AppController facade -> CurrentGameService -> desktop/overlay sidebars show a `Game` section when the focused known game has captures. CurrentGameService keeps the last detected game through a short run of foreground misses and can fall back to captured games whose stored executable is still running, so app/overlay focus or title drift does not make the row flicker.
 
 ## Threading Model
 
-Details (which object lives on which thread, shutdown order, file deletion rules, crash recovery, error/logging conventions) live in [threading-and-lifecycle.md](threading-and-lifecycle.md). In short:
+Details (which object lives on which thread, startup and exit order, what shutdown waits for, file deletion rules, crash recovery, error/logging conventions) live in [threading-and-lifecycle.md](threading-and-lifecycle.md). In short:
 
 - UI thread: Qt/QML, AppController and its helpers, models, overlay/toast windows, tray, sound, hotkeys, Raw Input/XInput polling, folder watching, network checks, and most short DB calls.
+- HDR probe: `AppController` runs the full HDR and encoder probe on a one-thread pool, so startup and the Settings refresh never block on encoder activation.
 - Frame pump (`FramePumpService`, a `QThread` with a moved worker): WGC frame pump, HDR tone mapping/readback, D3D access, and Media Foundation segment writing (`SegmentRecorder`). The recorder prepares the next segment on its own `std::thread`; `AudioCapture` drains game-audio loopback on its own `std::thread`; each replay export runs on a `ReplayExportTask` (`QThread`) owned and joined by the worker.
 - Screenshot encoding: `ScreenshotService` thread pool (2 threads) writes PNG/JPEG after the SDR GDI grab or HDR readback.
 - Library scan: `CaptureScanner` runs directory work in its one-worker pool. The live thumbnail scheduler has its own bounded workers.
-- Input devices: `WinMMDevice`, `MouseHookDevice` (WH_MOUSE_LL), the opt-in `SonyHidReader`, and `GameInputQtDispatcher` each run one `std::thread` and hand events to the UI thread.
+- Input devices: `WinMMDevice`, `MouseHookDevice` (WH_MOUSE_LL), the opt-in `SonyHidReader`, and `GameInputQtDispatcher` each run one `std::thread` and hand events to the UI thread. Each Sony HID reader posts through a `SonyReportQueue` with at most one drain outstanding, so a GUI stall does not replay stale stick reports.
 - Telegram Integrated (dormant unless built in): `TdJsonTransport` runs the TDLib receive loop on its own `QThread`.
 
 Current DB access stays behind the storage API. `CaptureDatabase` owns the public database facade, mutations, and migrations; read-only capture/game listing SQL lives in `CaptureQueries`. Keep queries short on the UI path; if scanning or repair work grows, move that work behind a worker boundary.

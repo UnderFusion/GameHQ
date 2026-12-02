@@ -1,5 +1,7 @@
 # Capture Engine
 
+> Related: [replay-buffer.md](replay-buffer.md) owns the replay ring, config, timing model and save rules; this page owns WGC capture, screenshots, the encoder and audio paths. Threads and shutdown: [threading-and-lifecycle.md](threading-and-lifecycle.md).
+
 > Screenshots and replay use Windows Graphics Capture (WinRT, Windows 10 1903+). Both save the selected game's client area.
 >
 > **TOOLCHAIN (resolved dev.47): WGC runs on the project MinGW kit — no MSVC.** WGC is WinRT and MinGW can't build C++/WinRT (`cppwinrt`), but WGC has a raw-ABI path that doesn't need it: hand-declare the missing interface vtables/IIDs (`src/capture/wgc_shims.h`) and link the import libs mingw already ships (`windowsapp runtimeobject ole32 oleaut32 d3d11 dxgi dxguid uuid`). Every "requires MSVC / install VS Build Tools" note below is superseded.
@@ -26,7 +28,7 @@ Screenshots and replays share that target. A minimized window or a stalled frame
 
 Background and pinned replay sessions start with an empty buffer when they rearm. Foreground replay can recover recent segments for the same window and process instance. An export already in progress keeps its segments until it finishes.
 
-## WGC frame pump (0.5 Step 3, shipped dev.47, MinGW raw-ABI)
+## WGC frame pump (shipped in 0.5, MinGW raw-ABI)
 
 `FramePumpService` (`src/capture/FramePumpService.{h,cpp}`) is the live frame source the replay buffer builds on. Because Qt's GUI thread is an STA (incompatible with `RoInitialize(MTA)` and a free-threaded pool), all WGC/D3D work runs on a **dedicated MTA worker thread** (`FramePumpWorker`); the GUI-thread front-end only relays arm/disarm/save requests. Pipeline: `D3D11CreateDevice(BGRA)` → bridge to WinRT `IDirect3DDevice` (`CreateDirect3D11DeviceFromDXGIDevice`, resolved from d3d11.dll via `GetProcAddress`) → `RoGetActivationFactory` → `IGraphicsCaptureItemInterop::CreateForWindow(hwnd)` → `IDirect3D11CaptureFramePoolStatics2::CreateFreeThreaded(device, B8G8R8A8UIntNormalized, 4, size)` (FP16 `R16G16B16A16Float` on the HDR path; 4 buffers so WGC does not drop frames while the segment writer rolls) → `CreateCaptureSession` → `StartCapture`. A **free-threaded pool** means no `DispatcherQueue` / no `FrameArrived` delegate: a `QTimer` (~16 ms) on the worker thread polls `TryGetNextFrame`; each frame's surface is QI'd to `IDirect3DDxgiInterfaceAccess`, `GetInterface(ID3D11Texture2D)` gives the raw texture, and `GetDesc` yields width/height/format. The pool is sized for the window at arm time: if a frame's `ContentSize` differs from the pool and the new size holds for 500 ms, the pump stops and requests a re-arm at the new size (`FramePump: capture content changed from WxH to WxH`). A failing `TryGetNextFrame` stops the timer and requests a re-arm, bounded by the same budget as audio re-arms. Arming is automatic (`replay.auto`, master switch in Settings → Replay; no hotkey), gated by `capture.mode` like screenshots. Verified dev.47: a real 4K game (`3840×2160`, `DXGI_FORMAT=87` = B8G8R8A8_UNORM) pumped at a sustained ~60 fps with a clean start/stop, proving every hand-declared vtable slot is correct.
 
@@ -72,7 +74,7 @@ The full extraction refresh, 15 translated catalogs and review/readiness artifac
 belong to p7-2. Other languages use the normal English source-catalog fallback meanwhile.
 Real in-game visual acceptance remains p7-5.
 
-## Save-replay export (0.5 Steps 5/6/8, shipped dev.50; audio path dev.74, MinGW)
+## Save-replay export (shipped in 0.5)
 
 The rolling segments (above) are the temporary **ring** in per-game `gamehq-data/replay-cache/<Game>/<media-format>/` folders. The folder fingerprint includes video dimensions/FPS and, when enabled, audio sample rate/channel count so a device or setting change cannot mix incompatible segments. `SegmentRecorder` keeps only `ceil(length_seconds / segment_seconds)` of them (deletes oldest; drops zero-frame segments that fail `Finalize` with `MF_E_SINK_NO_SAMPLES_PROCESSED`). Segment filenames include milliseconds and a collision suffix because `snapshotForSave()` closes one segment and immediately opens the next. On **Share-hold** (or **Ctrl+Shift+E**), `saveReplay()` copies the current `CaptureLocations` clip root into the pump's MTA worker. dev.90: if the buffer is cold there is no past to save, so the request arms it instead of only reporting the failure (an explicit save outranks `replay.auto`, and it restarts the auto tick so the buffer still disarms when the game leaves the foreground) — the first hold starts recording, the next one saves. Once armed: `SegmentRecorder::snapshotForSave()` finalizes the in-flight segment, snapshots the ring, and reopens a new one (recording never stops); then `src/capture/ReplayExporter.cpp` remux-concats the ring into ONE standard MP4 in `<ClipsRoot>/<Game>/Clips/` using native compressed passthrough. Video copies H.264 samples and clones the native type so SPS/PPS reach the output avcC. dev.79 enables the AAC path again when `audio.enabled=true` and resets audio timestamps after each segment roll/snapshot. Device invalidation discards the incomplete segment and re-arms WGC/WASAPI against the current endpoint. dev.76 treats unreadable/skipped segments and writer failures as an export failure rather than committing a partial short clip. `ReplayExporter::grabThumbnail()` decodes the first frame to a PNG. `AppController::commitClip()` inserts the `type="video"` DB row + thumbnail and refreshes the gallery only after the final MP4 exports successfully; sound + notification fire then.
 
@@ -107,11 +109,13 @@ The chain id is minted at the press; the owners-table lease token
 `owner=` on the `armed` line, so the two can be correlated without conflating
 them.
 
-## H.264 segment writer (0.5 Step 4, shipped dev.49, MinGW)
+## H.264 segment writer (shipped in 0.5; encoder reuse since #39)
 
 `SegmentRecorder` (`src/capture/SegmentRecorder.{h,cpp}`) turns the frame pump's live BGRA D3D11 textures into rolling **~5-second fragmented-MP4** segments in `gamehq-data/replay-cache/`, encoded with Media Foundation's `IMFSinkWriter`. **No ABI shims** — unlike WGC, MinGW already ships the full MF surface; the only extra link libs are `mfplat mfreadwrite mfuuid mf`. Path: input `MFVideoFormat_RGB32` (== BGRA; top-down via a positive `MF_MT_DEFAULT_STRIDE`) → SinkWriter auto-inserts conversion/scaling as needed → `MFVideoFormat_H264`, container `MFTranscodeContainerType_FMPEG4`, HW transforms + real-time hint on, throttling off. One SinkWriter per segment (`Finalize()` + a new `<yyyy-MM-dd_HH-mm-ss-zzz>_clip.mp4` every `replay.segment_seconds`), PTS reset to 0 each file so the first frame is always an IDR keyframe and each segment is independently playable/crash-safe. Frames are read off the GPU via a reusable `D3D11_USAGE_STAGING` texture (`CopyResource`+`Map`, honoring `RowPitch`) on the MTA worker thread, throttled to `replay.fps`. The source frame size and configured `replay.resolution` output cap are separate media types, so 4K games do not require a manual CPU downscale loop before H.264 encoding. Fed through the same auto-arm path. Validate a segment with `tools/check_mp4.py` (box-structure gate; no ffmpeg needed).
 
-## Replay audio (0.5 Step 7, code written dev.74)
+That SinkWriter path is the fallback. By default (`SegmentRecorder::setEncoderReuseEnabled`, on) the recorder keeps one hardware H.264 MFT (`HwH264Encoder`) for the whole recording session (#39): a GPU video processor converts each BGRA frame to NV12 at the encode size, and the encoder's output samples are written into each segment's passthrough video stream. If the GPU cannot produce NV12 or no hardware encoder accepts it, the log says `hardware encoder reuse unavailable (...)` and every segment builds its own SinkWriter encoder as above.
+
+## Replay audio (shipped in 0.5; game-audio source since 0.8.0)
 
 `AudioCapture` runs on the frame-pump MTA worker. `audio.source` (0.8.0) picks the source, resolved by `capture/AudioSourcePolicy`: `game` records only the captured game's process tree, `desktop` the default render endpoint, `off` nothing. The default `auto` means game audio on Windows build 20348+ and desktop audio before that; a persisted legacy `audio.enabled=false` keeps `auto` at off. A source change re-arms the buffer, and the cache fingerprint carries the source (`gameaudio-` vs `audio-`) so the two never share a ring.
 
@@ -125,7 +129,7 @@ Diagnostics: `AudioCapture` logs the captured endpoint's friendly name (and note
 
 Coverage: `tst_segmentrecorder` decodes saved clips for continuous audible stereo across rolls and snapshots, continuous in-sync audio across a packet-free silent stretch, and mixed-segment rejection in both orders. `realLoopbackToneReachesSavedClip` (opt-in, `GAMEHQ_AUDIO_E2E=1`, plays a -50 dBFS 1 kHz tone for 2.5 s) checks render endpoint -> WASAPI loopback -> recorder -> export -> decoded MP4. `realGameAudioRecordsOnlyTheGame` (same opt-in) starts `audio_tone_fixture` twice, a 1 kHz "game" on a non-default output and a 1.5 kHz "other app" on the default one, and requires the decoded clip to hold only the game's tone, plus no lost samples across a 400 ms worker stall. `gameAudioStartsAndStopsCleanly` always runs and repeats game-audio activation and teardown on a silent process. Confirmation with the reporter's game and device remains a separate acceptance check.
 
-## Video (0.5)
+## Video
 
 Frame pump (above) at 30 fps -> Media Foundation `SinkWriter` with hardware H.264 MFT when available (NVENC/AMF/QuickSync via MF), fallback software. Defaults 1080p30 at 14 Mbps (`replay.bitrate_mbps`). Audio from WASAPI application loopback (game audio) or desktop loopback, as configured, encoded as AAC. Segments written as fragmented MP4 (crash-safe); export = remux concat, no re-encode. Details: [replay-buffer.md](replay-buffer.md).
 
@@ -135,7 +139,7 @@ If WGC unavailable/fails: log; DXGI Desktop Duplication as a later monitor-captu
 
 ## HDR detection, replay and SDR output
 
-`HdrCapabilities` detects the active advanced-colour state and Windows SDR-white level per output. `internal.capture.experimental_hdr` defaults to `true`; on an HDR target the frame pump requests `R16G16B16A16_FLOAT`, normalizes the 80-nit scRGB scene values against that live SDR-white level, tone-maps through `GpuToneMapper`, and feeds BGRA8 to both H.264 replay encoding and one-shot SDR PNG/JPEG readback. If the emergency fallback key is set to `false`, or the target is SDR, the existing SDR path remains unchanged.
+`HdrCapabilities` detects the active advanced-colour state and Windows SDR-white level per output. `internal.capture.experimental_hdr` defaults to `true`; on an HDR target the frame pump requests `R16G16B16A16_FLOAT`, normalizes the 80-nit scRGB scene values against that live SDR-white level, tone-maps through `GpuToneMapper` (`src/capture/hdr/`), and feeds BGRA8 to both the replay recorder and one-shot SDR PNG/JPEG readback. The recorder then converts BGRA8 to NV12 on the GPU for the reused hardware encoder, or hands RGB32 to the SinkWriter fallback (see the segment writer above). If the emergency fallback key is set to `false`, or the target is SDR, the existing SDR path remains unchanged.
 
 Detection combines a fresh `IDXGIOutput6::GetDesc1` snapshot with the matching active DisplayConfig target. On current Windows, `DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2` supplies the explicit SDR/WCG/HDR `activeColorMode`; this avoids treating WCG/automatic colour management as HDR merely because the older combined `advancedColorEnabled` bit remains set. Windows 10 falls back to the legacy Advanced Color query, and DXGI PQ/BT.2020 is used only when DisplayConfig cannot report state. `BitsPerColor`, `MinLuminance`, `MaxLuminance` and `MaxFullFrameLuminance` come from DXGI. Outputs whose state cannot be queried report as unavailable rather than silently as SDR.
 

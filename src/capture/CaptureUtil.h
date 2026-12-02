@@ -13,11 +13,12 @@
 
 namespace CaptureUtil {
 
-// Stale replay-cache age shared by the SegmentRecorder ring restore and the
-// worker-start sweep in FramePumpService. Must stay MUCH wider than the
-// configured replay length: the buffer disarms on every focus loss and the
-// ring's file mtimes are finalise times, so a tight threshold would wipe a
-// healthy ring on almost every re-arm (see the note in SegmentRecorder::begin).
+// Stale replay-cache age shared by SegmentRecorder::restoreRing() and the
+// worker-start sweepStaleReplayCache() in FramePumpPipeline.cpp. Must stay MUCH
+// wider than the configured replay length: the buffer disarms on every focus
+// loss and the ring's file mtimes are finalise times, so a tight threshold
+// would wipe a healthy ring on almost every re-arm (see the note in
+// SegmentRecorder::restoreRing).
 constexpr qint64 kStaleSegmentMaxAgeSecs = 600;
 
 // Log an HRESULT failure with a subsystem prefix; returns true on success.

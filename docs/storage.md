@@ -1,5 +1,7 @@
 # Storage & Folders
 
+> Related: [database.md](database.md) (schema, migrations, delete rules) and [threading-and-lifecycle.md](threading-and-lifecycle.md#4-files-gamehq-may-delete) (every file GameHQ may delete).
+
 ## Managed capture trees
 
 ```txt
@@ -31,14 +33,14 @@ In portable mode, a path genuinely below the package root is persisted as `porta
 The app was previously called SavePlay, then PlayHQ ([branding.md](branding.md)). Old installs are adopted on first start, and all of it lives in `LegacyMigration`:
 
 - **Data folder** — `saveplay-data`/`playhq-data` (portable) or `%APPDATA%\SavePlay\SavePlay`/`%APPDATA%\PlayHQ\PlayHQ` (installed) is renamed to the current path, but only when the current one does not exist. If the rename fails (e.g. the folder is locked), the legacy folder is used in place rather than starting empty.
-- **Database** — a `saveplay.db`/`playhq.db` next to it is renamed to `gamehq.db` under the same condition; `Paths::databasePath()` is the only way in.
+- **Database** — a `saveplay.db`/`playhq.db` next to it is renamed to `gamehq.db` under the same condition, together with its `-journal`/`-wal`/`-shm` sidecars: all of them move or none do (`LegacyMigration::adoptFile`). If the move cannot be completed (e.g. the file is locked), the legacy file is opened in place instead of creating an empty `gamehq.db` next to it. `Paths::databasePath()` is the only way in.
 - **Capture root** — resolved read-only: an existing `Videos\SavePlay`/`Videos\PlayHQ` keeps being used as-is. User media is never moved.
 
 Each helper is a no-op once the current path exists, so later starts cost only an existence check. Registry Run-key entries under the old names are cleaned up separately by `StartupManager`.
 
 ## Watched/import folders
 
-Any local folder the user adds (e.g. Game Bar Captures, Steam screenshots, NVIDIA ShadowPlay output) is a row in the `folders` table with `source = 'Imported'`; captures found there are tagged `source = 'Imported'`, captures under managed roots `GameHQ`. The scanner indexes images (`png`, `jpg`, `jpeg`, `bmp`, `webp`) and videos (`mp4`, `mkv`, `mov`, `avi`, `webm`). **GameHQ never writes, moves or deletes files in imported folders on its own**; the only removal is an explicit user delete of a capture ([database.md](database.md#hard-rules)). Removing a watched folder only deletes its `folders` row.
+Any local folder the user adds (e.g. Game Bar Captures, Steam screenshots, NVIDIA ShadowPlay output) is a row in the `folders` table with `source = 'Imported'`; captures found there are tagged `source = 'Imported'`, captures under managed roots `GameHQ`. The scanner indexes images (`png`, `jpg`, `jpeg`, `bmp`, `webp`) and videos (`mp4`, `mkv`, `mov`, `avi`, `webm`). **GameHQ never writes, moves or deletes files in imported folders**; a user delete of an imported capture keeps both the file and its library row ([database.md](database.md#hard-rules)). Removing a watched folder only deletes its `folders` row.
 
 ## Log retention (`Logger.cpp`)
 
@@ -48,7 +50,7 @@ If the log directory cannot be created or the file cannot be opened, GameHQ stil
 
 ## Cleanup
 
-GameHQ has no storage quota and no automatic deletion of finished captures: screenshots and clips are only removed by an explicit user delete. **Favorites are never auto-deleted.** The only automatic cleanup is of GameHQ's own temporary files:
+GameHQ has no storage quota and no automatic deletion of finished captures: screenshots and clips GameHQ made are only removed by an explicit user delete, which moves them to the Recycle Bin. **Favorites are never auto-deleted.** The only automatic cleanup is of GameHQ's own temporary files:
 
 - **Unfinished captures (`.part`, `CapturePublisher`).** A screenshot or clip is encoded into `<final name>.part` and only renamed to its final name when complete; the scanner does not index `.part`. Every reservation is appended to `gamehq-data/pending-captures.journal` and dropped from it once published or discarded. On startup, `ScreenshotService` and `FramePumpService` sweep the current screenshot and clip base roots and delete `.part` files older than 10 minutes, but only those listed in the journal and not being written by this process; any other `.part` (a browser download, another app's) is left alone, and without a journal nothing is deleted. A `.part` whose publish failed stays on disk and keeps its journal entry until a later sweep.
 - **Replay cache.** When the capture worker thread starts, `*_clip.mp4` segments in `gamehq-data/replay-cache/` older than 10 minutes and not leased are removed, and emptied per-game cache folders are pruned.

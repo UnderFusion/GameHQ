@@ -6,7 +6,6 @@ set /p VER=<VERSION
 echo [GameHQ] v%VER%
 
 set "CMAKE=%~dp0tools\cmake\bin\cmake.exe"
-set "NINJA=%~dp0tools\ninja.exe"
 set "BUILD_OK=0"
 
 if not exist "%CMAKE%" (
@@ -25,6 +24,15 @@ if not defined QT (
     exit /b 1
 )
 set "PATH=%MINGW%;%QT%\bin;%PATH%"
+
+rem One Ninja resolver for every entry point (packaging\resolve-ninja.ps1):
+rem NINJA_EXE, the pinned tools\Ninja\VERSION\ninja.exe, tools\ninja.exe, then PATH.
+set "NINJA="
+if "%NEED_CONFIG%"=="1" for /f "delims=" %%N in ('powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ". .\packaging\resolve-ninja.ps1; Resolve-GameHQNinja"') do set "NINJA=%%N"
+if "%NEED_CONFIG%"=="1" if not defined NINJA (
+    echo [GameHQ] Ninja was not found. Run packaging\bootstrap-ninja.ps1 - launching the last packaged build.
+    goto restart
+)
 
 if "%NEED_CONFIG%"=="1" (
     echo [GameHQ] Configuring the developer build tree in out\...

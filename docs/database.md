@@ -1,5 +1,7 @@
 # Database (SQLite)
 
+> Related: [storage.md](storage.md) (file layout, portable paths, legacy-name adoption, cleanup) and [threading-and-lifecycle.md](threading-and-lifecycle.md) (single GUI-thread connection, crash behavior).
+
 Game display names are de-duplicated against their folder-safe form on startup and insert. `GameRowRepair` owns startup duplicate merging, and insert-time matching reuses the same display-name preference rule. This prevents managed-captures rescans from creating a second game row when a real title contains Windows-forbidden path characters, e.g. `The First Berserker: Khazan` saved on disk as `The First Berserker_ Khazan`.
 
 When GameHQ detects a foreground game or saves a GameHQ-created screenshot/replay from one, `games.executable_path` is updated if Windows exposes the executable path, and `GameIconCache` caches an icon as a PNG in `gamehq-data/game-icons/`. For MSIX/GDK package installs (e.g. Xbox app titles under `XboxGames\<title>\Content`), it first resolves the package's key art from its `AppxManifest.xml` or `MicrosoftGame.config` manifest; it falls back to the Windows shell icon otherwise. The cache key includes the extractor's format version, so upgrading the extractor re-extracts every cached icon once on the next startup rather than leaving old cache entries stuck on a lower-quality result. `AppController::games()` exposes that `icon_path` as `iconPath`; `CurrentGameService` also uses `executable_path` to keep the dynamic `Game` section attached to a captured game while that executable is still running, even if GameHQ or the overlay has foreground focus. Imported/rescanned captures without an executable path simply keep a text-only game row until the same game is detected in the foreground. `GameMetadataBackfill` can repair older rows from historical `gamehq.log` detector lines at startup.
@@ -89,7 +91,7 @@ CREATE TABLE sound_settings (
 );
 ```
 
-## `binding_overrides` (v2, as of v4)
+## `binding_overrides` (created in v2, current shape since v4; read by the v9 migration)
 
 ```sql
 CREATE TABLE binding_overrides (
@@ -115,6 +117,6 @@ Built-in trigger defaults live in `src/input/BindingResolver`, never in the data
 ## Hard rules
 
 - **Favorites (`is_favorite = 1`) are never auto-deleted.** GameHQ has no automatic capture cleanup; any future cleanup query must include `AND is_favorite = 0`. A user can still delete a favorite explicitly.
-- Deleting a capture from the UI (`CaptureLibraryService::deleteItem`) is permanent (`QFile::remove`, not the Recycle Bin) and runs file-first: (1) remove the media file; if that fails, stop and keep the row and thumbnail, so the capture stays in the library; (2) tombstone the row (`deleted_at`, via `CaptureDatabase::deleteCapture`); if that fails after the file is gone, log it as inconsistent and keep the thumbnail for a later rescan; (3) remove the thumbnail, best effort (a failure is only logged). Bulk deletes run the same per item and report removed / failed / inconsistent counts. The gallery asks for confirmation before deleting.
+- Deleting a capture from the UI (`CaptureLibraryService::deleteItem`) applies only to captures GameHQ made (`source = 'GameHQ'`); an imported or watched capture keeps both its file and its row. It runs file-first: (1) move the media file to the Recycle Bin (`QFile::moveToTrash`); if that fails, stop and keep the row and thumbnail — there is never a fallback to a permanent delete; (2) tombstone the row (`deleted_at`, via `CaptureDatabase::deleteCapture`); if that fails after the file is gone, log it as inconsistent and keep the thumbnail for a later rescan; (3) remove the thumbnail, best effort (a failure is only logged). Bulk deletes run the same per item and report removed / failed / inconsistent / imported-kept counts. The gallery asks for confirmation before deleting.
 - Media missing on disk is never tombstoned. `CaptureScanner` lists it in the connection-local `temp.missing_captures` table, which every capture/game listing excludes; the row, its favorite flag and metadata stay in `gamehq.db`, and the key leaves the table as soon as the file is back (Recycle Bin restore, drive reconnected). Full scans (startup, *Rescan*, root changes) run through `CaptureScanner::scanAllAsync()`: the directory walk and thumbnail decoding run on a one-thread worker pool, only the database writes return to the GUI thread, and a request during a running scan is folded into one follow-up pass. Full scans rebuild the missing list; `CaptureFolderWatcher` (one subtree change notification per capture root, file/dir names only, 600 ms debounce) triggers `CaptureScanner::reconcile()` for just the changed roots. Files modified in the last 3 s are left for a recheck so a capture GameHQ is still committing keeps its executable metadata.
-- Imported (watched) folders are only read: the scanner never writes, moves or deletes files there. The only way a file in one is removed is an explicit user delete of that capture.
+- Imported (watched) folders are only read: the scanner never writes, moves or deletes files there, and a user delete leaves those files and their rows alone.

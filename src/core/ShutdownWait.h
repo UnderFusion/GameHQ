@@ -9,7 +9,7 @@
 // crash or a lost file, so these waits never give up. What they must not do is
 // stall silently: past the grace period the log says which dependency is
 // holding the exit, keeps saying so, and records how long it took in the end.
-// See docs/threading-and-shutdown.md.
+// See docs/threading-and-lifecycle.md ("Exit and shutdown").
 namespace ShutdownWait
 {
 inline constexpr int kDefaultGraceMs = 2000;

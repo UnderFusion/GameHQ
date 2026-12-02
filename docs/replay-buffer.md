@@ -1,6 +1,8 @@
 # Replay Buffer
 
-> Milestone 0.5. PlayStation-style "save the last 5 minutes" without storing raw frames in RAM.
+> Rolling "save the last N minutes" without storing raw frames in RAM (first shipped in 0.5).
+>
+> Related: [capture-engine.md](capture-engine.md) covers the WGC frame pump, H.264 segment writer, replay audio and HDR path this buffer records through.
 
 ## Design
 
@@ -130,7 +132,7 @@ and idle expiry without releasing other owners.
 - **Shutdown**: the worker owns and joins the export thread before apartment shutdown and destruction. A five-second grace timeout logs a warning and continues waiting; it never destroys a running thread or abandons the export. Shutdown can therefore exceed five seconds if the muxer is slow or stuck. Export work captures value inputs and shared result state, with no pipeline/recorder/worker pointers. A generation fence ignores obsolete completion callbacks; neither lease nor reservation cleanup needs the event loop.
 - **Ring restore**: on arm, `SegmentRecorder` re-adopts `*_clip.mp4` segments left in the same cache folder by a previous arm or a crash if they are under 10 minutes old and contain readable video; older or unreadable unleased files are deleted, then the ring is trimmed to the configured window.
 - **Stale-cache sweep (Step 9)**: on worker start, `replay-cache/` is swept for unleased `*_clip.mp4` older than 10 minutes (matching the ring-restore threshold) and emptied format and per-game folders are pruned.
-- **Export `.part` files**: the clip is exported into a reserved `<stamp>.mp4.part` (`CapturePublisher`) and only renamed into place on success; `FramePumpService` sweeps journaled `.part` files older than 10 minutes under the clips root at startup ([threading-and-lifecycle.md](threading-and-lifecycle.md#3-files-gamehq-may-delete)).
+- **Export `.part` files**: the clip is exported into a reserved `<stamp>.mp4.part` (`CapturePublisher`) and only renamed into place on success; `FramePumpService` sweeps journaled `.part` files older than 10 minutes under the clips root at startup ([threading-and-lifecycle.md](threading-and-lifecycle.md#4-files-gamehq-may-delete)).
 
 ## Status
 

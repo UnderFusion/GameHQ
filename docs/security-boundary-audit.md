@@ -1,5 +1,7 @@
 ﻿# Security boundary and dependency audit
 
+> Related: [security-and-privacy.md](security-and-privacy.md) (user-facing summary) and [privacy-data-flow.md](privacy-data-flow.md) (endpoint and consent inventory).
+
 Reviewed 2026-11-27 against the Windows Release source at `9c20444`. This
 audit covers dependency pins, runtime inclusion, and defensive regressions.
 It does not qualify a release package.
@@ -8,7 +10,7 @@ It does not qualify a release package.
 
 | Component | Pin and distribution | Check |
 | --- | --- | --- |
-| Qt and Qt Multimedia | 6.8.3 MinGW binary kit. Shared Qt DLLs, plugins and QML are deployed with LGPL/GPL texts and SPDX SBOMs. | The audited build uses the repository pin. See the release qualification finding below. [Qt security and SBOMs](https://doc.qt.io/qt-6/security.html) |
+| Qt and Qt Multimedia | Pinned in `packaging/qt-toolchain.psd1`: 6.11.3 MinGW binary kit since `0aaaa62` (2026-11-27). This audit's build (`9c20444`) predates that pin and used 6.8.3. Shared Qt DLLs, plugins and QML are deployed with LGPL/GPL texts and SPDX SBOMs. | Release packaging (`make-dist.ps1`, `validate-release.ps1`, `assert-license-compliance.ps1`) refuses a build whose kit is not the pin (`Resolve-GameHQQtKit -RequireReleaseVersion`). See the release qualification finding below. [Qt security and SBOMs](https://doc.qt.io/qt-6/security.html) |
 | FFmpeg | Qt Multimedia's LGPL-2.1-or-later shared DLLs. The recorded ABI is `avcodec-61` at 61.19.100. | Several 7.1 patch releases share that ABI. Identify the deployed patch by vendor provenance and artifact hashes. [FFmpeg releases](https://ffmpeg.org/download.html#get-sources) |
 | miniz | 3.1.2, MIT, linked into the updater. CMake pins the archive URL and SHA-256. | The pinned upstream release contains ZIP integer-bound and decompression fixes. [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2) |
 | Monocypher | 4.0.3, BSD-2-Clause selected from the dual license. Linked statically with a SHA-512-checked archive. | Includes the upstream EdDSA timing fix. [Monocypher changelog](https://monocypher.org/changelog) |
@@ -19,18 +21,20 @@ It does not qualify a release package.
 
 ## Release qualification finding
 
-The pinned Qt 6.8.3 binary kit is within the range Qt lists for
+The Qt 6.8.3 binary kit audited here is within the range Qt lists for
 CVE-2026-8461 in bundled FFmpeg. GameHQ deploys Qt Multimedia with this
 backend. Qt identifies Qt 6.8.9, 6.11.2 or later as including the fix and
 also identifies a rebuilt FFmpeg 7.1.5 runtime as a media-specific mitigation.
-The current pin cannot qualify for release on the strength of the local
-regressions alone. Qualify a patched deployment and verify its runtime
-provenance, bundled notices, media behavior and release trust before release.
+The repository pin has since moved to 6.11.3, which is in the fixed range,
+and release packaging now refuses any other kit. Packages built from a 6.8.3
+kit remain affected. A 6.11.3 package still has to be qualified on its own
+evidence: verify its runtime provenance, bundled notices, media behavior and
+release trust before release; this audit does not cover it.
 [Qt Multimedia advisory](https://www.qt.io/blog/security-advisory-cve-2026-8461)
 
-The Qt Network pin is also in the affected range for CVE-2026-105946 where
-NTLM authentication is used, including through a proxy. Qt lists fixes in
-6.8.10 and 6.11.2. The application includes Qt Network. The audit checked the
+The audited Qt 6.8.3 Network module is also in the affected range for
+CVE-2026-105946 where NTLM authentication is used, including through a proxy.
+Qt lists fixes in 6.8.10 and 6.11.2; the current 6.11.3 pin is past both. The application includes Qt Network. The audit checked the
 published dependency range and did not establish GameHQ-specific
 exploitability or exercise an NTLM proxy. A media-only update would leave
 this separate dependency review open. [Qt Network advisory](https://www.qt.io/blog/security-advisory-cve-2026-105946)
@@ -57,7 +61,7 @@ this separate dependency review open. [Qt Network advisory](https://www.qt.io/bl
   its ordinary Windows user access.
   [Integration protocol](integration-protocol.md), [Share API](share-provider-api-v1.md)
 - **Capture library.** Deletion preserves both imported media and its library
-  row. GameHQ-owned media use the Recycle Bin path. Decoder limits, path policies and app
+  row. GameHQ-owned media go to the Recycle Bin, never a permanent delete. Decoder limits, path policies and app
   ownership checks are complementary controls.
   [Security and privacy](security-and-privacy.md)
 

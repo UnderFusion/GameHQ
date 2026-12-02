@@ -113,10 +113,10 @@ private:
 
     unsigned m_sampleRate = 0;
     unsigned m_channels   = 0;
-    unsigned m_frameSize  = 0;       // bytes per frame (sampleRate * channels * sizeof(float))
+    unsigned m_frameSize  = 0;       // bytes per frame (channels * sizeof(float))
     unsigned m_bufFrames  = 0;       // buffer size in frames
 
-    // First poll timestamp — used to compute relative offsets
+    // Taken in start(); popped packet timestamps are relative to it.
     long long m_startQpc100ns = 0;
     // Atomic: game audio's drain thread sets these while the worker reads them.
     std::atomic<bool> m_active{false};

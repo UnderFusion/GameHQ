@@ -15,7 +15,7 @@
 | `confirm` | action confirmed | soft confirm |
 | `error` | blocked action / buffer off | quiet error tone |
 
-Files in `assets/sounds/`, overridable per event via `sound_settings` table (enabled, volume 0–100, custom file). Sound packs = folders in `gamehq-data/sound-packs/`.
+Files in `assets/sounds/`, embedded as Qt resources (`qrc:/sounds/boosted/<event>.wav`, loaded by `SoundEngine`). Per-event overrides and sound packs are not implemented: the schema-v1 `sound_settings` table and the `gamehq-data/sound-packs/` folder exist, but `SoundEngine` reads neither. Only `PortableProfileImporter` touches them, rewriting `sound_settings.sound_file` paths when a portable profile is imported. Global on/off and the two volume levels live in `config.json` (below).
 
 ## Volume levels
 

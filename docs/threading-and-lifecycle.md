@@ -1,6 +1,17 @@
-# Threading and lifecycle
+# Threading, lifecycle and shutdown
 
-Which thread owns what, how GameHQ starts and stops, which files it may delete, what survives a crash, and how errors are reported. Everything here describes the current code under `src/`.
+Which thread owns what, how GameHQ starts and stops, what the exit waits for,
+which files it may delete, what survives a crash, and how errors are
+reported. Everything here describes the current code under `src/`. This page
+replaces the former `threading-and-shutdown.md`.
+
+The rule behind every shutdown entry: **a worker that cannot be interrupted
+safely is waited for, never abandoned.** No `QThread::terminate`, no "timeout
+then delete" of an object a worker still uses. A wait that outlives its grace
+period is reported through `ShutdownWait::untilDone` (`src/core/ShutdownWait.h`):
+after 2 s the log names the dependency holding the exit, repeats every 5 s,
+and records the total once it finishes. The one bounded exception is the Sony
+HID reader ([section 3](#the-one-bounded-abandonment-sony-hid)).
 
 ## 1. Threads
 
@@ -14,14 +25,16 @@ The GUI thread owns `App`, `AppController`, the QML engine, every model, `Captur
 | Replay export (`ReplayExportTask : QThread`) | `FramePumpWorker::runExport` | Remux-concat of leased segments, thumbnail, `.part` publish | `QThread::finished` queued to the worker, which emits `clipSaved` / `clipFailed` |
 | Game-audio drain (`std::thread`) | `AudioCapture::startDrainThread` (`src/capture/AudioCapture.cpp`) | Game (per-process) loopback only: drains WASAPI packets into a FIFO that `poll()` reads | FIFO; joined in `stop()` |
 | Screenshot encode pool (`QThreadPool`, max 2) | `ScreenshotService` (`src/capture/ScreenshotService.cpp`) | PNG/JPG encode into a reserved `.part`, then publish | `captured` / `failed` emitted from the pool thread; the receivers live on the GUI thread, so delivery is queued |
+| HDR probe pool (`QThreadPool`, one worker) | `AppController` (`m_hdrPool`, `src/ui/AppController_Hdr.cpp`) | Full HDR + encoder probe (`HdrCapabilities::query`, activates an encoder MFT) at startup and on the Settings button; display-only refreshes. A request during a running probe is coalesced into one follow-up | `invokeMethod` on the application object, guarded by `QPointer`; a stale generation is dropped |
 | Capture scan pool (`QThreadPool`, one worker) | `CaptureScanner::scanAllAsync` (`src/storage/CaptureScanner.cpp`) | Directory walk and image thumbnail decoding against an index snapshot. It makes no DB calls | `invokeMethod(this, finishAsyncScan, Qt::QueuedConnection)`; DB writes happen in `apply()` on the GUI thread |
 | Live thumbnail pool (`QThreadPool`, two workers) | `ThumbnailScheduler` (`src/storage/ThumbnailScheduler.cpp`) | Bounded decode jobs for committed captures | The library service validates the row before updating the galleries |
 | Video thumbnail thread (`QThread::create`) | `ThumbnailService::ensureThumbnail` (`src/storage/ThumbnailService.cpp`) | MTA COM thread for the MF first-frame grab | Synchronous: the caller does `start()`, `wait()`, `delete` |
-| Mouse hook thread (`std::thread`) | `MouseHookDevice::start` (`src/input/MouseHookDevice.cpp`) | `SetWindowsHookExW(WH_MOUSE_LL)` plus its own message loop; observes only and always calls `CallNextHookEx` | Signals queued to the GUI thread, stamped with a hook generation |
-| Sony HID readers (`std::thread` per pad) | `SonyHidReader::open` (`src/input/SonyHidReader.cpp`) | Overlapped HID reads | `invokeMethod(..., Qt::QueuedConnection)` in `DualSenseDevice` |
+| Mouse hook thread (`std::thread`) | `MouseHookDevice::start` (`src/input/MouseHookDevice.cpp`) | `SetWindowsHookExW(WH_MOUSE_LL)` plus its own message loop; observes only and always calls `CallNextHookEx`. Installed lazily, only while a binding needs an extra mouse button (`MouseMonitorPolicy`) | Signals queued to the GUI thread, stamped with a hook generation |
+| Sony HID readers (`std::thread` per pad) | `SonyHidReader::open` (`src/input/SonyHidReader.cpp`) | Overlapped HID reads | Per-reader `SonyReportQueue`: one queued drain outstanding at a time; reports with unchanged buttons and stick zones collapse, every edge is kept |
+| Sony PnP scan pool (`QThreadPool`, one worker) | `DualSenseDevice::m_pnpScanPool` | CfgMgr topology scan for Sony pads | Queued result |
 | WinMM worker (`std::thread`) | `WinMMDevice` (`src/input/WinMMDevice.cpp`) | Joystick sampling and the slow device rescan (161 ms measured) | Queued `drainSamples()` / `applyScanResult()` |
 | GameInput dispatcher (`std::thread`) | `GameInputQtDispatcher` (`src/gameinput/GameInputQtDispatcher.cpp`) | Takes callback batches from `GameInputEventQueue` | Queued `eventsReady` |
-| TDLib receive (`QThread::create`) | `telegram::TdJsonTransport::start` (`src/telegram/TdJsonTransport.cpp`) | Blocking `td_receive` loop | Queued `received`, guarded by a mutex-protected target pointer |
+| TDLib receive (`QThread::create`) | `telegram::TdJsonTransport::start` (`src/telegram/TdJsonTransport.cpp`) | Blocking `td_receive` loop (only in builds with Telegram Integrated) | Queued `received`, guarded by a mutex-protected target pointer |
 
 Rules the code follows:
 - Only the GUI thread touches QML, `AppController`, the models and `CaptureDatabase`. There is one named SQLite connection (`"gamehq"`, opened in `CaptureDatabase::open`). The portable importer opens its own short-lived connections before `App` exists.
@@ -30,13 +43,13 @@ Rules the code follows:
 - `CapturePublisher`'s reservation state and journal are guarded by a single `QMutex`, so encode and export threads can reserve names concurrently.
 - `EventLoopStallMonitor` (`src/input/EventLoopStallMonitor.h`) logs GUI-thread stalls of 50 ms or more with a `Perf:` prefix.
 
-## 2. Startup and shutdown order
+## 2. Startup order
 
 ### `main()` (`src/main.cpp`)
-1. Probe modes run before `QApplication` and return early: `--assert-version`, `--release-trust-self-test`, `--localization-assets-self-test`, `--hidhide-allow-self`.
+1. `dll_search::restrictSearchPath()` (`core/DllSearchPolicy.h`) runs first. Probe modes run before `QApplication` and return early: `--assert-version`, `--release-trust-self-test`, `--localization-assets-self-test`, `--hidhide-allow-self`.
 2. `QApplication` is created (`setQuitOnLastWindowClosed(false)`, so the app stays in the tray), followed by `StartupLocalization`.
 3. Optional `--import-portable` runs under the instance lock.
-4. Update recovery: if an interrupted update transaction exists, `GameHQUpdater.exe --recover` runs and this process exits. If maintenance is active, the process exits with code 4.
+4. Update maintenance and recovery: an active update stops start-up with a notice (exit code 4). An interrupted transaction is handed to `GameHQUpdater.exe --recover` (or `--confirm-health`) before the instance lock is taken, and this process exits; an unrecoverable one exits with code 3. See [updater.md](updater.md).
 5. Single instance: `QLockFile` `%TEMP%/gamehq.lock`. A second instance forwards its arguments through `IntegrationClient` and exits. `ApplicationMutex` is acquired next, for Setup and Uninstall.
 6. `App app; app.init();` then `qtApp.exec()`. After leaving the scope that holds `App`, `session.marker` is removed.
 
@@ -52,49 +65,109 @@ Rules the code follows:
 9. Tray, `GameInputFocusController`, `OverlayManager` and `NotificationCenter` are created. The config-quarantine notice, if any, is posted.
 10. `UpdateService`, `HotkeyManager`, `SoundEngine`, `InputEngine`, `GameSessionPresetBinder` and `SteamInputHelper` are created, then Share (`share::Service`, Telegram wiring, external provider host).
 11. QML `Main` loads (startup aborts if it has no root object). After that, `m_input->start()` arms input, except during post-update validation, where capture is put in `prepareForUpdate`.
-12. `QTimer::singleShot(0)` triggers `AppController::rescan` (async scan) and `refreshHdrStatus`.
+12. `QTimer::singleShot(0)` triggers `AppController::rescan` (async scan) and `refreshHdrStatus` (queued onto the HDR probe pool, so it does not block the window).
 
-### Teardown
-The tray Exit action posts `QCoreApplication::quit` as a queued call. `exec()` returns and `App` is destroyed:
-1. The `~App()` body runs `GameDetector::setExternalContext(nullptr)` and `m_overlay->setNeutralHandoffSource(nullptr)`.
-2. Members are destroyed in reverse declaration order (see `src/app/App.h`). QML (`m_engine`, declared last) goes first, then Share/Telegram, `IntegrationService`, `UpdateService`, `NotificationCenter`, and then:
-   - `~FramePumpService` calls `stopPump` with `BlockingQueuedConnection`, then `m_thread.quit()` and `wait()`. On the worker, `onThreadFinished` runs `finishExport()`, which joins a running export. `ReplayExportTask::finish` waits 5 s and then keeps waiting rather than kill the export. Then `teardown()` and `RoUninitialize`.
-   - `~ScreenshotService` calls `m_encodePool.waitForDone()`.
-   - `~InputEngine` calls `shutdown()`: it disconnects consumers, then `MouseHookDevice::stop()` (`WM_QUIT` to the hook thread, which calls `UnhookWindowsHookEx`, then join), the GameInput dispatcher shutdown (join), and clears the pads (Sony readers and WinMM worker are joined in their destructors).
-   - Overlay, `GameInputFocusController` (declared before overlay and input so it outlives both), then `HotkeyManager` (`UnregisterHotKey`), tray and `AppController`.
-   - `~CaptureScanner` calls `m_pool.waitForDone()` before `CaptureDatabase` closes the connection.
-3. `main()` removes `session.marker` and returns. Only now are the lock file and mutex released.
+## 3. Exit and shutdown
+
+### Exit order
+1. Tray *Exit* (`TrayIcon::quitRequested`) or `AppController::exitRequested` → `App::requestExit` (queued) → `FramePumpService::shutdownForExit`. `--smoke-test` takes the same path after 2 s.
+2. The capture worker stops the pump. If a replay export is running, it quits its thread only after the export's `saveRequestFinished`; otherwise at once. Only one export can exist at a time (`ReplaySaveCoordinator.cpp`, the `m_exportBusy` refusal), so the pending export always reports back.
+3. `QThread::finished` → `FramePumpWorker::onThreadFinished` on the worker thread: join the export, tear the pipeline down (recorder, encoder, audio, WGC), then `MFShutdown` and `RoUninitialize`.
+4. `FramePumpService::shutdownFinished` → `QCoreApplication::quit` (queued). The event loop stays alive until here, so queued completions still run.
+5. `exec()` returns and `App` is destroyed. The `~App()` body detaches callbacks that cross the destruction order: `GameDetector::setExternalContext(nullptr)`, `m_overlay->setNeutralHandoffSource(nullptr)`, the overlay's App-context connections, the controller's sound and screenshot pointers, and the QML retranslate hook.
+6. Members are destroyed in reverse declaration order (`src/app/App.h`). QML (`m_engine`, declared last) goes first, then Share/Telegram, `IntegrationService`, `UpdateService`, `SteamInputHelper`, `NotificationCenter`, and then:
+   - `~FramePumpService` waits for the worker thread through `ShutdownWait`.
+   - `~ScreenshotService` waits for `m_encodePool` through `ShutdownWait`.
+   - `~InputEngine` calls `shutdown()`: it disconnects consumers, stops the HidHide fix watch, then `MouseHookDevice::stop()` (`WM_QUIT` to the hook thread, which calls `UnhookWindowsHookEx`, then join), the GameInput dispatcher shutdown (join), and clears the pads (Sony readers and the WinMM worker are stopped in their destructors).
+   - Overlay, `GameInputFocusController` (declared before overlay and input so it outlives both), then `HotkeyManager` (`UnregisterHotKey`), tray and `AppController` (which waits up to 5 s for the HDR probe pool and logs if it is still running; `~QThreadPool` then keeps waiting).
+   - `~CaptureScanner` waits for `m_pool` before `CaptureDatabase` closes the connection.
+7. `main()` removes `session.marker` and returns. Only now are the lock file and mutex released.
 
 Worker threads are always joined before the objects they post to or read from are destroyed. A clip whose export finishes during shutdown is published on disk, but its queued `clipSaved` is never delivered, so it is not inserted by the save path. It is in the managed clips root, where the scanner indexes media.
 
-## 3. Files GameHQ may delete
+### Workers
+
+| Worker | Owner / thread | Stop request | Completion observed | Bound |
+|---|---|---|---|---|
+| Capture pipeline | `FramePumpService` → `FramePumpWorker` on its `QThread` | `shutdownForExit` (queued), interruption flag | `QThread::finished`; `~FramePumpService` waits via `ShutdownWait` | Waits for the steps below |
+| Replay export | `ReplayExportTask` (`QThread`), joined by the worker | None: a remux is not cancellable | `QThread::finished` → queued result | 5 s grace, then keeps waiting (logged). A segment that returns 256 empty reads in a row fails the export instead of looping |
+| Segment writer prep | `SegmentRecorder::m_prepThread` (`std::thread`) | None | `join()` | One writer creation |
+| Hardware encoder (MFT) | Capture worker thread | `close()` / `ShutdownObject` | Call returns | Driver-bound; not interruptible |
+| Audio drain | `AudioCapture::m_drainThread` | `m_stopDrain` + `SetEvent` | `join()` | Loop wakes every 20 ms |
+| Screenshot encodes | `ScreenshotService::m_encodePool` (2 threads) | None: a started write always completes | `waitForDone` via `ShutdownWait` | One encode per thread |
+| HDR probe | `AppController::m_hdrPool` (1 thread) | Waiting probes cleared | `waitForDone(5000)`, then `~QThreadPool` | One encoder activation |
+| Library scan | `CaptureScanner::m_pool` (1 thread) | `m_cancel` checked per file | `waitForDone` via `ShutdownWait` | One file (video: one MF decode) |
+| Thumbnails | `ThumbnailScheduler::m_pool` (2 threads) | Waiting jobs dropped, `m_closing` | `waitForDone` via `ShutdownWait` | Two decodes |
+| Sony HID reader | `SonyHidReader` worker | `stopEvent` → `CancelIoEx` | `doneEvent`, 500 ms | Abandonment handshake (below) |
+| Sony PnP scan | `DualSenseDevice::m_pnpScanPool` | None | `waitForDone` via `ShutdownWait` | One CfgMgr scan |
+| WinMM sampler | `WinMMDevice::m_worker` (`std::thread`) | `m_quit` + condition variable | `join()` | One `joyGetPosEx` call plus a scan |
+| GameInput dispatcher | `GameInputQtDispatcher` (`std::thread`) | `stopAccepting()` wakes it | `join()`; at most one queued drain, dropped with the object | Immediate |
+| Update download | `UpdateDownloader` on the GUI event loop | `abort` + `cancelled()` | Reply signals | No thread |
+| Update helper | `UpdateInstaller` (detached process) | Helper protocol | Ready event | 15 s, then the install fails safely |
+
+### The one bounded abandonment: Sony HID
+
+`SonyHidReader` is the only worker GameHQ leaves running at shutdown, and it
+does so safely. Its owner waits 500 ms for `doneEvent`. If the cancelled read
+has not completed, the owner sets `abandoned` under `lifetimeMutex`, detaches
+the thread and hands it ownership of its `Impl`. The worker frees `Impl` itself
+once the kernel releases its buffer. Its callbacks check `abandoned` under the
+same mutex, so nothing reaches the destroyed `DualSenseDevice`. The cost is a
+leaked thread and handle if the driver never completes the read; it is
+logged. Do not replace this with thread termination.
+
+### Not interruptible (waited for, by design)
+
+- A Media Foundation remux (`ReplayExporter::concat`), the first-frame video
+  thumbnail decode, MFT encoder calls and `ShutdownObject`.
+- A screenshot encode/write that has started.
+- Driver calls: `joyGetPosEx`, CfgMgr PnP scans.
+
+A stalled one holds the exit and says so in the log. If measurement ever shows
+one of them hanging in practice, isolate it (a child process) rather than
+abandon it in-process.
+
+### Shutdown tests
+
+- `tst_shutdownwait`: a wait returns only after the work finished and logs
+  past the grace.
+- `tst_thumbnailscheduler`: a 2.4 s decode at destruction is completed, not
+  abandoned; waiting jobs are dropped.
+- `tst_captureacknowledgement`: a 4K screenshot still encoding when the
+  service is destroyed is written in full.
+- `tst_capturefilesync`: a scan cancelled at shutdown stops within one file.
+- `tst_inputengineshutdown`, `tst_gameinputdelivery`: input teardown order and
+  the GameInput hand-off.
+- `tst_replayexporthardening`: a segment that never yields a sample fails the
+  export instead of holding the worker.
+
+## 4. Files GameHQ may delete
 
 | What | Where | Rule | Source |
 |---|---|---|---|
 | Stale capture `.part` | Screenshot and clip base roots | Only paths listed in `pending-captures.journal`, under that root, not active in this process, a regular file (not a symlink), and older than 600 s. With no journal set, nothing is deleted. Any other `.part` (for example a browser download) is left alone | `CapturePublisher::sweepStale` |
 | Failed reservation | Its own `.part` | `CapturePublisher::discard` after a failed encode or remux | `src/capture/CapturePublisher.cpp` |
-| Replay segments `*_clip.mp4` | `<data>/replay-cache` | Ring trim; segments older than 600 s, or unreadable on restore, unless leased; empty per-game cache folders are removed | `SegmentRecorder.cpp`, `sweepStaleReplayCache` |
-| User-confirmed capture delete | The capture's file, then its thumbnail | Permanent `QFile::remove` (no Recycle Bin). The file goes first; if that fails, the library row is kept and a "Couldn't delete" toast appears. The DB row is soft-deleted (`deleted_at`) | `CaptureLibraryService::deleteItem` |
+| Replay segments `*_clip.mp4` | `<data>/replay-cache` | Ring trim; segments older than 600 s, or unreadable on restore, unless leased; empty per-game cache folders are removed | `SegmentRecorder::restoreRing`, `sweepStaleReplayCache` (`FramePumpPipeline.cpp`) |
+| User-confirmed capture delete | A GameHQ-made capture's file, then its thumbnail | Only rows with `source = GameHQ`. The file is moved to the Recycle Bin (`QFile::moveToTrash`); a failed move keeps the file and the row, with no fallback to a permanent delete. Then the row is soft-deleted (`deleted_at`) and the thumbnail removed. Imported or watched captures keep both file and row | `CaptureLibraryService::deleteItem` |
 | Unusable thumbnails, rotated logs, `.update/*` artifacts, Share temp session folders | App data / package `.update` | GameHQ-owned locations only | `ThumbnailService.cpp`, `Logger.cpp`, `main.cpp`, `ShareSecurity.cpp` |
 
 How it knows a `.part` is its own: `reserve()` creates `<final>.part` with `QIODevice::NewOnly` and appends the path to the journal before handing it out. `publish()` renames it to the final name (the rename never overwrites) and drops the journal entry. A `.part` left behind keeps its entry so a later sweep can remove it.
 
 What it never does:
 - Delete captures automatically. Media missing from disk is hidden through a session-only TEMP table (`missing_captures`) and shown again when it returns, with favorites intact (`CaptureDatabase.h`).
-- Sweep, write into, or trim watched (imported) folders. The scanner only reads them; thumbnails go to `<data>/thumbnails`.
-- Note: the user-confirmed delete path does not check the capture's source or favorite flag. Confirming a delete removes the file whether it is in a managed root or a watched folder.
+- Sweep, write into, trim or delete from watched (imported) folders. The scanner only reads them; thumbnails go to `<data>/thumbnails`.
 
-## 4. After a crash
+## 5. After a crash
 
 - **Detection:** `session.marker` still exists at the next start. App logs `previous session ended unexpectedly`, and the input diagnostics export reports it. No dialog is shown.
 - **Replay ring:** when the buffer is re-armed, `SegmentRecorder::restoreRing` re-adopts `*_clip.mp4` segments left on disk that are under 10 min old and pass `ReplayExporter::hasReadableVideo`. Empty or truncated segments are removed. On worker start, `sweepStaleReplayCache` removes segments older than 10 min.
 - **Unfinished captures:** an encode or remux interrupted mid-way leaves only a `.part`, which the scanner ignores. It is removed by the journal sweep on a later start once it is 600 s old.
-- **Database:** default SQLite journaling (no WAL pragma is set). `PRAGMA foreign_keys = ON`. Schema migrations run inside transactions with `PRAGMA user_version`. No integrity check runs at startup.
+- **Database:** default SQLite journaling (no WAL pragma is set). `PRAGMA foreign_keys = ON`. Schema migrations run inside transactions with `PRAGMA user_version`. No integrity check runs at startup. See [database.md](database.md).
 - **Config:** an unreadable `config.json` is renamed to `config.json.corrupt-<stamp>.json`, and GameHQ starts on defaults with a one-time warning notification. If the rename fails, startup is refused.
 - **Interrupted update:** handed to `GameHQUpdater.exe --recover` before the instance lock is taken.
 - **Crash dump:** `CrashDump::install` (`src/diagnostics/CrashDump.cpp`) runs right after the log is installed. An unhandled SEH exception (unhandled-exception filter) or `std::terminate` (terminate handler, exception code `0xE0000001`) writes `logs/gamehq-crash-YYYYMMDD-HHMMSS-<pid>.dmp` from a pre-started writer thread, so it also works after a stack overflow. Dumps hold thread stacks, thread info and referenced memory, never full process memory (~100 KiB). The module list in the dump identifies the exact binaries; symbols come from the build's separate debug info. At most 5 dumps are kept; only files with that exact name pattern are pruned. Nothing is uploaded. **Not covered:** fail-fast terminations (`RaiseFailFastException`, `__fastfail`, heap-corruption fail-fast such as `0xC0000374` when Windows terminates the process directly) bypass every in-process handler and write no dump here; use Windows Error Reporting LocalDumps for those. If the logs folder is unwritable, no dump is written and the process still dies normally (writer wait capped at 30 s). Covered by `tst_crashdump` (real child-process crashes).
 
-## 5. When a capture counts as valid
+## 6. When a capture counts as valid
 
 **Replay clip** (`FramePumpWorker::saveReplayOnWorker`, `runExport`, `ReplayExporter::concat`):
 1. `saveGuard` checks that the buffer state allows a save, that the recorder is active, that no export is running, and that no update is pending.
@@ -112,10 +185,10 @@ What it never does:
 
 The scanner skips files newer than a 3 s settle time on watcher-triggered passes, so the service's own commit, with its executable path, lands first.
 
-## 6. Errors and logging
+## 7. Errors and logging
 
 - **Logger** (`src/diagnostics/Logger.cpp`): a Qt message handler writes `<ISO time> DBG|INF|WRN|ERR|FTL <message>` to `<data>/logs/gamehq.log`. It flushes every line, rotates at 8 MiB and keeps `gamehq.1.log` to `gamehq.3.log`. If the file cannot be opened, lines go to stderr.
-- **Data directory** (`Paths::dataDir`): `<package>/gamehq-data` when `portable.flag` is present (dev builds: `build/gamehq-data`), otherwise `QStandardPaths::AppDataLocation`.
+- **Data directory** (`Paths::dataDir`): `<package>/gamehq-data` when `portable.flag` is present (dev builds: `build/gamehq-data`), otherwise `QStandardPaths::AppDataLocation`. See [storage.md](storage.md).
 - **Categories:** none. There is no `Q_LOGGING_CATEGORY`. Code uses plain `qInfo`, `qWarning` and `qCritical` with a component prefix (`FramePump:`, `Capture:`, `DB:`, `Config:`, `MouseHook:`, `Perf:`) or a chain tag such as `ReplaySave[<id>]`, `Screenshot[<id>]` or `CaptureFeedback[<id>]`.
 - **Result types:** `bool` plus a `QString* error` or `QString& error` out-parameter (for example `CapturePublisher::publish`, `IntegrationService::start`); outcome enums (`CaptureCommitOutcome`, `ConfigManager::LoadResult`, `ProcessIdentity::WaitOutcome`); result structs (`CaptureDeletionResult`, `Paths::DirectoryStatus`, `CaptureScanner::Delta`); `std::optional` in update parsing. `std::expected` is not used.
 - **To the user:**
@@ -124,9 +197,32 @@ The scanner skips files newer than a 3 s settle time on watcher-triggered passes
   - Failures and media-only commits are shown even when success toasts are muted. They are not shown if notifications are disabled entirely.
   - Fatal `init()` failures are logged with `qCritical` and the process exits with code 1. Portable-import failures use a native `QMessageBox`.
 
+### Logger cost
+
+`Logger` writes synchronously on the calling thread. Each line is formatted
+and UTF-8 encoded before the lock is taken; the lock covers one `write` and a
+flush. The flush hands the line to the operating system before the call
+returns, so it survives a crash of GameHQ (it is not an fsync: it does not
+survive power loss). `QtFatalMsg` lines are written the same way before Qt
+aborts.
+
+Measured (`tst_logperf`, local SSD): one thread p50 about 10 µs and p99 about
+45 µs per line; four threads logging at once p50 about 45 µs and p99 about
+210 µs. Occasional millisecond spikes come from the disk. Hot paths log
+lifecycle events only (device connects and disconnects, backend changes,
+capture transitions), never per packet or per frame, so this cost is not on
+an input or frame path. An asynchronous writer was therefore not added: it
+would add a thread and a shutdown dependency, and it would risk losing the
+last lines before a crash.
+
+Residual risk: a disk that stalls for a long time (a hung network drive, a
+long antivirus hold) blocks the thread that logs, and the other threads
+waiting on the lock, for that long.
+
+Rotation counts the encoded bytes actually written (CRLF included), so
+`gamehq.log` rotates at 8 MiB on disk.
+
 ## See also
 - [architecture.md](architecture.md)
-- [capture-engine.md](capture-engine.md)
-- [replay-buffer.md](replay-buffer.md)
-- [storage.md](storage.md)
-- [database.md](database.md)
+- [capture-engine.md](capture-engine.md), [replay-buffer.md](replay-buffer.md)
+- [storage.md](storage.md), [database.md](database.md)
