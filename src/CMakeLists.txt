@@ -102,6 +102,7 @@ qt_add_executable(GameHQ
     input/DualSenseDevice_ReportDecoding.cpp input/DualSenseDeviceInternal.h
     input/SupportedPads.h
     input/SonyHidReader.cpp input/SonyHidReader.h
+    input/SonyReportQueue.cpp input/SonyReportQueue.h
     input/HidCloakMonitor.cpp input/HidCloakMonitor.h
     input/XInputDevice.cpp input/XInputDevice.h
     input/WinMMDevice.cpp input/WinMMDevice.h

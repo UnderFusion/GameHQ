@@ -55,6 +55,15 @@ inline Offsets locate(unsigned char reportId, Family family, int len)
     return {};
 }
 
+// Menu-navigation thresholds for the stick-as-D-pad rule on Sony pads (raw
+// 0..255 axes): a direction is entered beyond kStickNavEnter from center and
+// left again inside kStickNavLeave (hysteresis, see StickNav.h). The decoder
+// (DualSenseDevice::decodeStickNav) and the direct-HID forwarding queue's
+// edge key (SonyReportQueue::edgeKey) must agree on them, so they live here.
+constexpr int kStickNavCenter = 128;
+constexpr int kStickNavEnter = 60;
+constexpr int kStickNavLeave = 30;
+
 // The bytes a state report contributes to decoded controls — report id, the
 // four stick axes and the three button bytes — packed into one value. Sensor,
 // counter and battery bytes are excluded, so an idle pad streaming at 250+ Hz

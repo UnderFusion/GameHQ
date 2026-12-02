@@ -17,6 +17,8 @@
 using namespace DualSenseInternal;
 
 // Face buttons, shoulder/trigger edges, Share/Options/PS, and the D-pad hat.
+// Reading a new bit here means adding it to SonyReportQueue::edgeKey too, or
+// the direct-HID queue may collapse that control's edges.
 quint32 DualSenseDevice::decodeButtons(const unsigned char* d, int base)
 {
     const unsigned char b0 = d[base];        // dpad hat (low nibble) + face buttons
@@ -65,10 +67,13 @@ quint32 DualSenseDevice::decodeButtons(const unsigned char* d, int base)
 // emitEdges() in the caller only fires once per direction crossed, same as
 // a real button — no auto-repeat while held, matching the D-pad.
 // Hysteresis state comes from st.stick (last frame's stick bits).
+// SonyReportQueue::edgeKey keys on the zones of exactly these axes.
 quint32 DualSenseDevice::decodeStickNav(const DeviceState& st, const unsigned char* d,
                                         int axisBase, int len)
 {
-    constexpr StickNav::AxisConfig kNav{ 128, 60, 30, false };
+    constexpr StickNav::AxisConfig kNav{ SonyReportLayout::kStickNavCenter,
+                                         SonyReportLayout::kStickNavEnter,
+                                         SonyReportLayout::kStickNavLeave, false };
 
     if (axisBase < 1 || len <= axisBase + 1)
         return 0;

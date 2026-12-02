@@ -107,6 +107,11 @@ gamehq_add_test(tst_xinputidentity
 gamehq_add_test(tst_sonyreportlayout
     tst_sonyreportlayout.cpp)
 
+# aud3-p3: the direct-HID -> GUI hand-off queue. Pure: no device, no thread.
+gamehq_add_test(tst_sonyreportqueue
+    tst_sonyreportqueue.cpp
+    "${CMAKE_SOURCE_DIR}/src/input/SonyReportQueue.cpp")
+
 # cpo-c01/cpo-c02: one wired DualSense reaches GameHQ through the Sony HID,
 # XInput and WinMM backends at once. Each backend normalizes raw buttons
 # independently, so this drives the three pure mapping tables directly and
@@ -125,6 +130,7 @@ gamehq_add_test(tst_providercontrolmap
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_SourceArbitration.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_ReportDecoding.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyHidReader.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/SonyReportQueue.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputRateMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/RawInputApi.cpp"
@@ -414,6 +420,7 @@ gamehq_add_test(tst_rawinputflood
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_SourceArbitration.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_ReportDecoding.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyHidReader.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/SonyReportQueue.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputRateMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/RawInputApi.cpp"

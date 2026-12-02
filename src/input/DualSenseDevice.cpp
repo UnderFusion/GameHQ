@@ -8,6 +8,7 @@
 #include "input/InputDiagnostics.h"
 #include "input/SelectiveRawHidFallback.h"
 #include "input/SonyHidReader.h"
+#include "input/SonyReportQueue.h"
 #include "input/SonyReportLayout.h"
 #include "input/StickNav.h"
 
@@ -16,6 +17,7 @@
 #include <QTimer>
 #include <QVarLengthArray>
 
+#include <memory>
 #include <utility>
 
 #include <windows.h>
@@ -38,12 +40,28 @@ DualSenseDevice::DualSenseDevice(QObject* parent)
         return;
     setHidReaderFactory([this](const QString& path, bool ds4, quint64 readerId,
                                QString* error) -> std::unique_ptr<SonyHidReaderHandle> {
+        const auto family = ds4 ? SonyReportLayout::Family::Ds4
+                                : SonyReportLayout::Family::DualSense;
         SonyHidReader::Callbacks callbacks;
-        // Worker thread -> GUI thread. Posted events for a destroyed device
-        // are discarded by Qt; the reader itself is joined before that.
-        callbacks.report = [this, readerId](const QByteArray& report) {
-            QMetaObject::invokeMethod(this, [this, readerId, report] {
-                onHidReport(readerId, report);
+        // Worker thread -> GUI thread through a per-reader coalescing queue
+        // (aud3-p3): one drain call outstanding at a time, button and
+        // stick-direction edges kept in order, stick-only samples collapsed
+        // to the newest, so a GUI stall does not replay a burst of stale
+        // reports. The queue is shared by the callback and the posted drain,
+        // so it outlives whichever finishes last. Posted events for a
+        // destroyed device are discarded by Qt; the reader itself is joined
+        // before that.
+        auto queue = std::make_shared<SonyReportQueue>();
+        callbacks.report = [this, readerId, family, queue](const QByteArray& report) {
+            const quint64 key = SonyReportQueue::edgeKey(
+                reinterpret_cast<const unsigned char*>(report.constData()),
+                int(report.size()), family);
+            if (!queue->push(report, key))
+                return;   // a drain is already queued and will take this one
+            QMetaObject::invokeMethod(this, [this, readerId, queue] {
+                const QVector<QByteArray> reports = queue->takeAll();
+                for (const QByteArray& r : reports)
+                    onHidReport(readerId, r);
             }, Qt::QueuedConnection);
         };
         callbacks.failed = [this, readerId](const QString& reason) {
@@ -51,10 +69,7 @@ DualSenseDevice::DualSenseDevice(QObject* parent)
                 onHidReaderFailed(readerId, reason);
             }, Qt::QueuedConnection);
         };
-        return SonyHidReader::open(path,
-                                   ds4 ? SonyReportLayout::Family::Ds4
-                                       : SonyReportLayout::Family::DualSense,
-                                   std::move(callbacks), error);
+        return SonyHidReader::open(path, family, std::move(callbacks), error);
     }, hidPolicy.enabled);
     qInfo() << (hidPolicy.enabled
                     ? "Gamepad: direct HID reader enabled (read-only, Raw Input remains the fallback)"
