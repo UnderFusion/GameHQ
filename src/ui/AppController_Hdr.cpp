@@ -16,14 +16,43 @@
 void AppController::refreshHdrStatus()
 {
     // The full probe activates an encoder MFT: startup and the Advanced
-    // settings button only. A background refresh started before it is stale.
-    ++m_hdrGeneration;
+    // settings button only. It takes seconds on some machines, so it runs on
+    // m_hdrPool (aud3-p1). A click while one runs is coalesced into a single
+    // follow-up probe that starts once the current result has been applied.
     m_hdrTopologyTimer->stop();
+    if (m_hdrFullProbeBusy) {
+        m_hdrFullProbePending = true;
+        return;
+    }
+    startHdrFullProbe();
+}
+
+void AppController::startHdrFullProbe()
+{
+    // A display refresh started before this probe is stale: its generation no
+    // longer matches, so applyHdrDisplayRefresh drops it.
+    ++m_hdrGeneration;
+    m_hdrFullProbeBusy = true;
     const bool experimentalHdrEnabled =
         m_config->value(ConfigKeys::InternalCaptureExperimentalHdr,
                         ConfigKeys::InternalCaptureExperimentalHdrDefault).toBool();
-    const capture::HdrReport refreshed =
-        capture::HdrCapabilities::query(experimentalHdrEnabled);
+    const QPointer<AppController> self(this);
+    m_hdrPool->start([self, experimentalHdrEnabled] {
+        const capture::HdrReport refreshed =
+            capture::HdrCapabilities::query(experimentalHdrEnabled);
+        QMetaObject::invokeMethod(QCoreApplication::instance(),
+                                  [self, refreshed] {
+                                      if (self)
+                                          self->applyHdrFullProbe(refreshed);
+                                  }, Qt::QueuedConnection);
+    });
+}
+
+void AppController::applyHdrFullProbe(const capture::HdrReport& refreshed)
+{
+    // Full probes run one at a time on a single-thread pool, so this result
+    // is always newer than whatever m_hdr holds.
+    m_hdrFullProbeBusy = false;
     const bool displayChanged =
         m_hdrProbed && !capture::HdrCapabilities::sameDisplayState(m_hdr, refreshed);
     m_hdr = refreshed;
@@ -32,6 +61,20 @@ void AppController::refreshHdrStatus()
     emit hdrStatusChanged();
     if (displayChanged)
         emit hdrDisplayConfigurationChanged();
+
+    if (m_hdrFullProbePending) {
+        m_hdrFullProbePending = false;
+        startHdrFullProbe();
+        return;
+    }
+    // Display refreshes asked for while the probe ran were held back; the
+    // display may have changed after the probe enumerated it, so run one.
+    if (m_hdrRefreshPending && !m_hdrRefreshBusy) {
+        m_hdrRefreshPending = false;
+        const bool topology = m_hdrPendingTopology;
+        m_hdrPendingTopology = false;
+        requestHdrDisplayRefresh(topology);
+    }
 }
 
 void AppController::scheduleHdrTopologyRefresh()
@@ -51,7 +94,10 @@ void AppController::requestHdrDisplayRefresh(bool topology)
 {
     if (!m_hdrProbed)
         return;
-    if (m_hdrRefreshBusy) {
+    // While a full probe runs, a display refresh would start from the old
+    // report and could carry its stale encoder answer back over the new one.
+    // Hold it; applyHdrFullProbe runs a single follow-up.
+    if (m_hdrRefreshBusy || m_hdrFullProbeBusy) {
         m_hdrRefreshPending = true;
         m_hdrPendingTopology = m_hdrPendingTopology || topology;
         return;

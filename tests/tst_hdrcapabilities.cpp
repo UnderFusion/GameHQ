@@ -2,8 +2,10 @@
 #include "config/ConfigKeys.h"
 
 #include <QTest>
+#include <QThread>
 
 #include <algorithm>
+#include <memory>
 
 class TestHdrCapabilities : public QObject
 {
@@ -22,6 +24,31 @@ private slots:
                             [](const capture::HdrOutputInfo& output) {
                                 return output.valid;
                             }));
+    }
+
+    // aud3-p1: AppController runs the full probe on a QThreadPool worker that
+    // has no COM apartment. The encoder answer must match the caller thread's
+    // and the worker must not be left inside the MTA afterwards.
+    void queryFromWorkerThreadMatchesCallerThread()
+    {
+        const bool experimental = ConfigKeys::InternalCaptureExperimentalHdrDefault;
+        const capture::HdrReport here = capture::HdrCapabilities::query(experimental);
+
+        capture::HdrReport there;
+        HRESULT comAfter = E_FAIL;
+        std::unique_ptr<QThread> worker(QThread::create([&] {
+            there = capture::HdrCapabilities::query(experimental);
+            // S_OK means the probe left no apartment behind on this thread.
+            comAfter = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            if (SUCCEEDED(comAfter))
+                CoUninitialize();
+        }));
+        worker->start();
+        QVERIFY(worker->wait(60000));
+
+        QCOMPARE(there.hevcMain10Encoder, here.hevcMain10Encoder);
+        QCOMPARE(there.outputs.size(), here.outputs.size());
+        QCOMPARE(comAfter, S_OK);
     }
 
     void publicDefaultDescribesToneMappedOutputs()

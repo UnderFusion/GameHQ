@@ -118,14 +118,18 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
 
 AppController::~AppController()
 {
-    // A display-state refresh may still be running; its result is dropped
-    // (the queued delivery checks a QPointer), but it must finish first.
+    // A display-state refresh or full probe may still be running; its result
+    // is dropped (the queued delivery checks a QPointer), but it must finish
+    // first. Work that has not started yet is discarded.
     if (m_hdrPollTimer)
         m_hdrPollTimer->stop();
     if (m_hdrTopologyTimer)
         m_hdrTopologyTimer->stop();
-    if (m_hdrPool && !m_hdrPool->waitForDone(5000))
-        qWarning() << "HDR: display-state refresh still running at shutdown";
+    if (m_hdrPool) {
+        m_hdrPool->clear();
+        if (!m_hdrPool->waitForDone(5000))
+            qWarning() << "HDR: probe still running at shutdown";
+    }
     // A navigation save may still be waiting on its 500 ms debounce. The
     // config outlives this controller (App owns both), and save() does not
     // touch the disk when nothing is pending.

@@ -116,6 +116,9 @@ public:
     // Re-probes display HDR state and encoder support, logs the full report and
     // updates the Advanced page. Called once at startup and from its Refresh
     // button — HDR is a runtime toggle, so a cached answer goes stale silently.
+    // The probe activates an encoder MFT, so it runs on m_hdrPool and the
+    // result lands later on the GUI thread (aud3-p1); a request while one runs
+    // is folded into a single follow-up probe.
     Q_INVOKABLE void refreshHdrStatus();
     // A display was added, removed or became primary. Coalesces the burst a
     // reconnect or HDR switch produces into one display-state refresh, run off
@@ -276,6 +279,8 @@ signals:
 private:
     void pollHdrStatus();
     void requestHdrDisplayRefresh(bool topology);
+    void startHdrFullProbe();
+    void applyHdrFullProbe(const capture::HdrReport& refreshed);
     void applyHdrDisplayRefresh(const capture::HdrReport& refreshed, quint64 generation,
                                 bool topology);
     void reportDeletionFailures(const CaptureDeletionResult& result);
@@ -320,9 +325,12 @@ private:
     bool m_hdrProbed = false;
     // Display-state refreshes run one at a time on m_hdrPool; a request while
     // one runs is folded into a single follow-up. A full probe bumps the
-    // generation so an older background result is dropped.
+    // generation so an older background result is dropped, and display
+    // refreshes wait for it (they would carry the old encoder answer back).
     QTimer* m_hdrTopologyTimer = nullptr;
     std::unique_ptr<QThreadPool> m_hdrPool;
+    bool m_hdrFullProbeBusy = false;
+    bool m_hdrFullProbePending = false;
     bool m_hdrRefreshBusy = false;
     bool m_hdrRefreshPending = false;
     bool m_hdrPendingTopology = false;

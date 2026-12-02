@@ -10,6 +10,7 @@
 #include <mfidl.h>
 
 #include <QDebug>
+#include <QScopeGuard>
 
 #include <optional>
 #include <vector>
@@ -355,6 +356,16 @@ HdrOutputInfo forWindow(HWND hwnd)
 
 bool hevcMain10Supported()
 {
+    // AppController runs the full probe on a pool thread that has no COM
+    // apartment of its own; MFTEnumEx and ActivateObject need one. A thread
+    // already in an apartment (the GUI thread is STA) answers RPC_E_CHANGED_MODE,
+    // which is fine — the existing apartment is used and left untouched.
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const auto uninitializeCom = qScopeGuard([com] {
+        if (SUCCEEDED(com))
+            CoUninitialize();
+    });
+
     // MFStartup/MFShutdown are reference counted per process, so pairing them
     // here is safe even while the replay recorder holds its own reference.
     if (!CaptureUtil::ok(kTag, "MFStartup", MFStartup(MF_VERSION, MFSTARTUP_LITE)))
