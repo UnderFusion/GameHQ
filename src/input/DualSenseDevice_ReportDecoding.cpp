@@ -2,6 +2,7 @@
 // parsing, active-pad routing and edge emission. Split out of
 // DualSenseDevice.cpp; the class itself is declared in DualSenseDevice.h.
 #include "input/DualSenseDevice.h"
+#include "input/ButtonEdges.h"
 #include "input/DualSenseDeviceInternal.h"
 
 #include "input/ControllerArbitration.h"
@@ -207,17 +208,14 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
 
 void DualSenseDevice::emitEdges(quint32 buttons)
 {
-    const quint32 changed = buttons ^ m_emittedButtons;
-    if (changed == 0)
+    if (buttons == m_emittedButtons)
         return;
-    for (int b = 0; b < MaxButtons; ++b) {
-        const quint32 mask = 1u << b;
-        if (!(changed & mask))
-            continue;
-        if (buttons & mask)
-            publishButtonPressed(b);
+    ButtonEdges::forEach(m_emittedButtons, buttons, ButtonEdges::ShareBit::Capture,
+                         [this](const QString& control, bool pressed) {
+        if (pressed)
+            publishControlPressed(control);
         else
-            publishButtonReleased(b);
-    }
+            publishControlReleased(control);
+    });
     m_emittedButtons = buttons;
 }

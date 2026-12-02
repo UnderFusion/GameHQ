@@ -104,11 +104,13 @@ qt_add_executable(GameHQ
     input/SonyHidReader.cpp input/SonyHidReader.h
     input/SonyReportQueue.cpp input/SonyReportQueue.h
     input/HidCloakMonitor.cpp input/HidCloakMonitor.h
+    input/ButtonEdges.h
     input/XInputDevice.cpp input/XInputDevice.h
     input/WinMMDevice.cpp input/WinMMDevice.h
     integration/IntegrationMessage.h
     integration/IntegrationProtocol.cpp integration/IntegrationProtocol.h
     integration/LocalPeer.cpp integration/LocalPeer.h
+    integration/BoundedFrameReader.h
     integration/LocalIntegrationServer.cpp integration/LocalIntegrationServer.h
     integration/ExternalGameContext.cpp integration/ExternalGameContext.h
     integration/IntegrationService.cpp integration/IntegrationService.h

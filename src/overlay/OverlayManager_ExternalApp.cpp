@@ -3,26 +3,6 @@
 #include "core/ProcessIdentity.h"
 #include "overlay/OverlayManagerInternal.h"
 
-#include "input/InputDiagnostics.h"
-#include "gameinput/GameInputFocusPolicy.h"
-#include "gameinput/IsolationCapability.h"
-#include "overlay/ForegroundAcquirer.h"
-#include "overlay/ForegroundApi.h"
-#include "overlay/OverlayFocusTrace.h"
-#include "overlay/OverlayLifetimePolicy.h"
-#include "overlay/OverlayPresenter.h"
-
-#include <QGuiApplication>
-#include <QQmlApplicationEngine>
-#include <QQuickWindow>
-#include <QScreen>
-#include <QStringList>
-#include <QTimer>
-#include <QDebug>
-
-#include <windows.h>
-#include <dwmapi.h>
-
 using namespace OverlayManagerInternal;
 
 namespace

@@ -1,14 +1,31 @@
 #pragma once
 
 // Shared by the OverlayManager*.cpp translation units only; not part of the
-// overlay manager's interface.
+// overlay manager's interface. It also carries the one include set those
+// translation units share, so the split files do not each repeat it.
 
-#include "overlay/OverlayLifetimePolicy.h"
 #include "overlay/OverlayManager.h"
 
+#include "input/InputDiagnostics.h"
+#include "gameinput/GameInputFocusPolicy.h"
+#include "gameinput/IsolationCapability.h"
+#include "overlay/ForegroundAcquirer.h"
+#include "overlay/ForegroundApi.h"
+#include "overlay/OverlayFocusTrace.h"
+#include "overlay/OverlayLifetimePolicy.h"
+#include "overlay/OverlayPresenter.h"
+
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
+#include <QScreen>
 #include <QString>
+#include <QStringList>
+#include <QTimer>
+#include <QDebug>
 
 #include <windows.h>
+#include <dwmapi.h>
 
 namespace OverlayManagerInternal {
 // The two acquisition phases, spelled once: ForegroundAcquirer logs them and

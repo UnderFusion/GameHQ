@@ -51,6 +51,7 @@ bool decodeStrictSignatureBase64(std::string_view encoded,
                                  std::array<std::uint8_t, 64> &signatureOut);
 bool decodeStrictPublicKeyBase64(std::string_view encoded,
                                  std::array<std::uint8_t, 32> &keyOut);
+// Lowercase hex SHA-256; empty on failure. Forwards to core/Sha256.h.
 std::string sha256Hex(const std::uint8_t *data, std::size_t size);
 
 VerifyResult verify(const std::vector<std::uint8_t> &manifestBytes,

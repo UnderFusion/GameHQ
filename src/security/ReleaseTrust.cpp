@@ -1,5 +1,6 @@
 #include "security/ReleaseTrust.h"
 #include "core/DurableFile.h"
+#include "core/Sha256.h"
 
 #include <monocypher-ed25519.h>
 
@@ -7,12 +8,9 @@
 #include <array>
 #include <cctype>
 #include <fstream>
-#include <limits>
 #include <regex>
 #include <sstream>
 #include <system_error>
-#include <windows.h>
-#include <bcrypt.h>
 
 namespace
 {
@@ -133,39 +131,7 @@ bool decodeStrictPublicKeyBase64(std::string_view encoded,
 
 std::string sha256Hex(const std::uint8_t *data, std::size_t size)
 {
-    if (size > static_cast<std::size_t>(std::numeric_limits<ULONG>::max()))
-        return {};
-    BCRYPT_ALG_HANDLE algorithm = nullptr;
-    BCRYPT_HASH_HANDLE hash = nullptr;
-    DWORD objectSize = 0;
-    DWORD returned = 0;
-    std::array<std::uint8_t, 32> digest{};
-    std::vector<std::uint8_t> object;
-    if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0)
-        return {};
-    const auto closeAlgorithm = [&] { BCryptCloseAlgorithmProvider(algorithm, 0); };
-    if (BCryptGetProperty(algorithm, BCRYPT_OBJECT_LENGTH,
-                          reinterpret_cast<PUCHAR>(&objectSize), sizeof(objectSize), &returned, 0) < 0) {
-        closeAlgorithm();
-        return {};
-    }
-    object.resize(objectSize);
-    if (BCryptCreateHash(algorithm, &hash, object.data(), objectSize, nullptr, 0, 0) < 0
-        || BCryptHashData(hash, const_cast<PUCHAR>(data), static_cast<ULONG>(size), 0) < 0
-        || BCryptFinishHash(hash, digest.data(), static_cast<ULONG>(digest.size()), 0) < 0) {
-        if (hash) BCryptDestroyHash(hash);
-        closeAlgorithm();
-        return {};
-    }
-    BCryptDestroyHash(hash);
-    closeAlgorithm();
-    constexpr char hex[] = "0123456789abcdef";
-    std::string result(digest.size() * 2, '0');
-    for (std::size_t i = 0; i < digest.size(); ++i) {
-        result[i * 2] = hex[digest[i] >> 4];
-        result[i * 2 + 1] = hex[digest[i] & 15];
-    }
-    return result;
+    return sha256::hexOf(data, size);
 }
 
 VerifyResult verify(const std::vector<std::uint8_t> &manifestBytes,

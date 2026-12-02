@@ -1,4 +1,5 @@
 #include "input/XInputDevice.h"
+#include "input/ButtonEdges.h"
 
 #include "input/ControllerIdentity.h"
 #include "input/InputDiagnostics.h"
@@ -196,17 +197,14 @@ void XInputDevice::setSlotState(int slot, quint32 buttons, bool connected)
         emit Gamepad::connected(true);
     }
 
-    const quint32 changed = buttons ^ m_prevButtons[slot];
-    for (int b = 0; changed && b < MaxButtons; ++b) {
-        const quint32 mask = 1u << b;
-        if (!(changed & mask))
-            continue;
-        const QString control = b == Share ? ControlId::ViewBack : controlIdFor(b);
-        if (buttons & mask)
+    // XInput's Back button arrives on the Share bit; it is the View/Back control.
+    ButtonEdges::forEach(m_prevButtons[slot], buttons, ButtonEdges::ShareBit::ViewBack,
+                         [this, slot](const QString& control, bool pressed) {
+        if (pressed)
             publishControlPressed(control, profileForSlot(slot));
         else
             publishControlReleased(control, profileForSlot(slot));
-    }
+    });
     m_prevButtons[slot] = buttons;
 
     if (!connected && slotChanged)

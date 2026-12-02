@@ -1,5 +1,6 @@
 #include "security/ReleaseManifest.h"
 #include "ReleaseTrustConfig.h"
+#include "core/Sha256.h"
 
 #include <algorithm>
 #include <cctype>
@@ -603,7 +604,7 @@ bool artifactMatchesFile(const Artifact &artifact, const std::vector<std::uint8_
         errorOut = "downloaded artifact size does not match the signed manifest";
         return false;
     }
-    const std::string actual = release_trust::sha256Hex(
+    const std::string actual = sha256::hexOf(
         contents.empty() ? nullptr : contents.data(), contents.size());
     if (actual.empty()) {
         errorOut = "could not hash the downloaded artifact";

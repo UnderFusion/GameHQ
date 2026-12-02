@@ -1,4 +1,5 @@
 #include "input/WinMMDevice.h"
+#include "input/ButtonEdges.h"
 
 #include "input/PerfTrace.h"
 #include "input/StickNav.h"
@@ -471,19 +472,16 @@ void WinMMDevice::disconnectActive()
 
 void WinMMDevice::emitEdges(quint32 buttons)
 {
-    const quint32 changed = buttons ^ m_prevButtons;
-    if (changed == 0)
+    if (buttons == m_prevButtons)
         return;
-    for (int b = 0; b < MaxButtons; ++b) {
-        const quint32 mask = 1u << b;
-        if (!(changed & mask))
-            continue;
-        const QString control = (b == Share && !m_ds4Layout)
-            ? ControlId::ViewBack : controlIdFor(b);
-        if (buttons & mask)
+    // Only a Sony-layout joystick has a real Share button; elsewhere the bit is Back.
+    ButtonEdges::forEach(m_prevButtons, buttons,
+                         m_ds4Layout ? ButtonEdges::ShareBit::Capture : ButtonEdges::ShareBit::ViewBack,
+                         [this](const QString& control, bool pressed) {
+        if (pressed)
             publishControlPressed(control);
         else
             publishControlReleased(control);
-    }
+    });
     m_prevButtons = buttons;
 }

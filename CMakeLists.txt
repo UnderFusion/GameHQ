@@ -178,6 +178,8 @@ function(gamehq_add_release_trust_library target trust_test_keys)
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseTrust.h"
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseManifest.cpp"
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseManifest.h"
+        "${CMAKE_SOURCE_DIR}/src/core/Sha256.cpp"
+        "${CMAKE_SOURCE_DIR}/src/core/Sha256.h"
         "${GAMEHQ_MONOCYPHER_SOURCE_DIR}/src/monocypher.c"
         "${GAMEHQ_MONOCYPHER_SOURCE_DIR}/src/optional/monocypher-ed25519.c")
     target_include_directories(${target} PUBLIC

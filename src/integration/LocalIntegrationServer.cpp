@@ -1,8 +1,8 @@
 #include "integration/LocalIntegrationServer.h"
+#include "integration/BoundedFrameReader.h"
 
 #include <QJsonObject>
 #include <QLocalSocket>
-#include <QTimer>
 
 #include <utility>
 
@@ -114,18 +114,12 @@ void LocalIntegrationServer::readClient(QLocalSocket *socket)
     it->drainScheduled = false;
     QList<integration::Message> messages;
     QString error;
-    // Take only what the decoder has room for, and decode a bounded number of
-    // frames per turn so one busy client cannot hold the GUI thread. Valid
-    // traffic is never rejected for arriving faster than it is handled.
-    const qsizetype room = integration::MaximumBufferedBytes - it->decoder.bufferedBytes();
-    const QByteArray incoming = room > 0
-        ? socket->read(qMin<qint64>(socket->bytesAvailable(), room)) : QByteArray();
-    m_peakBufferedBytes = qMax(m_peakBufferedBytes, it->decoder.bufferedBytes() + incoming.size());
-    if (!it->decoder.append(incoming, messages, error, kMaxMessagesPerTurn)) {
+    if (!integration::readBoundedFrames(socket, it->decoder, integration::MaximumBufferedBytes,
+                                        kMaxMessagesPerTurn, messages, error,
+                                        m_peakBufferedBytes, m_peakMessagesPerRead)) {
         rejectClient(socket, error);
         return;
     }
-    m_peakMessagesPerRead = qMax(m_peakMessagesPerRead, int(messages.size()));
     // One read can carry several frames, and messageReceived is delivered
     // synchronously. A handler is allowed to disconnect this client - a
     // malformed lifecycle message does exactly that - which erases the entry
@@ -139,14 +133,11 @@ void LocalIntegrationServer::readClient(QLocalSocket *socket)
             return;
         emit messageReceived(id, message);
     }
-    // More already here? Continue next turn - once, however often we get here.
     const auto again = m_clients.find(socket);
-    if (again == m_clients.end() || again->id != id || again->drainScheduled)
+    if (again == m_clients.end() || again->id != id)
         return;
-    if (again->decoder.hasCompleteFrame() || socket->bytesAvailable() > 0) {
-        again->drainScheduled = true;
-        QTimer::singleShot(0, socket, [this, socket] { readClient(socket); });
-    }
+    integration::scheduleFrameDrain(socket, again->decoder, again->drainScheduled,
+                                    [this, socket] { readClient(socket); });
 }
 
 void LocalIntegrationServer::rejectClient(QLocalSocket *socket, const QString &reason)

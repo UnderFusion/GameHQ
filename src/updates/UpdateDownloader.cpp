@@ -1,9 +1,9 @@
 #include "updates/UpdateDownloader.h"
 
+#include "core/Sha256.h"
 #include "security/ReleaseManifest.h"
 #include "localization/NativeText.h"
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -294,7 +294,7 @@ void UpdateDownloader::finishTransfer()
     QString error;
     const QByteArray expectedDigest = QByteArray::fromHex(m_verified.artifactSha256.toLatin1());
     QByteArray actualDigest;
-    if (expectedDigest.size() != QCryptographicHash::hashLength(QCryptographicHash::Sha256)) {
+    if (expectedDigest.size() != qsizetype(sha256::kDigestBytes)) {
         fail(NativeText::get(
             //: Signed update manifest validation failure.
             //% "The signed manifest artifact hash is malformed."
@@ -500,7 +500,7 @@ bool UpdateDownloader::parseChecksum(const QByteArray &contents, const QString &
         return false;
     }
     digestOut = QByteArray::fromHex(match.captured(1).toLatin1());
-    return digestOut.size() == QCryptographicHash::hashLength(QCryptographicHash::Sha256);
+    return digestOut.size() == qsizetype(sha256::kDigestBytes);
 }
 
 bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expectedDigest,
@@ -515,8 +515,20 @@ bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expecte
             "GameHQ could not read the downloaded update package.");
         return false;
     }
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (!hash.addData(&file)) {
+    // Streamed in bounded chunks: the package can be hundreds of megabytes.
+    sha256::Hasher hasher;
+    std::vector<char> buffer(1024 * 1024);
+    bool hashed = hasher.ready();
+    while (hashed) {
+        const qint64 count = file.read(buffer.data(), qint64(buffer.size()));
+        if (count <= 0) {
+            hashed = count == 0;
+            break;
+        }
+        hashed = hasher.update(buffer.data(), std::size_t(count));
+    }
+    sha256::Digest digest{};
+    if (!hashed || !hasher.finish(digest)) {
         errorOut = NativeText::get(
             //: Update package integrity-check failure.
             //% "GameHQ could not calculate the update checksum."
@@ -524,7 +536,8 @@ bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expecte
             "GameHQ could not calculate the update checksum.");
         return false;
     }
-    actualDigestOut = hash.result();
+    actualDigestOut = QByteArray(reinterpret_cast<const char *>(digest.data()),
+                                 qsizetype(digest.size()));
     if (actualDigestOut != expectedDigest) {
         errorOut = NativeText::get(
             //: Update package integrity-check failure.

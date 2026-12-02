@@ -1,5 +1,6 @@
 #include "updater/UpdaterStaging.h"
 #include "core/PathContainment.h"
+#include "core/Sha256.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +11,6 @@
 #include <system_error>
 #include <vector>
 #include <windows.h>
-#include <bcrypt.h>
 #include <miniz.h>
 
 namespace
@@ -233,24 +233,12 @@ bool readText(const std::filesystem::path &path, std::string &out)
 
 bool verifySha256(const PackageFile &package, const std::string &expected, std::string &error)
 {
-    BCRYPT_ALG_HANDLE algorithm = nullptr;
-    BCRYPT_HASH_HANDLE hash = nullptr;
-    DWORD objectBytes = 0, digestBytes = 0, written = 0;
-    std::vector<unsigned char> object, digest;
-    if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0))
-        || !BCRYPT_SUCCESS(BCryptGetProperty(algorithm, BCRYPT_OBJECT_LENGTH,
-                                             reinterpret_cast<PUCHAR>(&objectBytes), sizeof(objectBytes), &written, 0))
-        || !BCRYPT_SUCCESS(BCryptGetProperty(algorithm, BCRYPT_HASH_LENGTH,
-                                             reinterpret_cast<PUCHAR>(&digestBytes), sizeof(digestBytes), &written, 0))) {
-        if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0);
+    sha256::Hasher hasher;
+    if (hasher.state() == sha256::Hasher::State::ProviderFailed) {
         error = "could not initialize SHA-256 verification";
         return false;
     }
-    object.resize(objectBytes);
-    digest.resize(digestBytes);
-    if (!BCRYPT_SUCCESS(BCryptCreateHash(algorithm, &hash, object.data(), objectBytes,
-                                         nullptr, 0, 0))) {
-        BCryptCloseAlgorithmProvider(algorithm, 0);
+    if (!hasher.ready()) {
         error = "could not initialize the package hash";
         return false;
     }
@@ -259,22 +247,14 @@ bool verifySha256(const PackageFile &package, const std::string &expected, std::
     for (mz_uint64 offset = 0; ok && offset < package.size;) {
         const size_t count = readPackageAt(const_cast<PackageFile *>(&package), offset,
                                            buffer.data(), buffer.size());
-        if (count == 0 || !BCRYPT_SUCCESS(BCryptHashData(hash, buffer.data(), static_cast<ULONG>(count), 0)))
+        if (count == 0 || !hasher.update(buffer.data(), count))
             ok = false;
         offset += count;
     }
-    if (!ok || !BCRYPT_SUCCESS(BCryptFinishHash(hash, digest.data(), digestBytes, 0)))
+    sha256::Digest digest{};
+    if (!ok || !hasher.finish(digest))
         ok = false;
-    BCryptDestroyHash(hash);
-    BCryptCloseAlgorithmProvider(algorithm, 0);
-    static constexpr char hex[] = "0123456789abcdef";
-    std::string actual;
-    actual.reserve(digest.size() * 2);
-    for (unsigned char byte : digest) {
-        actual.push_back(hex[byte >> 4]);
-        actual.push_back(hex[byte & 0xf]);
-    }
-    if (!ok || actual != expected) {
+    if (!ok || sha256::toHex(digest) != expected) {
         error = ok ? "package SHA-256 changed after download verification"
                    : "could not calculate the package SHA-256";
         return false;
