@@ -59,9 +59,8 @@ QString dataDir()
 QString databasePath()
 {
     const QString current = dataDir() + QStringLiteral("/gamehq.db");
-    LegacyMigration::adoptFile(current, { dataDir() + QStringLiteral("/saveplay.db"),
-                                          dataDir() + QStringLiteral("/playhq.db") });
-    return current;
+    return LegacyMigration::adoptFile(current, { dataDir() + QStringLiteral("/saveplay.db"),
+                                                 dataDir() + QStringLiteral("/playhq.db") });
 }
 
 QString logsDir()        { return dataDir() + QStringLiteral("/logs"); }

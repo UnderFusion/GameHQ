@@ -1090,6 +1090,12 @@ add_executable(process_identity_fixture process_identity_fixture.cpp)
 target_link_options(process_identity_fixture PRIVATE -static -municode)
 set_target_properties(process_identity_fixture PROPERTIES WIN32_EXECUTABLE FALSE)
 
+# aud3-f14: adopting the library database from its former names never strands
+# it behind an empty new file when the rename fails.
+gamehq_add_test(tst_legacymigration
+    tst_legacymigration.cpp
+    "${CMAKE_SOURCE_DIR}/src/config/LegacyMigration.cpp")
+
 gamehq_add_test(tst_processidentity
     tst_processidentity.cpp
     "${CMAKE_SOURCE_DIR}/src/core/ProcessIdentity.cpp")
