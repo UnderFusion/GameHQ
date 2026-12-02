@@ -253,7 +253,6 @@ qt_add_qml_module(GameHQ
         ui/qml/components/AppScrollBar.qml
         ui/qml/components/TileIconButton.qml
         ui/qml/components/VideoBadge.qml
-        ui/qml/components/SettingsPathField.qml
         ui/qml/components/BindingCard.qml
         ui/qml/components/BindingSegmentedControl.qml
         ui/qml/components/BindingAssignmentDialog.qml
@@ -276,7 +275,6 @@ qt_add_qml_module(GameHQ
         ui/qml/components/Lightbox.qml
         ui/qml/components/MediaStage.qml
         ui/qml/components/PlayerControls.qml
-        ui/qml/components/NavRepeat.qml
         ui/qml/components/BetaUpdatesRow.qml
         ui/qml/components/SettingsCombo.qml
         ui/qml/components/SettingsPage.qml
