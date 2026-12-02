@@ -57,6 +57,50 @@ private slots:
                      steamapps + QStringLiteral("/common/Missing/x.exe")).isValid());
     }
 
+    // aud3-p4: the GUI-thread variant never scans on the caller's thread
+    // beyond its wait budget, and gives the same answers once indexed.
+    void cachedLookupIndexesOffThreadAndMatchesTheScan()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString steamapps = root.path() + QStringLiteral("/Lib/steamapps");
+        QVERIFY(QDir().mkpath(steamapps + QStringLiteral("/common/Hades")));
+        writeFile(steamapps + QStringLiteral("/appmanifest_1145360.acf"),
+                  "\"AppState\"\n{\n\t\"name\"\t\t\"Hades\"\n\t\"installdir\"\t\t\"Hades\"\n}\n");
+        const QString exe = steamapps + QStringLiteral("/common/HADES/x64/Hades.exe");
+
+        // No wait: the index is only started, so the answer is pending.
+        const auto first = SteamAppLookup::cachedForExecutable(exe, 0);
+        QVERIFY(first.pending);
+        QVERIFY(!first.app.isValid());
+        QTRY_VERIFY(!SteamAppLookup::cachedForExecutable(exe, 0).pending);
+        const auto hit = SteamAppLookup::cachedForExecutable(exe, 0);
+        QCOMPARE(hit.app.appId, QStringLiteral("1145360"));
+        QCOMPARE(hit.app.name, QStringLiteral("Hades"));
+        QCOMPARE(hit.app.appId, SteamAppLookup::forExecutable(exe).appId);
+
+        // Known to be absent from a fresh index: answered at once, not pending.
+        const auto missing = SteamAppLookup::cachedForExecutable(
+            steamapps + QStringLiteral("/common/Missing/x.exe"), 0);
+        QVERIFY(!missing.pending);
+        QVERIFY(!missing.app.isValid());
+        // Not a Steam path: never touches the index.
+        const auto other = SteamAppLookup::cachedForExecutable(
+            root.path() + QStringLiteral("/Epic/Game/game.exe"), 0);
+        QVERIFY(!other.pending);
+        QVERIFY(!other.app.isValid());
+
+        // A bounded wait on another library returns the built answer.
+        const QString steamapps2 = root.path() + QStringLiteral("/Lib2/steamapps");
+        QVERIFY(QDir().mkpath(steamapps2 + QStringLiteral("/common/Celeste")));
+        writeFile(steamapps2 + QStringLiteral("/appmanifest_504230.acf"),
+                  "\"AppState\"\n{\n\t\"name\"\t\t\"Celeste\"\n\t\"installdir\"\t\t\"Celeste\"\n}\n");
+        const auto waited = SteamAppLookup::cachedForExecutable(
+            steamapps2 + QStringLiteral("/common/Celeste/Celeste.exe"), 5000);
+        QVERIFY(!waited.pending);
+        QCOMPARE(waited.app.appId, QStringLiteral("504230"));
+    }
+
     void onlyGlobalShortcutsOnAdvisedButtonsCount()
     {
         const QVector<BindingResolver::Binding> table = {

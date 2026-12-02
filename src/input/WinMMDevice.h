@@ -52,6 +52,10 @@ public:
     struct Sample {
         UINT result = 0;
         quint32 state = 0;
+        // Sampler generation it was read under. stopSampler() does not wait
+        // for the worker (a WinMM call can stall), so the owning thread drops
+        // readings from a generation it already stopped.
+        quint64 gen = 0;
     };
     // Appends `sample` to the bounded worker->GUI queue. When the queue is
     // full the newest queued reading is overwritten instead of the new one
@@ -61,6 +65,10 @@ public:
     // final state. An unplug is always appended. Pure; exposed for tests.
     static void enqueueSample(std::vector<Sample>& queue, const Sample& sample,
                               size_t capacity);
+    // The samples of `batch` read under sampler generation `gen`, in order:
+    // what the owning thread applies. Pure; exposed for tests.
+    static std::vector<Sample> samplesOfGeneration(const std::vector<Sample>& batch,
+                                                   quint64 gen);
 
 public slots:
     void rescan();   // kick a background scan for a newly arrived joystick
@@ -109,6 +117,7 @@ private:
     bool m_sampleDs4 = false;
     quint64 m_sampleGen = 0;           // bumped on every start/stop request
     quint64 m_workerGen = 0;           // generation the worker has adopted
+    quint64 m_liveGen = 0;             // owning thread: generation whose samples apply
     std::chrono::steady_clock::time_point m_quietUntil{};
     std::mutex m_sampleMutex;          // guards the two members below
     std::vector<Sample> m_samples;

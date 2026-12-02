@@ -14,6 +14,9 @@ namespace telegram
 // TdTransport over the pinned tdjson runtime. td_receive blocks, so it runs on
 // its own thread and hands each parsed object to the owner's thread. Each
 // transport owns one TDLib client; TDLib needs a fresh one after it closed.
+// Neither start() nor stop() waits for that thread, so they are safe to call
+// from the GUI thread; see receiveGate() in the .cpp for how successive
+// transports' threads are kept from overlapping.
 class TdJsonTransport : public TdTransport
 {
     Q_OBJECT
@@ -35,8 +38,7 @@ private:
 
     TdRuntime* m_runtime = nullptr;
     TdJsonApi m_injectedApi;
-    int m_clientId = 0;
-    // Shared with the receive thread, which may outlive a stop() that timed out.
+    // Shared with the receive thread, which may outlive stop() by one receive.
     std::shared_ptr<WorkerState> m_state;
     QThread* m_thread = nullptr;
 };

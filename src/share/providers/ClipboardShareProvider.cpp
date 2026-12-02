@@ -3,10 +3,15 @@
 #include "localization/NativeText.h"
 
 #include <QClipboard>
+#include <QFuture>
 #include <QGuiApplication>
 #include <QImage>
 #include <QMimeData>
+#include <QPromise>
+#include <QThreadPool>
 #include <QUrl>
+
+#include <memory>
 
 namespace share
 {
@@ -36,34 +41,65 @@ void ClipboardShareProvider::requestTargets(const QString& queryId, const Reques
     emit targetsReady(queryId, { t }, {});
 }
 
-bool ClipboardShareProvider::copyCapture(const Request& request)
+namespace
+{
+// The clipboard is GUI-thread only; `image` may be null (a clip, or a file
+// that does not decode), then only the file goes on the clipboard.
+bool putOnClipboard(const QString& filePath, const QImage& image)
 {
     QClipboard* clipboard = QGuiApplication::clipboard();
     if (!clipboard)
         return false;
     auto* mime = new QMimeData;
-    mime->setUrls({ QUrl::fromLocalFile(request.filePath()) });
-    if (request.mediaKind() == MediaKind::Image) {
-        const QImage image(request.filePath());
-        if (!image.isNull())
-            mime->setImageData(image);
-    }
+    mime->setUrls({ QUrl::fromLocalFile(filePath) });
+    if (!image.isNull())
+        mime->setImageData(image);
     clipboard->setMimeData(mime);   // takes ownership
     return true;
+}
+} // namespace
+
+bool ClipboardShareProvider::copyCapture(const Request& request)
+{
+    // Synchronous, for providers that paste right after it (Discord Desktop).
+    const QImage image = request.mediaKind() == MediaKind::Image
+        ? QImage(request.filePath()) : QImage();
+    return putOnClipboard(request.filePath(), image);
 }
 
 void ClipboardShareProvider::start(const Job& job, const Request& request, const Target& target)
 {
     Q_UNUSED(target);
-    Result r;
-    r.jobId = job.id;
-    if (copyCapture(request)) {
-        r.outcome = Outcome::Copied;
-    } else {
-        r.outcome = Outcome::Failed;
-        r.errorCode = QStringLiteral("clipboard_unavailable");
+    const QString jobId = job.id;
+    const QString filePath = request.filePath();
+    auto finish = [this, jobId, filePath](const QImage& image) {
+        Result r;
+        r.jobId = jobId;
+        if (putOnClipboard(filePath, image)) {
+            r.outcome = Outcome::Copied;
+        } else {
+            r.outcome = Outcome::Failed;
+            r.errorCode = QStringLiteral("clipboard_unavailable");
+        }
+        emit jobFinished(r);
+    };
+    if (request.mediaKind() != MediaKind::Image || !QGuiApplication::clipboard()) {
+        finish(QImage());
+        return;
     }
-    emit jobFinished(r);
+    // Decoding a full-size screenshot (a 4K/8K PNG takes tens to hundreds of
+    // ms) used to run here on the GUI thread (aud3-p4). QImage decoding is
+    // thread-safe, so it runs on the pool; only the clipboard write comes back.
+    // The continuation is bound to `this`: if the provider is destroyed first,
+    // Qt cancels it instead of calling into a dead object.
+    auto promise = std::make_shared<QPromise<QImage>>();
+    QFuture<QImage> decoded = promise->future();
+    promise->start();
+    QThreadPool::globalInstance()->start([promise, filePath] {
+        promise->addResult(QImage(filePath));
+        promise->finish();
+    });
+    decoded.then(this, [finish](const QImage& image) { finish(image); });
 }
 
 } // namespace share

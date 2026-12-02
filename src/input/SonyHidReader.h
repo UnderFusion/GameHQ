@@ -21,8 +21,10 @@
 // a heartbeat so the owner can tell a healthy idle pad from a dead reader.
 //
 // Owned per tracked endpoint by DualSenseDevice, which is the only thing that
-// knows the endpoint's lifetime. The destructor cancels the pending read and
-// joins the worker, so no callback runs after it returns.
+// knows the endpoint's lifetime. The destructor asks the worker to cancel its
+// pending read and returns without waiting for it (it runs on the GUI thread);
+// no callback runs after it returns, and a worker still finishing its
+// cancelled read frees its own state.
 class SonyHidReaderHandle
 {
 public:

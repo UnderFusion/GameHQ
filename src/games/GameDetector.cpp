@@ -235,9 +235,22 @@ QString readVersionString(const QString& fullPath, const wchar_t* field)
 // Steam stores the real store name in each library's `appmanifest_<appid>.acf`
 // — the true marketing title even when the exe is an engine codename
 // ("BBQ"/"KZ" → the real title). SteamAppLookup owns the manifest scan.
-QString steamTitleForPath(const QString& fullPath)
+//
+// This runs on the GUI thread (FramePumpService / CurrentGameService ticks).
+// The scan used to run here in full, for every new executable and again for
+// any that fell out of the 4-entry cache below (aud3-p4). Now each library is
+// indexed once on the thread pool and this waits at most kSteamWaitMs for it:
+// long enough for a warm library, so the first title is normally already the
+// Steam one, but a cold or slow disk can no longer freeze the interface. Then
+// `pending` is set and a later tick picks the name up.
+constexpr int kSteamWaitMs = 100;
+
+QString steamTitleForPath(const QString& fullPath, bool* pending, int waitMs = kSteamWaitMs)
 {
-    return SteamAppLookup::forExecutable(fullPath).name;
+    const SteamAppLookup::CachedLookup lookup =
+        SteamAppLookup::cachedForExecutable(fullPath, waitMs);
+    *pending = lookup.pending;
+    return lookup.app.name;
 }
 
 // Is `cand` a usable human-facing title (vs. junk, a build artifact, or the bare
@@ -267,6 +280,7 @@ struct TitleSources
 {
     QString fromExe;
     QString steamName;
+    bool    steamPending = false;   // Steam index still building: ask again
     QString productName;
     QString fileDesc;
 };
@@ -301,6 +315,16 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
     for (TitleSourceEntry& entry : entries) {
         if (!entry.key.isEmpty() && entry.key == key) {
             entry.lastUsed = stamp;
+            if (entry.sources.steamPending) {
+                // The library index was not ready on the first lookup; poll it
+                // without waiting until it answers.
+                entry.sources.steamName =
+                    steamTitleForPath(fullPath, &entry.sources.steamPending, 0);
+                if (!entry.sources.steamPending)
+                    qInfo().noquote() << "GameDetector Steam title for" << exe << "resolved late:"
+                                      << (entry.sources.steamName.isEmpty()
+                                              ? QStringLiteral("<none>") : entry.sources.steamName);
+            }
             return entry.sources;        // hit: no disk I/O and no log line
         }
         if (!slot && entry.key.isEmpty())
@@ -313,7 +337,7 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
 
     TitleSources& cached = slot->sources;
     cached.fromExe     = prettifyGameName(exe, fullPath);
-    cached.steamName   = steamTitleForPath(fullPath);
+    cached.steamName   = steamTitleForPath(fullPath, &cached.steamPending);
     cached.productName = readVersionString(fullPath, L"ProductName");
     cached.fileDesc    = readVersionString(fullPath, L"FileDescription");
     slot->key      = key;
@@ -321,7 +345,8 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
 
     qInfo().noquote() << "GameDetector title candidates for" << exe
                       << "| pid:" << pid
-                      << "| steam:" << (cached.steamName.isEmpty() ? QStringLiteral("<none>") : cached.steamName)
+                      << "| steam:" << (cached.steamPending ? QStringLiteral("<pending>")
+                                        : cached.steamName.isEmpty() ? QStringLiteral("<none>") : cached.steamName)
                       << "| window:" << (winTitle.isEmpty() ? QStringLiteral("<none>") : winTitle)
                       << "| ProductName:" << (cached.productName.isEmpty() ? QStringLiteral("<none>") : cached.productName)
                       << "| FileDescription:" << (cached.fileDesc.isEmpty() ? QStringLiteral("<none>") : cached.fileDesc)

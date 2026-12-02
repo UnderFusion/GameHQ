@@ -21,10 +21,10 @@ constexpr USHORT kUsageJoystick    = 0x04;
 constexpr USHORT kUsageGamepad     = 0x05;
 constexpr USHORT kUsageMultiAxis   = 0x08;
 
-// How long the owner (GUI thread) waits for the worker to leave after a stop
-// request. A cancelled HID read normally completes at once; a driver that
-// never completes it must not freeze the GUI thread.
-constexpr DWORD kStopTimeoutMs = 500;
+// A cancelled HID read normally completes at once. Nobody waits for it (the
+// owner hands a still-running worker its Impl and returns), but one that
+// takes longer than this is logged: it points at a misbehaving driver.
+constexpr qint64 kSlowStopMs = 500;
 
 QString win32Error(const char* what, DWORD code)
 {
@@ -36,15 +36,14 @@ struct SonyHidReader::Impl {
     HANDLE file = INVALID_HANDLE_VALUE;
     HANDLE stopEvent = nullptr;
     HANDLE readEvent = nullptr;
-    HANDLE doneEvent = nullptr;   // set once run() has returned
     int reportLength = 0;
     SonyReportLayout::Family family = SonyReportLayout::Family::DualSense;
     Callbacks callbacks;
     std::thread worker;
-    // Lifetime handshake with ~SonyHidReader. When the worker does not exit
-    // within kStopTimeoutMs, the owner marks it abandoned and hands it this
-    // Impl: the kernel may still own `buffer`/`ov` on the worker's stack, so
-    // the thread keeps waiting for the cancelled read and frees Impl itself.
+    // Lifetime handshake with ~SonyHidReader. When the worker has not
+    // finished yet, the owner marks it abandoned and hands it this Impl: the
+    // kernel may still own `buffer`/`ov` on the worker's stack, so the thread
+    // waits for the cancelled read and frees Impl itself.
     // Callbacks run under the mutex and never once abandoned, so none can
     // reach the owner after its destructor returned.
     std::mutex lifetimeMutex;
@@ -53,8 +52,6 @@ struct SonyHidReader::Impl {
 
     ~Impl()
     {
-        if (doneEvent)
-            CloseHandle(doneEvent);
         if (readEvent)
             CloseHandle(readEvent);
         if (stopEvent)
@@ -63,8 +60,8 @@ struct SonyHidReader::Impl {
             CloseHandle(file);
     }
 
-    // Thread entry: run the read loop, then either signal the waiting owner
-    // or, when the owner gave up on us, free the abandoned Impl.
+    // Thread entry: run the read loop, then either mark it finished for the
+    // owner to join or, when the owner already left, free the abandoned Impl.
     static void threadMain(Impl* self)
     {
         self->run();
@@ -73,7 +70,6 @@ struct SonyHidReader::Impl {
             std::lock_guard<std::mutex> lock(self->lifetimeMutex);
             self->finished = true;
             selfDelete = self->abandoned;
-            SetEvent(self->doneEvent);
         }
         if (selfDelete)
             delete self;
@@ -103,8 +99,13 @@ struct SonyHidReader::Impl {
             if (woke == WAIT_OBJECT_0) {
                 // Requested stop: cancel exactly our read and wait for the
                 // kernel to finish with the buffer before it goes away.
+                QElapsedTimer cancel;
+                cancel.start();
                 CancelIoEx(file, &ov);
                 GetOverlappedResult(file, &ov, &got, TRUE);
+                if (cancel.elapsed() > kSlowStopMs)
+                    qWarning() << "Gamepad: direct HID reader took" << cancel.elapsed()
+                               << "ms to cancel its read after a stop";
                 return;
             }
             if (woke != WAIT_OBJECT_0 + 1) {
@@ -185,8 +186,7 @@ std::unique_ptr<SonyHidReader> SonyHidReader::open(const QString& devicePath,
 
     impl->stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     impl->readEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    impl->doneEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!impl->stopEvent || !impl->readEvent || !impl->doneEvent)
+    if (!impl->stopEvent || !impl->readEvent)
         return fail(win32Error("CreateEvent", GetLastError()));
 
     Impl* raw = impl.get();
@@ -201,23 +201,28 @@ SonyHidReader::SonyHidReader(std::unique_ptr<Impl> impl)
 
 SonyHidReader::~SonyHidReader()
 {
-    // The worker cancels its pending read (CancelIoEx) as soon as it sees the
-    // stop event; wait for that only for a bounded time.
+    // Runs on the GUI thread (DualSenseDevice drops readers on unplug, on a
+    // source switch and in its destructor). It used to wait up to
+    // 500 ms per reader for the worker, which stacked up when several
+    // pads went away at once; now it never waits for the cancelled read. The
+    // worker cancels it (CancelIoEx) as soon as it sees the stop event.
     SetEvent(d->stopEvent);
     if (!d->worker.joinable())
         return;
-    if (WaitForSingleObject(d->doneEvent, kStopTimeoutMs) != WAIT_OBJECT_0) {
+    {
         std::lock_guard<std::mutex> lock(d->lifetimeMutex);
         if (!d->finished) {
-            // The cancelled read never completed. Leave the worker waiting
-            // for it; it frees Impl once the kernel lets go of its buffer.
-            qWarning() << "Gamepad: direct HID reader did not stop within"
-                       << kStopTimeoutMs << "ms; leaving its worker to finish";
+            // Hand Impl to the worker: the kernel may still own the read
+            // buffer on its stack, so it frees Impl itself once the read is
+            // done. Callbacks run under this mutex and check `abandoned`, so
+            // none can reach the owner after this destructor returns.
             d->abandoned = true;
             d->worker.detach();
             static_cast<void>(d.release());
             return;
         }
     }
+    // Already finished (it failed earlier, e.g. on unplug): it only has to
+    // return from threadMain, so this join is immediate.
     d->worker.join();
 }

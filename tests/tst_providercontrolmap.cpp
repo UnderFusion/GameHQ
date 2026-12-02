@@ -212,6 +212,32 @@ private slots:
         WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, cross}, kCap);
         QCOMPARE(queue.at(kCap).result, UINT(JOYERR_UNPLUGGED));
     }
+    // aud3-p4: stopSampler() no longer waits for the worker, so a reading (or
+    // an unplug) the worker queues for a stopped sampler must not be applied
+    // to the next connection; only the live generation's samples are.
+    void winmmStaleGenerationSamplesAreDropped()
+    {
+        using Sample = WinMMDevice::Sample;
+        constexpr size_t kCap = 4;
+        const quint32 cross = 1u << Gamepad::Cross;
+        std::vector<Sample> queue;
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, cross, 1}, kCap);   // old slot
+        WinMMDevice::enqueueSample(queue, {JOYERR_UNPLUGGED, 0, 1}, kCap);     // old unplug
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, 0, 3}, kCap);       // new baseline
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, cross, 3}, kCap);   // new press
+        const std::vector<Sample> live = WinMMDevice::samplesOfGeneration(queue, 3);
+        QCOMPARE(live.size(), size_t(2));
+        QCOMPARE(live.at(0).state, 0u);
+        QCOMPARE(live.at(1).state, cross);
+        QCOMPARE(live.at(1).result, UINT(JOYERR_NOERROR));
+        // A stop generation (no sampler) applies nothing.
+        QVERIFY(WinMMDevice::samplesOfGeneration(queue, 2).empty());
+        // Coalescing a full queue keeps the newer reading's generation.
+        std::vector<Sample> full(kCap, Sample{JOYERR_NOERROR, 0, 1});
+        WinMMDevice::enqueueSample(full, {JOYERR_NOERROR, cross, 3}, kCap);
+        QCOMPARE(full.size(), kCap);
+        QCOMPARE(WinMMDevice::samplesOfGeneration(full, 3).size(), size_t(1));
+    }
 };
 
 QTEST_APPLESS_MAIN(TestProviderControlMap)

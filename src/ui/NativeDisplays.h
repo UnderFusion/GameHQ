@@ -103,6 +103,18 @@ inline bool qtMatchesWindows()
     return !native.isEmpty() && qt == native;
 }
 
+// Delivers WM_DISPLAYCHANGE without risking a hang. Qt creates these windows
+// on the GUI thread, which is also the caller, so Windows runs the window
+// procedure directly and no timeout applies. Should one ever belong to
+// another thread, a plain SendMessageW would block the GUI thread for as long
+// as that thread does not pump messages (aud3-p4); this gives up instead.
+inline void sendDisplayChange(HWND window, WPARAM depth, LPARAM size)
+{
+    DWORD_PTR ignored = 0;
+    SendMessageTimeoutW(window, WM_DISPLAYCHANGE, depth, size,
+                        SMTO_NORMAL | SMTO_ABORTIFHUNG, 500, &ignored);
+}
+
 // Qt re-enumerates the monitors when its display observer receives
 // WM_DISPLAYCHANGE. Sends it to this process's own Qt windows only, never to
 // other programs. Returns whether a window was found.
@@ -127,7 +139,7 @@ inline bool askQtToReadDisplays()
         wchar_t name[128]{};
         GetClassNameW(window, name, int(std::size(name)));
         if (wcsstr(name, L"ScreenChangeObserverWindow")) {
-            SendMessageW(window, WM_DISPLAYCHANGE, search->depth, search->size);
+            sendDisplayChange(window, search->depth, search->size);
             search->sent = true;
         }
         return TRUE;
@@ -138,7 +150,7 @@ inline bool askQtToReadDisplays()
     // Older layouts: every Qt window procedure handles it.
     for (QWindow* qtWindow : QGuiApplication::topLevelWindows()) {
         if (qtWindow->handle()) {
-            SendMessageW(reinterpret_cast<HWND>(qtWindow->winId()), WM_DISPLAYCHANGE, depth, size);
+            sendDisplayChange(reinterpret_cast<HWND>(qtWindow->winId()), depth, size);
             return true;
         }
     }

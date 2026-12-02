@@ -26,10 +26,13 @@ public:
 
     void requestTargets(const QString& queryId, const Request& request,
                         const QString& query) override;
+    // Returns at once; a screenshot is decoded on the thread pool and the
+    // result (always `copied` unless there is no clipboard) follows by signal.
     void start(const Job& job, const Request& request, const Target& target) override;
 
     // Puts the capture on the clipboard (file, plus image data for a
     // screenshot). Shared with providers that hand the file to another app.
+    // Synchronous: decodes a screenshot on the calling thread.
     static bool copyCapture(const Request& request);
 };
 

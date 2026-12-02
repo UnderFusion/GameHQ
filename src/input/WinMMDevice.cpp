@@ -207,7 +207,6 @@ void WinMMDevice::workerLoop()
             activeId = m_sampleId;
             ds4 = m_sampleDs4;
             first = true;
-            m_workerCv.notify_all();   // stopSampler() waits for this adoption
         }
 
         if (activeId != UINT_MAX) {
@@ -221,14 +220,14 @@ void WinMMDevice::workerLoop()
             const MMRESULT result = joyGetPosEx(activeId, &info);
             PerfTrace::reportSlow("WinMM joyGetPosEx poll", call.nsecsElapsed() / 1000);
             if (result == JOYERR_UNPLUGGED) {
-                pushSample({result, 0});
+                pushSample({result, 0, gen});
             } else if (result == JOYERR_NOERROR) {
                 const quint32 state = mapWinMMState(info, ds4);
                 if (first || state != last) {
                     // Safe to advance the baseline unconditionally: pushSample
                     // never drops a reading, it coalesces into the queue tail
                     // when full, so `state` is always what the GUI ends on.
-                    pushSample({result, state});
+                    pushSample({result, state, gen});
                     last = state;
                     first = false;
                 }
@@ -355,23 +354,25 @@ void WinMMDevice::startSampler()
         std::lock_guard<std::mutex> lock(m_workerMutex);
         m_sampleId = m_activeId;
         m_sampleDs4 = m_ds4Layout;
-        ++m_sampleGen;
+        m_liveGen = ++m_sampleGen;
     }
     m_workerCv.notify_all();
 }
 
 void WinMMDevice::stopSampler()
 {
+    // Runs on the GUI thread. It used to wait, without a bound, until the
+    // worker adopted the stop, which lasts as long as the worker's current
+    // joyGetPosEx or a whole slot scan, and longer if WinMM stalls (aud3-p4).
+    // Instead every reading carries the generation it was taken under and
+    // drainSamples() applies only the live one, so a reading from the old slot
+    // that the worker queues after this returns is dropped, never applied.
     {
-        std::unique_lock<std::mutex> lock(m_workerMutex);
+        std::lock_guard<std::mutex> lock(m_workerMutex);
         m_sampleId = UINT_MAX;
-        const quint64 gen = ++m_sampleGen;
-        m_workerCv.notify_all();
-        // Wait until the worker has adopted the stop (at most one sample
-        // interval), so no reading from the old slot is queued afterwards.
-        if (m_worker.joinable())
-            m_workerCv.wait(lock, [this, gen] { return m_quit || m_workerGen == gen; });
+        m_liveGen = ++m_sampleGen;   // a stop generation: no sample carries it
     }
+    m_workerCv.notify_all();
     std::lock_guard<std::mutex> lock(m_sampleMutex);
     m_samples.clear();
 }
@@ -409,6 +410,18 @@ void WinMMDevice::enqueueSample(std::vector<Sample>& queue, const Sample& sample
     queue.back() = sample;
 }
 
+std::vector<WinMMDevice::Sample> WinMMDevice::samplesOfGeneration(
+    const std::vector<Sample>& batch, quint64 gen)
+{
+    std::vector<Sample> live;
+    live.reserve(batch.size());
+    for (const Sample& sample : batch) {
+        if (sample.gen == gen)
+            live.push_back(sample);
+    }
+    return live;
+}
+
 void WinMMDevice::drainSamples()
 {
     std::vector<Sample> batch;
@@ -417,7 +430,9 @@ void WinMMDevice::drainSamples()
         batch.swap(m_samples);
         m_drainPosted = false;
     }
-    for (const Sample& sample : batch) {
+    // Readings from a sampler stopped since they were queued (including a
+    // stale unplug, which must not disconnect a newer connection) are dropped.
+    for (const Sample& sample : samplesOfGeneration(batch, m_liveGen)) {
         if (!m_connected)
             return;   // a stale batch from a previous connection
         if (sample.result == JOYERR_UNPLUGGED) {
