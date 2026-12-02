@@ -149,6 +149,7 @@ void GameInputRouter::detachFromRegistry(const QString& reason)
     m_deviceExtraStates.clear();
     m_deviceExtraControls.clear();
     m_deviceStandardButtons.clear();
+    m_deviceNames.clear();
 }
 
 void GameInputRouter::setMode(SupportMode mode)
@@ -359,6 +360,16 @@ void GameInputRouter::handleBatch(const GameInputEventBatch& batch)
                                 event.kind == GameInputEventKind::Sleep
                                     ? QStringLiteral("controller sleep")
                                     : QStringLiteral("controller disconnected"));
+            if (event.kind == GameInputEventKind::DeviceRemoved) {
+                // Forget the per-device bookkeeping only after the signals
+                // above used it. Kept, it grew with every hot-plug and made
+                // detachFromRegistry() reset and re-announce controllers that
+                // were already gone. m_removedDevices stays: it is the
+                // tombstone that keeps a late reading from resurrecting the
+                // device, cleared by the next DeviceAdded/Wake.
+                m_deviceLogicalIds.remove(event.deviceId);
+                m_deviceNames.remove(event.deviceId);
+            }
             break;
         }
         case GameInputEventKind::Reading:

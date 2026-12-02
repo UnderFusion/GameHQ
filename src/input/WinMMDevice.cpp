@@ -224,6 +224,9 @@ void WinMMDevice::workerLoop()
             } else if (result == JOYERR_NOERROR) {
                 const quint32 state = mapWinMMState(info, ds4);
                 if (first || state != last) {
+                    // Safe to advance the baseline unconditionally: pushSample
+                    // never drops a reading, it coalesces into the queue tail
+                    // when full, so `state` is always what the GUI ends on.
                     pushSample({result, state});
                     last = state;
                     first = false;
@@ -364,8 +367,7 @@ void WinMMDevice::pushSample(const Sample& sample)
     bool post = false;
     {
         std::lock_guard<std::mutex> lock(m_sampleMutex);
-        if (m_samples.size() < kMaxQueuedSamples || sample.result == JOYERR_UNPLUGGED)
-            m_samples.push_back(sample);
+        enqueueSample(m_samples, sample, kMaxQueuedSamples);
         post = !m_drainPosted;
         m_drainPosted = true;
     }
@@ -373,6 +375,24 @@ void WinMMDevice::pushSample(const Sample& sample)
     // `this` is alive here; a metacall to a destroyed object is discarded.
     if (post)
         QMetaObject::invokeMethod(this, [this] { drainSamples(); }, Qt::QueuedConnection);
+}
+
+void WinMMDevice::enqueueSample(std::vector<Sample>& queue, const Sample& sample,
+                                size_t capacity)
+{
+    // The unplug must always reach the GUI (it releases everything held and
+    // stops the sampler), and once the queue tail is an unplug nothing after
+    // it is applied anyway, so both cases simply append.
+    if (queue.size() < capacity || queue.empty() || sample.result == JOYERR_UNPLUGGED
+        || queue.back().result == JOYERR_UNPLUGGED) {
+        queue.push_back(sample);
+        return;
+    }
+    // Full: replace the newest queued state. The GUI diffs each state
+    // against the previous one, so ending on the latest state delivers every
+    // control that is still changed (in particular a release) even though
+    // a tap entirely inside the overflow window is lost.
+    queue.back() = sample;
 }
 
 void WinMMDevice::drainSamples()

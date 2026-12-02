@@ -21,6 +21,7 @@
 
 #include <windows.h>
 #include <xinput.h>
+#include <mmsystem.h>
 
 #include <QSet>
 #include <QtTest>
@@ -184,6 +185,32 @@ private slots:
         const QSet<QString> touchpad = fromWinMMSony(0x2000);
         QCOMPARE(touchpad.size(), 1);
         QVERIFY(touchpad.contains(QStringLiteral("gamepad.button.4")));
+    }
+    // aud3-f8: the WinMM worker only resends a state when it CHANGES, so the
+    // bounded hand-off queue must never drop the newest reading. Before the
+    // fix a full queue silently discarded it, a release landing in a GUI
+    // stall was never delivered and the control stayed held.
+    void winmmFullQueueStillDeliversTheLatestRelease()
+    {
+        using Sample = WinMMDevice::Sample;
+        constexpr size_t kCap = 4;
+        std::vector<Sample> queue;
+        const quint32 cross = 1u << Gamepad::Cross;
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, 0}, kCap);       // baseline
+        for (int i = 0; i < 3; ++i)                                          // fill
+            WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, (i % 2) ? 0u : cross}, kCap);
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, cross}, kCap);   // press, full
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, 0}, kCap);       // release, full
+        QCOMPARE(queue.size(), kCap);   // still bounded
+        QCOMPARE(queue.back().state, 0u);   // the GUI ends on "released"
+        QCOMPARE(queue.front().state, 0u);  // the baseline is never touched
+
+        // An unplug always gets through, and nothing overwrites it.
+        WinMMDevice::enqueueSample(queue, {JOYERR_UNPLUGGED, 0}, kCap);
+        QCOMPARE(queue.size(), kCap + 1);
+        QCOMPARE(queue.back().result, UINT(JOYERR_UNPLUGGED));
+        WinMMDevice::enqueueSample(queue, {JOYERR_NOERROR, cross}, kCap);
+        QCOMPARE(queue.at(kCap).result, UINT(JOYERR_UNPLUGGED));
     }
 };
 

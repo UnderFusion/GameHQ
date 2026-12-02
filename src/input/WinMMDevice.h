@@ -47,6 +47,21 @@ public:
     // HID and XInput views of the same pad without a real device.
     static quint32 mapDigitalButtons(quint32 rawButtons, bool ds4Layout);
 
+    // One sampled reading; `result` is the joyGetPosEx code and `state` the
+    // decoded absolute control mask (not a delta).
+    struct Sample {
+        UINT result = 0;
+        quint32 state = 0;
+    };
+    // Appends `sample` to the bounded worker->GUI queue. When the queue is
+    // full the newest queued reading is overwritten instead of the new one
+    // being dropped: samples are absolute states and the worker only resends
+    // on a CHANGE, so a dropped release would leave the control logically
+    // held forever. Coalescing loses at most intermediate taps, never the
+    // final state. An unplug is always appended. Pure; exposed for tests.
+    static void enqueueSample(std::vector<Sample>& queue, const Sample& sample,
+                              size_t capacity);
+
 public slots:
     void rescan();   // kick a background scan for a newly arrived joystick
     // A HID device arrived or left: hold off WinMM for the quiet period, then
@@ -67,11 +82,6 @@ private:
     static ScanResult scanSlots();
     void workerLoop();   // the only code that calls into WinMM
     void applyScanResult(const ScanResult& result);
-    // One sampled reading; `result` is the joyGetPosEx code.
-    struct Sample {
-        UINT result = 0;
-        quint32 state = 0;
-    };
     void startSampler();
     void stopSampler();
     void pushSample(const Sample& sample);   // worker thread

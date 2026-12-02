@@ -23,6 +23,7 @@ bool GameInputEventQueue::push(GameInputEvent event)
 
     event.sequence = m_nextSequence++;
 
+    bool buttonEdge = false;
     if (event.kind == GameInputEventKind::Reading) {
         // Only a reading that leaves every button bit unchanged may coalesce.
         // Button transitions are lossless, ordered edges: coalescing them
@@ -42,8 +43,12 @@ bool GameInputEventQueue::push(GameInputEvent event)
             m_available.wakeOne();
             return true;
         }
-        m_lastButtons.insert(event.deviceId,
-                             {event.standardButtons, event.buttonStates});
+        // m_lastButtons is NOT advanced here: it may only describe button
+        // state the consumer will actually receive. If this edge overflows
+        // below and the baseline had already moved, the next identical
+        // reading would look button-stable, coalesce, and the edge (e.g. a
+        // release) would never be queued as one.
+        buttonEdge = true;
         // Any pending coalesced reading is older than this edge; delivering
         // it after the edge would replay stale state. Drop it.
         m_latestStates.remove(event.deviceId);
@@ -64,6 +69,10 @@ bool GameInputEventQueue::push(GameInputEvent event)
 
     if (m_discrete.size() + m_latestStates.size()
             < m_normalCapacity + m_emergencyReserve) {
+        if (buttonEdge) {
+            m_lastButtons.insert(event.deviceId,
+                                 {event.standardButtons, event.buttonStates});
+        }
         m_discrete.enqueue(std::move(event));
     } else {
         noteOverflowLocked(event.deviceId);

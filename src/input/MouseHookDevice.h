@@ -5,6 +5,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <future>
 #include <mutex>
 #include <thread>
@@ -60,7 +61,7 @@ public:
     // release was never captured, so acting on it means a stuck control.
     // Releases are processed regardless of generation: releasing an
     // unpressed control is a safe no-op, dropping a real release is not.
-    int generation() const { return m_generation; }
+    int generation() const { return m_generation.load(std::memory_order_acquire); }
 
     // Test seam: feeds one hook event through the real parsing/tracking path
     // (tst_mousehooklazy). `mouseData` is the MSLLHOOKSTRUCT field, so
@@ -83,11 +84,13 @@ private:
     std::thread m_thread;
     DWORD m_threadId = 0;      // worker thread id, target for the WM_QUIT stop signal
     bool m_running = false;    // owned by the caller's (GUI) thread
-    // Written on the caller's thread only while the worker is NOT running
-    // (start() bumps it before spawning, stop() after joining), so the
-    // worker reads a stable value with thread-creation/join ordering — no
-    // atomics needed.
-    int m_generation = 0;
+    // Written on the caller's (GUI) thread, read on the hook thread when an
+    // event is stamped. Today every write happens while no worker runs
+    // (start() bumps it before spawning, stop() after joining), but that
+    // ordering is an invariant of the call sites, not of the member; an
+    // atomic keeps a future start/stop reordering or the test seam from
+    // turning it into a data race.
+    std::atomic<int> m_generation{0};
 
     // Buttons currently down, tracked so stop() can release them logically.
     // Written on the worker thread, drained on the GUI thread in stop().

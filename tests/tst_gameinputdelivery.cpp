@@ -223,6 +223,36 @@ private slots:
         QCOMPARE(f.batches.first().events.size(), 1);
     }
 
+    void anOverflowedReleaseIsQueuedAsAnEdgeOnTheNextReading()
+    {
+        // aud3-f8: the per-device button baseline used to advance before the
+        // capacity check. A release that overflowed still became the
+        // baseline, so the next identical reading looked button-stable, was
+        // coalesced, and could be evicted by any later discrete event: the
+        // release never reached the consumer. Synchronous, no dispatcher.
+        GameInputEventQueue queue(1, 1);   // two slots in total
+        const QString pad = QStringLiteral("pad");
+        QVERIFY(queue.push(reading(pad, 0x1, 1)));                       // press
+        QVERIFY(queue.push(lifecycle(GameInputEventKind::DeviceAdded,
+                                     QStringLiteral("other"))));
+        QVERIFY(queue.push(reading(pad, 0x0, 2)));                       // release overflows
+        const auto overflowed = queue.take();
+        QVERIFY(overflowed.forceResync);
+        QCOMPARE(overflowed.events.at(0).standardButtons, 0x1u);
+
+        // The pad re-reports its released state, then a discrete event
+        // arrives. The release must survive as an ordered edge.
+        QVERIFY(queue.push(reading(pad, 0x0, 3)));
+        QVERIFY(queue.push(edge(QStringLiteral("other"), true, 4)));
+        const auto next = queue.take();
+        QVERIFY(!next.forceResync);
+        QCOMPARE(next.events.size(), 2);
+        QCOMPARE(next.events.at(0).deviceId, pad);
+        QCOMPARE(next.events.at(0).kind, GameInputEventKind::Reading);
+        QCOMPARE(next.events.at(0).standardButtons, 0x0u);
+        QCOMPARE(next.events.at(1).kind, GameInputEventKind::SystemButtonPressed);
+    }
+
     void hotplugDuringAStallKeepsLifecycleOrder()
     {
         Fixture f;

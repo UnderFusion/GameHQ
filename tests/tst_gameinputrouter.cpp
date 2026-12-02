@@ -382,6 +382,41 @@ private slots:
         QTRY_COMPARE(router.shadowReadingCount(), 1);
     }
 
+    void removedDeviceIsForgottenAndNotResetAgainOnShutdown()
+    {
+        // aud3-f8: per-device maps were never erased on DeviceRemoved, so they
+        // grew with every hot-plug and shutdown() reset and re-announced a
+        // controller that had already gone. Only live devices may be reset.
+        auto api = std::make_unique<FakeGameInputApi>();
+        auto* raw = api.get();
+        GameInputRouter router(std::move(api));
+        QSignalSpy connected(&router, &GameInputRouter::deviceConnected);
+        QSignalSpy disconnected(&router, &GameInputRouter::deviceDisconnected);
+        QSignalSpy reset(&router, &GameInputRouter::lifecycleReset);
+        QVERIFY(router.start());
+
+        raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
+        auto other = makeEvent(GameInputEventKind::DeviceAdded);
+        other.deviceId = QStringLiteral("device-b");
+        other.device.deviceId = other.deviceId;
+        other.device.rootId = QStringLiteral("pnp.root.device-b");
+        other.device.containerId = QStringLiteral("container-b");
+        raw->emitDevice(other);
+        QTRY_COMPARE(connected.size(), 2);
+        const QString removedId = connected.at(0).at(0).toString();
+        const QString liveId = connected.at(1).at(0).toString();
+        QVERIFY(removedId != liveId);
+
+        raw->emitDevice(makeEvent(GameInputEventKind::DeviceRemoved));
+        QTRY_COMPARE(disconnected.size(), 1);
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(reset.at(0).at(0).toString(), removedId);
+
+        router.shutdown();
+        QCOMPARE(reset.size(), 2);
+        QCOMPARE(reset.at(1).at(0).toString(), liveId);
+    }
+
     void changedLayoutReleasesHeldAndBlocksUntilConfirmed()
     {
         QTemporaryDir dir;
