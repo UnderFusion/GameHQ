@@ -473,7 +473,7 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
     }
     // The decisive check: the manifest on disk must still verify and must still
     // authorise exactly this package.
-    if (!verifyReleaseAuthorisation(out, error))
+    if (!verifyReleaseAuthorisation(out, error, &out.signedMinimumUpdaterVersion))
         return false;
     return true;
 }
@@ -527,7 +527,8 @@ void *openAuthorisingCaller(const Transaction &tx, bool &alreadyExited, std::str
     return process;
 }
 
-bool verifyReleaseAuthorisation(const Transaction &tx, std::string &error)
+bool verifyReleaseAuthorisation(const Transaction &tx, std::string &error,
+                                std::string *minimumUpdaterVersionOut)
 {
     const auto readFile = [](const std::filesystem::path &path, std::size_t limit,
                              std::vector<std::uint8_t> &out) {
@@ -598,6 +599,8 @@ bool verifyReleaseAuthorisation(const Transaction &tx, std::string &error)
         error = "the staged package length does not match the signed manifest";
         return false;
     }
+    if (minimumUpdaterVersionOut)
+        *minimumUpdaterVersionOut = accepted.manifest.minimumUpdaterVersion;
     return true;
 }
 

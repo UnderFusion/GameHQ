@@ -206,7 +206,9 @@ identical after any update, successful or rolled back.
    before it touches the archive (`updater::verifyReleaseAuthorisation`): the
    signature must still verify with a compiled key, the manifest and signature
    must match the transaction, and the manifest must authorise exactly this
-   version, artifact name, size and hash. It then waits on the retained handle
+   version, artifact name, size and hash. A helper older than the signed
+   manifest's `minimumUpdaterVersion` refuses before it signals READY, so the
+   app reports the rejection and keeps running. It then waits on the retained handle
    for that exact process. After COMMIT it requires an observed process exit
    within 60 seconds before changing the installation. It
    then extracts and
@@ -380,20 +382,50 @@ different stage count or a temp-located helper.
    `GameHQUpdater.exe`. The new helper stages as
    `GameHQUpdater.pending.exe` and is promoted to `GameHQUpdater.exe` only
    after the swap that shipped it completes successfully, so a bad helper
-   build can never strand the updater. `update-package.json` carries a
-   `minimumUpdaterVersion`; if the currently installed helper is older than
-   that, the app falls back to pointing the user at a manual download instead
-   of attempting a self-update it cannot safely perform.
+   build can never strand the updater. Both the signed release manifest and
+   `update-package.json` carry a `minimumUpdaterVersion` (release tooling
+   writes the same value from `packaging/minimum-updater-version.txt`). If the
+   installed helper is older than either, it refuses to stage or install and
+   the user is told to use the manual download; the signed value is checked
+   before the hand-off, the package value after extraction.
    The helper exposes a no-write `--self-test`; the launcher promotes a pending
    helper only when the global updater activity mutex is absent and that test
-   exits successfully. Invalid pending executables are discarded while the
-   existing helper remains untouched.
+   exits successfully. A pending executable that runs and fails or hangs in
+   its self-test, or that Windows reports as not a runnable image, is discarded
+   while the existing helper remains untouched. Any other launch failure (a
+   scanner or another reader holding the file, low resources) keeps the
+   pending helper for the next launch, because the package that shipped it
+   will not deliver it again.
 9. **Failure-injection suite** — an automated test matrix exercises every
    failure path deliberately: corrupted zip, checksum mismatch, interrupted
    download, read-only target, insufficient disk space, disconnected
    network, a failed file swap, and a new version that never reaches the
    health token. Every case must end with the previous version intact and
    running, and with `Captures/`/`gamehq-data/`/`portable.flag` unchanged.
+
+### Helper modes and who may run them
+
+The helper runs as the same user as GameHQ and never elevates, so none of
+these checks is a privilege boundary: a same-user process can already rewrite
+the program folder. They exist so that a late, duplicated or accidental helper
+run cannot damage a live installation. Every mode first takes the global
+`Local\GameHQUpdaterActive` mutex and a per-transaction mutex, and re-verifies
+the transaction and its signed manifest (`loadAndValidateTransaction`).
+
+| Mode | Mutates | Guard |
+| --- | --- | --- |
+| `--dry-run` | nothing (no log either) | none needed |
+| `--stage` | creates `.update/staging` only | schema 2, signed minimum helper version, hash-pinned package, ZIP validation; refuses an existing staging directory; live files untouched |
+| `--apply` | program files, data snapshot | schema 2, signed minimum, exact caller (pid + creation time), per-attempt READY/COMMIT handshake, observed caller exit; then a fresh extract and validation, snapshot, journalled swap and health check |
+| `--recover`, `--confirm-health` | restores or confirms an interrupted `--apply` | driven only by the phase marker, swap journal, snapshot and health token on disk; installs nothing new, so schema 1 transactions remain accepted |
+
+The swap moves the staged files without hashing them again. Under `--apply`
+they were extracted from the hash-pinned package moments earlier by the same
+helper run, and anything able to alter staging in that window could equally
+alter the installed files afterwards. The former single-step modes
+`--snapshot-data`, `--restore-data`, `--swap` and `--wait-health` had no
+production caller and skipped the caller proof, the phase marker and staged
+content validation; the helper now rejects them as unknown modes (exit 1).
 
 ## Diagnostics
 

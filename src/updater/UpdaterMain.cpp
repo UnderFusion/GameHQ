@@ -1,7 +1,5 @@
 #include "updater/UpdaterTransaction.h"
 #include "updater/UpdaterStaging.h"
-#include "updater/UpdaterDataSnapshot.h"
-#include "updater/UpdaterSwap.h"
 #include "updater/UpdaterHealth.h"
 #include "updater/UpdaterRecovery.h"
 #include "core/UpdaterHandshake.h"
@@ -76,6 +74,25 @@ std::wstring mutexNameFor(const std::filesystem::path &transactionPath)
     return L"Local\\GameHQUpdater-" + std::to_wstring(hash);
 }
 
+// Who may run each mode (aud3-f4). Every mode runs as the same user as the
+// app with no elevation, so this is not a privilege boundary: a same-user
+// process can already rewrite the program folder. The guards stop a stale,
+// duplicated or accidental helper run from damaging a live installation.
+//   --dry-run          writes nothing.
+//   --stage            needs schema 2 and the re-verified signed manifest; it only
+//                      creates .update/staging from the hash-pinned package and
+//                      refuses when staging already exists. Live files untouched.
+//   --apply            the only installing mode: exact caller (pid + creation
+//                      time), per-attempt READY/COMMIT handshake, observed caller
+//                      exit, then a fresh extract+validate, snapshot, journalled
+//                      swap and health check under the phase marker.
+//   --recover,
+//   --confirm-health   driven only by the on-disk phase marker, swap journal
+//                      and snapshot; they restore or confirm what an interrupted
+//                      --apply left behind and never install new content.
+// The former step modes (--snapshot-data, --restore-data, --swap and
+// --wait-health) had no production caller and bypassed the caller proof, the
+// phase marker and staged-content validation, so they are not accepted.
 int runTransaction(const std::filesystem::path &transactionPath, const std::wstring &mode,
                    const std::wstring &attemptId)
 {
@@ -101,6 +118,10 @@ int runTransaction(const std::filesystem::path &transactionPath, const std::wstr
     const bool recoveryMode = mode == L"--recover" || mode == L"--confirm-health";
     if (transaction.schemaVersion < 2 && mode != L"--dry-run" && !recoveryMode)
         return failWith("this update was prepared by an older GameHQ; run the update again", 2);
+    // Refuse before the --apply handshake signals READY, so the app keeps
+    // running and reports the rejection instead of shutting down for nothing.
+    if (!recoveryMode && mode != L"--dry-run" && !updater::helperMeetsSignedMinimum(transaction, error))
+        return failWith(error, 5);
     if (mode != L"--dry-run")
         note("GameHQUpdater " GAMEHQ_UPDATER_VERSION " starting mode "
              + std::string(mode.begin(), mode.end()) + " for version "
@@ -112,30 +133,6 @@ int runTransaction(const std::filesystem::path &transactionPath, const std::wstr
         int index = 1;
         for (const std::string &operation : updater::plannedOperations(transaction))
             std::cout << "PLAN " << index++ << ": " << operation << '\n';
-        return 0;
-    }
-    if (mode == L"--snapshot-data") {
-        if (!updater::createDataSnapshot(transaction.dataDir, transaction.dataSnapshotDir, error))
-            return failWith(error, 6);
-        note("DATA SNAPSHOT READY");
-        return 0;
-    }
-    if (mode == L"--restore-data") {
-        if (!updater::restoreDataSnapshot(transaction.dataDir, transaction.dataSnapshotDir, error))
-            return failWith(error, 7);
-        note("DATA SNAPSHOT RESTORED");
-        return 0;
-    }
-    if (mode == L"--swap") {
-        if (!updater::swapProgramFiles(transaction, error))
-            return failWith(error, 8);
-        note("PROGRAM FILES SWAPPED");
-        return 0;
-    }
-    if (mode == L"--wait-health") {
-        if (!updater::launchAndWaitForHealth(transaction, updater::kHealthTimeoutMs, error))
-            return failWith(error, 9);
-        note("UPDATED APPLICATION HEALTHY");
         return 0;
     }
     if (mode == L"--apply") {
@@ -203,8 +200,6 @@ int wmain(int argc, wchar_t **argv)
         return 0;
     }
     if (argc != (mode == L"--apply" ? 4 : 3) || (mode != L"--dry-run" && mode != L"--stage"
-                      && mode != L"--snapshot-data" && mode != L"--restore-data"
-                      && mode != L"--swap" && mode != L"--wait-health"
                       && mode != L"--apply" && mode != L"--recover" && mode != L"--confirm-health")) {
         std::cerr << "Usage: GameHQUpdater.exe <mode> <transaction.json> [apply-attempt-id]\n";
         return 1;

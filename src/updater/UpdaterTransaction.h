@@ -41,13 +41,20 @@ struct Transaction
     std::string artifactName;
     long long artifactSize = 0;
     std::string artifactSha256;
+    // Filled from the verified signed manifest by loadAndValidateTransaction,
+    // never from the transaction JSON. Installing modes refuse to run when
+    // this helper is older (UpdaterStaging helperMeetsSignedMinimum).
+    std::string signedMinimumUpdaterVersion;
 
     std::string phase;
 };
 
 // Re-verifies the signed manifest referenced by the transaction and confirms it
-// authorises exactly this package. Reads only; advances no trust state.
-bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &errorOut);
+// authorises exactly this package. Reads only; advances no trust state. When
+// minimumUpdaterVersionOut is given it receives the signed minimum helper
+// version of the verified manifest.
+bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &errorOut,
+                                std::string *minimumUpdaterVersionOut = nullptr);
 
 // Opens the exact process that authorised this transaction, confirming both the
 // process id and its creation time. Returns a handle with SYNCHRONIZE rights,

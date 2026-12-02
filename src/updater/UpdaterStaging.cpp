@@ -316,8 +316,26 @@ bool validateManifest(const std::filesystem::path &path, const updater::Transact
 
 namespace updater
 {
+bool helperMeetsSignedMinimum(const Transaction &tx, std::string &error)
+{
+    if (!std::regex_match(tx.signedMinimumUpdaterVersion,
+                          std::regex(R"([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})"))) {
+        error = "the signed release manifest carries no usable minimum updater version";
+        return false;
+    }
+    if (versionParts(GAMEHQ_UPDATER_VERSION) < versionParts(tx.signedMinimumUpdaterVersion)) {
+        error = "this release requires a newer updater helper ("
+            + tx.signedMinimumUpdaterVersion + "); use the manual update download";
+        return false;
+    }
+    return true;
+}
+
 bool extractAndValidatePackage(const Transaction &tx, std::string &error)
 {
+    // Checked before staging exists, so a refused package leaves no trace.
+    if (!helperMeetsSignedMinimum(tx, error))
+        return false;
     // This helper ships with the installed release, so its own version is the
     // installed floor. The app only offers newer releases; refusing older ones
     // here keeps a hand-written transaction from installing an older (still
