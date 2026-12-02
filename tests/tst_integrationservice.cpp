@@ -38,6 +38,7 @@ private slots:
     void overlappingPlayniteReconnectKeepsLiveState();
     void handlerDisconnectDuringBufferedFramesIsSafe();
     void sessionsPerSourceAreCappedOldestFirst();
+    void relaunchingAGameEndsItsEarlierSession();
     void pipeClientsAreIdentifiedByProcessPath();
 };
 
@@ -673,6 +674,67 @@ void IntegrationServiceTest::sessionsPerSourceAreCappedOldestFirst()
     QVERIFY(held.contains(QStringLiteral("s%1").arg(cap * 4 - 1)));
     // Another source's entry is never evicted by Playnite's flood.
     QCOMPARE(context.sessionCount() - held.size(), 1);
+}
+
+// aud3-f12: Playnite 0.4.14 and older overwrote a game's session on a new
+// launch without reporting the old one stopped. A new session of the same
+// game from the same source must end the earlier one, so no ghost stays.
+void IntegrationServiceTest::relaunchingAGameEndsItsEarlierSession()
+{
+    const QString playnite = QStringLiteral("GameHQ.Playnite");
+    integration::ExternalGameContext context;
+    QString error;
+    auto launch = [](const QString &session, const QString &game, quint32 pid) {
+        QJsonObject object{ { QStringLiteral("sessionId"), session },
+                            { QStringLiteral("playniteGameId"), game },
+                            { QStringLiteral("name"), QStringLiteral("Example") } };
+        if (pid)
+            object[QStringLiteral("startedProcessId")] = int(pid);
+        return object;
+    };
+    auto ids = [&context] {
+        QStringList held;
+        for (const integration::ExternalGameSession &session : context.sessions())
+            held << session.sourceId + QLatin1Char('/') + session.sessionId;
+        held.sort();
+        return held;
+    };
+    QVERIFY2(context.upsert(playnite, launch(QStringLiteral("old"), QStringLiteral("game-a"), 0),
+                            QStringLiteral("starting"), error), qPrintable(error));
+    QVERIFY(context.upsert(playnite, launch(QStringLiteral("old"), QStringLiteral("game-a"), 55),
+                           QStringLiteral("started"), error));
+    QVERIFY(context.upsert(playnite, launch(QStringLiteral("other"), QStringLiteral("game-b"), 66),
+                           QStringLiteral("started"), error));
+    QVERIFY(context.upsert(QStringLiteral("Other"), launch(QStringLiteral("x"), QStringLiteral("game-a"), 77),
+                           QStringLiteral("started"), error));
+    // A session without a game id never supersedes anything.
+    QVERIFY(context.upsert(playnite, QJsonObject{ { QStringLiteral("sessionId"), QStringLiteral("anon") } },
+                           QStringLiteral("started"), error));
+    QCOMPARE(context.sessionCount(), 4);
+
+    const quint64 before = context.stateVersion();
+    QVERIFY(context.upsert(playnite, launch(QStringLiteral("new"), QStringLiteral("game-a"), 0),
+                           QStringLiteral("starting"), error));
+    QVERIFY(context.stateVersion() != before);
+    QCOMPARE(ids(), (QStringList{ QStringLiteral("GameHQ.Playnite/anon"), QStringLiteral("GameHQ.Playnite/new"),
+                                  QStringLiteral("GameHQ.Playnite/other"), QStringLiteral("Other/x") }));
+    // The old launch's process no longer vouches for anything.
+    QCOMPARE(context.matchForeground(55, QStringLiteral("C:/Games/x.exe"), false, {}).confidence,
+             integration::MatchConfidence::None);
+    // A late "stopped" for the superseded session is harmless; updating the
+    // new session keeps it.
+    QVERIFY(!context.remove(playnite, QStringLiteral("old")));
+    QVERIFY(context.upsert(playnite, launch(QStringLiteral("new"), QStringLiteral("game-a"), 88),
+                           QStringLiteral("started"), error));
+    QCOMPARE(context.sessionCount(), 4);
+    QCOMPARE(context.matchForeground(88, QStringLiteral("C:/Games/x.exe"), false, {}).confidence,
+             integration::MatchConfidence::ExactProcess);
+
+    // The fixed plugin reports the old session stopped before the new start.
+    QVERIFY(context.remove(playnite, QStringLiteral("new")));
+    QVERIFY(context.upsert(playnite, launch(QStringLiteral("third"), QStringLiteral("game-a"), 0),
+                           QStringLiteral("starting"), error));
+    QCOMPARE(context.sessionCount(), 4);
 }
 
 void IntegrationServiceTest::pipeClientsAreIdentifiedByProcessPath()

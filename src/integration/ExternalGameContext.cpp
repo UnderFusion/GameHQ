@@ -336,6 +336,23 @@ bool ExternalGameContext::upsert(const QString &sourceId, const QJsonObject &obj
     QWriteLocker locker(&m_lock);
     const QString sessionKey = key(sourceId, session.sessionId);
     if (!m_sessions.contains(sessionKey)) {
+        // Playnite runs one session per game: a new launch of the same game
+        // ends the earlier one even when its "stopped" never arrived (plugin
+        // 0.4.14 and older overwrote it silently), so no ghost session lingers.
+        // A reconnect snapshot (replaceSource) stays authoritative as sent.
+        if (!session.playniteGameId.isEmpty()) {
+            for (auto it = m_sessions.begin(); it != m_sessions.end();) {
+                if (it->sourceId == sourceId && it->playniteGameId == session.playniteGameId) {
+                    if (allowLifecycleLog()) {
+                        qInfo().noquote() << QStringLiteral("Playnite session superseded: game=%1 session=%2")
+                                                 .arg(logSafe(it->name, 64), logSafe(it->sessionId.left(8), 8));
+                    }
+                    it = m_sessions.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+        }
         int held = 0;
         auto oldest = m_sessions.end();
         for (auto it = m_sessions.begin(); it != m_sessions.end(); ++it) {

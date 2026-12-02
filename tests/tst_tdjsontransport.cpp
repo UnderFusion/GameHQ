@@ -1,5 +1,6 @@
 #include "telegram/TdJsonTransport.h"
 
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
 #include <QThread>
@@ -24,8 +25,11 @@ const char kUpdate[] = "{\"@type\":\"updateOption\",\"name\":\"version\"}";
 int fakeCreateClientId() { return 1; }
 void fakeSend(int, const char*) {}
 const char* fakeExecute(const char*) { return nullptr; }
+std::atomic<QThread*> g_receiveThread{ nullptr };
+
 const char* fakeReceive(double)
 {
+    g_receiveThread = QThread::currentThread();
     ++g_receiveCalls;
     if (g_block.load()) {
         g_inBlockedReceive = true;
@@ -83,6 +87,7 @@ private slots:
     void aLateReceiveNeverOutlivesItsTransportUnsafely()
     {
         int received = 0;
+        QPointer<QThread> worker;
         {
             auto transport = std::make_unique<telegram::TdJsonTransport>(fakeApi());
             connect(transport.get(), &telegram::TdTransport::received, this, [&] { ++received; });
@@ -90,6 +95,9 @@ private slots:
             QTRY_VERIFY(received >= 1);
             g_block = true;
             QTRY_VERIFY(g_inBlockedReceive.load());
+            // The worker is blocked, so its QThread is alive; watch it.
+            worker = g_receiveThread.load();
+            QVERIFY(worker);
             // stop() gives up after its bounded wait. It must neither delete
             // the running thread nor leave it pointing at this transport.
             transport.reset();
@@ -103,6 +111,8 @@ private slots:
         QTest::qWait(800);   // the worker exits instead of receiving again
         QCOMPARE(g_receiveCalls.load(), calls);
         QCOMPARE(received, receivedAtDestruction);
+        // The abandoned thread is deleted once it ends, not leaked (aud3-f12).
+        QTRY_VERIFY(worker.isNull());
     }
 };
 

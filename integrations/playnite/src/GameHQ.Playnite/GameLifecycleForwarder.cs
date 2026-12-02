@@ -36,6 +36,12 @@ namespace GameHQ.Playnite
 
         public void GameStarting(Game game)
         {
+            // A new launch of a game supersedes its earlier session (Playnite
+            // never reports that one as stopped): end it first so GameHQ,
+            // which keys sessions by id, keeps no ghost running session.
+            Session superseded;
+            if (_sessions.TryRemove(game.Id, out superseded))
+                _client.Send(BuildGameMessage("playnite.game.stopped", superseded));
             var session = new Session(Guid.NewGuid(), game, _api);
             _sessions[game.Id] = session;
             _client.Send(BuildGameMessage("playnite.game.starting", session));

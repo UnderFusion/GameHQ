@@ -121,10 +121,12 @@ void TdJsonTransport::stop()
     // and clean up then; it no longer references this transport.
     qWarning() << "Telegram: TDLib receive did not return within" << kStopWaitMs
                << "ms; its worker will finish on its own";
+    // Connect before checking: a thread that finished between the check and
+    // the connect would otherwise never be deleted. If it has finished by
+    // now, delete it here; that also drops a deleteLater it may have queued.
+    QObject::connect(thread, &QThread::finished, thread, &QObject::deleteLater);
     if (thread->isFinished())
         delete thread;
-    else
-        QObject::connect(thread, &QThread::finished, thread, &QObject::deleteLater);
 }
 
 } // namespace telegram
