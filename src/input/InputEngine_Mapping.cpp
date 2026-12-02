@@ -22,6 +22,31 @@
 // gesture at all. The order below is the whole guarantee:
 //   prepare -> compare -> snapshot -> invalidate -> publish -> gate.
 
+namespace {
+// Holds m_mappingSwitchRunning for one refreshResolvedPreset() pass and clears
+// it on every exit path, including an exception thrown mid-switch.
+// release() clears it early, for the one exit that must clear it before the
+// final notification.
+class MappingSwitchGuard
+{
+public:
+    explicit MappingSwitchGuard(bool& running) : m_running(&running) { running = true; }
+    ~MappingSwitchGuard() { release(); }
+    MappingSwitchGuard(const MappingSwitchGuard&) = delete;
+    MappingSwitchGuard& operator=(const MappingSwitchGuard&) = delete;
+    void release()
+    {
+        if (m_running) {
+            *m_running = false;
+            m_running = nullptr;
+        }
+    }
+
+private:
+    bool* m_running;
+};
+}  // namespace
+
 QString InputEngine::mappingChainKey(const QString& group, const QString& profile) const
 {
     return group + QChar(0x1f) + profile;
@@ -185,7 +210,7 @@ void InputEngine::refreshResolvedPreset()
     if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
         return;
 
-    m_mappingSwitchRunning = true;
+    MappingSwitchGuard switchGuard(m_mappingSwitchRunning);
 
     // The buffered provider candidate (if any) is a live route too: the pad is
     // delivering input right now, so its route is planned with every other live
@@ -279,8 +304,7 @@ void InputEngine::refreshResolvedPreset()
         // The served state did not change, but the game context may have: the
         // export still gets the current snapshot.
         publishMappingDiagnostics();
-        m_mappingSwitchRunning = false;
-        return;
+        return;   // the guard clears m_mappingSwitchRunning
     }
 
     // 3. Snapshot the boundary before anything is invalidated. Only meant
@@ -328,7 +352,8 @@ void InputEngine::refreshResolvedPreset()
     // The mapping-derived navigation repeat is a press of one table still
     // ticking: it ends only when THAT route changed, never because some other
     // route did.
-    if (!m_repeatTrigger.isEmpty() && routeChanged(m_repeatRouteGroup, m_repeatRouteProfile))
+    if (m_navRepeat.isRepeating()
+        && routeChanged(m_navRepeat.routeGroup(), m_navRepeat.routeProfile()))
         stopNavRepeat();
     // The legacy View/Back capability fallback belongs to one controller
     // profile: only that profile's entry is stale.
@@ -383,7 +408,9 @@ void InputEngine::refreshResolvedPreset()
     if (routeChanged(QStringLiteral("keyboard"), QString()))
         syncKeyboardHotkeys();
     publishMappingDiagnostics();
-    m_mappingSwitchRunning = false;
+    // Cleared before the signal, as before: a listener may start the next
+    // refresh from mappingTablesChanged.
+    switchGuard.release();
     emit mappingTablesChanged();
 }
 

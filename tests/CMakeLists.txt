@@ -451,13 +451,15 @@ gamehq_add_test(tst_inputengineshutdown
     "${CMAKE_SOURCE_DIR}/src/input/Gamepad.h")
 foreach(unit IN ITEMS
     InputEngine InputEngine_Arbitration InputEngine_HidHide InputEngine_Mapping
+    InputEngine_Wiring InputEngine_Providers InputEngine_Actions
+    InputEngine_KeyboardMouse InputEngine_Diagnostics NavRepeater
     MouseHookDevice BindingRuntime BindingEditorModel BindingResolver
     BindingEditorModel_Persistence BindingEditorModel_AssignmentEditor
     MappingPresetMaterializer MappingAssignmentResolver MappingPresetModel
     BindingPattern BindingRelation ContextOverrideCatalog InputPatternRecognizer
     ActionCatalog ControlId ControllerIdentity GestureTiming HotkeyManager
     DualSenseDevice DualSenseDevice_RawInputWindow DualSenseDevice_SourceArbitration
-    DualSenseDevice_ReportDecoding SonyHidReader XInputDevice WinMMDevice RawInputApi HidCloakMonitor
+    DualSenseDevice_ReportDecoding SonyHidReader SonyReportQueue XInputDevice WinMMDevice RawInputApi HidCloakMonitor
     SelectiveRawHidFallback RawHidBindingCatalog ProviderIntegration
     PhysicalControllerRegistry CapabilityEventRouter ExtraButtonCatalog
     InputDiagnostics InputRateMonitor PerfTrace EventLoopStallMonitor

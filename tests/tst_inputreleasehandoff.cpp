@@ -794,9 +794,9 @@ void InputReleaseHandoffTest::promotionStillCancelsOrdinaryNavigation()
     engine->setOverlayVisible(true); // Does not require a foreground desktop window.
     QSignalSpy steps(engine.get(), &InputEngine::overlayNavigateVertical);
     sony->press(ControlId::DpadDown);
-    QVERIFY(engine->m_repeatTick->isActive());
+    QVERIFY(engine->m_navRepeat.tick()->isActive());
     promoteXbox(sony);
-    QVERIFY(!engine->m_repeatTick->isActive());
+    QVERIFY(!engine->m_navRepeat.tick()->isActive());
     const int after = steps.count();
     QTest::qWait(300);
     QCOMPARE(steps.count(), after);

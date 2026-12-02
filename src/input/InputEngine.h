@@ -17,6 +17,7 @@
 
 #include "gameinput/NeutralHandoff.h"
 #include "input/HeldControlTracker.h"
+#include "input/NavRepeater.h"
 
 class ConfigManager;
 class CaptureDatabase;
@@ -249,6 +250,14 @@ private:
     friend class PresetSwitchTest;
     friend class GameSessionPresetTest;
     void shutdown();
+    // Constructor wiring (InputEngine_Wiring.cpp). Each runs exactly once, from
+    // the constructor, in the order the constructor lists them.
+    void wireBindingEditor();
+    void wireConfig();
+    void wireKeyboardMouse();
+    void createLegacyBackends();
+    void createGameInput();
+    void wireSonyBackend();
     void migrateLegacyHoldSetting();
     void applyGestureTiming();
     void syncKeyboardHotkeys();
@@ -325,10 +334,11 @@ private:
     void dispatchAction(const QString& actionId, const QString& triggerCode = {},
                         const QString& deviceGroup = {}, const QString& deviceProfile = {});
 
-    // Dispatch table handlers — one per entry in the static table inside
-    // InputEngine.cpp. Each is a thin wrapper around the signal emission +
-    // nav-repeat booking that the old if/else chain performed inline.
-    using Self = InputEngine;
+    // The action dispatch table lives in InputEngine_Actions.cpp: one entry per
+    // bindable action, each a thin wrapper around the signal emission + the
+    // nav-repeat booking. A directional repeat entry funnels through here.
+    void startSignalRepeat(const QString& triggerCode, int direction,
+                           void (InputEngine::*signal)(int));
     // The device group of the action currently being dispatched. Valid only
     // inside dispatchAction().
     CaptureRequest::Source m_dispatchSource = CaptureRequest::Source::Unknown;
@@ -338,60 +348,10 @@ private:
     // belongs to. Keyboard/mouse have no profile layer, so it is empty there.
     QString m_dispatchGroup;
     QString m_dispatchProfile;
-    void handleScreenshot(const QString&)
-    {
-        emit screenshotRequested(CaptureRequest::create(m_dispatchSource));
-    }
-    void handleSaveReplay(const QString&)
-    {
-        emit replayRequested(CaptureRequest::create(m_dispatchSource));
-    }
-    void handleToggleOverlay(const QString&)          { emit overlayToggleRequested(); }
-    void handleToggleDesktop(const QString&)          { emit desktopWindowToggleRequested(); }
-    void handleOverlayNavigateLeft(const QString& tc)  { startNavRepeat(tc, -1, [this](int d) { emit overlayNavigate(d); }); }
-    void handleOverlayNavigateRight(const QString& tc) { startNavRepeat(tc,  1, [this](int d) { emit overlayNavigate(d); }); }
-    void handleOverlayNavigateUp(const QString& tc)    { startNavRepeat(tc, -1, [this](int d) { emit overlayNavigateVertical(d); }); }
-    void handleOverlayNavigateDown(const QString& tc)  { startNavRepeat(tc,  1, [this](int d) { emit overlayNavigateVertical(d); }); }
-    void handleOverlayConfirm(const QString&)          { emit overlayConfirm(); }
-    void handleOverlayBack(const QString&)             { emit overlayHideRequested(); }
-    void handleOverlayFavorite(const QString&)         { emit overlayFavorite(); }
-    void handleOverlayMenu(const QString&)             { emit overlayMenu(); }
-    void handleOverlaySidebarToggle(const QString&)    { emit overlaySidebarToggle(); }
-    void handleOverlayGamePrev(const QString& tc)      { startNavRepeat(tc, -1, [this](int d) { emit overlayGameStep(d); }); }
-    void handleOverlayGameNext(const QString& tc)      { startNavRepeat(tc,  1, [this](int d) { emit overlayGameStep(d); }); }
-    void handleDesktopNavigateLeft(const QString& tc)  { startNavRepeat(tc, -1, [this](int d) { emit desktopNavigate(d); }); }
-    void handleDesktopNavigateRight(const QString& tc) { startNavRepeat(tc,  1, [this](int d) { emit desktopNavigate(d); }); }
-    void handleDesktopNavigateUp(const QString& tc)    { startNavRepeat(tc, -1, [this](int d) { emit desktopNavigateVertical(d); }); }
-    void handleDesktopNavigateDown(const QString& tc)  { startNavRepeat(tc,  1, [this](int d) { emit desktopNavigateVertical(d); }); }
-    void handleDesktopConfirm(const QString&)          { emit desktopConfirm(); }
-    void handleDesktopBack(const QString&)             { emit desktopBack(); }
-    void handleDesktopFavorite(const QString&)         { emit desktopFavorite(); }
-    void handleDesktopMenu(const QString&)             { emit desktopMenu(); }
-    void handleDesktopTabPrev(const QString&)          { emit desktopTabStep(-1); }
-    void handleDesktopTabNext(const QString&)          { emit desktopTabStep(1); }
-    void handleDesktopSettings(const QString&)         { emit desktopSettings(); }
-    // Zoom repeats while the trigger is held, like the nav buttons — holding
-    // R2 should sweep the thumbnails up, not step once per pull.
-    void handleDesktopZoomOut(const QString& tc)       { startNavRepeat(tc, -1, [this](int d) { emit desktopZoom(d); }); }
-    void handleDesktopZoomIn(const QString& tc)        { startNavRepeat(tc,  1, [this](int d) { emit desktopZoom(d); }); }
-    void handleDesktopScrollUp(const QString& tc)      { startNavRepeat(tc, -1, [this](int d) { emit desktopScroll(d); }); }
-    void handleDesktopScrollDown(const QString& tc)    { startNavRepeat(tc,  1, [this](int d) { emit desktopScroll(d); }); }
-    void handleDesktopBulkToggle(const QString&)       { emit desktopBulkToggle(); }
-    void handlePlaybackPlayPause(const QString&)       { emit playbackPlayPause(); }
-    void handlePlaybackSeekBack(const QString& tc)     { startNavRepeat(tc, -1, [this](int d) { emit playbackSeek(d); }); }
-    void handlePlaybackSeekForward(const QString& tc)  { startNavRepeat(tc,  1, [this](int d) { emit playbackSeek(d); }); }
-    void handleFrameGrab(const QString&)               { emit frameGrabRequested(); }
-
-    // Hold-to-repeat for navigation buttons (D-pad ↑↓←→, L1, R1). The pad
-    // only delivers press edges to QML, so the repeat lives here: the signal
-    // fires once on press, then — if the button stays held — again 220 ms
-    // later (no initial delay), then accelerating until release. Same UX as
-    // keyboard auto-repeat in QML (see components/NavRepeat.qml).
-    //   startInterval: 220 ms between the first auto-repeats (also the
-    //                  tap-release guard — release before this fires once)
-    //   acceleration: each tick multiplies the interval by this (0.77 = 0.88²,
-    //                 2x the shrink-per-tick of the original 0.88)
-    //   minInterval: floor at 70 ms (≈14 steps/sec)
+    // Hold-to-repeat for navigation actions; the state and its re-entrancy
+    // contract live in NavRepeater (input/NavRepeater.h). startNavRepeat()
+    // records the dispatch in progress (m_dispatchGroup/m_dispatchProfile) as
+    // the repeat's mapping route.
     void startNavRepeat(const QString& triggerCode, int direction,
                         std::function<void(int)> emitter);
     void stopNavRepeat();
@@ -547,19 +507,8 @@ private:
     QTimer* m_fixWatch = nullptr;        // polls the elevated helper process
     void* m_fixProcess = nullptr;        // HANDLE of the elevated helper (or null)
 
-    QTimer* m_repeatTick = nullptr;      // accelerating repeat timer
-    QString m_repeatTrigger;             // trigger code currently repeating
-    QStringList m_repeatControls;        // its controls (both parts of a chord)
-    // The mapping route the running repeat started from (device group +
-    // canonical logical profile). A cpo-p05 switch ends a repeat whose own
-    // table was replaced and leaves a repeat belonging to any other route
-    // ticking: the repeat is a press of one table, not of the runtime.
-    QString m_repeatRouteGroup;
-    QString m_repeatRouteProfile;
-    int m_repeatDirection = 0;
-    std::function<void(int)> m_repeatEmitter;
-    // Bumped by every start/stop: a tick whose emitter restarted or ended the
-    // repeat (e.g. an overlay close) must not touch the new state afterwards.
-    quint64 m_repeatGeneration = 0;
+    // Hold-to-repeat state (D-pad, L1/R1, zoom, scroll, seek). Its tick timer
+    // is a child of this engine.
+    NavRepeater m_navRepeat;
 };
 class Gamepad;

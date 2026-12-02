@@ -28,7 +28,7 @@ private slots:
         engine->startNavRepeat("DpadDown", 1, [&](int) { ++repeats; });
         QCOMPARE(repeats, 1);
         QVERIFY(QMetaObject::invokeMethod(engine.get(), "cancelNavigationRepeat"));
-        QVERIFY(!engine->m_repeatTick->isActive());
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
         QTest::qWait(260);
         QCOMPARE(repeats, 1);
         // A fresh navigation press still works after the modal boundary.
@@ -62,8 +62,8 @@ private slots:
         });
         QTRY_COMPARE(stopCalls, 2);
         QCOMPARE(seenAfterStop, owned);
-        QVERIFY(!engine->m_repeatTick->isActive());
-        QVERIFY(!engine->m_repeatEmitter);
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
+        QVERIFY(!engine->m_navRepeat.hasEmitter());
 
         int replaced = 0;
         int replacementSteps = 0;
@@ -73,9 +73,9 @@ private slots:
             raw->startNavRepeat("DpadLeft", -1, [&replacementSteps](int) { ++replacementSteps; });
         });
         QTRY_COMPARE(replaced, 2);
-        QCOMPARE(engine->m_repeatTrigger, QStringLiteral("DpadLeft"));
-        QVERIFY(engine->m_repeatTick->isActive());
-        QCOMPARE(engine->m_repeatTick->interval(), 220);   // not accelerated by the old tick
+        QCOMPARE(engine->m_navRepeat.trigger(), QStringLiteral("DpadLeft"));
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
+        QCOMPARE(engine->m_navRepeat.tick()->interval(), 220);   // not accelerated by the old tick
         engine->stopNavRepeat();
     }
 
@@ -169,9 +169,9 @@ private slots:
         engine->shutdown();
         engine->shutdown(); // idempotent
         QVERIFY(!mouse->isRunning());
-        QVERIFY(!engine->m_repeatTick->isActive());
-        QVERIFY(engine->m_repeatTrigger.isEmpty());
-        QVERIFY(!engine->m_repeatEmitter);
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
+        QVERIFY(engine->m_navRepeat.trigger().isEmpty());
+        QVERIFY(!engine->m_navRepeat.hasEmitter());
         // aud3-f5: raw backend aliases die with m_pads, never after them.
         QVERIFY(!engine->m_activeBackend);
         QVERIFY(!engine->m_sonyPad);

@@ -124,7 +124,11 @@ qt_add_executable(GameHQ
     input/EventLoopStallMonitor.cpp input/EventLoopStallMonitor.h
     input/InputEngine.cpp input/InputEngine.h
     input/InputEngine_Arbitration.cpp input/InputEngine_HidHide.cpp
-    input/InputEngine_Mapping.cpp
+    input/InputEngine_Mapping.cpp input/InputEngine_Wiring.cpp
+    input/InputEngine_Providers.cpp input/InputEngine_Actions.cpp
+    input/InputEngine_KeyboardMouse.cpp input/InputEngine_Diagnostics.cpp
+    input/InputEngine_Internal.h
+    input/NavRepeater.cpp input/NavRepeater.h
     notify/NotificationCenter.cpp notify/NotificationCenter.h
     notify/ToastModel.cpp notify/ToastModel.h
     overlay/ForegroundAcquirer.cpp overlay/ForegroundAcquirer.h

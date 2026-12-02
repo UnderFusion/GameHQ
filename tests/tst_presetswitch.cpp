@@ -935,8 +935,8 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
 
     // A keyboard navigation repeat is running (its route is the keyboard chain).
     QVERIFY(engine->handleKeyPressed(Qt::Key_F9, 0));
-    QVERIFY(engine->m_repeatTick->isActive());
-    QCOMPARE(engine->m_repeatRouteGroup, QStringLiteral("keyboard"));
+    QVERIFY(engine->m_navRepeat.tick()->isActive());
+    QCOMPARE(engine->m_navRepeat.routeGroup(), QStringLiteral("keyboard"));
 
     // Replacing the CONTROLLER route's table leaves it running: that repeat is
     // a press of the keyboard table, which did not move.
@@ -944,7 +944,7 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
                                      QStringLiteral("xinput.slot0"), second));
     engine->refreshResolvedPreset();
     QCOMPARE(engine->mappingInstalledPresetId(kController, profile), second);
-    QVERIFY(engine->m_repeatTick->isActive());
+    QVERIFY(engine->m_navRepeat.tick()->isActive());
 
     QVERIFY(engine->m_overlayVisible);              // overlay stays open
     QCOMPARE(engine->m_desktopFocused, desktopFocused);
@@ -955,7 +955,7 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
     assignGroupDefault(kKeyboard, keyboardPreset);
     engine->refreshResolvedPreset();
     QCOMPARE(engine->mappingEffectiveSource(kKeyboard, QString()), QStringLiteral("group_default"));
-    QVERIFY(!engine->m_repeatTick->isActive());
+    QVERIFY(!engine->m_navRepeat.tick()->isActive());
 
     engine->setOverlayVisible(false);
 }
@@ -1111,16 +1111,16 @@ void PresetSwitchTest::releasingEitherChordPartEndsTheRepeat()
         int steps = 0;
         engine->startNavRepeat(chord, -1, [&steps](int) { ++steps; });
         QCOMPARE(steps, 1);
-        QVERIFY(engine->m_repeatTick->isActive());
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
         engine->stopNavRepeatOnRelease(ControlId::FaceSouth);   // unrelated
-        QVERIFY(engine->m_repeatTick->isActive());
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
         engine->stopNavRepeatOnRelease(released);
-        QVERIFY(!engine->m_repeatTick->isActive());
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
     }
     // A single-control repeat still ends on its own release.
     engine->startNavRepeat(ControlId::DpadLeft, -1, [](int) {});
     engine->stopNavRepeatOnRelease(ControlId::DpadLeft);
-    QVERIFY(!engine->m_repeatTick->isActive());
+    QVERIFY(!engine->m_navRepeat.tick()->isActive());
 }
 
 // The buffered provider candidate is resolved per route too: another route's
