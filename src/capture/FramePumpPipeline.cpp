@@ -911,7 +911,8 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
         return;
     stopPump();
     m_pumpGeneration = generation;
-    m_bufferState = ReplayBufferState::Starting;
+    // Not signalled: the GUI already marked this generation Starting.
+    setBufferState(ReplayBufferState::Starting);
     if (m_updatePreparing) {
         reportBufferState(ReplayBufferState::Failed,
                           QStringLiteral("Replay capture is paused for an update"));
@@ -994,14 +995,20 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
     }
 }
 
-void FramePumpWorker::reportBufferState(ReplayBufferState::State state, const QString& reason)
+bool FramePumpWorker::setBufferState(ReplayBufferState::State state, const QString& reason)
 {
     if (m_bufferState == state)
-        return;
+        return false;
     m_bufferState = state;
     m_audioFailure = state == ReplayBufferState::Failed && ReplayBufferState::isAudioFailure(reason)
         ? reason : QString();
-    emit bufferStateChanged(m_pumpGeneration, state, reason);
+    return true;
+}
+
+void FramePumpWorker::reportBufferState(ReplayBufferState::State state, const QString& reason)
+{
+    if (setBufferState(state, reason))
+        emit bufferStateChanged(m_pumpGeneration, state, reason);
 }
 
 void FramePumpWorker::checkReplayReadiness()
@@ -1029,7 +1036,9 @@ void FramePumpWorker::stopPumpForGeneration(quint64 generation)
 
 void FramePumpWorker::stopPump()
 {
-    m_bufferState = ReplayBufferState::Stopped;
+    // Not signalled: the GUI requested the stop. A stopped buffer must not
+    // keep answering saves with the previous pipeline's audio failure.
+    setBufferState(ReplayBufferState::Stopped);
     if (!m_pipe)
         return;
     if (m_screenshotPending) {

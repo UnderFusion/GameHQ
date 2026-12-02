@@ -349,6 +349,63 @@ private slots:
     // #37: an idle app that starts drawing again while its one-shot
     // screenshot is in flight must not stop the poll timer serving that
     // screenshot; the replay rebuild waits until the screenshot is done.
+    void refusedSaveClaimNeverDispatchesOrLeavesASavePending()
+    {
+        // aud3-f11: a save whose owner claim fails must be refused cleanly. It
+        // must not become pending, must not take over the active operation id
+        // and must not be queued on the worker.
+        FramePumpService pump(nullptr, nullptr);
+        pump.m_autoTimer->stop();
+        const quint64 token = pump.m_owners.acquireManual(0, 90);
+        QVERIFY(token);
+        QCOMPARE(pump.dispatchReplaySave(token + 1, 41, QStringLiteral("t1")),
+                 QStringLiteral("Could not start replay save"));
+        QVERIFY(!pump.m_owners.savePending());
+        QCOMPARE(pump.m_activeReplayOperation, 0ULL);
+        QVERIFY(pump.m_owners.owns(ReplayBufferOwners::ManualSave)); // cold owner kept
+
+        // A second claim while one export is admitted keeps the first one's id.
+        QVERIFY(pump.m_owners.beginSave(token));
+        pump.m_activeReplayOperation = 7;
+        QCOMPARE(pump.dispatchReplaySave(token, 42, QStringLiteral("t2")),
+                 QStringLiteral("A replay save is already in progress"));
+        QVERIFY(pump.m_owners.savePending());
+        QCOMPARE(pump.m_activeReplayOperation, 7ULL);
+        QVERIFY(pump.m_owners.finishSave(token));
+        pump.m_activeReplayOperation = 0;
+    }
+
+    void workerSaveAnswerNeverReusesAnEarlierAudioFailure()
+    {
+        // aud3-f11: stopPump()/startPump() used to write m_bufferState
+        // directly, leaving the previous Failed state's audio reason behind as
+        // the answer for every later refused save.
+        FramePumpWorker worker;
+        QSignalSpy failed(&worker, &FramePumpWorker::clipFailed);
+        worker.reportBufferState(ReplayBufferState::Failed, ReplayBufferState::audioFailure());
+        QVERIFY(!worker.saveGuard(QStringLiteral("a")));
+        QCOMPARE(failed.takeFirst().at(1).toString(), ReplayBufferState::audioFailure());
+
+        worker.stopPump();
+        QCOMPARE(worker.m_bufferState, ReplayBufferState::Stopped);
+        QVERIFY(!worker.saveGuard(QStringLiteral("b")));
+        QCOMPARE(failed.takeFirst().at(1).toString(),
+                 ReplayBufferState::saveRejection(ReplayBufferState::Stopped));
+
+        // The re-arm path writes Starting through the same setter.
+        worker.reportBufferState(ReplayBufferState::Failed, ReplayBufferState::gameAudioFailure());
+        QVERIFY(worker.setBufferState(ReplayBufferState::Starting));
+        QVERIFY(!worker.saveGuard(QStringLiteral("c")));
+        QCOMPARE(failed.takeFirst().at(1).toString(),
+                 ReplayBufferState::saveRejection(ReplayBufferState::Starting));
+
+        // A later non-audio failure does not inherit an audio reason either.
+        worker.reportBufferState(ReplayBufferState::Failed, QStringLiteral("recorder failed"));
+        QVERIFY(!worker.saveGuard(QStringLiteral("d")));
+        QCOMPARE(failed.takeFirst().at(1).toString(),
+                 ReplayBufferState::saveRejection(ReplayBufferState::Failed));
+    }
+
     void framesResumingDuringAOneShotScreenshotKeepItsPollTimer()
     {
         FramePumpWorker worker;

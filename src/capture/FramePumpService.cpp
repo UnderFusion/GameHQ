@@ -328,8 +328,23 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
                m_buffer.saveRejection());
         return;
     }
-    m_owners.beginSave(requestId);
-    m_activeReplayOperation = request.id;
+    const QString failure = dispatchReplaySave(requestId, request.id, chain);
+    if (!failure.isEmpty())
+        reject(QStringLiteral("Replay"), failure);
+}
+
+QString FramePumpService::dispatchReplaySave(quint64 requestId, quint64 operationId, const QString& chain)
+{
+    // The owner token must still be the current manual owner with no save in
+    // flight. A refused claim never dispatches: otherwise the worker would run
+    // an export no pending state tracks, and its completion would overwrite
+    // (or clear) another save's operation id.
+    if (!m_owners.beginSave(requestId)) {
+        ownersChanged("save claim refused", requestId);
+        return m_owners.savePending() ? QStringLiteral("A replay save is already in progress")
+                                      : QStringLiteral("Could not start replay save");
+    }
+    m_activeReplayOperation = operationId;
     ownersChanged("save dispatched", requestId);
     qInfo().noquote() << QStringLiteral("ReplaySave[%1]: armed generation=%2 owner=%3 game=%4")
                              .arg(chain).arg(m_buffer.generation()).arg(requestId)
@@ -338,12 +353,13 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
     const QString clipsBaseRoot = m_locations ? m_locations->clipsBaseRoot() : Paths::capturesRoot();
     if (!QMetaObject::invokeMethod(m_worker, "saveReplayOnWorker", Qt::QueuedConnection,
                                   Q_ARG(QString, clipsBaseRoot), Q_ARG(quint64, m_buffer.generation()),
-                                  Q_ARG(quint64, requestId), Q_ARG(quint64, request.id))) {
+                                  Q_ARG(quint64, requestId), Q_ARG(quint64, operationId))) {
         m_owners.finishSave(requestId);
         m_activeReplayOperation = 0;
         ownersChanged("save dispatch failed", requestId);
-        reject(QStringLiteral("Replay"), QStringLiteral("Could not dispatch replay save"));
+        return QStringLiteral("Could not dispatch replay save");
     }
+    return {};
 }
 
 void FramePumpService::captureWindowScreenshot(quint64 operationId)

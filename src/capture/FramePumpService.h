@@ -98,6 +98,10 @@ private:
     void finishExport();             // join before worker/apartment shutdown
     bool failStep(const char* step, long hr);
     void reportBufferState(ReplayBufferState::State state, const QString& reason = {});
+    // The one writer of m_bufferState and m_audioFailure: the audio reason is
+    // kept only while the current state is a Failed caused by audio. Returns
+    // false when the state did not change. reportBufferState() adds the signal.
+    bool setBufferState(ReplayBufferState::State state, const QString& reason = {});
     void checkReplayReadiness();     // low-frequency lifecycle check, outside poll()
     void completeScreenshot();
     bool wantedSessionCursor(const Pipeline* pipe) const;
@@ -256,6 +260,10 @@ private:
     void publishCursorPolicy();
     void stopBuffer();
     void ownersChanged(const char* reason, quint64 requestId = 0);
+    // Claims the manual owner for a save and queues it on the worker. Returns
+    // the rejection reason (empty when dispatched); a refusal leaves no
+    // pending save and no active replay operation behind.
+    QString dispatchReplaySave(quint64 requestId, quint64 operationId, const QString& chain);
 
     quint64 m_activeReplayOperation = 0;
     quint64 m_activeScreenshotOperation = 0;
