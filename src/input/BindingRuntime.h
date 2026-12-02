@@ -133,6 +133,10 @@ public:
                           const QString& control) const;
     QStringList armedReleaseGates() const;
     QStringList downControls(const QString& deviceGroup, const QString& deviceProfile) const;
+    // Read-only: does any gesture of this route still own a timer or a held
+    // control (a hold counting, a tap window, an open chord)? When it does not,
+    // nothing can fire for the route later.
+    bool hasPendingState(const QString& deviceGroup, const QString& deviceProfile) const;
 
     // A retired route (see InputEngine::pruneStaleControllers): drops what the
     // runtime keeps per route - idle recognizer states and timers, press

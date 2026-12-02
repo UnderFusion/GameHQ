@@ -103,6 +103,22 @@ bool waitForEvent(const QString& logPath, const QString& event, int timeoutMs)
     return false;
 }
 
+// How long the receiver has been in `phase` by its own clock: the newest
+// logged timestamp minus the phase marker's, or -1 while the marker is not
+// logged yet. The receiver attributes events by this clock, so a phase window
+// measured here cannot be shortened by a stalled phase-file poll (aud3-b2).
+double phaseCoveredSeconds(const QString& logPath, const QString& phase)
+{
+    double start = -1.0;
+    double newest = -1.0;
+    for (const GameReceiver::LogRecord& record : parseLog(logPath)) {
+        if (record.event == "phase" && QString::fromStdString(GameReceiver::fieldOf(record, "name")) == phase)
+            start = record.seconds;
+        newest = qMax(newest, record.seconds);
+    }
+    return start < 0.0 ? -1.0 : newest - start;
+}
+
 // The experiment writes its receipt next to the build unless the caller asks for
 // a durable location; the raw receiver log is always kept.
 QString evidencePath(const QString& fileName)
@@ -541,17 +557,20 @@ void ExternalReceiverTest::externalReceiverMeasuresTheExclusivePolicy()
         // process, otherwise the run is unmeasurable and says so. Phase names
         // repeat across rounds, so each round gets its own phase names and the
         // receiver compares the triple it was told to compare.
-        mark(QStringLiteral("baseliner%1").arg(round + 1));
-        QTest::qWait(3500);
+        const QString baselinePhase = QStringLiteral("baseliner%1").arg(round + 1);
+        mark(baselinePhase);
+        QTRY_VERIFY_WITH_TIMEOUT(phaseCoveredSeconds(log, baselinePhase) >= 3.5, 20000);
         QVERIFY(controller.requestExclusiveForeground(
             QStringLiteral("cpo-o06d probe round %1").arg(round + 1)));
         QVERIFY(controller.exclusiveForegroundActive());
-        mark(QStringLiteral("exclusiver%1").arg(round + 1));
-        QTest::qWait(4500);
+        const QString exclusivePhase = QStringLiteral("exclusiver%1").arg(round + 1);
+        mark(exclusivePhase);
+        QTRY_VERIFY_WITH_TIMEOUT(phaseCoveredSeconds(log, exclusivePhase) >= 4.5, 20000);
         controller.restoreBackground(QStringLiteral("cpo-o06d probe round %1").arg(round + 1));
         QVERIFY(!controller.exclusiveForegroundActive());
-        mark(QStringLiteral("restoredr%1").arg(round + 1));
-        QTest::qWait(3500);
+        const QString restoredPhase = QStringLiteral("restoredr%1").arg(round + 1);
+        mark(restoredPhase);
+        QTRY_VERIFY_WITH_TIMEOUT(phaseCoveredSeconds(log, restoredPhase) >= 3.5, 20000);
 
         receiver.closeWriteChannel();
         QVERIFY(receiver.waitForFinished(20000));

@@ -167,6 +167,19 @@ gamehq_add_test(tst_steaminputadvice
     "${CMAKE_SOURCE_DIR}/src/input/ControlId.cpp")
 target_link_libraries(tst_steaminputadvice PRIVATE Qt6::Sql)
 
+# aud3-b3: the Settings > Input > Steam Input helper through injected providers
+# and a fake Steam library in a temp folder: no Steam, no URL opened, no toast.
+gamehq_add_test(tst_steaminputhelper
+    tst_steaminputhelper.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/SteamInputHelper.cpp"
+    "${CMAKE_SOURCE_DIR}/src/games/SteamAppLookup.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/SteamInputAdvice.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/ActionCatalog.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/BindingPattern.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/ControlId.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+target_link_libraries(tst_steaminputhelper PRIVATE Qt6::Sql)
+
 # Autostart ownership: a copy only removes the shared Run value it owns.
 gamehq_add_test(tst_startupmanager
     tst_startupmanager.cpp
@@ -793,6 +806,55 @@ gamehq_add_test(tst_capturefilesync
     "${CMAKE_SOURCE_DIR}/src/config/LegacyMigration.cpp")
 target_link_libraries(tst_capturefilesync PRIVATE
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
+
+# aud3-b3: how a pass finds new captures - roots and their order, media
+# suffixes, game/source inference, nested roots, tombstones. Managed roots are
+# stubbed in the test (CaptureLocations.h is listed for its moc only), so no
+# real capture folder is ever walked.
+gamehq_add_test(tst_capturescanner
+    tst_capturescanner.cpp
+    "${CMAKE_SOURCE_DIR}/src/config/CaptureLocations.h"
+    # CaptureDatabase validates preset rows through the shared binding grammar.
+    "${CMAKE_SOURCE_DIR}/src/input/BindingPattern.cpp"
+    "${CMAKE_SOURCE_DIR}/src/input/ControlId.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureScanner.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/Paths.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/LegacyMigration.cpp")
+target_link_libraries(tst_capturescanner PRIVATE
+    Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
+# Portable, like tst_replaythumbnail: Paths::dataDir() (reached through
+# repairMovedPath for a watched folder that does not exist) then stays next to
+# the test exe instead of adopting legacy folders in the user profile.
+set_target_properties(tst_capturescanner PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/capturescanner")
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/capturescanner/portable.flag" CONTENT "")
+
+# aud3-b3: SettingsRouter's outcomes for the capture-root keys through the real
+# CaptureLocations, in temporary folders. Portable for the same reason as above;
+# the startup key is not driven (it writes the user's Run key).
+gamehq_add_test(tst_settingsrouter
+    tst_settingsrouter.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/SettingsRouter.cpp"
+    "${CMAKE_SOURCE_DIR}/src/app/StartupManager.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/CaptureLocations.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/Paths.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/LegacyMigration.cpp")
+target_link_libraries(tst_settingsrouter PRIVATE gamehq_game_identity)
+set_target_properties(tst_settingsrouter PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/settingsrouter")
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/settingsrouter/portable.flag" CONTENT "")
 
 gamehq_add_test(tst_capturedatabaserepair
     tst_capturedatabaserepair.cpp
@@ -1722,6 +1784,19 @@ gamehq_add_test(tst_isolationcapability
     tst_isolationcapability.cpp
     "${CMAKE_SOURCE_DIR}/src/gameinput/IsolationCapability.cpp")
 
+# aud3-b3: GameDetector's capture policy (shouldCapture per capture.mode,
+# sameCaptureTarget, the pure retention exits) from synthetic window facts.
+# No window, no foreground change, no game process.
+gamehq_add_test(tst_gamedetectorpolicy
+    tst_gamedetectorpolicy.cpp
+    "${CMAKE_SOURCE_DIR}/src/games/GameDetector.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/ProcessIdentity.cpp"
+    "${CMAKE_SOURCE_DIR}/src/games/SteamAppLookup.cpp"
+    "${CMAKE_SOURCE_DIR}/src/integration/ExternalGameContext.cpp")
+target_link_libraries(tst_gamedetectorpolicy PRIVATE user32 version)
+target_compile_definitions(tst_gamedetectorpolicy PRIVATE UNICODE _UNICODE)
+
 # cpo-p07: the game session IS the mapping game context. Same engine/runtime
 # sources as the switch suite, plus the real CurrentGameService session identity,
 # the GameDetector it reads, and the session->engine binder.
@@ -2044,12 +2119,14 @@ foreach(target IN ITEMS
         tst_capturecommitoutcome
         tst_capturedatabaserepair
         tst_capturefilesync
+        tst_capturescanner
         tst_captureiconrefresh
         tst_capturelibrarydeletion
         tst_controlleracceptance
         tst_controllerclip_e2e
         tst_controllerstatelifetime
         tst_galleryscale
+        tst_gamedetectorpolicy
         tst_gameidentity
         tst_gameinputrouter
         tst_gamemetadatabackfill

@@ -551,7 +551,14 @@ void InputReleaseHandoffTest::nativeGesturesSurvivePromotion()
     if (promotion == 1) promoteXbox(sony);
     sony->press(control);
     if (promotion == 2) promoteXbox(sony);
-    if (gesture == 1) QTest::qWait(2100); // The real shipped 2000ms threshold.
+    if (gesture == 1) {
+        // The real shipped 2000ms threshold fires while the control is held;
+        // waited for, not slept past (aud3-b2).
+        if (control == ControlId::Capture)
+            QTRY_COMPARE_WITH_TIMEOUT(replays.count(), 1, 6000);
+        else
+            QTRY_COMPARE_WITH_TIMEOUT(desktops.count(), 1, 6000);
+    }
     sony->release(control);
     if (promotion == 3) promoteXbox(sony);
     if (gesture == 2) {

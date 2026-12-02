@@ -1086,11 +1086,26 @@ void PresetSwitchTest::releasingTheModifierFirstEndsAKeyboardHold()
 {
     addDeviceRow(kKeyboard, QString(), QStringLiteral("global.screenshot"),
                  QStringLiteral("Ctrl+F9"), QStringLiteral("hold"));
+    // aud3-b2: a sentinel hold with twice the threshold, pressed after the
+    // release. Once it has fired, the Ctrl+F9 hold (started earlier, half the
+    // threshold) would have fired too - no fixed sleep needed.
+    const int holdMs = rt().timing().defaultHoldMs;
+    QVERIFY(db->upsertBindingOverride({kKeyboard, QString(), QStringLiteral("global.save_replay"), 1,
+                                       QStringLiteral("F10"), QStringLiteral("hold"), 2 * holdMs,
+                                       false, 1}));
+    rt().reload();
     QSignalSpy shots(engine.get(), &InputEngine::screenshotRequested);
+    QSignalSpy sentinel(engine.get(), &InputEngine::replayRequested);
     QVERIFY(engine->handleKeyPressed(Qt::Key_F9, Qt::ControlModifier));
+    QVERIFY(rt().hasPendingState(kKeyboard, QString()));   // the check below can fail
     engine->handleKeyReleased(Qt::Key_Control, 0);   // Ctrl up first
     engine->handleKeyReleased(Qt::Key_F9, 0);
-    QTest::qWait(2600);   // past the 2000 ms hold threshold
+    // Deterministic: nothing of the keyboard route is held or still timing.
+    QVERIFY(rt().downControls(kKeyboard, QString()).isEmpty());
+    QVERIFY(!rt().hasPendingState(kKeyboard, QString()));
+    QVERIFY(engine->handleKeyPressed(Qt::Key_F10, 0));
+    QTRY_COMPARE_WITH_TIMEOUT(sentinel.count(), 1, 10 * holdMs);
+    engine->handleKeyReleased(Qt::Key_F10, 0);
     QCoreApplication::processEvents();
     QCOMPARE(shots.count(), 0);
 

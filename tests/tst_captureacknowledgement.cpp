@@ -1687,7 +1687,9 @@ private slots:
         // Minimize stops valid frames. Capture must keep the pinned target and
         // resume cleanly after a restore without activation.
         ShowWindow(game, SW_SHOWMINNOACTIVE);
-        QTest::qWait(3000);
+        // aud3-b2: wait for the worker to report the minimized window (it
+        // pauses on the first poll that sees it) instead of sleeping 3 s.
+        QTRY_VERIFY_WITH_TIMEOUT(pump.m_capturePaused && pauses.contains(true), 5000);
         QVERIFY(pump.hasPinnedTarget());
         ShowWindow(game, SW_SHOWNOACTIVATE);
         QVERIFY(SetWindowPos(game, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));

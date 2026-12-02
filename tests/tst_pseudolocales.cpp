@@ -1,5 +1,6 @@
 #include "localization/LanguageManager.h"
 #include "localization/LocaleRegistry.h"
+#include "support/LocaleManifest.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -48,8 +49,12 @@ void PseudoLocalesTest::productionAndDevelopmentBoundariesAreDistinct()
     QVERIFY(productionFile.open(QIODevice::ReadOnly));
     LocaleRegistry production(false);
     QString error;
-    QVERIFY2(production.loadData(productionFile.readAll(), &error), qPrintable(error));
-    QCOMPARE(availableTags(production).size(), 16);
+    const QByteArray productionJson = productionFile.readAll();
+    QVERIFY2(production.loadData(productionJson, &error), qPrintable(error));
+    const QStringList manifestTags = TestLocaleManifest::enabledTags(productionJson);
+    QVERIFY(!manifestTags.isEmpty());
+    QCOMPARE(TestLocaleManifest::sorted(availableTags(production)),
+             TestLocaleManifest::sorted(manifestTags));
     QVERIFY(production.catalogName(QStringLiteral("en-XA")).isEmpty());
     QVERIFY(production.catalogName(QStringLiteral("ar-XB")).isEmpty());
     QCOMPARE(production.resolveAvailable(QStringLiteral("en-XA")), QStringLiteral("en-US"));

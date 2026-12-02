@@ -508,6 +508,12 @@ QStringList BindingRuntime::downControls(const QString& deviceGroup,
     return m_recognizer.downControls(deviceGroup, deviceProfile);
 }
 
+bool BindingRuntime::hasPendingState(const QString& deviceGroup,
+                                     const QString& deviceProfile) const
+{
+    return m_recognizer.hasPendingState(deviceGroup, deviceProfile);
+}
+
 QString BindingRuntime::tableFingerprint(const QVector<BindingResolver::Binding>& table)
 {
     QStringList rows;

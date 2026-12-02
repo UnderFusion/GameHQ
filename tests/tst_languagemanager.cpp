@@ -4,6 +4,7 @@
 #include "localization/NativeText.h"
 #include "localization/LocaleRegistry.h"
 #include "localization/StartupLocalization.h"
+#include "support/LocaleManifest.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -57,7 +58,10 @@ void LanguageManagerTest::productionManifestIsValid()
     QVERIFY2(registry.load(QStringLiteral(":/i18n/locales.json"), &error), qPrintable(error));
     QCOMPARE(registry.sourceLanguage(), QStringLiteral("en-US"));
     const QStringList tags = availableTags(registry);
-    QCOMPARE(tags.size(), 16);
+    const QStringList manifestTags =
+        TestLocaleManifest::enabledTagsFromFile(QStringLiteral(":/i18n/locales.json"));
+    QVERIFY(!manifestTags.isEmpty());
+    QCOMPARE(TestLocaleManifest::sorted(tags), TestLocaleManifest::sorted(manifestTags));
     QVERIFY(tags.contains(QStringLiteral("en-US")));
     QVERIFY(tags.contains(QStringLiteral("pl-PL")));
     QVERIFY(tags.contains(QStringLiteral("th-TH")));

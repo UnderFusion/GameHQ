@@ -1,5 +1,6 @@
 #include "app/ReleaseNotes.h"
 #include "localization/LocaleRegistry.h"
+#include "support/LocaleManifest.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -252,7 +253,10 @@ void ReleaseNotesTest::loadsEveryCanonicalLocaleBundle()
     QString error;
     QVERIFY2(fixture.load(&error), qPrintable(error));
     const QStringList tags = availableTags(fixture.registry);
-    QCOMPARE(tags.size(), 16);
+    const QStringList manifestTags =
+        TestLocaleManifest::enabledTagsFromFile(QStringLiteral(GAMEHQ_LOCALE_MANIFEST_FILE));
+    QVERIFY(!manifestTags.isEmpty());
+    QCOMPARE(TestLocaleManifest::sorted(tags), TestLocaleManifest::sorted(manifestTags));
     for (const QString &tag : tags) {
         const ReleaseNotes notes = fixture.notes(tag, &error);
         QVERIFY2(notes.isValid(), qPrintable(tag + QStringLiteral(": ") + error));

@@ -227,6 +227,30 @@ private slots:
 
     void aWeakPadLostMidHoldFiresNothingLaterAndIsFreed()
     {
+        // aud3-b2: a keyboard sentinel hold replaces the fixed sleep. Its row
+        // is added (and reloaded) before anything is held, so the reload cannot
+        // cancel the hold under test and the baseline already counts it.
+        // The longest hold Guide could complete, as the binding table defines it.
+        int guideHoldMs = 0;
+        for (const BindingResolver::Binding& binding : rt().effectiveBindings(QStringLiteral("controller"))) {
+            if (binding.triggerCode == ControlId::Guide && binding.activation == QLatin1String("hold"))
+                guideHoldMs = qMax(guideHoldMs, binding.holdMs > 0 ? binding.holdMs
+                                                                   : rt().timing().defaultHoldMs);
+        }
+        QVERIFY(guideHoldMs > 0);
+        // Started after Guide's hold with a longer threshold (well past coarse
+        // timer slack): once it fires, Guide's hold would have fired already.
+        const QString sentinelAction = QStringLiteral("global.save_replay");
+        const QString sentinelKey = QStringLiteral("F10");
+        QVERIFY(db->upsertBindingOverride({QStringLiteral("keyboard"), QString(), sentinelAction, 1,
+                                           sentinelKey, QStringLiteral("hold"),
+                                           guideHoldMs + guideHoldMs / 8, false, 1}));
+        rt().reload();
+        // A short press (no hold reached) so the baseline already holds the
+        // sentinel's idle per-control state.
+        QVERIFY(rt().press(QStringLiteral("keyboard"), QString(), sentinelKey,
+                           ActionCatalog::Scope::Global));
+        rt().release(QStringLiteral("keyboard"), QString(), sentinelKey);
         weakCycle();
         const BindingRuntime::RetainedState baseline = rt().retainedState();
         QSignalSpy actions(&rt(), &BindingRuntime::actionTriggered);
@@ -234,11 +258,25 @@ private slots:
         engine->activateBackend(weak, QStringLiteral("mid-hold"));
         const QString route = weakRoute();
         weak->edge(true, ControlId::Guide);   // held: Guide carries tap and hold bindings
+        QVERIFY(rt().hasPendingState(QStringLiteral("controller"), route));   // the check below can fail
         const int beforeLeave = actions.count();
         weak->leave();                        // gone while held
         QVERIFY(rt().downControls(QStringLiteral("controller"), route).isEmpty());
-        QTest::qWait(2500);                   // past the default hold threshold
-        QCOMPARE(actions.count(), beforeLeave);   // nothing fires for a gone controller
+        // Deterministic: no timer of the gone route is left to fire.
+        QVERIFY(!rt().hasPendingState(QStringLiteral("controller"), route));
+        // Straight into the runtime: another route, so it cannot cancel Guide's state.
+        QVERIFY(rt().press(QStringLiteral("keyboard"), QString(), sentinelKey,
+                           ActionCatalog::Scope::Global));
+        const auto sentinelFired = [&] {
+            for (const QList<QVariant>& call : std::as_const(actions)) {
+                if (call.at(0).toString() == sentinelAction)
+                    return true;
+            }
+            return false;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(sentinelFired(), 5 * guideHoldMs);
+        rt().release(QStringLiteral("keyboard"), QString(), sentinelKey);
+        QCOMPARE(actions.count(), beforeLeave + 1);   // the sentinel only: nothing for a gone controller
         weakCycle();                          // the next lifecycle retires it
         QVERIFY(rt().retainedState().total() <= baseline.total());
     }

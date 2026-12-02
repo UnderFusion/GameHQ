@@ -1,5 +1,6 @@
 #include "launcher/LauncherLocalization.h"
 #include "launcher/LauncherResources.h"
+#include "support/LocaleManifest.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -69,8 +70,11 @@ private slots:
                 QCOMPARE(launcher::localization::languageIdForTag(alias.toStdWString()), language);
             }
         }
-        QCOMPARE(productionCount, 16);
-        QCOMPARE(languageIds.size(), 16);
+        const int expected = int(TestLocaleManifest::enabledTagsFromFile(
+            QStringLiteral(GAMEHQ_LOCALES_JSON)).size());
+        QVERIFY(expected > 0);
+        QCOMPARE(productionCount, expected);
+        QCOMPARE(int(languageIds.size()), expected);
         QVERIFY(launcher::localization::canonicalTag(L"en-XA").empty());
         QVERIFY(launcher::localization::canonicalTag(L"ar-XB").empty());
         QCOMPARE(launcher::localization::languageIdForTag(L"en-XA"),
