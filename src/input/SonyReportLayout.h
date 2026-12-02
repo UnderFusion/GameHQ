@@ -80,8 +80,17 @@ inline quint64 controlSignature(const unsigned char* d, int len, Family family)
     quint64 sig = d[0];
     for (int i = 0; i < 4; ++i)
         sig = (sig << 8) | d[o.axes + i];
-    for (int i = 0; i < 3; ++i)
-        sig = (sig << 8) | d[o.buttons + i];
+    for (int i = 0; i < 3; ++i) {
+        unsigned char b = d[o.buttons + i];
+        // On DS4-layout reports the upper six bits of the third button byte
+        // are a frame counter that changes on every report; left in, it made
+        // every idle DS4 (and DSX virtual DS4) report look like a control
+        // change and defeated the reader's filter (aud3-p7). Only PS (bit 0)
+        // and the touchpad click (bit 1) live there.
+        if (i == 2 && family == Family::Ds4)
+            b &= 0x03;
+        sig = (sig << 8) | b;
+    }
     return sig;
 }
 } // namespace SonyReportLayout
