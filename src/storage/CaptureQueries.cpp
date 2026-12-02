@@ -83,10 +83,12 @@ QHash<QString, CaptureIndexEntry> CaptureQueries::captureIndex(const QSqlDatabas
     QHash<QString, CaptureIndexEntry> out;
     // Live rows are read last so that, if a path exists both tombstoned and live,
     // the live row wins the key — the same row thumbnailForCapture() would pick.
-    QSqlQuery q(QStringLiteral(
-        "SELECT file_path, thumbnail_path, deleted_at FROM captures "
-        "ORDER BY (deleted_at IS NULL) ASC"), db);
-    if (!q.exec()) {
+    // Built empty and executed once: the QSqlQuery(sql, db) constructor
+    // already runs the statement, so a later exec() read the whole table twice.
+    QSqlQuery q(db);
+    if (!q.exec(QStringLiteral(
+            "SELECT file_path, thumbnail_path, deleted_at FROM captures "
+            "ORDER BY (deleted_at IS NULL) ASC"))) {
         qWarning() << "DB: captureIndex failed:" << q.lastError().text();
         return out;
     }

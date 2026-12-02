@@ -3,6 +3,7 @@
 #include "storage/GameIconCache.h"
 #include "storage/CaptureQueries.h"
 #include "storage/GameRowRepair.h"
+#include "storage/SqlTransaction.h"
 #include "config/Paths.h"
 
 #include <QDateTime>
@@ -42,7 +43,13 @@ bool CaptureDatabase::open()
         qCritical() << "DB: open failed:" << m_db.lastError().text();
         return false;
     }
-    QSqlQuery(QStringLiteral("PRAGMA foreign_keys = ON"), m_db);
+    // Not fatal: the schema's ON DELETE rules and composite keys stop being
+    // enforced, but every write path validates its own rows, and refusing to
+    // open would hide the whole library. Logged so a report shows it.
+    QSqlQuery foreignKeys(m_db);
+    if (!foreignKeys.exec(QStringLiteral("PRAGMA foreign_keys = ON")))
+        qWarning() << "DB: could not enable foreign key enforcement:"
+                   << foreignKeys.lastError().text();
     // Session-only: the capture listings exclude these paths, so the table
     // must exist before the first query. TEMP never touches the database file.
     QSqlQuery missing(m_db);
@@ -215,7 +222,14 @@ int CaptureDatabase::setCapturesMissing(const QStringList& storedKeys, bool miss
         ? QStringLiteral("INSERT OR IGNORE INTO temp.missing_captures (file_path) VALUES (:p)")
         : QStringLiteral("DELETE FROM temp.missing_captures WHERE file_path = :p"));
     int changed = 0;
-    m_db.transaction();
+    // The transaction only batches the journal work. If it cannot be opened
+    // the rows are still written one by one; once it is open, a failed commit
+    // rolls everything back (the guard), so nothing changed state.
+    SqlTransaction transaction(m_db);
+    const bool batched = transaction.begin();
+    if (!batched)
+        qWarning() << "DB: setCapturesMissing could not open a transaction:"
+                   << m_db.lastError().text();
     for (const QString& key : storedKeys) {
         q.bindValue(QStringLiteral(":p"), key);
         if (q.exec())
@@ -223,7 +237,10 @@ int CaptureDatabase::setCapturesMissing(const QStringList& storedKeys, bool miss
         else
             qWarning() << "DB: setCapturesMissing failed:" << q.lastError().text();
     }
-    m_db.commit();
+    if (batched && !transaction.commit()) {
+        qWarning() << "DB: setCapturesMissing commit failed:" << m_db.lastError().text();
+        return 0;
+    }
     return changed;
 }
 

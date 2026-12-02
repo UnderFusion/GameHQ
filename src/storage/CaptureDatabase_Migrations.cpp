@@ -3,6 +3,7 @@
 #include "storage/GameIconCache.h"
 #include "storage/GameMetadataBackfill.h"
 #include "storage/GameRowRepair.h"
+#include "storage/SqlTransaction.h"
 #include "config/Paths.h"
 
 #include <QDateTime>
@@ -15,6 +16,50 @@
 #include <QVariant>
 #include <QDebug>
 #include <algorithm>
+
+namespace
+{
+// Every schema step ends the same way: `PRAGMA user_version = N` inside the
+// step's own transaction, then the commit. The stamp is the step's completion
+// marker, so a failed write fails the step and the guard rolls it back; the
+// next start retries it instead of trusting a version that never landed or
+// re-running a non-idempotent step (v3 rebuilds a table) on top of itself.
+bool stampAndCommitMigration(QSqlDatabase& db, SqlTransaction& transaction, int version)
+{
+    QSqlQuery stamp(db);
+    if (!stamp.exec(QStringLiteral("PRAGMA user_version = %1").arg(version))) {
+        qCritical().noquote() << QStringLiteral("DB: migration v%1 could not stamp the schema version:")
+                                     .arg(version)
+                              << stamp.lastError().text();
+        return false;
+    }
+    if (!transaction.commit()) {
+        qCritical().noquote() << QStringLiteral("DB: migration v%1 commit failed:").arg(version)
+                              << db.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+// A schema step that is a fixed list of statements, all-or-nothing.
+bool applyMigrationStatements(QSqlDatabase& db, const QStringList& statements, int version)
+{
+    SqlTransaction transaction(db);
+    if (!transaction.begin()) {
+        qCritical() << "DB: cannot start migration transaction";
+        return false;
+    }
+    for (const QString& sql : statements) {
+        QSqlQuery q(db);
+        if (!q.exec(sql)) {
+            qCritical().noquote() << QStringLiteral("DB: migration v%1 failed:").arg(version)
+                                  << q.lastError().text();
+            return false;
+        }
+    }
+    return stampAndCommitMigration(db, transaction, version);
+}
+} // namespace
 
 bool CaptureDatabase::migrate()
 {
@@ -414,20 +459,7 @@ bool CaptureDatabase::applyV1()
             sound_file TEXT))"),
     };
 
-    if (!m_db.transaction()) {
-        qCritical() << "DB: cannot start migration transaction";
-        return false;
-    }
-    for (const QString& sql : statements) {
-        QSqlQuery q(m_db);
-        if (!q.exec(sql)) {
-            qCritical() << "DB: migration v1 failed:" << q.lastError().text();
-            m_db.rollback();
-            return false;
-        }
-    }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 1"), m_db);
-    return m_db.commit();
+    return applyMigrationStatements(m_db, statements, 1);
 }
 
 bool CaptureDatabase::applyV2()
@@ -451,20 +483,7 @@ bool CaptureDatabase::applyV2()
             "ON binding_overrides(device_group, device_profile, action_id, slot)"),
     };
 
-    if (!m_db.transaction()) {
-        qCritical() << "DB: cannot start migration transaction";
-        return false;
-    }
-    for (const QString& sql : statements) {
-        QSqlQuery q(m_db);
-        if (!q.exec(sql)) {
-            qCritical() << "DB: migration v2 failed:" << q.lastError().text();
-            m_db.rollback();
-            return false;
-        }
-    }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 2"), m_db);
-    return m_db.commit();
+    return applyMigrationStatements(m_db, statements, 2);
 }
 
 bool CaptureDatabase::applyV3()
@@ -492,18 +511,7 @@ bool CaptureDatabase::applyV3()
         QStringLiteral("CREATE UNIQUE INDEX idx_binding_overrides_scope ON binding_overrides(device_group, device_profile, action_id, slot)"),
     };
 
-    if (!m_db.transaction())
-        return false;
-    for (const QString& sql : statements) {
-        QSqlQuery q(m_db);
-        if (!q.exec(sql)) {
-            qCritical() << "DB: migration v3 failed:" << q.lastError().text();
-            m_db.rollback();
-            return false;
-        }
-    }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 3"), m_db);
-    return m_db.commit();
+    return applyMigrationStatements(m_db, statements, 3);
 }
 
 bool CaptureDatabase::applyV4()
@@ -526,18 +534,7 @@ bool CaptureDatabase::applyV4()
                        "WHERE activation = 'double_tap'"),
     };
 
-    if (!m_db.transaction())
-        return false;
-    for (const QString& sql : statements) {
-        QSqlQuery q(m_db);
-        if (!q.exec(sql)) {
-            qCritical() << "DB: migration v4 failed:" << q.lastError().text();
-            m_db.rollback();
-            return false;
-        }
-    }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 4"), m_db);
-    return m_db.commit();
+    return applyMigrationStatements(m_db, statements, 4);
 }
 
 bool CaptureDatabase::applyV5()
@@ -547,8 +544,11 @@ bool CaptureDatabase::applyV5()
     // so migrate those and nothing else. Shared profiles and model identities
     // are deliberately untouched: rewriting either from the currently
     // connected controller would make their meaning device-dependent.
-    if (!m_db.transaction())
+    SqlTransaction transaction(m_db);
+    if (!transaction.begin()) {
+        qCritical() << "DB: cannot start migration transaction";
         return false;
+    }
     QSqlQuery migrate(m_db);
     migrate.prepare(QStringLiteral(
         "UPDATE binding_overrides "
@@ -557,17 +557,18 @@ bool CaptureDatabase::applyV5()
         "AND trigger_code LIKE '%gamepad.capture%'"));
     if (!migrate.exec()) {
         qCritical() << "DB: migration v5 failed:" << migrate.lastError().text();
-        m_db.rollback();
         return false;
     }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 5"), m_db);
-    return m_db.commit();
+    return stampAndCommitMigration(m_db, transaction, 5);
 }
 
 bool CaptureDatabase::applyV6()
 {
-    if (!m_db.transaction())
+    SqlTransaction transaction(m_db);
+    if (!transaction.begin()) {
+        qCritical() << "DB: cannot start migration transaction";
         return false;
+    }
     QSqlQuery create(m_db);
     if (!create.exec(QStringLiteral(R"(CREATE TABLE IF NOT EXISTS controller_layouts (
             logical_id             TEXT PRIMARY KEY,
@@ -575,11 +576,9 @@ bool CaptureDatabase::applyV6()
             button_labels_json     TEXT NOT NULL DEFAULT '[]',
             needs_reconfirmation   INTEGER NOT NULL DEFAULT 0 CHECK(needs_reconfirmation IN (0,1))))"))) {
         qCritical() << "DB: migration v6 failed:" << create.lastError().text();
-        m_db.rollback();
         return false;
     }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 6"), m_db);
-    return m_db.commit();
+    return stampAndCommitMigration(m_db, transaction, 6);
 }
 
 bool CaptureDatabase::applyV7()
@@ -590,8 +589,11 @@ bool CaptureDatabase::applyV7()
     // recognizer — the new hold can then never arm. Rewriting the overlay
     // toggle to a single tap keeps its meaning (it still toggles the overlay,
     // just on release) while letting the hold coexist.
-    if (!m_db.transaction())
+    SqlTransaction transaction(m_db);
+    if (!transaction.begin()) {
+        qCritical() << "DB: cannot start migration transaction";
         return false;
+    }
     QSqlQuery overlayPress(m_db);
     overlayPress.prepare(QStringLiteral(
         "UPDATE binding_overrides "
@@ -603,7 +605,6 @@ bool CaptureDatabase::applyV7()
         "AND unbound = 0"));
     if (!overlayPress.exec()) {
         qCritical() << "DB: migration v7 failed:" << overlayPress.lastError().text();
-        m_db.rollback();
         return false;
     }
 
@@ -627,7 +628,6 @@ bool CaptureDatabase::applyV7()
         "GROUP BY device_profile"));
     if (!suppressHold.exec()) {
         qCritical() << "DB: migration v7 failed:" << suppressHold.lastError().text();
-        m_db.rollback();
         return false;
     }
     if (suppressHold.numRowsAffected() > 0) {
@@ -636,8 +636,7 @@ bool CaptureDatabase::applyV7()
                 << suppressHold.numRowsAffected() << "profile(s); it can be"
                 << "re-assigned in Settings -> Input.";
     }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 7"), m_db);
-    return m_db.commit();
+    return stampAndCommitMigration(m_db, transaction, 7);
 }
 
 namespace
@@ -756,20 +755,7 @@ bool CaptureDatabase::applyV8()
                 REFERENCES mapping_presets(id, device_group) ON DELETE RESTRICT))"),
     };
 
-    if (!m_db.transaction()) {
-        qCritical() << "DB: cannot start migration transaction";
-        return false;
-    }
-    for (const QString& sql : statements) {
-        QSqlQuery q(m_db);
-        if (!q.exec(sql)) {
-            qCritical() << "DB: migration v8 failed:" << q.lastError().text();
-            m_db.rollback();
-            return false;
-        }
-    }
-    QSqlQuery(QStringLiteral("PRAGMA user_version = 8"), m_db);
-    return m_db.commit();
+    return applyMigrationStatements(m_db, statements, 8);
 }
 
 bool CaptureDatabase::applyV9()
@@ -805,13 +791,14 @@ bool CaptureDatabase::applyV9()
         qInfo() << "DB: migration v9 skipped" << rejected
                 << "invalid binding rows; they stay in binding_overrides for recovery";
 
-    if (!m_db.transaction()) {
+    SqlTransaction transaction(m_db);
+    if (!transaction.begin()) {
         qCritical() << "DB: cannot start migration transaction";
         return false;
     }
-    const auto abort = [this](const QString& reason) {
+    // The guard rolls the whole conversion back on every early return.
+    const auto abort = [](const QString& reason) {
         qCritical() << "DB: migration v9 failed:" << reason;
-        m_db.rollback();
         return false;
     };
 
@@ -913,19 +900,7 @@ bool CaptureDatabase::applyV9()
         }
     }
 
-    QSqlQuery versionWrite(m_db);
-    if (!versionWrite.exec(QStringLiteral("PRAGMA user_version = 9"))) {
-        // The stamp is the migration's completion marker: assuming it landed
-        // would mark a half-converted database as current (correction C).
-        qCritical() << "DB: migration v9 could not stamp the schema version:"
-                    << versionWrite.lastError().text();
-        m_db.rollback();
-        return false;
-    }
-    if (!m_db.commit()) {
-        qCritical() << "DB: migration v9 commit failed:" << m_db.lastError().text();
-        m_db.rollback();
-        return false;
-    }
-    return true;
+    // The stamp is the migration's completion marker: assuming it landed would
+    // mark a half-converted database as current (correction C).
+    return stampAndCommitMigration(m_db, transaction, 9);
 }

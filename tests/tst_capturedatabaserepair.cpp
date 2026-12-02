@@ -1,6 +1,8 @@
 #include "storage/CaptureDatabase.h"
 
 #include <QFile>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -137,6 +139,49 @@ private:
     }
 
 private slots:
+    // Each schema step stamps `user_version = N` as its completion marker. A
+    // stamp that fails to land must fail that step instead of being ignored:
+    // the open used to carry on into the next step as if the version had
+    // been written. A read-only file makes exactly the stamp fail here: v8 is
+    // all CREATE ... IF NOT EXISTS, which a read-only connection runs as no-ops
+    // once the tables exist, so the version write is the only real write.
+    void aFailedSchemaStampFailsThatStep()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("stamp.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            // Version 7: the next open runs the v8 step, whose tables already exist.
+            QVERIFY(exec(raw.db, QStringLiteral("PRAGMA user_version = 7")));
+        }
+
+        const QFile::Permissions writable = QFile::permissions(dbPath);
+        QVERIFY(QFile::setPermissions(dbPath, QFile::ReadOwner | QFile::ReadUser
+                                                  | QFile::ReadGroup | QFile::ReadOther));
+        auto restore = qScopeGuard([&] { QFile::setPermissions(dbPath, writable); });
+
+        // The v8 step must report its own stamp failure; before the fix the
+        // open went on and only v9's stamp (already checked) caught it.
+        QTest::ignoreMessage(QtCriticalMsg,
+                             QRegularExpression(QStringLiteral(
+                                 "^DB: migration v8 could not stamp the schema version:")));
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(!db.open());
+        }
+
+        QVERIFY(QFile::setPermissions(dbPath, writable));
+        restore.dismiss();
+        RawConnection check(dbPath);
+        QVERIFY(check.db.open());
+        QSqlQuery q(QStringLiteral("PRAGMA user_version"), check.db);
+        QVERIFY(q.next());
+        QCOMPARE(q.value(0).toInt(), 7);
+    }
+
     // The merge repoints a duplicate's captures and only then deletes the row it
     // merged away. Failing between the two used to strand those captures on a
     // game row that no longer meant anything.
