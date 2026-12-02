@@ -1,5 +1,6 @@
 #include "capture/ReplayExporter.h"
 #include "capture/Fmp4Index.h"
+#include "capture/ReplayExporterDetail.h"
 
 #include <windows.h>
 #include <mfapi.h>
@@ -195,18 +196,21 @@ bool beginConcatWriter(const std::wstring& outFile, const SegmentSource& src, Co
     return true;
 }
 
-enum class CopyStatus { Ok, ReadFailed, WriteFailed };
+using ReplayExporter::detail::CopyStatus;
+using ReplayExporter::detail::copySamples;
 constexpr LONGLONG kSegmentDurationTolerance100ns = 500000; // 50 ms
 
-// Copy every compressed sample of one stream into the output, shifting sample
-// times by `offset` so the timeline stays continuous. The first sample of each
-// segment is flagged as a discontinuity (each seg starts with IDR).
+} // namespace
+
+namespace ReplayExporter::detail {
+
 CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* writer,
                        DWORD dstStream, LONGLONG offset, LONGLONG fallbackDur,
                        const char* what, LONGLONG& segMaxEnd, int& samples,
                        LONGLONG& lastTs, DWORD& lastLen)
 {
     bool firstOfSeg = true;
+    int emptyReads = 0;   // consecutive successful reads that returned no sample
     for (;;) {
         DWORD      streamFlags = 0;
         LONGLONG   ts          = 0;
@@ -219,7 +223,19 @@ CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* 
             return CopyStatus::ReadFailed;
         }
         if (streamFlags & MF_SOURCE_READERF_ENDOFSTREAM) { if (sample) sample->Release(); return CopyStatus::Ok; }
-        if (!sample) continue;   // stream tick / gap, no payload
+        if (!sample) {
+            // Stream tick / gap, no payload. Legitimate ones are followed by a
+            // sample soon; an endless run is a stalled reader. Fail the
+            // segment (ReadFailed) so the export reports failure and nothing
+            // partial is published, instead of hanging the export worker.
+            if (++emptyReads >= kMaxConsecutiveEmptyReads) {
+                qWarning().nospace() << "ReplayExporter: " << what << " read stalled - "
+                                     << emptyReads << " reads in a row returned no sample";
+                return CopyStatus::ReadFailed;
+            }
+            continue;
+        }
+        emptyReads = 0;
 
         LONGLONG dur = 0;
         if (FAILED(sample->GetSampleDuration(&dur)) || dur <= 0)
@@ -247,6 +263,10 @@ CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* 
         ++samples;
     }
 }
+
+} // namespace ReplayExporter::detail
+
+namespace {
 
 // Media Foundation's MPEG-4 source sometimes stops at a valid fragment and
 // reports end of stream early (it depends only on the fragment's position in

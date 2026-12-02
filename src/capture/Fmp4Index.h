@@ -33,8 +33,17 @@ struct Track {
     std::vector<Sample> samples;   // decode order
 };
 
-// False (with why) when the file is not a well-formed fragmented MP4 or an
-// offset/size points outside the file.
+// Upper bound on the samples one file may expand to, all tracks together.
+// A trun whose entries all come from the defaults is 12 bytes regardless of
+// its sample count, so without a cap a tiny file could demand billions of
+// index entries. The longest segment (60 s at 240 fps plus AAC audio) is
+// about 17k samples; this leaves ample headroom at ~10 MB worst case.
+inline constexpr quint64 kMaxSamplesPerFile = quint64(1) << 18;
+
+// False (with why) when the file is not a well-formed fragmented MP4, an
+// offset/size points outside the file, a box is too short for the fields
+// read from it, a timestamp is out of range, or the samples exceed
+// kMaxSamplesPerFile.
 bool read(const QString& path, std::vector<Track>& tracks, QString* why = nullptr);
 
 // Payload bytes of one sample.

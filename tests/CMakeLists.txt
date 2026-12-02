@@ -1115,6 +1115,14 @@ gamehq_add_test(tst_capturepublisher
 # Recorder restore/trim and export-task lifetime with file fixtures, plus
 # partial-segment encoding/remux with synthetic video and audio, plus bounded
 # desktop and game-audio WASAPI initialization checks (no window or playback).
+# aud3-f7: crafted fMP4 metadata and a stalled sample reader fail safely.
+gamehq_add_test(tst_replayexporthardening
+    tst_replayexporthardening.cpp
+    "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp")
+target_link_libraries(tst_replayexporthardening PRIVATE
+    Qt6::Gui ole32 mfplat mfreadwrite mfuuid mf)
+
 gamehq_add_test(tst_segmentrecorder
     tst_segmentrecorder.cpp
     "${CMAKE_SOURCE_DIR}/src/capture/AudioCapture.cpp"

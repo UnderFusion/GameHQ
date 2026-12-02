@@ -27,22 +27,39 @@ struct Box {
 // Children of a box payload held in memory.
 bool children(const QByteArray& buf, qint64 begin, qint64 end, std::vector<Box>& out)
 {
+    if (begin < 0 || begin > end || end > buf.size()) return false;
     qint64 off = begin;
-    while (off + 8 <= end) {
+    while (end - off >= 8) {
         quint64 size = be32(buf.constData() + off);
         qint64 header = 8;
         if (size == 1) {
-            if (off + 16 > end) return false;
+            if (end - off < 16) return false;
             size = be64(buf.constData() + off + 8);
             header = 16;
         } else if (size == 0) {
             size = quint64(end - off);
         }
-        if (size < quint64(header) || off + qint64(size) > end) return false;
+        // Compare unsigned against the room left: a 64-bit size above
+        // INT64_MAX, turned negative by a signed cast, would otherwise pass
+        // the check and walk the offset backwards (endless loop, reads before
+        // begin).
+        if (size < quint64(header) || size > quint64(end - off)) return false;
         out.push_back({ buf.mid(off + 4, 4), off + header, off + qint64(size) });
         off += qint64(size);
     }
     return off == end;
+}
+
+// Version of a full box (ISO 14496-12 FullBox: 1 byte version, 3 bytes
+// flags) whose payload must hold `need0` bytes as version 0 or `need1` as
+// version 1. A shorter payload or an unknown version is rejected before any
+// field is read, so no read can run past the box (or the buffer).
+bool fullBoxVersion(const QByteArray& buf, const Box& b, qint64 need0, qint64 need1, int& version)
+{
+    if (b.end - b.start < 4) return false;
+    version = quint8(buf.constData()[b.start]);
+    if (version > 1) return false;
+    return b.end - b.start >= (version == 1 ? need1 : need0);
 }
 
 const Box* find(const std::vector<Box>& boxes, const char* type)
@@ -52,11 +69,19 @@ const Box* find(const std::vector<Box>& boxes, const char* type)
     return nullptr;
 }
 
-qint64 to100ns(quint64 value, quint32 timescale)
+// Converted times stay below 2^32 seconds (~136 years) so every later sum
+// (decode time + composition offset, anchor arithmetic in the exporter) fits
+// in qint64 with room to spare; a replay segment is at most a minute long.
+constexpr quint64 kMaxMediaSeconds = quint64(1) << 32;
+
+bool to100ns(quint64 value, quint32 timescale, qint64& out)
 {
+    if (!timescale) return false;
     // Split to avoid overflow on long tracks: value * 1e7 / timescale.
     const quint64 whole = value / timescale, rest = value % timescale;
-    return qint64(whole * 10000000ull + rest * 10000000ull / timescale);
+    if (whole > kMaxMediaSeconds) return false;
+    out = qint64(whole * 10000000ull + rest * 10000000ull / timescale);
+    return true;
 }
 
 struct TrackDefaults { quint32 duration = 0, size = 0, flags = 0; };
@@ -84,19 +109,27 @@ bool parseMoov(const QByteArray& moov, std::vector<Track>& tracks,
         std::vector<Box> tk;
         if (!children(moov, trak.start, trak.end, tk)) return false;
         Track t;
+        // tkhd: track_ID follows the creation/modification times, 32-bit in
+        // version 0 (offset 12) and 64-bit in version 1 (offset 20).
         if (const Box* tkhd = find(tk, "tkhd")) {
-            const char* p = moov.constData() + tkhd->start;
-            t.id = be32(p + (p[0] == 1 ? 20 : 12));
+            int version = 0;
+            if (!fullBoxVersion(moov, *tkhd, 16, 24, version)) return false;
+            t.id = be32(moov.constData() + tkhd->start + (version == 1 ? 20 : 12));
         }
         const Box* mdia = find(tk, "mdia");
         if (!mdia) return false;
         std::vector<Box> md;
         if (!children(moov, mdia->start, mdia->end, md)) return false;
+        // mdhd: timescale sits at the same offsets as tkhd's track_ID.
         if (const Box* mdhd = find(md, "mdhd")) {
-            const char* p = moov.constData() + mdhd->start;
-            t.timescale = be32(p + (p[0] == 1 ? 20 : 12));
+            int version = 0;
+            if (!fullBoxVersion(moov, *mdhd, 16, 24, version)) return false;
+            t.timescale = be32(moov.constData() + mdhd->start + (version == 1 ? 20 : 12));
         }
         if (const Box* hdlr = find(md, "hdlr")) {
+            // version/flags, pre_defined, handler_type: under 12 bytes the
+            // type would be taken from whatever box follows.
+            if (hdlr->end - hdlr->start < 12) return false;
             const QByteArray h = moov.mid(hdlr->start + 8, 4);
             t.video = h == "vide";
             t.audio = h == "soun";
@@ -124,8 +157,9 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
     std::map<quint32, TrackDefaults> defaults;
     std::map<quint32, quint64> decodeTime;   // running decode time per track (track units)
     bool haveMoov = false, haveMoof = false;
+    quint64 totalSamples = 0;   // all tracks together, capped at kMaxSamplesPerFile
     qint64 off = 0;
-    while (off + 8 <= fileSize) {
+    while (fileSize - off >= 8) {
         if (!f.seek(off)) return fail(QStringLiteral("seek failed"));
         const QByteArray hdr = f.read(16);
         if (hdr.size() < 8) return fail(QStringLiteral("short box header"));
@@ -138,7 +172,9 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
         } else if (size == 0) {
             size = quint64(fileSize - off);
         }
-        if (size < quint64(header) || off + qint64(size) > fileSize)
+        // Unsigned compare with the bytes left (as in children()): a size past
+        // INT64_MAX must not turn negative and step the walk backwards.
+        if (size < quint64(header) || size > quint64(fileSize - off))
             return fail(QStringLiteral("box at %1 runs past the end of the file").arg(off));
         const QByteArray type = hdr.mid(4, 4);
         // Only metadata boxes are loaded; a moof is a few hundred bytes.
@@ -148,6 +184,8 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
             const QByteArray body = f.read(qint64(size) - header);
             if (body.size() != qint64(size) - header) return fail(QStringLiteral("short read"));
             if (type == "moov") {
+                // A second moov would append duplicate tracks to the index.
+                if (haveMoov) return fail(QStringLiteral("duplicate moov"));
                 if (!parseMoov(body, tracks, defaults)) return fail(QStringLiteral("malformed moov"));
                 haveMoov = true;
             } else {
@@ -171,14 +209,27 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
                     qint64 p = 8;
                     qint64 base = off;   // default: the moof itself
                     const auto need = [&](qint64 n) { return tfhd->start + p + n <= tfhd->end; };
-                    if (hflags & 0x1) { if (!need(8)) return fail(QStringLiteral("short tfhd")); base = qint64(be64(h + p)); p += 8; }
-                    if (hflags & 0x2) p += 4;
+                    if (hflags & 0x1) {
+                        if (!need(8)) return fail(QStringLiteral("short tfhd"));
+                        // Keep base inside the file so base plus a 32-bit
+                        // data offset (trun) cannot overflow qint64.
+                        const quint64 explicitBase = be64(h + p);
+                        if (explicitBase > quint64(fileSize))
+                            return fail(QStringLiteral("tfhd base offset outside the file"));
+                        base = qint64(explicitBase);
+                        p += 8;
+                    }
+                    if (hflags & 0x2) { if (!need(4)) return fail(QStringLiteral("short tfhd")); p += 4; }
                     if (hflags & 0x8) { if (!need(4)) return fail(QStringLiteral("short tfhd")); d.duration = be32(h + p); p += 4; }
                     if (hflags & 0x10) { if (!need(4)) return fail(QStringLiteral("short tfhd")); d.size = be32(h + p); p += 4; }
                     if (hflags & 0x20) { if (!need(4)) return fail(QStringLiteral("short tfhd")); d.flags = be32(h + p); p += 4; }
                     if (const Box* tfdt = find(parts, "tfdt")) {
+                        // baseMediaDecodeTime: 32-bit (v0) or 64-bit (v1) after version/flags.
+                        int version = 0;
+                        if (!fullBoxVersion(body, *tfdt, 8, 12, version))
+                            return fail(QStringLiteral("short tfdt"));
                         const char* t = body.constData() + tfdt->start;
-                        decodeTime[trackId] = t[0] == 1 ? be64(t + 4) : be32(t + 4);
+                        decodeTime[trackId] = version == 1 ? be64(t + 4) : be32(t + 4);
                     }
                     qint64 dataPos = base;
                     for (const Box& trun : parts) {
@@ -186,9 +237,18 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
                         const char* r = body.constData() + trun.start;
                         const qint64 len = trun.end - trun.start;
                         if (len < 8) return fail(QStringLiteral("short trun"));
-                        const int version = r[0];
+                        const int version = quint8(r[0]);
+                        if (version > 1) return fail(QStringLiteral("unsupported trun version %1").arg(version));
                         const quint32 rflags = be32(r) & 0xffffff;
                         const quint32 count = be32(r + 4);
+                        // When every per-sample field comes from the defaults an
+                        // entry takes zero bytes, so the length check below does
+                        // not bound count, and a zero default size does not bound
+                        // it against the file either. Cap the expanded index
+                        // before looping or allocating.
+                        if (count > kMaxSamplesPerFile - totalSamples)
+                            return fail(QStringLiteral("more than %1 samples").arg(kMaxSamplesPerFile));
+                        totalSamples += count;
                         qint64 q = 8;
                         if (rflags & 0x1) { if (q + 4 > len) return fail(QStringLiteral("short trun")); dataPos = base + qint32(be32(r + q)); q += 4; }
                         quint32 firstFlags = d.flags;
@@ -196,7 +256,7 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
                         if (hasFirst) { if (q + 4 > len) return fail(QStringLiteral("short trun")); firstFlags = be32(r + q); q += 4; }
                         const qint64 per = ((rflags & 0x100) ? 4 : 0) + ((rflags & 0x200) ? 4 : 0)
                                          + ((rflags & 0x400) ? 4 : 0) + ((rflags & 0x800) ? 4 : 0);
-                        if (q + per * qint64(count) > len) return fail(QStringLiteral("trun entries past its end"));
+                        if (per * qint64(count) > len - q) return fail(QStringLiteral("trun entries past its end"));
                         for (quint32 i = 0; i < count; ++i) {
                             quint32 dur = d.duration, sz = d.size, fl = (i == 0 && hasFirst) ? firstFlags : d.flags;
                             qint64 cto = 0;
@@ -204,15 +264,21 @@ bool read(const QString& path, std::vector<Track>& tracks, QString* why)
                             if (rflags & 0x200) { sz = be32(r + q); q += 4; }
                             if (rflags & 0x400) { fl = be32(r + q); q += 4; }
                             if (rflags & 0x800) { const quint32 c = be32(r + q); cto = version == 0 ? qint64(c) : qint64(qint32(c)); q += 4; }
-                            if (dataPos < 0 || dataPos + qint64(sz) > fileSize)
+                            // base is inside the file and each step is bounded by
+                            // this check, so dataPos never overflows.
+                            if (dataPos < 0 || dataPos > fileSize || qint64(sz) > fileSize - dataPos)
                                 return fail(QStringLiteral("sample data outside the file"));
                             Sample s;
                             s.offset = dataPos;
                             s.size = sz;
                             const quint64 dts = decodeTime[trackId];
-                            s.time = to100ns(dts, track->timescale) + (cto >= 0 ? to100ns(quint64(cto), track->timescale)
-                                                                               : -to100ns(quint64(-cto), track->timescale));
-                            s.duration = to100ns(dur, track->timescale);
+                            qint64 dtsTime = 0, ctoTime = 0;
+                            if (!to100ns(dts, track->timescale, dtsTime)
+                                || !to100ns(quint64(cto >= 0 ? cto : -cto), track->timescale, ctoTime)
+                                || !to100ns(dur, track->timescale, s.duration)
+                                || quint64(dur) > ~quint64(0) - dts)
+                                return fail(QStringLiteral("sample time out of range"));
+                            s.time = cto >= 0 ? dtsTime + ctoTime : dtsTime - ctoTime;
                             s.sync = !(fl & 0x10000);   // sample_is_non_sync_sample
                             track->samples.push_back(s);
                             decodeTime[trackId] = dts + dur;
