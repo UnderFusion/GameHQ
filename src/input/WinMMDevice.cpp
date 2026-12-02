@@ -197,6 +197,7 @@ void WinMMDevice::workerLoop()
     using Clock = std::chrono::steady_clock;
     std::unique_lock<std::mutex> lock(m_workerMutex);
     UINT activeId = UINT_MAX;
+    int capsFailures = 0;
     bool ds4 = false;
     bool first = true;
     quint32 last = 0;
@@ -237,6 +238,7 @@ void WinMMDevice::workerLoop()
                 // Never touch a vanished slot again, and leave the whole
                 // stack alone while it finishes removing the device.
                 activeId = UINT_MAX;
+                capsFailures = 0;   // the next pad gets its own retries
                 m_quietUntil = std::max(m_quietUntil,
                                         Clock::now() + std::chrono::milliseconds(kQuietMs));
                 continue;
@@ -255,7 +257,7 @@ void WinMMDevice::workerLoop()
             }
             m_scanRequested = false;
             lock.unlock();
-            const ScanResult result = scanSlots();
+            const ScanResult result = scanSlots(capsFailures);
             // Queued metacall onto the owning thread. The destructor joins
             // this thread, so `this` outlives the call; a metacall posted to
             // an object destroyed before delivery is discarded by Qt.
@@ -270,7 +272,7 @@ void WinMMDevice::workerLoop()
     }
 }
 
-WinMMDevice::ScanResult WinMMDevice::scanSlots()
+WinMMDevice::ScanResult WinMMDevice::scanSlots(int& capsFailures)
 {
     ScanResult result;
     QElapsedTimer pass;
@@ -292,6 +294,15 @@ WinMMDevice::ScanResult WinMMDevice::scanSlots()
         if (joyGetDevCapsW(id, &caps, sizeof(caps)) == JOYERR_NOERROR) {
             result.mid = caps.wMid;
             result.pid = caps.wPid;
+            capsFailures = 0;
+        } else if (++capsFailures <= kCapsRetryScans) {
+            // Without the ids the Sony/Xbox order is unknown: wait for a
+            // later scan rather than guess now.
+            break;
+        } else {
+            // A generic pad that never describes itself still has to work;
+            // it gets the Xbox order, and the log says why.
+            result.identityUnknown = true;
         }
         result.found = true;
         result.id = id;
@@ -323,6 +334,9 @@ void WinMMDevice::applyScanResult(const ScanResult& result)
     m_prevButtons = 0;
     m_baselinePending = true;
 
+    if (result.identityUnknown)
+        qWarning() << "WinMM: slot" << result.id << "gives no vendor/product id after"
+                   << kCapsRetryScans << "scans; using the Xbox button order";
     m_ds4Layout = SupportedPads::usesSonyButtonLayout(result.mid, result.pid);
     m_vendorId = result.mid;
     m_productId = result.pid;

@@ -77,9 +77,17 @@ private:
         quint32 mid = 0;
         quint32 pid = 0;
         qint64 elapsedUs = 0;
+        // The slot was accepted although Windows never described it (no
+        // vendor/product id), so its button order is a guess (aud3-f15).
+        bool identityUnknown = false;
     };
-    // Worker thread; touches no members.
-    static ScanResult scanSlots();
+    // A pad whose description fails is skipped for this many scans (one
+    // every ~2 s) before it is accepted with the Xbox order, so a transient
+    // failure cannot decode a PlayStation pad with swapped buttons.
+    static constexpr int kCapsRetryScans = 3;
+    // Worker thread; touches no members. `capsFailures` is the worker's own
+    // count of consecutive scans whose found slot could not be described.
+    static ScanResult scanSlots(int& capsFailures);
     void workerLoop();   // the only code that calls into WinMM
     void applyScanResult(const ScanResult& result);
     void startSampler();
