@@ -143,6 +143,7 @@ QStringList p4ThreeSourceFiles()
         root + QStringLiteral("ui/AppController_Settings.cpp"),
         root + QStringLiteral("config/CaptureLocations.cpp"),
         root + QStringLiteral("config/PortableProfileImporter.cpp"),
+        root + QStringLiteral("config/PortableProfileDestination.cpp"),
         root + QStringLiteral("updates/UpdateService.cpp"),
         root + QStringLiteral("updates/UpdatePreflight.cpp"),
         root + QStringLiteral("updates/UpdateDownloader.cpp"),
@@ -671,7 +672,7 @@ void LocalizationCatalogTest::p4FiveFormattingUsesLocaleAwareSafeBoundaries()
         return QString::fromUtf8(file.readAll());
     };
 
-    const QString releaseNotes = readSource(QStringLiteral("app/ReleaseNotes.cpp"));
+    const QString releaseNotes = readSource(QStringLiteral("updates/ReleaseNotes.cpp"));
     const QString gallery = readSource(QStringLiteral("ui/GalleryModel.cpp"));
     const QString app = readSource(QStringLiteral("app/App.cpp"));
     const QString toast = readSource(QStringLiteral("ui/qml/components/Toast.qml"));

@@ -228,7 +228,7 @@ SettingsSection {
         background: Rectangle {
             radius: Theme.radiusM
             color: Theme.bg1
-            border.width: parent.activeFocus ? Theme.borderWidth + 1 : 1
+            border.width: parent.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthHairline
             border.color: parent.activeFocus ? Theme.focusRing : Theme.borderLight
         }
     }

@@ -64,7 +64,7 @@ MouseArea {
         anchors.topMargin: Theme.s12
         anchors.bottomMargin: Theme.s12
         width: 2
-        radius: 1
+        radius: Theme.radiusMicro
         color: Theme.accent
         opacity: root.pressed ? 0.9 : root.containsMouse && root.pointerAtEdge ? 0.5 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durFast } }

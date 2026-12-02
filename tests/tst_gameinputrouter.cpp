@@ -1,7 +1,7 @@
 #include "gameinput/FakeGameInputApi.h"
 #include "gameinput/GameInputFocusController.h"
 #include "gameinput/GameInputLabelMap.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "input/ControlId.h"
 #include "input/BindingPattern.h"
 #include "input/ExtraButtonCatalog.h"

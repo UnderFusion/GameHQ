@@ -30,7 +30,7 @@ QC.AbstractButton {
     background: Rectangle {
         radius: Theme.radiusPill
         color: root.checked ? Theme.accent : Theme.surfaceAlt
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: root.activeFocus ? Theme.accent2 : Theme.stroke
         Behavior on color { ColorAnimation { duration: Theme.durFast } }
         Rectangle {

@@ -157,6 +157,8 @@ Rules: big numbers/headers are Light, never Bold. No ALL-CAPS except tiny group 
 
 - Spacing scale (4-base): `4, 8, 12, 16, 24, 32, 48`. Nothing off-scale.
 - Radius: `radiusS 8` (inputs, chips) · `radiusM 12` (cards, tiles) · `radiusL 16` (panels, dialogs) · `radiusPill 999`.
+- Use `radiusMicro`, `radiusXS` and `radiusBar` for small grips, accents and scroll bars. Use the fixed border-weight tokens when preserving an existing exact width across skins. Use `borderWidth` for new skinnable chrome.
+- `fontGlyph` is the large close-button glyph. `durFlash` and `durFlashFade` preserve the short click acknowledgement across skins.
 - Elevation = subtle 6 % white hairline + soft black shadow (no bright borders). Max two elevation levels on screen.
 - Borders: `stroke` (6 %) outlines a **panel/container**; `borderLight` (22 %) outlines a **field inside** one, and is also the token for a 1 px row divider. Don't mix the two on the same kind of element.
 

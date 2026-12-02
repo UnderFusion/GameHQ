@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 import QtQuick.Window
 import GameHQ
 import "components"
+import "helpers/DesktopGalleryZoom.js" as DesktopGalleryZoom
 import "helpers/SidebarCategories.js" as SidebarCategories
 import "helpers/UpdateUi.js" as UpdateUi
 
@@ -31,7 +32,7 @@ ApplicationWindow {
     // screens that are actually connected: a saved place on a monitor left of or
     // above the primary keeps its negative coordinates, and only a rectangle no
     // screen can show is recentred. See core/WindowPlacement.h.
-    readonly property var restoredGeometry: app ? app.restoredWindowGeometry()
+    readonly property var restoredGeometry: app ? app.windowPlacement.restoredWindowGeometry()
                                                 : Qt.rect(0, 0, 1280, 760)
     width: restoredGeometry.width
     height: restoredGeometry.height
@@ -75,7 +76,7 @@ ApplicationWindow {
     // Last-view memory: the page is remembered as the user moves between the
     // gallery and Settings. Help is deliberately never remembered — it is a
     // dialog you dismiss, not a place to reopen on.
-    onSettingsOpenChanged: app.setPage(window.settingsOpen ? "settings" : "gallery")
+    onSettingsOpenChanged: app.navigation.rememberPage(window.settingsOpen ? "settings" : "gallery")
     property string pendingPostUpdateVersion: app
         ? app.config("internal.updates.pending_post_update_version", "") : ""
     property string whatsNewSeenVersion: app
@@ -308,40 +309,26 @@ ApplicationWindow {
     // "ui.zoom_level" and restored on startup.
     property int zoomLevel: 280
 
-    // Min/max columns for a given width, derived from the 160/480 tile limits.
-    function minColumns(w) {
-        if (w <= 0) return 1
-        return Math.max(1, Math.floor(w / 480))
-    }
-    function maxColumns(w) {
-        if (w <= 0) return 1
-        return Math.max(1, Math.floor(w / 160))
-    }
-
     // Number of columns the grid shows for the given width + current zoom target.
     function gridColumns(w) {
         if (w <= 0)
             return 1
-        return Math.max(1, Math.round(w / window.zoomLevel))
+        return DesktopGalleryZoom.columnCount(w, window.zoomLevel)
     }
 
-    // Zoom IN = bigger tiles = one fewer column. Steps to the exact zoomLevel
-    // that yields (curCols − 1) so every click is guaranteed to change the grid.
     function zoomIn() {
-        var w = grid.width
-        if (w <= 0) return
-        var cur = gridColumns(w)
-        if (cur <= minColumns(w)) return
-        window.zoomLevel = Math.round(w / (cur - 1))
+        const next = DesktopGalleryZoom.zoomInLevel(grid.width, window.zoomLevel)
+        if (next === null)
+            return
+        window.zoomLevel = next
         sounds.play("nav_tick")
     }
-    // Zoom OUT = smaller tiles = one more column. Same boundary-stepping logic.
+
     function zoomOut() {
-        var w = grid.width
-        if (w <= 0) return
-        var cur = gridColumns(w)
-        if (cur >= maxColumns(w)) return
-        window.zoomLevel = Math.round(w / (cur + 1))
+        const next = DesktopGalleryZoom.zoomOutLevel(grid.width, window.zoomLevel)
+        if (next === null)
+            return
+        window.zoomLevel = next
         sounds.play("nav_tick")
     }
 
@@ -350,11 +337,11 @@ ApplicationWindow {
     function persistGeometry() {
         persistTimer.restart()
     }
-    // Idempotent flush of the current view. Every navigation already writes
-    // through AppController; this only guarantees a view that was merely
-    // restored is durable too. ConfigManager drops writes that change nothing.
+    // Idempotent flush of the current view, including the live gallery filter,
+    // so a view that was merely restored is durable too.
     function persistNavigation() {
-        app.persistNavigationState(window.settingsOpen ? "settings" : "gallery")
+        app.navigation.persistView(window.settingsOpen ? "settings" : "gallery",
+                                   app.category, app.gameId)
     }
 
     function doPersistGeometry() {
@@ -363,7 +350,7 @@ ApplicationWindow {
         // ties the window to the wrong display, or while it is maximized,
         // minimized or hidden, would reopen GameHQ in the wrong place or at
         // the wrong size (t61).
-        if (!app.windowPlacementSettled(window)) {
+        if (!app.windowPlacement.windowPlacementSettled(window)) {
             app.setConfigValues({ "ui.zoom_level": window.zoomLevel })
             return
         }
@@ -400,7 +387,7 @@ ApplicationWindow {
         placementTimer.restart()
     }
     function settlePlacement() {
-        const outcome = app.settleWindowPlacement(window)
+        const outcome = app.windowPlacement.settleWindowPlacement(window)
         if (outcome === 2 && window.placementRetries < 5) {
             window.placementRetries += 1
             placementTimer.restart()
@@ -445,7 +432,7 @@ ApplicationWindow {
         input.setDesktopFocused(window.active)
         // Restore the last normal page. Help never comes back, and the
         // post-update greeting still opens on top of whatever is restored.
-        window.settingsOpen = app.restoredPage() === "settings"
+        window.settingsOpen = app.navigation.page() === "settings"
         // Restore saved zoom level (if any) from config.json.
         var savedZoom = app.config("ui.zoom_level", 0)
         if (savedZoom >= 160 && savedZoom <= 480)

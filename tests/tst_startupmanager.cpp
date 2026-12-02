@@ -1,7 +1,7 @@
 // Autostart ownership: which Run commands point at this GameHQ copy. A copy
 // with autostart off removes the shared `GameHQ` Run value only when it is its
 // own, so a portable/dev/smoke launch cannot wipe the installed registration.
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 
 #include <QDir>
 #include <QtTest>

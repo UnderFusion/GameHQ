@@ -1,10 +1,12 @@
 #include <QtTest>
 
 #include "config/PortableProfileImporter.h"
+#include "support/FixtureFile.h"
 
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSqlDatabase>
@@ -14,13 +16,7 @@
 
 namespace
 {
-bool writeFile(const QString& path, const QByteArray& bytes)
-{
-    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
-        return false;
-    QFile file(path);
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-}
+using TestFixture::writeFile;
 
 QByteArray readFile(const QString& path)
 {

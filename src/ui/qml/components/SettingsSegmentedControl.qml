@@ -46,7 +46,7 @@ Rectangle {
                     radius: Math.max(0, Theme.radiusS - 2)
                     color: segment.selected ? Theme.accent
                                             : (segment.hovered || segment.activeFocus ? Theme.surfaceHover : "transparent")
-                    border.width: segment.activeFocus ? 1 : 0
+                    border.width: segment.activeFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
                     border.color: Theme.focusRing
                 }
             }

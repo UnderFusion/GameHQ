@@ -131,7 +131,7 @@ Item {
         height: controlsColumn.implicitHeight + Theme.s16 * 2
         radius: Theme.radiusM
         color: "transparent"
-        border.width: 0
+        border.width: Theme.borderWidthNone
         opacity: root.controlsVisible ? 1 : 0
         visible: opacity > 0
         z: 3

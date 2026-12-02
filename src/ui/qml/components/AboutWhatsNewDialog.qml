@@ -668,75 +668,11 @@ FocusScope {
             anchors.margins: Theme.s24
             spacing: Theme.s12
 
-            RowLayout {
+            AboutProductHeader {
                 visible: !root.showFullNotes
-                Layout.fillWidth: true
-                Layout.rightMargin: Theme.s48
-                spacing: Theme.s16
-
-                Image {
-                    source: "qrc:/icons/gamehq.svg"
-                    Layout.preferredWidth: Theme.s48
-                    Layout.preferredHeight: Theme.s48
-                    sourceSize.width: Theme.s48
-                    sourceSize.height: Theme.s48
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.s4
-
-                    Text {
-                        text: {
-                            if (root.postUpdateGreeting) {
-                                //% "%1 updated"
-                                return qsTrId("gamehq.about.product_updated").arg(Brand.name)
-                            }
-                            return Brand.name
-                        }
-                        color: Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontTitle
-                        font.weight: Font.DemiBold
-                    }
-
-                    RowLayout {
-                        spacing: Theme.s8
-
-                        Text {
-                            //% "Version %1"
-                            text: qsTrId("gamehq.about.version").arg(app.version)
-                            color: Theme.textMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontBody
-                        }
-
-                        Rectangle {
-                            implicitWidth: modeText.implicitWidth + Theme.s12
-                            implicitHeight: 22
-                            radius: Theme.radiusPill
-                            color: Theme.hoverTint
-                            border.width: 1
-                            border.color: Theme.borderLight
-                            Text {
-                                id: modeText
-                                anchors.centerIn: parent
-                                text: {
-                                    if (app.portableMode) {
-                                        //% "Portable"
-                                        return qsTrId("gamehq.about.mode.portable")
-                                    }
-                                    //% "Installed"
-                                    return qsTrId("gamehq.about.mode.installed")
-                                }
-                                color: Theme.textMuted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontCaption
-                            }
-                        }
-                    }
-                }
-
+                postUpdateGreeting: root.postUpdateGreeting
+                version: app.version
+                portableMode: app.portableMode
             }
 
             RowLayout {
@@ -1005,7 +941,7 @@ FocusScope {
                             implicitHeight: 24
                             radius: Theme.radiusPill
                             color: Theme.hoverTint
-                            border.width: 1
+                            border.width: Theme.borderWidthHairline
                             border.color: root.releaseBadgeColor()
                             Text {
                                 id: latestText

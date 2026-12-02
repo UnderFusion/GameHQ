@@ -1,6 +1,6 @@
 #include "app/PackagedLocalizationProbe.h"
 
-#include "app/ReleaseNotes.h"
+#include "updates/ReleaseNotes.h"
 #include "config/ConfigManager.h"
 #include "localization/LanguageManager.h"
 #include "localization/LanguagePreference.h"

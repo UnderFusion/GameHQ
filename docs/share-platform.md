@@ -76,7 +76,7 @@ These hold for every provider, including future external ones:
 
 ## Security and privacy
 
-Source: `src/share/ShareSecurity.{h,cpp}`. Tests: `tests/tst_sharesecurity.cpp`.
+Source: `src/security/ShareSecurity.{h,cpp}`. Tests: `tests/tst_sharesecurity.cpp`.
 
 - **Secrets never live in `config.json`.** Tokens, webhook URLs and session
   keys go to `share::SecretStore`: generic credentials in the Windows

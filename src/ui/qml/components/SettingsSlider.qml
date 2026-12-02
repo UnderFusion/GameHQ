@@ -89,7 +89,7 @@ Row {
             implicitHeight: Theme.s16 - 2
             radius: Theme.radiusPill
             color: slider.pressed ? Theme.accent1 : Theme.accent
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             // Same focus affordance as SettingsToggle: a pad or Tab lands here
             // without pressing, and an unlit control reads as unreachable.
             border.color: slider.activeFocus ? Theme.accent2 : Theme.borderLight

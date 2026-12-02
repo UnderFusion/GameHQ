@@ -127,7 +127,7 @@ Rectangle {
                 background: Rectangle {
                     radius: Theme.radiusS
                     color: resetButton.hovered || resetButton.down ? Theme.accentSoft : "transparent"
-                    border.width: resetButton.activeFocus ? Theme.borderWidth + 1 : 0
+                    border.width: resetButton.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -160,7 +160,7 @@ Rectangle {
                 background: Rectangle {
                     radius: Theme.radiusS
                     color: clearButton.hovered || clearButton.down ? Theme.dangerSoft : "transparent"
-                    border.width: clearButton.activeFocus ? Theme.borderWidth + 1 : 0
+                    border.width: clearButton.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -268,7 +268,7 @@ Rectangle {
             background: Rectangle {
                 radius: Theme.radiusS
                 color: valueField.down || valueField.hovered ? Theme.surfaceHover : "transparent"
-                border.width: valueField.activeFocus ? Theme.borderWidth + 1 : 0
+                border.width: valueField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                 border.color: Theme.focusRing
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
             }

@@ -1,4 +1,4 @@
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 
 #include <QCoreApplication>
 #include <QDir>

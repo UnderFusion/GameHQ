@@ -85,6 +85,8 @@ signals:
 
 private:
     void handleBatch(const GameInputEventBatch& batch);
+    void handleDeviceInactive(const GameInputEvent& event, const QString& logicalId);
+    void handleReading(const GameInputEvent& event, const QString& logicalId);
     bool needsObservation(const GameInputEvent& event) const;
     QString observeDevice(const GameInputDeviceDescriptor& device);
     void detachFromRegistry(const QString& reason);

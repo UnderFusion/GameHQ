@@ -25,7 +25,7 @@ Rectangle {
     implicitHeight: content.implicitHeight + Theme.s12 * 2
     color: Theme.surface
     radius: Theme.radiusM
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.accent
     clip: true
 

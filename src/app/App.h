@@ -56,11 +56,15 @@ private:
     void toggleDesktopWindow();
     void releaseGameCursorConfinement();
 
-    // init() wiring steps, each in its own App_*Wiring.cpp. init() calls them
+    // init() calls these wiring steps
     // at fixed points; their order and position there are part of the startup
     // contract (object creation and connection order), so do not reorder.
     void wireCaptureFeedback();
+    void wireCaptureDeletionFeedback();
+    void wireTray();
     void wireUpdates();
+    void wireUpdatePreparation();
+    void armUpdateChecks();
     void wireInput();
     void wireShare();
 

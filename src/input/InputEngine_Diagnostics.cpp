@@ -5,7 +5,7 @@
 #include "input/InputEngine.h"
 
 #include "gameinput/GameInputFocusController.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "input/DualSenseDevice.h"
 #include "input/Gamepad.h"
 #include "input/InputDiagnostics.h"

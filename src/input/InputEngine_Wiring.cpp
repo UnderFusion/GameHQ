@@ -8,7 +8,7 @@
 
 #include "config/ConfigKeys.h"
 #include "config/ConfigManager.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "gameinput/ProductionGameInputApi.h"
 #include "input/BindingEditorModel.h"
 #include "input/BindingRuntime.h"

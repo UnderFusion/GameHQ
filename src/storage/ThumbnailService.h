@@ -1,8 +1,5 @@
 #pragma once
-#include <QByteArray>
 #include <QString>
-
-class QImage;
 
 // Thumbnail generation + cache (gamehq-data/thumbnails/<md5>.jpg).
 // Images are decoded with QImageReader; video thumbnails use the existing
@@ -16,11 +13,6 @@ namespace ThumbnailService
     // cache is keyed by path, so a replaced screenshot needs a fresh preview.
     bool isCurrentThumbnail(const QString& thumbnailPath, const QString& filePath,
                             const QString& type);
-
-    // Writes through QSaveFile so interruption cannot replace a valid cache
-    // entry with a truncated or zero-filled image.
-    bool saveThumbnail(const QImage& image, const QString& thumbnailPath,
-                       const QByteArray& format, int quality = -1);
 
     QString cachePath(const QString& filePath, const QString& thumbnailsDir);
 

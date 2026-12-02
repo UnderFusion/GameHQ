@@ -1,4 +1,4 @@
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 
 #include "gameinput/GameInputWrapper.h"
 #include "gameinput/IGameInputApi.h"
@@ -299,6 +299,115 @@ bool GameInputRouter::needsObservation(const GameInputEvent& event) const
     return !logical || logical->confidence == IdentityConfidence::Weak;
 }
 
+void GameInputRouter::handleDeviceInactive(const GameInputEvent& event, const QString& logicalId)
+{
+    m_heldSystemControls.remove(event.deviceId);
+    m_deviceExtraStates.remove(event.deviceId);
+    m_deviceExtraControls.remove(event.deviceId);
+    m_deviceStandardButtons.remove(event.deviceId);
+    for (const QString& control
+         : routerRef().resetLogicalController(logicalId)) {
+        emit systemControlReleased(control, logicalId,
+                                   m_deviceNames.value(event.deviceId));
+    }
+    if (event.kind == GameInputEventKind::DeviceRemoved) {
+        m_removedDevices.insert(event.deviceId);
+        m_observedDescriptors.remove(event.deviceId);
+        registryRef().removeProvider(ControllerProvider::GameInput, event.deviceId);
+        emit deviceDisconnected(logicalId);
+    }
+    emit lifecycleReset(logicalId,
+                        event.kind == GameInputEventKind::Sleep
+                            ? QStringLiteral("controller sleep")
+                            : QStringLiteral("controller disconnected"));
+    if (event.kind == GameInputEventKind::DeviceRemoved) {
+        // Forget the per-device bookkeeping only after the signals
+        // above used it. Kept, it grew with every hot-plug and made
+        // detachFromRegistry() reset and re-announce controllers that
+        // were already gone. m_removedDevices stays: it is the
+        // tombstone that keeps a late reading from resurrecting the
+        // device, cleared by the next DeviceAdded/Wake.
+        m_deviceLogicalIds.remove(event.deviceId);
+        m_deviceNames.remove(event.deviceId);
+    }
+}
+
+void GameInputRouter::handleReading(const GameInputEvent& event, const QString& logicalId)
+{
+    // Standard-control readings stay SHADOW-ONLY (Stage A): Sony Raw
+    // Input, XInput and WinMM still own standard controls through
+    // InputEngine's legacy arbitration and do not feed
+    // PhysicalControllerRegistry yet, so routing them here too would
+    // double-fire one physical press through two pipelines. Stage C
+    // may only return once every legacy provider reports into the
+    // same registry and cross-provider dedup is proven end to end
+    // (plan t25). System Share/Guide and extra buttons are
+    // GameInput-exclusive and keep routing.
+    ++m_shadowReadingCount;
+    m_deviceStandardButtons.insert(event.deviceId, event.standardButtons);
+    if (!event.buttonStates.isEmpty()) {
+        const auto layout = m_extraButtons->observe(
+            logicalId, event.buttonStates.size(), event.device.buttons);
+        auto previous = m_deviceExtraStates.value(event.deviceId);
+        if (layout.needsReconfirmation
+            && !m_layoutWarnings.contains(logicalId)) {
+            m_layoutWarnings.insert(logicalId);
+            emit statusChanged();
+        }
+        if (layout.changed) {
+            // Release the old layout's held controls through the
+            // capability router so its own held/generation state
+            // stays consistent, then forget the old index states —
+            // an old index must never lend its meaning to a new
+            // layout's button.
+            QStringList oldControls = m_deviceExtraControls.value(event.deviceId);
+            if (!layout.previousSignature.isEmpty()) {
+                for (int index = 0; index < layout.previousLabels.size(); ++index) {
+                    const QString oldControl = ControlId::deviceButton(
+                        logicalId, layout.previousSignature, index);
+                    if (!oldControls.contains(oldControl))
+                        oldControls.append(oldControl);
+                }
+            }
+            m_staleLayoutAssignments.insert(logicalId,
+                staleAssignmentsFor(logicalId, layout.controlIds, oldControls));
+            const auto held = m_heldSystemControls.value(event.deviceId);
+            for (const QString& control : oldControls) {
+                if (held.contains(control))
+                    publishEdge(event.deviceId, logicalId, control, false,
+                                ControllerCapability::ExtraControls,
+                                event.timestamp);
+            }
+            previous = QVector<quint8>(event.buttonStates.size(), 0);
+        }
+        if (layout.needsReconfirmation
+            && !m_staleLayoutAssignments.contains(logicalId)) {
+            m_staleLayoutAssignments.insert(
+                logicalId, staleAssignmentsFor(logicalId, layout.controlIds));
+        }
+        // A changed layout routes nothing until the user reconfirms
+        // it; state keeps tracking so confirmation resumes cleanly.
+        if (!layout.needsReconfirmation) {
+            for (int index = 0; index < event.buttonStates.size(); ++index) {
+                const bool wasPressed = index < previous.size()
+                    && previous.at(index) != 0;
+                const bool isPressed = event.buttonStates.at(index) != 0;
+                if (wasPressed == isPressed)
+                    continue;
+                publishEdge(event.deviceId, logicalId,
+                            layout.controlIds.at(index), isPressed,
+                            ControllerCapability::ExtraControls,
+                            event.timestamp);
+            }
+        }
+        m_deviceExtraStates.insert(event.deviceId, event.buttonStates);
+        m_deviceExtraControls.insert(event.deviceId, layout.controlIds);
+        for (const QString& control : layout.controlIds)
+            registryRef().addProviderControl(
+                ControllerProvider::GameInput, event.deviceId, control);
+    }
+}
+
 void GameInputRouter::handleBatch(const GameInputEventBatch& batch)
 {
     if (!m_active)
@@ -340,111 +449,11 @@ void GameInputRouter::handleBatch(const GameInputEventBatch& batch)
             m_seenLogicalIds.insert(logicalId);
             break;
         case GameInputEventKind::DeviceRemoved:
-        case GameInputEventKind::Sleep: {
-            m_heldSystemControls.remove(event.deviceId);
-            m_deviceExtraStates.remove(event.deviceId);
-            m_deviceExtraControls.remove(event.deviceId);
-            m_deviceStandardButtons.remove(event.deviceId);
-            for (const QString& control
-                 : routerRef().resetLogicalController(logicalId)) {
-                emit systemControlReleased(control, logicalId,
-                                           m_deviceNames.value(event.deviceId));
-            }
-            if (event.kind == GameInputEventKind::DeviceRemoved) {
-                m_removedDevices.insert(event.deviceId);
-                m_observedDescriptors.remove(event.deviceId);
-                registryRef().removeProvider(ControllerProvider::GameInput, event.deviceId);
-                emit deviceDisconnected(logicalId);
-            }
-            emit lifecycleReset(logicalId,
-                                event.kind == GameInputEventKind::Sleep
-                                    ? QStringLiteral("controller sleep")
-                                    : QStringLiteral("controller disconnected"));
-            if (event.kind == GameInputEventKind::DeviceRemoved) {
-                // Forget the per-device bookkeeping only after the signals
-                // above used it. Kept, it grew with every hot-plug and made
-                // detachFromRegistry() reset and re-announce controllers that
-                // were already gone. m_removedDevices stays: it is the
-                // tombstone that keeps a late reading from resurrecting the
-                // device, cleared by the next DeviceAdded/Wake.
-                m_deviceLogicalIds.remove(event.deviceId);
-                m_deviceNames.remove(event.deviceId);
-            }
+        case GameInputEventKind::Sleep:
+            handleDeviceInactive(event, logicalId);
             break;
-        }
         case GameInputEventKind::Reading:
-            // Standard-control readings stay SHADOW-ONLY (Stage A): Sony Raw
-            // Input, XInput and WinMM still own standard controls through
-            // InputEngine's legacy arbitration and do not feed
-            // PhysicalControllerRegistry yet, so routing them here too would
-            // double-fire one physical press through two pipelines. Stage C
-            // may only return once every legacy provider reports into the
-            // same registry and cross-provider dedup is proven end to end
-            // (plan t25). System Share/Guide and extra buttons are
-            // GameInput-exclusive and keep routing.
-            ++m_shadowReadingCount;
-            m_deviceStandardButtons.insert(event.deviceId, event.standardButtons);
-            if (!event.buttonStates.isEmpty()) {
-                const auto layout = m_extraButtons->observe(
-                    logicalId, event.buttonStates.size(), event.device.buttons);
-                auto previous = m_deviceExtraStates.value(event.deviceId);
-                if (layout.needsReconfirmation
-                    && !m_layoutWarnings.contains(logicalId)) {
-                    m_layoutWarnings.insert(logicalId);
-                    emit statusChanged();
-                }
-                if (layout.changed) {
-                    // Release the old layout's held controls through the
-                    // capability router so its own held/generation state
-                    // stays consistent, then forget the old index states —
-                    // an old index must never lend its meaning to a new
-                    // layout's button.
-                    QStringList oldControls = m_deviceExtraControls.value(event.deviceId);
-                    if (!layout.previousSignature.isEmpty()) {
-                        for (int index = 0; index < layout.previousLabels.size(); ++index) {
-                            const QString oldControl = ControlId::deviceButton(
-                                logicalId, layout.previousSignature, index);
-                            if (!oldControls.contains(oldControl))
-                                oldControls.append(oldControl);
-                        }
-                    }
-                    m_staleLayoutAssignments.insert(logicalId,
-                        staleAssignmentsFor(logicalId, layout.controlIds, oldControls));
-                    const auto held = m_heldSystemControls.value(event.deviceId);
-                    for (const QString& control : oldControls) {
-                        if (held.contains(control))
-                            publishEdge(event.deviceId, logicalId, control, false,
-                                        ControllerCapability::ExtraControls,
-                                        event.timestamp);
-                    }
-                    previous = QVector<quint8>(event.buttonStates.size(), 0);
-                }
-                if (layout.needsReconfirmation
-                    && !m_staleLayoutAssignments.contains(logicalId)) {
-                    m_staleLayoutAssignments.insert(
-                        logicalId, staleAssignmentsFor(logicalId, layout.controlIds));
-                }
-                // A changed layout routes nothing until the user reconfirms
-                // it; state keeps tracking so confirmation resumes cleanly.
-                if (!layout.needsReconfirmation) {
-                    for (int index = 0; index < event.buttonStates.size(); ++index) {
-                        const bool wasPressed = index < previous.size()
-                            && previous.at(index) != 0;
-                        const bool isPressed = event.buttonStates.at(index) != 0;
-                        if (wasPressed == isPressed)
-                            continue;
-                        publishEdge(event.deviceId, logicalId,
-                                    layout.controlIds.at(index), isPressed,
-                                    ControllerCapability::ExtraControls,
-                                    event.timestamp);
-                    }
-                }
-                m_deviceExtraStates.insert(event.deviceId, event.buttonStates);
-                m_deviceExtraControls.insert(event.deviceId, layout.controlIds);
-                for (const QString& control : layout.controlIds)
-                    registryRef().addProviderControl(
-                        ControllerProvider::GameInput, event.deviceId, control);
-            }
+            handleReading(event, logicalId);
             break;
         case GameInputEventKind::SystemButtonPressed:
             if (event.controlId != ControlId::Capture && event.controlId != ControlId::Guide)

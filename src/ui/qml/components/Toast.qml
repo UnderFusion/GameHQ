@@ -57,7 +57,7 @@ Item {
         topRightRadius: 0          // flat right edge so the accent bar sits flush
         bottomRightRadius: 0
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
         clip: true
 
@@ -85,7 +85,7 @@ Item {
             opacity: root.closable ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
             color: closeArea.containsMouse ? Theme.surfaceAlt : "transparent"
-            border.width: closeArea.containsMouse ? 1 : 0
+            border.width: closeArea.containsMouse ? Theme.borderWidthHairline : Theme.borderWidthNone
             border.color: Theme.stroke
             Accessible.role: Accessible.Button
             //% "Close notification"
@@ -125,7 +125,7 @@ Item {
                 height: width
                 radius: width / 2
                 color: Qt.rgba(root.accentColor().r, root.accentColor().g, root.accentColor().b, 0.16)
-                border.width: 2
+                border.width: Theme.borderWidthStrong
                 border.color: root.accentColor()
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
@@ -145,7 +145,7 @@ Item {
                 height: Math.round(width * 9 / 16)
                 radius: Theme.radiusS
                 color: Theme.surfaceAlt
-                border.width: 1
+                border.width: Theme.borderWidthHairline
                 border.color: Theme.borderLight
                 clip: true
                 anchors.verticalCenter: parent.verticalCenter

@@ -61,7 +61,7 @@ Rectangle {
 
     Rectangle { // active accent bar
         visible: root.active
-        width: 3; height: 18; radius: 2
+        width: 3; height: 18; radius: Theme.radiusXS
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.accent
     }
@@ -178,7 +178,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.width: (root.activeFocus || root.sidebarHovered) ? 2 : 0
+        border.width: (root.activeFocus || root.sidebarHovered) ? Theme.borderWidthStrong : Theme.borderWidthNone
         border.color: Theme.accent
     }
 

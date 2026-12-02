@@ -1,5 +1,5 @@
 #include "app/App.h"
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 #include "config/ConfigKeys.h"
 #include "capture/FramePumpService.h"
 #include "capture/ReplayBufferState.h"
@@ -102,6 +102,73 @@ void App::recordPostUpdateSuccess(const QString& version)
     if (!m_postUpdateValidation || !m_controller)
         return;
     m_controller->setConfig(QString(ConfigKeys::InternalUpdatesPendingPostUpdateVersion), version);
+}
+
+void App::wireTray()
+{
+    m_tray = std::make_unique<TrayIcon>();
+    connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
+            m_tray.get(), &TrayIcon::retranslate);
+    connect(m_tray.get(), &TrayIcon::openGalleryRequested, this, &App::showWindow);
+    connect(m_tray.get(), &TrayIcon::rescanRequested,
+            m_controller.get(), &AppController::rescan);
+    connect(m_tray.get(), &TrayIcon::screenshotRequested, m_screenshots.get(), [this] {
+        m_screenshots->capture(CaptureRequest::create(CaptureRequest::Source::Tray));
+    });
+    // Tray status (issue #38) is fed by confirmed facts only: the foreground
+    // game verdict from the frame pump, the replay buffer state, and the
+    // success/failure signals of the two capture services. Nothing polls.
+    m_tray->setConfigManager(m_config.get());
+    TrayStatus* trayStatus = m_tray->status();
+    connect(m_framePump.get(), &FramePumpService::captureTargetChanged, trayStatus,
+            &TrayStatus::setCaptureTarget);
+    connect(m_tray.get(), &TrayIcon::captureMenuOpening, this, [this] {
+        const auto targets = m_framePump->captureTargets();
+        m_tray->setCaptureTargets(targets, m_framePump->hasPinnedTarget());
+    });
+    connect(m_tray.get(), &TrayIcon::captureTargetPinned,
+            m_framePump.get(), &FramePumpService::pinTarget);
+    connect(m_tray.get(), &TrayIcon::automaticCaptureRequested,
+            m_framePump.get(), &FramePumpService::useAutomaticCapture);
+    connect(m_framePump.get(), &FramePumpService::selectedBufferStateChanged,
+            trayStatus, &TrayStatus::setReplayBufferState);
+    // Screenshot: only the confirmed save counts. `grabbed()` (pixels in hand)
+    // and `skipped()` do not light the success badge.
+    connect(m_screenshots.get(), &ScreenshotService::captured, trayStatus,
+            [trayStatus](const QString&, const QString&, const QString&, quint64) {
+                trayStatus->reportScreenshotSaved();
+            });
+    connect(m_screenshots.get(), &ScreenshotService::failed, trayStatus,
+            [trayStatus](const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // A screenshot the user asked for with no window GameHQ may capture is a
+    // capture problem, as the same rejection is for a replay (#38). Only this
+    // rejection warns: a skip while an update is prepared or while earlier
+    // screenshots are still being saved is not a problem with the window.
+    connect(m_framePump.get(), &FramePumpService::windowScreenshotSkipped, trayStatus,
+            [trayStatus](const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // Clip: clipSaved is the remux-finished signal. clipSaving fires ~1 s
+    // earlier, before the file exists, and is deliberately not used here.
+    connect(m_framePump.get(), &FramePumpService::clipSaved, trayStatus,
+            [trayStatus](const QString&, const QString&, const QString&,
+                         const QString&, quint64) {
+                trayStatus->reportClipSaved();
+            });
+    connect(m_framePump.get(), &FramePumpService::clipFailed, trayStatus,
+            [trayStatus](const QString&, const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // Keep the Windows GUI dispatcher available to capture and encoder
+    // teardown until the worker has released its apartment.
+    connect(m_tray.get(), &TrayIcon::quitRequested,
+            this, &App::requestExit, Qt::QueuedConnection);
+    connect(m_controller.get(), &AppController::exitRequested,
+            this, &App::requestExit, Qt::QueuedConnection);
+    connect(m_framePump.get(), &FramePumpService::shutdownFinished,
+            qApp, &QCoreApplication::quit, Qt::QueuedConnection);
 }
 
 bool App::init()
@@ -229,69 +296,7 @@ bool App::init()
 
     wireCaptureFeedback();
 
-    m_tray = std::make_unique<TrayIcon>();
-    connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
-            m_tray.get(), &TrayIcon::retranslate);
-    connect(m_tray.get(), &TrayIcon::openGalleryRequested, this, &App::showWindow);
-    connect(m_tray.get(), &TrayIcon::rescanRequested,
-            m_controller.get(), &AppController::rescan);
-    connect(m_tray.get(), &TrayIcon::screenshotRequested, m_screenshots.get(), [this] {
-        m_screenshots->capture(CaptureRequest::create(CaptureRequest::Source::Tray));
-    });
-    // Tray status (issue #38) is fed by confirmed facts only: the foreground
-    // game verdict from the frame pump, the replay buffer state, and the
-    // success/failure signals of the two capture services. Nothing polls.
-    m_tray->setConfigManager(m_config.get());
-    TrayStatus* trayStatus = m_tray->status();
-    connect(m_framePump.get(), &FramePumpService::captureTargetChanged, trayStatus,
-            &TrayStatus::setCaptureTarget);
-    connect(m_tray.get(), &TrayIcon::captureMenuOpening, this, [this] {
-        const auto targets = m_framePump->captureTargets();
-        m_tray->setCaptureTargets(targets, m_framePump->hasPinnedTarget());
-    });
-    connect(m_tray.get(), &TrayIcon::captureTargetPinned,
-            m_framePump.get(), &FramePumpService::pinTarget);
-    connect(m_tray.get(), &TrayIcon::automaticCaptureRequested,
-            m_framePump.get(), &FramePumpService::useAutomaticCapture);
-    connect(m_framePump.get(), &FramePumpService::selectedBufferStateChanged,
-            trayStatus, &TrayStatus::setReplayBufferState);
-    // Screenshot: only the confirmed save counts. `grabbed()` (pixels in hand)
-    // and `skipped()` do not light the success badge.
-    connect(m_screenshots.get(), &ScreenshotService::captured, trayStatus,
-            [trayStatus](const QString&, const QString&, const QString&, quint64) {
-                trayStatus->reportScreenshotSaved();
-            });
-    connect(m_screenshots.get(), &ScreenshotService::failed, trayStatus,
-            [trayStatus](const QString&, quint64) {
-                trayStatus->reportCaptureProblem();
-            });
-    // A screenshot the user asked for with no window GameHQ may capture is a
-    // capture problem, as the same rejection is for a replay (#38). Only this
-    // rejection warns: a skip while an update is prepared or while earlier
-    // screenshots are still being saved is not a problem with the window.
-    connect(m_framePump.get(), &FramePumpService::windowScreenshotSkipped, trayStatus,
-            [trayStatus](const QString&, quint64) {
-                trayStatus->reportCaptureProblem();
-            });
-    // Clip: clipSaved is the remux-finished signal. clipSaving fires ~1 s
-    // earlier, before the file exists, and is deliberately not used here.
-    connect(m_framePump.get(), &FramePumpService::clipSaved, trayStatus,
-            [trayStatus](const QString&, const QString&, const QString&,
-                         const QString&, quint64) {
-                trayStatus->reportClipSaved();
-            });
-    connect(m_framePump.get(), &FramePumpService::clipFailed, trayStatus,
-            [trayStatus](const QString&, const QString&, quint64) {
-                trayStatus->reportCaptureProblem();
-            });
-    // Keep the Windows GUI dispatcher available to capture and encoder
-    // teardown until the worker has released its apartment.
-    connect(m_tray.get(), &TrayIcon::quitRequested,
-            this, &App::requestExit, Qt::QueuedConnection);
-    connect(m_controller.get(), &AppController::exitRequested,
-            this, &App::requestExit, Qt::QueuedConnection);
-    connect(m_framePump.get(), &FramePumpService::shutdownFinished,
-            qApp, &QCoreApplication::quit, Qt::QueuedConnection);
+    wireTray();
 
     // cpo-o06c: one owner of the process-wide GameInput focus policy, created
     // before anything that may use it (overlay, input stack) so it outlives both.

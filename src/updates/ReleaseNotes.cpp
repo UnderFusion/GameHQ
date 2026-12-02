@@ -1,4 +1,4 @@
-#include "app/ReleaseNotes.h"
+#include "updates/ReleaseNotes.h"
 #include "localization/LocaleRegistry.h"
 
 #include <QCryptographicHash>

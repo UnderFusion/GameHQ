@@ -78,6 +78,73 @@ QString localizedReplayReason(const QString& reason)
 } // namespace
 
 // Part of App::init(): capture services and their sound/toast feedback.
+void App::wireCaptureDeletionFeedback()
+{
+    // A delete that kept the row used to be completely silent: the capture just
+    // stayed put with no explanation. Say it out loud. A failed QFile::remove is
+    // not proof of a lock — permissions, read-only files and antivirus hold-offs
+    // land here too — so the wording offers the likely cause without claiming it.
+    connect(m_controller.get(), &AppController::captureDeletionFailed, this,
+            [this](int count) {
+                m_sounds->play(QStringLiteral("error"));
+                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
+                    return;
+                const QString body = count > 1
+                    ? NativeText::get(
+                          //: Body of the notification shown when several captures could not be
+                          //: deleted. The cause is not known for certain, so the text stays
+                          //: tentative and names the action most likely to help.
+                          //% "Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again."
+                          QT_TRID_NOOP("gamehq.notification.capture_delete_failed.body_many"),
+                          "Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again.")
+                    : NativeText::get(
+                          //: Body of the notification shown when a capture could not be deleted.
+                          //: The cause is not known for certain, so the text stays tentative and
+                          //: names the action most likely to help.
+                          //% "The file couldn't be deleted. It may be in use by another program. Close any program using it and try again."
+                          QT_TRID_NOOP("gamehq.notification.capture_delete_failed.body_one"),
+                          "The file couldn't be deleted. It may be in use by another program. Close any program using it and try again.");
+                m_notify->post(
+                    NativeText::get(
+                        //: Title of the notification shown when a capture could not be deleted.
+                        //% "Couldn't delete"
+                        QT_TRID_NOOP("gamehq.notification.capture_delete_failed.title"),
+                        "Couldn't delete"),
+                    body, QString(), QStringLiteral("error"), QDateTime::currentDateTime(), false);
+            });
+
+    // Delete never touches files in imported or watched folders. Without a word
+    // the capture would just stay put, which reads as a failed delete.
+    connect(m_controller.get(), &AppController::captureDeletionKeptImported, this,
+            [this](int count) {
+                m_sounds->play(QStringLiteral("error"));
+                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
+                    return;
+                const QString body = count > 1
+                    ? NativeText::get(
+                          //: Body of the notification shown when a delete reached several
+                          //: captures that live in imported folders. GameHQ never deletes
+                          //: originals there, so those files stay on disk and in the library.
+                          //% "Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched."
+                          QT_TRID_NOOP("gamehq.notification.capture_delete_kept_imported.body_many"),
+                          "Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched.")
+                    : NativeText::get(
+                          //: Body of the notification shown when a delete reached a capture
+                          //: that lives in an imported folder. GameHQ never deletes originals
+                          //: there, so the file stays on disk and in the library.
+                          //% "This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched."
+                          QT_TRID_NOOP("gamehq.notification.capture_delete_kept_imported.body_one"),
+                          "This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched.");
+                m_notify->post(
+                    NativeText::get(
+                        //: Title of the notification shown when a capture could not be deleted.
+                        //% "Couldn't delete"
+                        QT_TRID_NOOP("gamehq.notification.capture_delete_failed.title"),
+                        "Couldn't delete"),
+                    body, QString(), QStringLiteral("error"), QDateTime::currentDateTime(), false);
+            });
+}
+
 void App::wireCaptureFeedback()
 {
     // Ordering contract for everything below: the service lambdas capture `this`
@@ -318,69 +385,7 @@ void App::wireCaptureFeedback()
             m_controller.get(), &AppController::updateForegroundGame);
     connect(m_framePump.get(), &FramePumpService::bufferStateChanged,
             m_controller.get(), &AppController::updateReplayBufferState);
-    // A delete that kept the row used to be completely silent: the capture just
-    // stayed put with no explanation. Say it out loud. A failed QFile::remove is
-    // not proof of a lock — permissions, read-only files and antivirus hold-offs
-    // land here too — so the wording offers the likely cause without claiming it.
-    connect(m_controller.get(), &AppController::captureDeletionFailed, this,
-            [this](int count) {
-                m_sounds->play(QStringLiteral("error"));
-                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
-                    return;
-                const QString body = count > 1
-                    ? NativeText::get(
-                          //: Body of the notification shown when several captures could not be
-                          //: deleted. The cause is not known for certain, so the text stays
-                          //: tentative and names the action most likely to help.
-                          //% "Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again."
-                          QT_TRID_NOOP("gamehq.notification.capture_delete_failed.body_many"),
-                          "Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again.")
-                    : NativeText::get(
-                          //: Body of the notification shown when a capture could not be deleted.
-                          //: The cause is not known for certain, so the text stays tentative and
-                          //: names the action most likely to help.
-                          //% "The file couldn't be deleted. It may be in use by another program. Close any program using it and try again."
-                          QT_TRID_NOOP("gamehq.notification.capture_delete_failed.body_one"),
-                          "The file couldn't be deleted. It may be in use by another program. Close any program using it and try again.");
-                m_notify->post(
-                    NativeText::get(
-                        //: Title of the notification shown when a capture could not be deleted.
-                        //% "Couldn't delete"
-                        QT_TRID_NOOP("gamehq.notification.capture_delete_failed.title"),
-                        "Couldn't delete"),
-                    body, QString(), QStringLiteral("error"), QDateTime::currentDateTime(), false);
-            });
-
-    // Delete never touches files in imported or watched folders. Without a word
-    // the capture would just stay put, which reads as a failed delete.
-    connect(m_controller.get(), &AppController::captureDeletionKeptImported, this,
-            [this](int count) {
-                m_sounds->play(QStringLiteral("error"));
-                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
-                    return;
-                const QString body = count > 1
-                    ? NativeText::get(
-                          //: Body of the notification shown when a delete reached several
-                          //: captures that live in imported folders. GameHQ never deletes
-                          //: originals there, so those files stay on disk and in the library.
-                          //% "Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched."
-                          QT_TRID_NOOP("gamehq.notification.capture_delete_kept_imported.body_many"),
-                          "Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched.")
-                    : NativeText::get(
-                          //: Body of the notification shown when a delete reached a capture
-                          //: that lives in an imported folder. GameHQ never deletes originals
-                          //: there, so the file stays on disk and in the library.
-                          //% "This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched."
-                          QT_TRID_NOOP("gamehq.notification.capture_delete_kept_imported.body_one"),
-                          "This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched.");
-                m_notify->post(
-                    NativeText::get(
-                        //: Title of the notification shown when a capture could not be deleted.
-                        //% "Couldn't delete"
-                        QT_TRID_NOOP("gamehq.notification.capture_delete_failed.title"),
-                        "Couldn't delete"),
-                    body, QString(), QStringLiteral("error"), QDateTime::currentDateTime(), false);
-            });
+    wireCaptureDeletionFeedback();
 
     // Settings changed a replay.* key (fps/resolution/length): re-arm a
     // running buffer so it records with the new parameters immediately.

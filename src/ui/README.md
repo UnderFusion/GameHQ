@@ -19,7 +19,8 @@ GUI thread; the HDR probe runs on `AppController`'s pool and posts back.
 
 ## Dependencies
 `config/`, `storage/`, `core/`, `capture/`, `localization/`, `input/`,
-`app/` (`StartupManager`, `ReleaseNotes`), `sound/`, `games/`, `diagnostics/`.
+`config/` (startup registration), `updates/` (release notes), `sound/`,
+`games/` and `diagnostics/`.
 QML never calls Win32/WinRT directly.
 
 Docs: [architecture.md](../../docs/architecture.md#qml-structure), [design-system.md](../../docs/design-system.md).

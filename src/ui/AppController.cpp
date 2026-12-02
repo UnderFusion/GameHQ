@@ -1,5 +1,5 @@
 #include "ui/AppController.h"
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 #include "capture/AudioSourcePolicy.h"
 #include "capture/CaptureUtil.h"
 #include "capture/ScreenshotService.h"
@@ -65,11 +65,12 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
     , m_captureLibrary(std::make_unique<CaptureLibraryService>(db, gallery, overlayGallery))
     , m_currentGame(std::make_unique<CurrentGameService>(db))
     , m_settings(std::make_unique<SettingsRouter>(startup, locations))
-    , m_navigation(std::make_unique<NavigationState>(config))
+    , m_navigation(config, this)
+    , m_windowPlacement(config, this)
 {
     Q_ASSERT(m_languageManager);
     // Releases up to 0.7.10 stored the settings category as a sidebar index.
-    m_navigation->migrateLegacyKeys();
+    m_navigation.migrateLegacyKeys();
     QString releaseNotesError;
     m_releaseNotes = ReleaseNotes::loadBundled(
         m_languageManager->effectiveLanguage(), *m_languageManager->localeRegistry(),
@@ -109,11 +110,6 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
     m_hdrPollTimer->setTimerType(Qt::CoarseTimer);
     connect(m_hdrPollTimer, &QTimer::timeout, this, &AppController::pollHdrStatus);
     m_hdrPollTimer->start();
-
-    m_navigationSaveTimer = new QTimer(this);
-    m_navigationSaveTimer->setSingleShot(true);
-    m_navigationSaveTimer->setInterval(500);
-    connect(m_navigationSaveTimer, &QTimer::timeout, this, [this] { m_config->save(); });
 }
 
 AppController::~AppController()
@@ -133,10 +129,7 @@ AppController::~AppController()
     // A navigation save may still be waiting on its 500 ms debounce. The
     // config outlives this controller (App owns both), and save() does not
     // touch the disk when nothing is pending.
-    if (m_navigationSaveTimer && m_navigationSaveTimer->isActive())
-        m_navigationSaveTimer->stop();
-    if (m_config)
-        m_config->save();
+    m_navigation.saveNow();
 }
 
 QString AppController::releaseNotesTitle() const
@@ -276,7 +269,7 @@ void AppController::syncOverlayToForegroundGame()
         // The game binding always follows the foreground game; only the
         // category the overlay was left on is remembered, per game.
         const int gameId = m_currentGame->currentGameAvailable() ? m_currentGame->currentGameId() : -1;
-        const NavigationState::GalleryFilter filter = m_navigation->overlayFilter(gameId);
+        const NavigationState::GalleryFilter filter = m_navigation.overlayFilter(gameId);
         m_overlayGallery->setFilter(filter.category, filter.gameId);
     }
 }

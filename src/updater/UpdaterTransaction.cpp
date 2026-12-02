@@ -286,50 +286,10 @@ bool dataDirAllowed(const updater::Transaction &tx)
     }
     return false;
 }
-} // namespace
 
-namespace updater
+bool readTransactionFields(const std::map<std::string, JsonValue> &values,
+                           updater::Transaction &out, std::string &error)
 {
-std::string pathToUtf8(const std::filesystem::path &path)
-{
-    const std::wstring wide = path.wstring();
-    if (wide.empty())
-        return {};
-    const int length = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
-                                           nullptr, 0, nullptr, nullptr);
-    std::string result(static_cast<std::size_t>(length), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
-                        result.data(), length, nullptr, nullptr);
-    return result;
-}
-
-bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
-                                Transaction &out, std::string &error)
-{
-    // Several later checks only fill in a default reason when error is still
-    // empty, so a message left over from a previous call would be reported as
-    // this call's failure.
-    error.clear();
-    std::ifstream input(transactionPath, std::ios::binary);
-    if (!input) {
-        error = "could not open update transaction";
-        return false;
-    }
-    std::ostringstream buffer;
-    buffer << input.rdbuf();
-    if (!input.good() && !input.eof()) {
-        error = "could not read update transaction";
-        return false;
-    }
-    const std::string json = buffer.str();
-    if (json.size() > 64 * 1024) {
-        error = "update transaction exceeds 64 KiB";
-        return false;
-    }
-
-    std::map<std::string, JsonValue> values;
-    if (!FlatJsonParser(json).parse(values, error))
-        return false;
     const auto schema = values.find("schemaVersion");
     if (schema == values.end() || !std::holds_alternative<long long>(schema->second)
         || (std::get<long long>(schema->second) != 1 && std::get<long long>(schema->second) != 2)) {
@@ -393,7 +353,11 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
         error = "schema 1 transaction must not carry a caller creation time";
         return false;
     }
+    return true;
+}
 
+bool validateTransactionMetadata(updater::Transaction &out, std::string &error)
+{
     if (out.productId != "underfusion.gamehq") {
         error = "transaction product does not match GameHQ";
         return false;
@@ -412,7 +376,12 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
         error = "transaction is not ready for updater validation";
         return false;
     }
+    return true;
+}
 
+bool normalizeAndValidateTransactionPaths(const std::filesystem::path &transactionPath,
+                                          updater::Transaction &out, std::string &error)
+{
     out.packageRoot = normalizedPath(out.packageRoot, error);
     if (out.packageRoot.empty() || !std::filesystem::is_directory(out.packageRoot)) {
         if (error.empty()) error = "package root does not exist";
@@ -431,20 +400,25 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
     for (const auto &candidate : { transaction, out.packagePath, out.stagingDir, out.backupDir,
                                    out.restartExecutable, out.healthTokenPath, out.dataSnapshotDir }) {
         if (!pathWithin(out.packageRoot, candidate, false)) {
-            error = "transaction path escapes the package root: " + pathToUtf8(candidate);
+            error = "transaction path escapes the package root: " + updater::pathToUtf8(candidate);
             return false;
         }
     }
     if (!dataDirAllowed(out)) {
-        error = "transaction data directory is not a GameHQ data location: " + pathToUtf8(out.dataDir);
+        error = "transaction data directory is not a GameHQ data location: " + updater::pathToUtf8(out.dataDir);
         return false;
     }
     if (out.stagingDir == out.backupDir) {
         error = "staging and backup directories must be different";
         return false;
     }
+    return true;
+}
+
+bool validateTransactionEvidence(const updater::Transaction &out, std::string &error)
+{
     const std::string expectedName = "GameHQ-" + out.expectedVersion + "-win64-update.zip";
-    if (pathToUtf8(out.packagePath.filename()) != expectedName) {
+    if (updater::pathToUtf8(out.packagePath.filename()) != expectedName) {
         error = "transaction package name does not match the target version";
         return false;
     }
@@ -463,14 +437,66 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
     }
     for (const auto &candidate : { out.manifestPath, out.signaturePath }) {
         if (!pathWithin(out.packageRoot, candidate, false)) {
-            error = "release manifest path escapes the package root: " + pathToUtf8(candidate);
+            error = "release manifest path escapes the package root: " + updater::pathToUtf8(candidate);
             return false;
         }
         if (!std::filesystem::is_regular_file(candidate)) {
-            error = "release manifest evidence is missing: " + pathToUtf8(candidate);
+            error = "release manifest evidence is missing: " + updater::pathToUtf8(candidate);
             return false;
         }
     }
+    return true;
+}
+} // namespace
+
+namespace updater
+{
+std::string pathToUtf8(const std::filesystem::path &path)
+{
+    const std::wstring wide = path.wstring();
+    if (wide.empty())
+        return {};
+    const int length = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
+                                           nullptr, 0, nullptr, nullptr);
+    std::string result(static_cast<std::size_t>(length), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
+                        result.data(), length, nullptr, nullptr);
+    return result;
+}
+
+bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
+                                Transaction &out, std::string &error)
+{
+    // Several later checks only fill in a default reason when error is still
+    // empty, so a message left over from a previous call would be reported as
+    // this call's failure.
+    error.clear();
+    std::ifstream input(transactionPath, std::ios::binary);
+    if (!input) {
+        error = "could not open update transaction";
+        return false;
+    }
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    if (!input.good() && !input.eof()) {
+        error = "could not read update transaction";
+        return false;
+    }
+    const std::string json = buffer.str();
+    if (json.size() > 64 * 1024) {
+        error = "update transaction exceeds 64 KiB";
+        return false;
+    }
+
+    std::map<std::string, JsonValue> values;
+    if (!FlatJsonParser(json).parse(values, error))
+        return false;
+    if (!readTransactionFields(values, out, error)
+        || !validateTransactionMetadata(out, error)
+        || !normalizeAndValidateTransactionPaths(transactionPath, out, error)
+        || !validateTransactionEvidence(out, error))
+        return false;
+
     // The decisive check: the manifest on disk must still verify and must still
     // authorise exactly this package.
     if (!verifyReleaseAuthorisation(out, error, &out.signedMinimumUpdaterVersion))

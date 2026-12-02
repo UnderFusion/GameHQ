@@ -4,14 +4,32 @@ target_include_directories(gamehq_game_identity PUBLIC ${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(gamehq_game_identity PUBLIC Qt6::Core)
 gamehq_enable_warnings(gamehq_game_identity)
 
+# These Qt Core-only implementations do not use the executable's feature or
+# platform defines. Build them once for the app and matching test fixtures.
+add_library(gamehq_input_values STATIC
+    input/ControlId.cpp input/ControlId.h
+    input/BindingPattern.cpp input/BindingPattern.h)
+set_target_properties(gamehq_input_values PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(gamehq_input_values PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gamehq_input_values PUBLIC Qt6::Core)
+gamehq_enable_warnings(gamehq_input_values)
+
+add_library(gamehq_paths STATIC
+    config/Paths.cpp config/Paths.h
+    config/LegacyMigration.cpp config/LegacyMigration.h)
+set_target_properties(gamehq_paths PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(gamehq_paths PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gamehq_paths PUBLIC Qt6::Core)
+gamehq_enable_warnings(gamehq_paths)
+
 qt_add_executable(GameHQ
     main.cpp
     app/App.cpp            app/App.h
     app/App_CaptureWiring.cpp app/App_InputWiring.cpp
     app/App_ShareWiring.cpp app/App_UpdateWiring.cpp
     app/PackagedLocalizationProbe.cpp app/PackagedLocalizationProbe.h
-    app/ReleaseNotes.cpp   app/ReleaseNotes.h
-    app/StartupManager.cpp app/StartupManager.h
+    updates/ReleaseNotes.cpp   updates/ReleaseNotes.h
+    config/StartupManager.cpp config/StartupManager.h
     capture/CapturePublisher.cpp capture/CapturePublisher.h
     capture/CaptureUtil.h
       capture/HdrCapabilities.cpp capture/HdrCapabilities.h capture/hdr/HdrStateResolver.h
@@ -32,9 +50,8 @@ qt_add_executable(GameHQ
     capture/SegmentLease.cpp capture/SegmentLease.h capture/ReplayExportTask.h
     capture/ReplayExporter.cpp capture/ReplayExporter.h
     capture/Fmp4Index.cpp capture/Fmp4Index.h
-    config/Paths.cpp       config/Paths.h
-    config/LegacyMigration.cpp config/LegacyMigration.h
     config/PortableProfileImporter.cpp config/PortableProfileImporter.h
+    config/PortableProfileDestination.cpp config/PortableProfileDestination.h
     config/ConfigManager.cpp config/ConfigManager.h
     config/SettingsApplyPolicy.cpp config/SettingsApplyPolicy.h
     config/CaptureLocations.cpp config/CaptureLocations.h
@@ -53,7 +70,7 @@ qt_add_executable(GameHQ
     gameinput/GameInputEventQueue.cpp gameinput/GameInputEventQueue.h
     gameinput/GameInputQtDispatcher.cpp gameinput/GameInputQtDispatcher.h
     gameinput/GameInputWrapper.cpp gameinput/GameInputWrapper.h
-    gameinput/GameInputRouter.cpp gameinput/GameInputRouter.h
+    input/GameInputRouter.cpp input/GameInputRouter.h
     gameinput/ProductionGameInputApi.cpp gameinput/ProductionGameInputApi.h
     gameinput/GameInputLabelMap.h
     gameinput/StandardControlMap.h
@@ -68,7 +85,6 @@ qt_add_executable(GameHQ
     input/StickNav.h
     input/SonyReportLayout.h
     input/ActionCatalog.cpp input/ActionCatalog.h
-    input/BindingPattern.cpp input/BindingPattern.h
     input/BindingRelation.cpp input/BindingRelation.h
     input/BindingResolver.cpp input/BindingResolver.h
     input/MappingPresetMaterializer.cpp input/MappingPresetMaterializer.h
@@ -84,7 +100,6 @@ qt_add_executable(GameHQ
     input/BindingEditorModel.cpp input/BindingEditorModel.h
     input/BindingEditorModel_Persistence.cpp input/BindingEditorModel_AssignmentEditor.cpp
     input/BindingEditorModelInternal.h
-    input/ControlId.cpp input/ControlId.h
     input/SteamInputAdvice.cpp input/SteamInputAdvice.h
     input/ControllerIdentity.cpp input/ControllerIdentity.h
     input/PhysicalControllerRegistry.cpp input/PhysicalControllerRegistry.h
@@ -149,7 +164,7 @@ qt_add_executable(GameHQ
     share/ShareProviderRegistry.cpp share/ShareProviderRegistry.h
     share/ShareService.cpp share/ShareService.h
     share/TelegramWiring.cpp share/TelegramWiring.h
-    share/ShareSecurity.cpp share/ShareSecurity.h
+    security/ShareSecurity.cpp security/ShareSecurity.h
     share/providers/TelegramDesktopProvider.cpp share/providers/TelegramDesktopProvider.h
     share/providers/TelegramIntegratedProvider.cpp share/providers/TelegramIntegratedProvider.h
     share/providers/ClipboardShareProvider.cpp share/providers/ClipboardShareProvider.h
@@ -166,6 +181,10 @@ qt_add_executable(GameHQ
     storage/CaptureDatabase.cpp storage/CaptureDatabase.h
     storage/CaptureDatabase_Migrations.cpp storage/CaptureDatabase_Bindings.cpp
     storage/CaptureDatabase_MappingPresets.cpp storage/SqlTransaction.h
+    storage/CaptureDatabase_MappingPresetRows.cpp
+    storage/CaptureDatabase_MappingAssignments.cpp
+    storage/CaptureDatabase_MappingPresetSources.cpp
+    storage/CaptureDatabase_MappingPresetDetail.h
     storage/CaptureQueries.cpp storage/CaptureQueries.h
     storage/CaptureFolderWatcher.cpp storage/CaptureFolderWatcher.h
     storage/CaptureScanner.cpp  storage/CaptureScanner.h
@@ -179,6 +198,7 @@ qt_add_executable(GameHQ
     tray/TrayStatus.cpp    tray/TrayStatus.h
     ui/AppController.cpp   ui/AppController.h
     ui/AppController_Hdr.cpp ui/AppController_Navigation.cpp
+    ui/WindowPlacementController.cpp ui/WindowPlacementController.h
     ui/AppController_Profile.cpp ui/AppController_Settings.cpp
     ui/NavigationState.cpp ui/NavigationState.h
     ui/CaptureLibraryService.cpp ui/CaptureLibraryService.h
@@ -217,6 +237,7 @@ qt_add_qml_module(GameHQ
         ui/qml/components/ScaledSurface.qml
         ui/qml/Theme.qml
         ui/qml/Brand.qml
+        ui/qml/helpers/DesktopGalleryZoom.js
         ui/qml/helpers/SidebarCategories.js
         ui/qml/helpers/PadNav.js
         ui/qml/helpers/UpdateUi.js
@@ -275,6 +296,7 @@ qt_add_qml_module(GameHQ
         ui/qml/components/UpdateProgressBar.qml
         ui/qml/components/ControllerWarningBanner.qml
         ui/qml/components/AboutWhatsNewDialog.qml
+        ui/qml/components/AboutProductHeader.qml
         ui/qml/components/HelpDialog.qml
         ui/qml/components/DialogCloseButton.qml
         ui/qml/components/TextLink.qml
@@ -304,6 +326,7 @@ qt_add_qml_module(GameHQ
         ui/qml/settings/TelegramAccountSection.qml
         ui/qml/settings/ReplaySettingsPage.qml
         ui/qml/settings/InputSettingsPage.qml
+        ui/qml/settings/InputGestureTimingSection.qml
         ui/qml/settings/MappingPresetSection.qml
         ui/qml/settings/LibrarySettingsPage.qml
         ui/qml/settings/FeedbackSettingsPage.qml
@@ -338,7 +361,9 @@ if(GAMEHQ_ENABLE_PSEUDO_LOCALES)
         "${GAMEHQ_PSEUDO_I18N_DIR}/gamehq_en_XA.ts"
         "${GAMEHQ_PSEUDO_I18N_DIR}/gamehq_ar_XB.ts")
 endif()
-gamehq_add_id_translations(GameHQ TS_FILES ${gamehq_app_ts_files})
+gamehq_add_id_translations(GameHQ
+    TS_FILES ${gamehq_app_ts_files}
+    LUPDATE_EXTRA_TARGETS gamehq_input_values)
 
 set(gamehq_locale_manifest "${CMAKE_SOURCE_DIR}/i18n/locales.json")
 if(GAMEHQ_ENABLE_PSEUDO_LOCALES)
@@ -416,6 +441,8 @@ target_compile_definitions(GameHQ PRIVATE
 
 target_link_libraries(GameHQ PRIVATE
     gamehq_game_identity
+    gamehq_input_values
+    gamehq_paths
     gamehq_release_trust
     Qt6::Core Qt6::Gui Qt6::Quick Qt6::Sql Qt6::Widgets Qt6::Svg
     Qt6::Multimedia Qt6::Network

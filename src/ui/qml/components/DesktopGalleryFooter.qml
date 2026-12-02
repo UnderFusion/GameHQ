@@ -58,7 +58,7 @@ RowLayout {
         Layout.preferredHeight: 28
         radius: Theme.radiusS
         color: zoomOutMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         Text {
@@ -94,7 +94,7 @@ RowLayout {
             implicitHeight: 4
             width: zoomSlider.availableWidth
             height: 4
-            radius: 2
+            radius: Theme.radiusXS
             color: Theme.surfaceAlt
         }
 
@@ -103,9 +103,9 @@ RowLayout {
             y: zoomSlider.topPadding + zoomSlider.availableHeight / 2 - height / 2
             implicitWidth: 14
             implicitHeight: 14
-            radius: 7
+            radius: Theme.radiusPill
             color: zoomSlider.pressed ? Theme.accent1 : Theme.accent
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.borderLight
         }
     }
@@ -115,7 +115,7 @@ RowLayout {
         Layout.preferredHeight: 28
         radius: Theme.radiusS
         color: zoomInMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         Text {

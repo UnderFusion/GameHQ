@@ -47,7 +47,7 @@ Item {
         height: menuColumn.implicitHeight + Theme.s24 * 2
         radius: Theme.radiusL
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         MouseArea { anchors.fill: parent }

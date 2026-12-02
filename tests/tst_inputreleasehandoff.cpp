@@ -24,7 +24,7 @@
 #include "input/WinMMDevice.h"
 #include "input/MappingPresetModel.h"
 #include "input/MappingAssignmentResolver.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "storage/CaptureDatabase.h"
 
 #include <QTemporaryDir>

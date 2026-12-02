@@ -17,7 +17,7 @@ Rectangle {
     Layout.preferredHeight: implicitHeight
     radius: Theme.radiusS
     color: mouse.containsMouse || root.activeFocus ? Theme.hoverTint : "transparent"
-    border.width: 0
+    border.width: Theme.borderWidthNone
 
     activeFocusOnTab: true
     Keys.onReturnPressed: root.clicked()
@@ -28,7 +28,7 @@ Rectangle {
         text: "X"
         color: mouse.containsMouse || root.activeFocus ? Theme.accent : Theme.textMuted
         font.family: Theme.fontFamily
-        font.pixelSize: 28
+        font.pixelSize: Theme.fontGlyph
         font.weight: Font.Light
     }
 

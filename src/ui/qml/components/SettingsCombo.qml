@@ -162,7 +162,7 @@ QC.ComboBox {
         background: Rectangle {
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
         }
     }

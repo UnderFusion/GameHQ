@@ -9,13 +9,13 @@ In-app update discovery, download and hand-off to `GameHQUpdater`.
 - `VersionNumber`, `UpdateSchedule` — version compare, check timing.
 - `UpdateDownloader` — signed manifest first, then the package.
 - `UpdatePreflight`, `UpdateInstaller` — disk check, transaction hand-off.
-- `RemoteReleaseNotes` — presentation-only notes.
+- `ReleaseNotes` and `RemoteReleaseNotes` — bundled and remote notes for presentation.
 
 ## Threading
 GUI thread (`QNetworkAccessManager`); the helper is a separate process.
 
 ## Dependencies
-`localization/`, `core/`, `security/`, `app/` (`ReleaseNotes`).
+`localization/`, `core/` and `security/`.
 
 Docs: [updater.md](../../docs/updater.md).
 

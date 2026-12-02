@@ -13,7 +13,7 @@ builds do not register it (`share/TelegramWiring.h`).
 and hands objects to the owner's thread.
 
 ## Dependencies
-`share/` (`ShareSecurity`).
+`security/` (`ShareSecurity`).
 
 Docs: [tdlib-runtime.md](../../docs/tdlib-runtime.md).
 

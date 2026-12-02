@@ -7,7 +7,8 @@ Share Platform: sending a saved capture to a destination.
   QML talks to.
 - `share::Provider` (`ShareProvider.h`) — the contract every destination
   implements; `ShareProviderRegistry` — ordered list, owns nothing.
-- `ShareTypes` — value types; `ShareSecurity` — secret store, temp sessions.
+- `ShareTypes` — provider-neutral value types. Secret storage and temporary
+  sessions are shared with Telegram through `security/ShareSecurity`.
 - `providers/` — Clipboard, Discord Desktop, Discord webhook, Telegram
   Desktop, Telegram Integrated (gated by `TelegramWiring`).
 - `external/` — `ExternalProviderHost` on the `GameHQ.Share.Provider.v1`

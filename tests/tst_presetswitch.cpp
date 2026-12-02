@@ -6,7 +6,7 @@
 #include "input/BindingEditorModel.h"
 #include "input/HotkeyManager.h"
 #include "input/MappingPresetModel.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "input/BindingRuntime.h"
 #include "input/BindingResolver.h"
 #include "input/MappingAssignmentResolver.h"

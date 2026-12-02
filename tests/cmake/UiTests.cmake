@@ -1,0 +1,95 @@
+# Execute recent sidebar navigation and layout guards from production QML.
+gamehq_add_test(tst_recentui tst_recentui.cpp)
+target_link_libraries(tst_recentui PRIVATE Qt6::Qml)
+target_compile_definitions(tst_recentui PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# Main-window controller routing with the real delete confirmation and focus.
+gamehq_add_test(tst_maindeleteui tst_maindeleteui.cpp)
+target_link_libraries(tst_maindeleteui PRIVATE Qt6::Quick Qt6::Qml)
+target_compile_definitions(tst_maindeleteui PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(tst_maindeleteui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+gamehq_add_test(tst_aboutbetatoggle tst_aboutbetatoggle.cpp
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+target_link_libraries(tst_aboutbetatoggle PRIVATE Qt6::Quick Qt6::Qml)
+target_compile_definitions(tst_aboutbetatoggle PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(tst_aboutbetatoggle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+gamehq_add_id_translations(tst_aboutbetatoggle
+    TS_FILES "${CMAKE_SOURCE_DIR}/i18n/app/gamehq_en_US.ts"
+    LUPDATE_OPTIONS -no-obsolete)
+
+# Include the existing QML layout suites in the complete CTest run.
+find_program(GAMEHQ_QMLTESTRUNNER NAMES qmltestrunner HINTS "${CMAKE_PREFIX_PATH}/bin" REQUIRED)
+foreach(suite IN ITEMS interfacescaling overlaylayout overlaypanels)
+    add_test(NAME tst_${suite}
+        COMMAND "${GAMEHQ_QMLTESTRUNNER}" -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_${suite}.qml"
+                -import "${CMAKE_SOURCE_DIR}/tests/qml/imports" -platform offscreen
+                -o -,txt -o "${GAMEHQ_QT_TEST_REPORT_DIR}/tst_${suite}.xml,junitxml")
+    gamehq_set_qt_test_defaults(tst_${suite})
+endforeach()
+set_tests_properties(tst_overlaypanels PROPERTIES ENVIRONMENT "QT_QUICK_BACKEND=software")
+
+gamehq_add_test(tst_navigationstate
+    tst_navigationstate.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/NavigationState.cpp"
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+
+gamehq_add_test(tst_windowplacement
+    tst_windowplacement.cpp
+    "${CMAKE_SOURCE_DIR}/src/core/WindowPlacement.cpp")
+
+# p6-2/p6-3: which level an event answers to, how a slider percentage becomes an
+# amplitude, and what the engine reports while its effects load. No audio device
+# and no asynchronous loading to wait on.
+gamehq_add_test(tst_soundengine
+    tst_soundengine.cpp
+    "${CMAKE_SOURCE_DIR}/src/sound/SoundLoadTracker.cpp"
+    "${CMAKE_SOURCE_DIR}/src/sound/SoundLoadTracker.h"
+    "${CMAKE_SOURCE_DIR}/src/sound/SoundLevels.cpp"
+    "${CMAKE_SOURCE_DIR}/src/sound/SoundLevels.h"
+    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+# Qt Multimedia is linked for QtAudio::convertVolume only: it is a plain
+# conversion function and opens no audio device.
+target_link_libraries(tst_soundengine PRIVATE Qt6::Multimedia)
+
+gamehq_add_test(tst_notificationcenter tst_notificationcenter.cpp
+    "${CMAKE_SOURCE_DIR}/src/notify/NotificationCenter.cpp"
+    "${CMAKE_SOURCE_DIR}/src/notify/ToastModel.cpp")
+target_link_libraries(tst_notificationcenter PRIVATE Qt6::Quick user32)
+target_compile_definitions(tst_notificationcenter PRIVATE
+    GAMEHQ_APP_SOURCE="${CMAKE_SOURCE_DIR}/src/app/App_CaptureWiring.cpp")
+
+# Toast capture exclusion: the real NotificationCenter drives a solid-colour
+# stub ToastWindow and the test judges screen-DC BitBlt pixels. Never activates.
+gamehq_add_test(tst_toastcaptureexclusion tst_toastcaptureexclusion.cpp
+    "${CMAKE_SOURCE_DIR}/src/notify/NotificationCenter.cpp"
+    "${CMAKE_SOURCE_DIR}/src/notify/ToastModel.cpp")
+target_link_libraries(tst_toastcaptureexclusion PRIVATE Qt6::Quick Qt6::Qml user32 gdi32)
+file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/toast_capture_module/qmldir"
+    CONTENT "module GameHQ
+ToastWindow 1.0 ToastWindow.qml
+")
+qt_add_resources(tst_toastcaptureexclusion "toast_capture_module"
+    PREFIX "/qt/qml/GameHQ"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}/toast_capture_module"
+    FILES "${CMAKE_CURRENT_BINARY_DIR}/toast_capture_module/qmldir")
+qt_add_resources(tst_toastcaptureexclusion "toast_capture_qml"
+    PREFIX "/qt/qml/GameHQ"
+    BASE "${CMAKE_SOURCE_DIR}/tests/fixtures/toast-capture"
+    FILES "${CMAKE_SOURCE_DIR}/tests/fixtures/toast-capture/ToastWindow.qml")
+
+# Issue #38: the tray status model and the badge/replace/static icon renderer.
+# Pure model plus QPainter only — no QSystemTrayIcon, no database, no game
+# process. Qt6::Gui is linked for QIcon/QPixmap; the test opens no window.
+gamehq_add_test(tst_traystatus
+    tst_traystatus.cpp
+    "${CMAKE_SOURCE_DIR}/src/tray/TrayStatus.cpp"
+    "${CMAKE_SOURCE_DIR}/src/tray/TrayIconRenderer.cpp")
+target_compile_definitions(tst_traystatus PRIVATE
+    GAMEHQ_VERSION="${GAMEHQ_VERSION_FULL}")
+target_link_libraries(tst_traystatus PRIVATE Qt6::Gui)
+add_test(NAME tst_theme_tokens
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/check_theme_tokens.py"
+            "${CMAKE_SOURCE_DIR}")
+set_tests_properties(tst_theme_tokens PROPERTIES TIMEOUT 30)

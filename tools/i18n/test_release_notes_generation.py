@@ -337,7 +337,7 @@ class ReleaseNotesGenerationTest(unittest.TestCase):
         self.assertTrue(paths)
         for path in paths:
             text = path.read_text(encoding="utf-8", errors="strict").replace("\\", "/")
-            needles = forbidden if path in presentation else (*forbidden, "app/ReleaseNotes.h")
+            needles = forbidden if path in presentation else (*forbidden, "updates/ReleaseNotes.h")
             with self.subTest(path=path.relative_to(ROOT).as_posix()):
                 self.assertFalse([needle for needle in needles if needle in text])
 

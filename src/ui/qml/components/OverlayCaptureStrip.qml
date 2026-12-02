@@ -28,7 +28,7 @@ Rectangle {
     height: Math.round(root.tileWidth * 9 / 16) + Theme.overlayThumbCaptionHeight + Theme.s16 * 2
     radius: Theme.radiusL
     color: Theme.panelTint
-    border.width: root.videoFocused ? 1 : 2
+    border.width: root.videoFocused ? Theme.borderWidthHairline : Theme.borderWidthStrong
     border.color: root.videoFocused ? Theme.stroke : Theme.accent
 
     MouseArea { anchors.fill: parent }
@@ -37,7 +37,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.focusGlow
         opacity: root.videoFocused ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.durFast } }

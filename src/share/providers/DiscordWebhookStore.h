@@ -1,6 +1,6 @@
 #pragma once
 
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 
 #include <QDateTime>
 #include <QString>

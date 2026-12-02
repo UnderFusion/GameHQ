@@ -1,7 +1,9 @@
-"""Validate the request example in ADR 0001 without launching a module."""
+"""Validate the request example in ADR 0001 and ratchet module boundaries."""
 
 import json
+from pathlib import Path
 import re
+import sys
 import unittest
 
 
@@ -79,5 +81,80 @@ class ModuleContractTest(unittest.TestCase):
                 parse_request(frame)
 
 
+SRC = Path(__file__).resolve().parents[2] / "src"
+INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.MULTILINE)
+
+
+def module(path):
+    family, _, _ = path.partition("/")
+    if path in {
+        "input/BindingPattern.cpp", "input/BindingPattern.h",
+        "input/ControlId.cpp", "input/ControlId.h",
+    }:
+        return "input-values"
+    if path == "localization/NativeText.h":
+        return "native-text"
+    if path in {"input/InputDiagnostics.cpp", "input/InputDiagnostics.h"}:
+        return "input-observability"
+    if path in {"share/ShareTypes.cpp", "share/ShareTypes.h"}:
+        return "share-values"
+    if path in {"security/ShareSecurity.cpp", "security/ShareSecurity.h"}:
+        return "share-credentials"
+    return family
+
+
+def source_includes(root):
+    pairs = set()
+    files = {path.relative_to(root).as_posix(): path for path in root.rglob("*")
+             if path.suffix in {".h", ".hpp", ".cpp"} and path.is_file()}
+    for name, path in files.items():
+        for header in INCLUDE.findall(path.read_text(encoding="utf-8-sig")):
+            relative = (path.parent / header).resolve()
+            local = relative.relative_to(root).as_posix() if relative.is_relative_to(root) else ""
+            resolved = local if local in files else header
+            if resolved in files and module(name) != module(resolved):
+                pairs.add((name, resolved))
+    return pairs
+
+
+def cyclic_includes(pairs):
+    graph = {}
+    for source, target in pairs:
+        graph.setdefault(module(source), set()).add(module(target))
+
+    def reachable(start):
+        reached, pending = set(), [start]
+        while pending:
+            node = pending.pop()
+            if node not in reached:
+                reached.add(node)
+                pending.extend(graph.get(node, ()))
+        return reached
+
+    closure = {node: reachable(node) for node in graph}
+    return {(source, target) for source, target in pairs
+            if module(source) in closure.get(module(target), ())}
+
+
+class ProductionDependencyTest(unittest.TestCase):
+    def test_cyclic_includes_detects_transitive_cycle(self):
+        chain = {("a/A.cpp", "b/B.h"), ("b/B.cpp", "c/C.h")}
+        self.assertEqual(cyclic_includes(chain), set())
+        loop = chain | {("c/C.cpp", "a/A.h")}
+        self.assertEqual(cyclic_includes(loop), loop)
+
+    def test_capture_does_not_depend_on_storage(self):
+        # Storage can consume the replay decoder, not the other way around.
+        self.assertEqual(sorted(pair for pair in source_includes(SRC)
+                                if module(pair[0]) == "capture" and module(pair[1]) == "storage"), [])
+
+    def test_production_module_graph_is_acyclic(self):
+        self.assertTrue(SRC.is_dir())
+        self.assertEqual(sorted(cyclic_includes(source_includes(SRC))), [])
+
+
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--list-cyclic-includes"]:
+        print(json.dumps(sorted(cyclic_includes(source_includes(SRC))), indent=2))
+    else:
+        unittest.main()

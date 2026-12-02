@@ -14,7 +14,7 @@ Rectangle {
     implicitHeight: tileRow.implicitHeight + Theme.s16 * 2
     radius: Theme.radiusS
     color: mouse.containsMouse || activeFocus ? Theme.surfaceElevated : Theme.bg1
-    border.width: activeFocus ? 2 : Theme.borderWidth
+    border.width: activeFocus ? Theme.borderWidthStrong : Theme.borderWidth
     border.color: activeFocus ? Theme.focusRing : Theme.stroke
     activeFocusOnTab: true
     Keys.onReturnPressed: clicked()

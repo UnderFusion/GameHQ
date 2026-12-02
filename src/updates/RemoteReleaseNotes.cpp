@@ -1,5 +1,5 @@
 #include "updates/RemoteReleaseNotes.h"
-#include "app/ReleaseNotes.h"
+#include "updates/ReleaseNotes.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>

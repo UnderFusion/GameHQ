@@ -53,7 +53,7 @@ Item {
             implicitHeight: keysCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {
@@ -154,7 +154,7 @@ Item {
             implicitHeight: ctrlCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {
@@ -291,7 +291,7 @@ Item {
             implicitHeight: featCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {

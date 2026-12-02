@@ -78,7 +78,7 @@ Rectangle {
                 anchors.bottom: frame.bottom
                 anchors.margins: Math.max(1, Theme.borderWidth) + 1
                 width: root.mode === "expanded" ? frame.width / 2 - 1 : Theme.s4 / 2
-                radius: 1
+                radius: Theme.radiusMicro
                 color: Theme.accent
                 opacity: root.mode === "auto" ? 0.55 : 1
             }
@@ -100,7 +100,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.width: (root.activeFocus || root.padHovered) ? 2 : 0
+        border.width: (root.activeFocus || root.padHovered) ? Theme.borderWidthStrong : Theme.borderWidthNone
         border.color: Theme.accent
     }
 

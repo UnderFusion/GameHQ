@@ -1,4 +1,4 @@
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 
 #include <QDir>
 #include <QFile>

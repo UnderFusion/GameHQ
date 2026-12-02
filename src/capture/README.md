@@ -26,7 +26,7 @@ queued signals. `HdrCapabilities::query` is run on `AppController`'s HDR pool.
 
 ## Dependencies
 `config/` (paths, capture locations, keys), `core/`, `games/` (window and
-process checks), `storage/` (thumbnail cache path). No UI, no QML.
+process checks), `core/` (atomic preview-image writing). No storage, UI, or QML.
 
 Docs: [capture-engine.md](../../docs/capture-engine.md), [replay-buffer.md](../../docs/replay-buffer.md).
 

@@ -187,14 +187,16 @@ Window {
     // Overlay options (gear panel). Each value is read from config and written
     // straight back on change, so the layout follows live and persists. The
     // interface size is the same theme.overlay_scale the General settings edit.
-    QtObject {
-        id: layoutPrefs
+    component OverlayLayoutPreferences: QtObject {
+        required property ScaledSurface surface
+        signal sidebarResetRequested()
+
         property bool showHints: true
         property int marginLeft: Theme.overlayMarginDefault
         property int marginTop: Theme.overlayMarginDefault
         property int marginRight: Theme.overlayMarginDefault
         property int marginBottom: Theme.overlayMarginDefault
-        property int uiScale: scaledViewport.requestedPercent
+        property int uiScale: surface.requestedPercent
         property int thumbScale: 100
         // One gap between the panels: sidebar | captures and strip | preview.
         property int spacing: Theme.overlaySpacingDefault
@@ -241,13 +243,13 @@ Window {
                     return
                 app.setConfig(marginKeys[key], next)
             } else if (key === "scale") {
-                const presets = scaledViewport.presets
-                const at = Math.max(0, presets.indexOf(scaledViewport.requestedPercent))
+                const presets = surface.presets
+                const at = Math.max(0, presets.indexOf(surface.requestedPercent))
                 const next = presets[Math.max(0, Math.min(presets.length - 1, at + direction))]
-                if (next === scaledViewport.requestedPercent)
+                if (next === surface.requestedPercent)
                     return
                 app.setConfig("theme.overlay_scale", next)
-                scaledViewport.refresh()
+                surface.refresh()
             } else if (key === "spacing") {
                 const next = clampStep(spacing + direction * Theme.overlayMarginStep, 0,
                                        Theme.overlaySpacingMax, Theme.overlayMarginStep, spacing)
@@ -285,8 +287,8 @@ Window {
                 app.setConfig("ui.overlay_spacing", Theme.overlaySpacingDefault)
                 app.setConfig("ui.overlay_sidebar_mode", "expanded")
                 app.setConfig("ui.overlay_sidebar_width", Theme.overlaySidebarWidth)
-                content.sidebarMode = "expanded"
-                scaledViewport.refresh()
+                sidebarResetRequested()
+                surface.refresh()
             } else {
                 return
             }
@@ -296,6 +298,13 @@ Window {
 
         Component.onCompleted: refresh()
     }
+
+    OverlayLayoutPreferences {
+        id: layoutPrefs
+        surface: scaledViewport
+        onSidebarResetRequested: content.sidebarMode = "expanded"
+    }
+
     Connections {
         target: app
         function onConfigChanged(key, value) {
@@ -319,7 +328,7 @@ Window {
         height: focusWarningText.implicitHeight + Theme.s12
         radius: Theme.radiusM
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.warning
         z: 10
         Text {
@@ -446,7 +455,7 @@ Window {
                 // Remember the category under the foreground game only: the
                 // game binding itself always follows the foreground.
                 if (app.currentGameAvailable)
-                    app.setOverlayCategory(app.currentGameId, f.category)
+                    app.navigation.rememberOverlayCategory(app.currentGameId, f.category)
             } else {
                 const game = app.games[idx - content.categories.length]
                 if (!game)
@@ -463,7 +472,7 @@ Window {
         // to restore and the whole library opens on "all".
         function selectDefaultSection() {
             const gameId = app.currentGameAvailable ? app.currentGameId : -1
-            const saved = app.overlayCategory(gameId)
+            const saved = gameId >= 0 ? app.navigation.overlayCategory(gameId) : "all"
             const key = gameId >= 0 && saved === "all" ? "game"
                       : gameId >= 0 && saved === "favorites" ? "game_favorites"
                       : saved

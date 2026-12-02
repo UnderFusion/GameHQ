@@ -185,6 +185,23 @@ QtObject {
     readonly property int radiusPill: 999   // a pill is a pill in every skin
     readonly property int borderWidth: skin.borderWidth
 
+    // Border weights that are fixed rather than skinned. `borderWidth` above is
+    // the skinnable hairline (Synthwave lifts it to 2 px), so a surface that
+    // has always drawn an exact weight uses these instead: pointing it at
+    // `borderWidth` would visibly thicken it on that one skin. Use
+    // `borderWidth` for new chrome, these only where the value is deliberate.
+    readonly property int borderWidthNone: 0        // deliberately borderless
+    readonly property int borderWidthHairline: 1
+    readonly property real borderWidthSoft: 1.5     // resting outline of a secondary button
+    readonly property int borderWidthStrong: 2      // selected / focused / emphasised
+
+    // Roundness below `radiusS`, for chrome smaller than a chip: a 3 px accent
+    // bar, a 2 px grip, a 6 px scroll capsule (which is a capsule only because
+    // `radiusPill` clamps to half the short side). Fixed for the same reason.
+    readonly property int radiusMicro: 1
+    readonly property int radiusXS: 2
+    readonly property int radiusBar: 3
+
     readonly property int toastVisibleLimit: 4
     readonly property int toastLifespan: 3600
     readonly property int toastPendingLifespan: 60000
@@ -194,6 +211,10 @@ QtObject {
     readonly property int durFast:   skin.durFast
     readonly property int durNormal: skin.durNormal
     readonly property int durSlow:   skin.durSlow
+    // Click-flash on a pressed button: an acknowledgement, not motion styling,
+    // so it is fixed — every skin keeps the same cadence.
+    readonly property int durFlash:    70
+    readonly property int durFlashFade: 200
     readonly property real focusScale: skin.focusScale
 
     // Backdrop treatment — consumed by components/ThemeBackdrop.qml.
@@ -222,6 +243,7 @@ QtObject {
     readonly property int fontH3:      16   // weight DemiBold
     readonly property int fontBody:    14
     readonly property int fontCaption: 12
+    readonly property int fontGlyph:   28   // tall glyph inside a 44 px icon button
 
     // Spacing (4-base scale)
     readonly property int s4:  4

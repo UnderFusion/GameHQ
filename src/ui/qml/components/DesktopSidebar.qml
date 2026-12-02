@@ -102,7 +102,7 @@ Rectangle {
     clip: true
     radius: Theme.radiusL
     color: Theme.surface
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
 
     HoverHandler { id: sidebarHover }
@@ -222,7 +222,7 @@ Rectangle {
                        : (versionPillHover.hovered
                           ? Qt.tint(Theme.surfaceElevated, Theme.hoverTint)
                           : Theme.surfaceElevated)
-                border.width: root.updateAvailable ? Theme.borderWidth : 0
+                border.width: root.updateAvailable ? Theme.borderWidth : Theme.borderWidthNone
                 border.color: Theme.success
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
 
@@ -410,7 +410,7 @@ Rectangle {
                 radius: height / 2
                 color: toolsToggleMouse.containsMouse || toolsToggle.padHovered
                        ? Theme.surfaceAlt : "transparent"
-                border.width: toolsToggle.padHovered ? 2 : 1
+                border.width: toolsToggle.padHovered ? Theme.borderWidthStrong : Theme.borderWidthHairline
                 border.color: toolsToggle.padHovered ? Theme.accent : Theme.divider
                 Accessible.role: Accessible.Button
                 Accessible.name: root.toolsCollapsed ? toolsToggle.showLabel : toolsToggle.hideLabel

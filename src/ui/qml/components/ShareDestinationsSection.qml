@@ -123,7 +123,7 @@ SettingsSection {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bg1
-                    border.width: nameField.activeFocus ? Theme.borderWidth + 1 : 1
+                    border.width: nameField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthHairline
                     border.color: nameField.activeFocus ? Theme.focusRing : Theme.borderLight
                 }
             }
@@ -146,7 +146,7 @@ SettingsSection {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bg1
-                    border.width: secretField.activeFocus ? Theme.borderWidth + 1 : 1
+                    border.width: secretField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthHairline
                     border.color: secretField.activeFocus ? Theme.focusRing : Theme.borderLight
                 }
                 Keys.onReturnPressed: addButton.clicked()

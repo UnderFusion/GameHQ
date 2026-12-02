@@ -102,6 +102,7 @@ private:
     // kept only while the current state is a Failed caused by audio. Returns
     // false when the state did not change. reportBufferState() adds the signal.
     bool setBufferState(ReplayBufferState::State state, const QString& reason = {});
+    bool pollAudio();                // false when audio failure stops this tick
     void checkReplayReadiness();     // low-frequency lifecycle check, outside poll()
     void completeScreenshot();
     bool wantedSessionCursor(const Pipeline* pipe) const;

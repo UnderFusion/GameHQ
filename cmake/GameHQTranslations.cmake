@@ -1,7 +1,8 @@
 function(gamehq_add_id_translations target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "TS_FILES;LUPDATE_OPTIONS")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "TS_FILES;LUPDATE_OPTIONS;LUPDATE_EXTRA_TARGETS")
 
     if(Qt6_VERSION VERSION_LESS "6.10")
+        # Without SOURCE_TARGETS, Qt scans all project targets, including modules.
         qt_add_translations(${target}
             TS_FILES ${arg_TS_FILES}
             RESOURCE_PREFIX "/i18n"
@@ -31,7 +32,7 @@ function(gamehq_add_id_translations target)
         list(APPEND runtime_catalogs "${runtime_ts}")
     endforeach()
 
-    qt_add_lupdate(SOURCE_TARGETS ${target}
+    qt_add_lupdate(SOURCE_TARGETS ${target} ${arg_LUPDATE_EXTRA_TARGETS}
         LUPDATE_TARGET ${target}_lupdate
         TS_FILES ${arg_TS_FILES}
         OPTIONS ${arg_LUPDATE_OPTIONS})

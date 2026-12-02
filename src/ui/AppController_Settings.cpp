@@ -1,6 +1,6 @@
 // AppController: Settings-page configuration access and resets.
 #include "ui/AppController.h"
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 #include "capture/AudioSourcePolicy.h"
 #include "capture/CaptureUtil.h"
 #include "config/CaptureLocations.h"

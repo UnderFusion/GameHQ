@@ -113,7 +113,7 @@ Item {
         height: root.fitScale > 0 ? root.paintedHeight : root.height
         radius: Theme.radiusL
         color: "transparent"
-        border.width: root.videoFocused ? 2 : 1
+        border.width: root.videoFocused ? Theme.borderWidthStrong : Theme.borderWidthHairline
         border.color: root.videoFocused ? Theme.accent : Theme.stroke
 
         MouseArea { anchors.fill: parent }
@@ -122,7 +122,7 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.focusGlow
             opacity: root.videoFocused ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.durFast } }

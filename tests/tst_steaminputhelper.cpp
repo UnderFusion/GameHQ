@@ -11,9 +11,9 @@
 #include "config/ConfigManager.h"
 #include "input/ControlId.h"
 #include "input/SteamInputAdvice.h"
+#include "support/FixtureFile.h"
 
 #include <QDir>
-#include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -32,13 +32,6 @@ class SteamInputHelperTest : public QObject
     QStringList bound;
     QStringList opened;
     QStringList notices;
-
-    static bool write(const QString& path, const QByteArray& bytes)
-    {
-        QDir().mkpath(QFileInfo(path).absolutePath());
-        QFile file(path);
-        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-    }
 
     std::unique_ptr<SteamInputHelper> makeHelper()
     {
@@ -60,13 +53,14 @@ private slots:
         QVERIFY(dir->isValid());
         config = std::make_unique<ConfigManager>(dir->filePath(QStringLiteral("config.json")));
         const QString library = QDir::cleanPath(dir->filePath(QStringLiteral("Library/steamapps")));
-        QVERIFY(write(library + QStringLiteral("/appmanifest_4242.acf"),
-                      "\"AppState\"\n{\n\t\"appid\"\t\t\"4242\"\n\t\"name\"\t\t\"Fixture Game\"\n"
-                      "\t\"installdir\"\t\t\"Fixture Game\"\n}\n"));
+        QVERIFY(TestFixture::writeFile(
+            library + QStringLiteral("/appmanifest_4242.acf"),
+            "\"AppState\"\n{\n\t\"appid\"\t\t\"4242\"\n\t\"name\"\t\t\"Fixture Game\"\n"
+            "\t\"installdir\"\t\t\"Fixture Game\"\n}\n"));
         steamExe = library + QStringLiteral("/common/Fixture Game/bin/game.exe");
         otherExe = QDir::cleanPath(dir->filePath(QStringLiteral("Elsewhere/game.exe")));
-        QVERIFY(write(steamExe, "MZ"));
-        QVERIFY(write(otherExe, "MZ"));
+        QVERIFY(TestFixture::writeFile(steamExe, "MZ"));
+        QVERIFY(TestFixture::writeFile(otherExe, "MZ"));
         executable.clear();
         bound.clear();
         opened.clear();

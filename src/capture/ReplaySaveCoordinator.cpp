@@ -9,8 +9,9 @@
 #include "capture/SegmentLease.h"
 #include "capture/SegmentRecorder.h"
 #include "config/Paths.h"
+#include "core/AtomicImageFile.h"
 #include "core/GameIdentity.h"
-#include "storage/ThumbnailService.h"
+#include "core/ThumbnailCachePath.h"
 
 #include <QDebug>
 #include <QDir>
@@ -114,7 +115,7 @@ bool writeThumbnail(const QString& clip, const QStringList& segments, const QStr
     const QImage scaled = frame.width() > 640
         ? frame.scaledToWidth(640, Qt::SmoothTransformation) : frame;
     return QDir().mkpath(QFileInfo(thumbPath).absolutePath())
-        && ThumbnailService::saveThumbnail(scaled, thumbPath, "JPG", 85);
+        && AtomicImageFile::write(scaled, thumbPath, "JPG", 85);
 }
 }
 
@@ -294,7 +295,7 @@ void FramePumpWorker::saveReplayOnWorker(const QString& clipsBaseRoot, quint64 g
     }
     // Derived from the reserved clip name, so the preview inherits the same
     // _2 and stays the "<clip base>_clip.png" pair ThumbnailService reattaches.
-    const QString thumbPath = ThumbnailService::cachePath(reservation.finalPath, Paths::thumbnailsDir());
+    const QString thumbPath = ThumbnailCachePath::forSource(reservation.finalPath, Paths::thumbnailsDir());
     qInfo().noquote() << QStringLiteral("ReplaySave[%1]: output path=%2 game=%3 generation=%4")
                              .arg(saveId).arg(reservation.finalPath).arg(game).arg(generation);
 

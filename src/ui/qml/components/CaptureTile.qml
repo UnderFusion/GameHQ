@@ -31,7 +31,7 @@ Item {
         height: parent.width * 9 / 16
         radius: Theme.radiusM
         color: Theme.surface
-        border.width: root.selected ? 2 : 1
+        border.width: root.selected ? Theme.borderWidthStrong : Theme.borderWidthHairline
         border.color: root.selected ? Theme.accent : Theme.stroke
 
         scale: root.selected ? Theme.focusScale : 1.0
@@ -118,7 +118,7 @@ Item {
             height: 24
             radius: Theme.radiusS
             color: root.checked ? "transparent" : Theme.surface
-            border.width: 2
+            border.width: Theme.borderWidthStrong
             border.color: root.checked ? Theme.accent : Theme.borderLight
             gradient: root.checked ? checkedGradient : null
 

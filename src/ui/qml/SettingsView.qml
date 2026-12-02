@@ -30,11 +30,11 @@ Item {
     ]
     // Stable keys, in the same order as `categories`. The persisted value is a
     // key, not an index, so reordering or inserting a page never reopens the
-    // wrong one (AppController migrates the pre-0.7.11 index once).
+    // wrong one (NavigationState migrates the pre-0.7.11 index once).
     readonly property var categoryKeys: ["general", "capture", "replay", "input",
                                          "library", "notifications_sound", "sharing",
                                          "advanced", "about"]
-    property int currentCategory: Math.max(0, categoryKeys.indexOf(app.settingsCategory()))
+    property int currentCategory: Math.max(0, categoryKeys.indexOf(app.navigation.settingsCategory()))
 
     function categoryLabel(category) {
         const categoryIndex = ({
@@ -49,7 +49,7 @@ Item {
     function selectCategory(index, focusButton) {
         const next = Math.max(0, Math.min(categories.length - 1, index))
         currentCategory = next
-        app.setSettingsCategory(categoryKeys[next])
+        app.navigation.rememberSettingsCategory(categoryKeys[next])
         if (focusButton && categoryRepeater.itemAt(next))
             categoryRepeater.itemAt(next).forceActiveFocus()
     }
@@ -408,7 +408,7 @@ Item {
             Layout.fillHeight: true
             radius: Theme.radiusL
             color: Theme.bg1
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {

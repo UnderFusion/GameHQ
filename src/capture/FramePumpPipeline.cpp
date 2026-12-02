@@ -1057,6 +1057,78 @@ void FramePumpWorker::stopPump()
     qInfo() << "FramePump: stopped";
 }
 
+bool FramePumpWorker::pollAudio()
+{
+    if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->hasAudio()) {
+        constexpr int kMaxAudioPacketsPerTick = 32;
+        int packets = 0;
+        for (; packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested(); ++packets) {
+            long long t100 = 0;
+            const unsigned ch = m_pipe->audio->channels();
+            const unsigned maxFrames = ch ? unsigned(m_pipe->audioBuf.size()) / ch : 0;
+            const unsigned got = m_pipe->audio->poll(m_pipe->audioBuf.data(), maxFrames, &t100);
+            if (got == 0)
+                break;
+            // Audio timestamps are relative to the AUDIO capture's own start;
+            // re-express them on the video clock's QPC epoch so the
+            // recorder can keep both streams on one timeline.
+            const qint64 rel = m_pipe->audio->startQpc100ns() + t100
+                             - m_pipe->encStartQpc100ns;
+            m_pipe->recorder->writeAudio(m_pipe->audioBuf.constData(), got, rel);
+        }
+        if (m_pipe->audio->deviceInvalidated() || m_pipe->audio->failed()) {
+            // A Windows HDR/display-mode switch can rebuild the HDMI/DP audio
+            // endpoint; other read errors can leave the stream dead. Stop this
+            // timer immediately so the error is not logged every 16 ms, drop
+            // the now-incomplete A/V segment, and let the GUI-thread service
+            // rebuild both WGC and WASAPI. A re-arm that cannot start audio
+            // again fails the buffer explicitly (attachRecorder).
+            if (m_pipe->timer)
+                m_pipe->timer->stop();
+            m_pipe->recorder->discardCurrentSegment();
+            const bool invalidated = m_pipe->audio->deviceInvalidated();
+            // A stream that dies again right after every re-arm would loop
+            // forever; past the budget, fail explicitly.
+            if (!invalidated && !m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
+                qWarning() << "FramePump: audio capture keeps failing — replay buffer stopped";
+                reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
+                return false;
+            }
+            qWarning() << "FramePump: audio capture" << (invalidated ? "endpoint was invalidated"
+                                                                     : "stopped delivering")
+                       << "— requesting clean re-arm";
+            emit restartRequested(m_pumpGeneration, invalidated
+                ? QStringLiteral("Windows audio endpoint changed")
+                : QStringLiteral("Windows audio capture failed"));
+            return false;
+        }
+        // Nothing playing is not a failure: keep the AAC track continuous with
+        // digital silence, leaving packet latency headroom so late real
+        // packets are not overtaken.
+        constexpr qint64 kAudioLatencyHeadroom100ns = 2000000;   // 200 ms
+        if (packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested())
+            m_pipe->recorder->padAudioSilence(qpcNow100ns() - m_pipe->encStartQpc100ns
+                                              - kAudioLatencyHeadroom100ns);
+    } else if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->audioLost()) {
+        // The encoder dropped the audio track mid-session; never keep recording
+        // video-only segments while system audio is enabled.
+        if (m_pipe->timer)
+            m_pipe->timer->stop();
+        m_pipe->recorder->discardCurrentSegment();
+        // Same budget as read failures: an encoder that keeps dropping audio
+        // must end in the explicit audio failure, not endless re-arms.
+        if (!m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
+            qWarning() << "FramePump: audio encoder keeps failing — replay buffer stopped";
+            reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
+            return false;
+        }
+        qWarning() << "FramePump: recorder lost its audio track — requesting clean re-arm";
+        emit restartRequested(m_pumpGeneration, QStringLiteral("Replay audio encoder failed"));
+        return false;
+    }
+    return true;
+}
+
 void FramePumpWorker::poll()
 {
     if (!m_pipe || !m_pipe->framePool || thread()->isInterruptionRequested())
@@ -1099,73 +1171,8 @@ void FramePumpWorker::poll()
         emit capturePausedChanged(m_pumpGeneration, true);
     }
 
-    if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->hasAudio()) {
-        constexpr int kMaxAudioPacketsPerTick = 32;
-        int packets = 0;
-        for (; packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested(); ++packets) {
-            long long t100 = 0;
-            const unsigned ch = m_pipe->audio->channels();
-            const unsigned maxFrames = ch ? unsigned(m_pipe->audioBuf.size()) / ch : 0;
-            const unsigned got = m_pipe->audio->poll(m_pipe->audioBuf.data(), maxFrames, &t100);
-            if (got == 0)
-                break;
-            // Audio timestamps are relative to the AUDIO capture's own start;
-            // re-express them on the video clock's QPC epoch so the
-            // recorder can keep both streams on one timeline.
-            const qint64 rel = m_pipe->audio->startQpc100ns() + t100
-                             - m_pipe->encStartQpc100ns;
-            m_pipe->recorder->writeAudio(m_pipe->audioBuf.constData(), got, rel);
-        }
-        if (m_pipe->audio->deviceInvalidated() || m_pipe->audio->failed()) {
-            // A Windows HDR/display-mode switch can rebuild the HDMI/DP audio
-            // endpoint; other read errors can leave the stream dead. Stop this
-            // timer immediately so the error is not logged every 16 ms, drop
-            // the now-incomplete A/V segment, and let the GUI-thread service
-            // rebuild both WGC and WASAPI. A re-arm that cannot start audio
-            // again fails the buffer explicitly (attachRecorder).
-            if (m_pipe->timer)
-                m_pipe->timer->stop();
-            m_pipe->recorder->discardCurrentSegment();
-            const bool invalidated = m_pipe->audio->deviceInvalidated();
-            // A stream that dies again right after every re-arm would loop
-            // forever; past the budget, fail explicitly.
-            if (!invalidated && !m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
-                qWarning() << "FramePump: audio capture keeps failing — replay buffer stopped";
-                reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
-                return;
-            }
-            qWarning() << "FramePump: audio capture" << (invalidated ? "endpoint was invalidated"
-                                                                     : "stopped delivering")
-                       << "— requesting clean re-arm";
-            emit restartRequested(m_pumpGeneration, invalidated
-                ? QStringLiteral("Windows audio endpoint changed")
-                : QStringLiteral("Windows audio capture failed"));
-            return;
-        }
-        // Nothing playing is not a failure: keep the AAC track continuous with
-        // digital silence, leaving packet latency headroom so late real
-        // packets are not overtaken.
-        constexpr qint64 kAudioLatencyHeadroom100ns = 2000000;   // 200 ms
-        if (packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested())
-            m_pipe->recorder->padAudioSilence(qpcNow100ns() - m_pipe->encStartQpc100ns
-                                              - kAudioLatencyHeadroom100ns);
-    } else if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->audioLost()) {
-        // The encoder dropped the audio track mid-session; never keep recording
-        // video-only segments while system audio is enabled.
-        if (m_pipe->timer)
-            m_pipe->timer->stop();
-        m_pipe->recorder->discardCurrentSegment();
-        // Same budget as read failures: an encoder that keeps dropping audio
-        // must end in the explicit audio failure, not endless re-arms.
-        if (!m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
-            qWarning() << "FramePump: audio encoder keeps failing — replay buffer stopped";
-            reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
-            return;
-        }
-        qWarning() << "FramePump: recorder lost its audio track — requesting clean re-arm";
-        emit restartRequested(m_pumpGeneration, QStringLiteral("Replay audio encoder failed"));
+    if (!pollAudio())
         return;
-    }
 
     // Two full four-frame pools let capture catch up after a late tick.
     // A continuously refilled pool must still yield to queued control calls.

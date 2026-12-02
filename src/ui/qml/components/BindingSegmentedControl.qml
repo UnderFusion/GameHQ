@@ -54,7 +54,7 @@ Rectangle {
                     color: segment.selected ? Theme.accent
                                             : segment.hovered || segment.activeFocus
                                               ? Theme.surfaceHover : "transparent"
-                    border.width: segment.activeFocus ? Theme.borderWidth : 0
+                    border.width: segment.activeFocus ? Theme.borderWidth : Theme.borderWidthNone
                     border.color: Theme.focusRing
                 }
             }

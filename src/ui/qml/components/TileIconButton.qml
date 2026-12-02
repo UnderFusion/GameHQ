@@ -19,7 +19,7 @@ Rectangle {
     height: diameter
     radius: diameter / 2
     color: mouse.containsMouse ? Theme.tileButtonHover : Theme.tileButtonIdle
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
 
     scale: mouse.containsMouse ? 1.08 : 1.0

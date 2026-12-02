@@ -1,14 +1,13 @@
 #include "storage/ThumbnailService.h"
 #include "capture/ReplayExporter.h"
+#include "core/AtomicImageFile.h"
+#include "core/ThumbnailCachePath.h"
 
-#include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
-#include <QImageWriter>
 #include <QDir>
-#include <QSaveFile>
 #include <QThread>
 
 #ifdef Q_OS_WIN
@@ -41,36 +40,9 @@ bool isCurrentThumbnail(const QString& thumbnailPath, const QString& filePath,
         || QFileInfo(thumbnailPath).lastModified() >= source.lastModified();
 }
 
-bool saveThumbnail(const QImage& image, const QString& thumbnailPath,
-                   const QByteArray& format, int quality)
-{
-    if (image.isNull() || thumbnailPath.isEmpty())
-        return false;
-
-    QSaveFile output(thumbnailPath);
-    output.setDirectWriteFallback(false);
-    if (!output.open(QIODevice::WriteOnly))
-        return false;
-
-    bool written = false;
-    {
-        QImageWriter writer(&output, format);
-        if (quality >= 0)
-            writer.setQuality(quality);
-        written = writer.write(image);
-    }
-    if (!written) {
-        output.cancelWriting();
-        return false;
-    }
-    return output.commit();
-}
-
 QString cachePath(const QString& filePath, const QString& thumbnailsDir)
 {
-    const QString hash = QString::fromLatin1(
-        QCryptographicHash::hash(filePath.toUtf8(), QCryptographicHash::Md5).toHex());
-    return thumbnailsDir + QLatin1Char('/') + hash + QLatin1String(".jpg");
+    return ThumbnailCachePath::forSource(filePath, thumbnailsDir);
 }
 
 QString ensureThumbnail(const QString& filePath, const QString& type,
@@ -91,7 +63,7 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
 #endif
             QImage frame;
             saved = ReplayExporter::grabThumbnail(filePath, frame)
-                    && !frame.isNull() && saveThumbnail(frame, thumbPath, "JPG", 85);
+                    && !frame.isNull() && AtomicImageFile::write(frame, thumbPath, "JPG", 85);
 #ifdef Q_OS_WIN
             if (SUCCEEDED(initialized))
                 CoUninitialize();
@@ -115,7 +87,7 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
     const QImage image = reader.read();
     if (image.isNull())
         return {};
-    if (!saveThumbnail(image, thumbPath, "JPG", 85))
+    if (!AtomicImageFile::write(image, thumbPath, "JPG", 85))
         return {};
     return thumbPath;
 }

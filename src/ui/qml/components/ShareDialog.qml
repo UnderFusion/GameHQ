@@ -327,7 +327,7 @@ Item {
         height: column.implicitHeight + Theme.s24 * 2
         radius: Theme.radiusL
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         MouseArea { anchors.fill: parent }   // clicks on the card never reach the scrim
@@ -381,7 +381,7 @@ Item {
                     height: modelData.detail ? 52 : 40
                     radius: Theme.radiusS
                     color: current && usable ? Theme.surfaceAlt : "transparent"
-                    border.width: current && usable ? 1 : 0
+                    border.width: current && usable ? Theme.borderWidthHairline : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     opacity: usable ? 1 : 0.5
 

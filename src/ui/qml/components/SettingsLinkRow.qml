@@ -15,7 +15,7 @@ Rectangle {
     activeFocusOnTab: true
     radius: Theme.radiusS
     color: mouse.containsMouse || activeFocus ? Theme.surfaceHover : "transparent"
-    border.width: activeFocus ? 1 : 0
+    border.width: activeFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
     border.color: Theme.focusRing
     Keys.onReturnPressed: clicked()
     Keys.onSpacePressed: clicked()

@@ -1,5 +1,5 @@
 #include "share/ShareService.h"
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 
 #include "config/ConfigKeys.h"
 #include "config/ConfigManager.h"

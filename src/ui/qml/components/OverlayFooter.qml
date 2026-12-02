@@ -26,7 +26,7 @@ Text {
         // Share the existing overlay dimming slider; keep the hint text opaque.
         color: Qt.rgba(Theme.panelTint.r, Theme.panelTint.g, Theme.panelTint.b,
                        Math.min(0.95, Theme.panelTint.a * Theme.overlayScrimStrength / 100))
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
     }
 

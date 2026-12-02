@@ -292,16 +292,98 @@ bool trustTableIsTestOnly()
     });
 }
 
-bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut,
-           std::string &errorOut)
+namespace
 {
-    if (manifestBytes.empty() || manifestBytes.size() > kMaximumManifestBytes) {
-        errorOut = "manifest size is out of range";
+bool isDuplicateField(Reader &reader, bool &flag)
+{
+    if (flag) {
+        reader.fail("duplicate field in manifest JSON");
+        return true;
+    }
+    flag = true;
+    return false;
+}
+
+bool readAndAppendArtifact(Reader &reader, std::vector<Artifact> &artifacts, std::string &errorOut)
+{
+    if (!reader.expect('{')) {
+        errorOut = reader.error();
         return false;
     }
+    Artifact artifact;
+    bool sawKind = false;
+    bool sawFileName = false;
+    bool sawSize = false;
+    bool sawSha = false;
+    bool firstArtifactField = true;
+    while (!reader.peek('}')) {
+        if (!firstArtifactField && !reader.expect(',')) {
+            errorOut = reader.error();
+            return false;
+        }
+        firstArtifactField = false;
+        std::string artifactField;
+        if (!reader.readString(artifactField) || !reader.expect(':')) {
+            errorOut = reader.error();
+            return false;
+        }
+        bool ok = false;
+        if (artifactField == "kind")
+            ok = !isDuplicateField(reader, sawKind) && reader.readString(artifact.kind);
+        else if (artifactField == "fileName")
+            ok = !isDuplicateField(reader, sawFileName) && reader.readString(artifact.fileName);
+        else if (artifactField == "size")
+            ok = !isDuplicateField(reader, sawSize) && reader.readUnsigned(artifact.size);
+        else if (artifactField == "sha256")
+            ok = !isDuplicateField(reader, sawSha) && reader.readString(artifact.sha256);
+        else
+            reader.fail("unknown field in manifest artifact");
+        if (!ok) {
+            errorOut = reader.error();
+            return false;
+        }
+    }
+    if (!reader.expect('}')) {
+        errorOut = reader.error();
+        return false;
+    }
+    if (!sawKind || !sawFileName || !sawSize || !sawSha) {
+        errorOut = "manifest artifact is missing required fields";
+        return false;
+    }
+    artifacts.push_back(std::move(artifact));
+    return true;
+}
 
-    Reader reader(manifestBytes.data(), manifestBytes.size());
-    Manifest manifest;
+bool readArtifacts(Reader &reader, std::vector<Artifact> &artifacts, std::string &errorOut)
+{
+    if (!reader.expect('[')) {
+        errorOut = reader.error();
+        return false;
+    }
+    bool firstArtifact = true;
+    while (!reader.peek(']')) {
+        if (!firstArtifact && !reader.expect(',')) {
+            errorOut = reader.error();
+            return false;
+        }
+        firstArtifact = false;
+        if (artifacts.size() >= kMaximumDepth * 4) {
+            errorOut = "too many artifacts in manifest";
+            return false;
+        }
+        if (!readAndAppendArtifact(reader, artifacts, errorOut))
+            return false;
+    }
+    if (!reader.expect(']')) {
+        errorOut = reader.error();
+        return false;
+    }
+    return true;
+}
+
+bool readManifestObject(Reader &reader, Manifest &manifest, std::string &errorOut)
+{
     bool sawSchemaVersion = false;
     bool sawProductId = false;
     bool sawVersion = false;
@@ -328,119 +410,50 @@ bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut
             return false;
         }
 
-        const auto duplicate = [&](bool &flag) {
-            if (flag) {
-                reader.fail("duplicate field in manifest JSON");
-                return true;
-            }
-            flag = true;
-            return false;
-        };
-
         if (field == "schemaVersion") {
             std::uint64_t value = 0;
-            if (duplicate(sawSchemaVersion) || !reader.readUnsigned(value) || value > 1000) {
+            if (isDuplicateField(reader, sawSchemaVersion) || !reader.readUnsigned(value) || value > 1000) {
                 errorOut = reader.error().empty() ? "invalid schemaVersion" : reader.error();
                 return false;
             }
             manifest.schemaVersion = static_cast<int>(value);
         } else if (field == "productId") {
-            if (duplicate(sawProductId) || !reader.readString(manifest.productId)) {
+            if (isDuplicateField(reader, sawProductId) || !reader.readString(manifest.productId)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "version") {
-            if (duplicate(sawVersion) || !reader.readString(manifest.version)) {
+            if (isDuplicateField(reader, sawVersion) || !reader.readString(manifest.version)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "releaseSequence") {
-            if (duplicate(sawSequence) || !reader.readUnsigned(manifest.releaseSequence)) {
+            if (isDuplicateField(reader, sawSequence) || !reader.readUnsigned(manifest.releaseSequence)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "publishedAtUtc") {
-            if (duplicate(sawPublishedAt) || !reader.readString(manifest.publishedAtUtc)) {
+            if (isDuplicateField(reader, sawPublishedAt) || !reader.readString(manifest.publishedAtUtc)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "minimumUpdaterVersion") {
-            if (duplicate(sawMinimumUpdater) || !reader.readString(manifest.minimumUpdaterVersion)) {
+            if (isDuplicateField(reader, sawMinimumUpdater) || !reader.readString(manifest.minimumUpdaterVersion)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "keyId") {
-            if (duplicate(sawKeyId) || !reader.readString(manifest.keyId)) {
+            if (isDuplicateField(reader, sawKeyId) || !reader.readString(manifest.keyId)) {
                 errorOut = reader.error();
                 return false;
             }
         } else if (field == "artifacts") {
-            if (duplicate(sawArtifacts) || !reader.expect('[')) {
+            if (isDuplicateField(reader, sawArtifacts)) {
                 errorOut = reader.error();
                 return false;
             }
-            bool firstArtifact = true;
-            while (!reader.peek(']')) {
-                if (!firstArtifact && !reader.expect(',')) {
-                    errorOut = reader.error();
-                    return false;
-                }
-                firstArtifact = false;
-                if (manifest.artifacts.size() >= kMaximumDepth * 4) {
-                    errorOut = "too many artifacts in manifest";
-                    return false;
-                }
-                if (!reader.expect('{')) {
-                    errorOut = reader.error();
-                    return false;
-                }
-                Artifact artifact;
-                bool sawKind = false;
-                bool sawFileName = false;
-                bool sawSize = false;
-                bool sawSha = false;
-                bool firstArtifactField = true;
-                while (!reader.peek('}')) {
-                    if (!firstArtifactField && !reader.expect(',')) {
-                        errorOut = reader.error();
-                        return false;
-                    }
-                    firstArtifactField = false;
-                    std::string artifactField;
-                    if (!reader.readString(artifactField) || !reader.expect(':')) {
-                        errorOut = reader.error();
-                        return false;
-                    }
-                    bool ok = false;
-                    if (artifactField == "kind")
-                        ok = !duplicate(sawKind) && reader.readString(artifact.kind);
-                    else if (artifactField == "fileName")
-                        ok = !duplicate(sawFileName) && reader.readString(artifact.fileName);
-                    else if (artifactField == "size")
-                        ok = !duplicate(sawSize) && reader.readUnsigned(artifact.size);
-                    else if (artifactField == "sha256")
-                        ok = !duplicate(sawSha) && reader.readString(artifact.sha256);
-                    else
-                        reader.fail("unknown field in manifest artifact");
-                    if (!ok) {
-                        errorOut = reader.error();
-                        return false;
-                    }
-                }
-                if (!reader.expect('}')) {
-                    errorOut = reader.error();
-                    return false;
-                }
-                if (!sawKind || !sawFileName || !sawSize || !sawSha) {
-                    errorOut = "manifest artifact is missing required fields";
-                    return false;
-                }
-                manifest.artifacts.push_back(std::move(artifact));
-            }
-            if (!reader.expect(']')) {
-                errorOut = reader.error();
+            if (!readArtifacts(reader, manifest.artifacts, errorOut))
                 return false;
-            }
         } else {
             errorOut = "unknown field in manifest JSON";
             return false;
@@ -460,6 +473,11 @@ bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut
         errorOut = "manifest is missing required fields";
         return false;
     }
+    return true;
+}
+
+bool validateManifestMetadata(const Manifest &manifest, std::string &errorOut)
+{
     if (manifest.schemaVersion != kSupportedSchemaVersion) {
         errorOut = "unsupported manifest schema version";
         return false;
@@ -484,6 +502,11 @@ bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut
         errorOut = "manifest publish timestamp is malformed";
         return false;
     }
+    return true;
+}
+
+bool validateManifestArtifacts(const Manifest &manifest, std::string &errorOut)
+{
     if (manifest.artifacts.empty()) {
         errorOut = "manifest lists no artifacts";
         return false;
@@ -520,6 +543,25 @@ bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut
             return false;
         }
     }
+    return true;
+}
+} // namespace
+
+bool parse(const std::vector<std::uint8_t> &manifestBytes, Manifest &manifestOut,
+           std::string &errorOut)
+{
+    if (manifestBytes.empty() || manifestBytes.size() > kMaximumManifestBytes) {
+        errorOut = "manifest size is out of range";
+        return false;
+    }
+
+    Reader reader(manifestBytes.data(), manifestBytes.size());
+    Manifest manifest;
+
+    if (!readManifestObject(reader, manifest, errorOut)
+        || !validateManifestMetadata(manifest, errorOut)
+        || !validateManifestArtifacts(manifest, errorOut))
+        return false;
 
     manifestOut = std::move(manifest);
     return true;

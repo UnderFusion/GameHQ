@@ -6,12 +6,13 @@
 #include <QVariantList>
 #include <QUrl>
 #include <memory>
-#include "app/ReleaseNotes.h"
+#include "updates/ReleaseNotes.h"
 #include "capture/HdrCapabilities.h"
 #include "capture/ReplayBufferState.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
 #include "ui/NavigationState.h"
+#include "ui/WindowPlacementController.h"
 
 class CaptureDatabase;
 #include "storage/CaptureScanner.h"
@@ -34,6 +35,8 @@ class AppController : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(GalleryModel* gallery READ gallery CONSTANT)
+    Q_PROPERTY(NavigationState* navigation READ navigation CONSTANT)
+    Q_PROPERTY(WindowPlacementController* windowPlacement READ windowPlacement CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString releaseNotesTitle READ releaseNotesTitle NOTIFY translationsChanged)
     Q_PROPERTY(QString releaseNotesVersion READ releaseNotesVersion NOTIFY translationsChanged)
@@ -76,6 +79,8 @@ public:
     ~AppController() override;
 
     GalleryModel* gallery() const { return m_gallery; }
+    NavigationState* navigation() { return &m_navigation; }
+    WindowPlacementController* windowPlacement() { return &m_windowPlacement; }
     QString version() const;
     QString releaseNotesTitle() const;
     QString releaseNotesVersion() const { return m_releaseNotes.version(); }
@@ -134,32 +139,6 @@ public:
     // the filter the user actually chose.
     Q_INVOKABLE void setGameCategoryTransient(const QString& category, int gameId);
 
-    // Last-view memory (docs/product-spec.md "Navigation memory"). QML reads
-    // these once while restoring and writes them back as the user navigates.
-    Q_INVOKABLE QString restoredPage() const;
-    // The rectangle the desktop window opens with, resolved against the screens
-    // that are actually connected (see core/WindowPlacement.h). QML asks once
-    // while the window is being created and never does screen maths itself.
-    Q_INVOKABLE QRect restoredWindowGeometry() const;
-    // The rectangle a running window should snap back to when Windows shrank it
-    // below its minimum; returns `current` when nothing needs repairing.
-    Q_INVOKABLE QRect repairedWindowGeometry(const QRectF& current) const;
-    // Mixed-monitor placement (t61), decided from the monitor Windows says
-    // holds the window (core/WindowPlacement.h settle()). Never moves a window
-    // that is on a connected monitor to another one. Returns 0 when settled,
-    // 1 when it applied a repaired rectangle, 2 when Qt's view of the displays
-    // was corrected or refreshed and QML should settle again shortly.
-    Q_INVOKABLE int settleWindowPlacement(QWindow* window);
-    // True while Qt and Windows agree on the window's monitor and the window
-    // is a normal on-screen window: only such geometry is worth saving.
-    Q_INVOKABLE bool windowPlacementSettled(QWindow* window) const;
-    Q_INVOKABLE void setPage(const QString& page);
-    Q_INVOKABLE QString settingsCategory() const;
-    Q_INVOKABLE void setSettingsCategory(const QString& category);
-    Q_INVOKABLE QString overlayCategory(int gameId) const;
-    Q_INVOKABLE void setOverlayCategory(int gameId, const QString& category);
-    // Rewrites the current view on hide and on quit. Idempotent by design.
-    Q_INVOKABLE void persistNavigationState(const QString& page);
     Q_INVOKABLE void rescan();
     Q_INVOKABLE void toggleFavorite(int row);
     // Pins a game above the unpinned ones in both sidebars (ui.pinned_games).
@@ -285,9 +264,6 @@ private:
                                 bool topology);
     void reportDeletionFailures(const CaptureDeletionResult& result);
     void applyFilter(const QString& category, int gameId, NavigationState::Persist persist);
-    // Navigation happens at pad speed; batching the disk write keeps browsing
-    // the sidebar from rewriting config.json on every highlight move.
-    void scheduleNavigationSave();
     // Applies the saved gallery filter once the scanner has published the games
     // it can be validated against.
     void restoreGalleryFilter();
@@ -315,7 +291,8 @@ private:
     std::unique_ptr<CurrentGameService> m_currentGame;
     std::unique_ptr<SettingsRouter> m_settings;
     ReleaseNotes m_releaseNotes;
-    std::unique_ptr<NavigationState> m_navigation;
+    NavigationState m_navigation;
+    WindowPlacementController m_windowPlacement;
     QString m_category = QStringLiteral("all");
     int m_gameId = -1;
     bool m_navigationRestored = false;
@@ -336,8 +313,5 @@ private:
     bool m_hdrPendingTopology = false;
     quint64 m_hdrGeneration = 0;
     QTimer* m_hdrPollTimer = nullptr;
-    QString m_lastPlacementLog;          // t61: one line per placement situation
-    QElapsedTimer m_displayRefreshAsked;  // t61: last WM_DISPLAYCHANGE nudge
-    QTimer* m_navigationSaveTimer = nullptr;
     int m_lastScanAdded = -1;   // -1 = not yet scanned this session
 };

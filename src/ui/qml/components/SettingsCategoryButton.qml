@@ -39,7 +39,7 @@ QC.ItemDelegate {
         radius: Theme.radiusM
         color: root.selected ? Theme.surfaceElevated
                              : (root.hovered || root.activeFocus ? Theme.surfaceHover : "transparent")
-        border.width: root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
         border.color: Theme.focusRing
         Rectangle {
             visible: root.selected
