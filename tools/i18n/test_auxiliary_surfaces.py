@@ -177,18 +177,31 @@ def main() -> int:
     launcher_resources = (
         ROOT / "src" / "launcher" / "LauncherStrings.rc"
     ).read_text(encoding="utf-8")
-    if launcher.count("showMessage(") != 6 or launcher.count("MessageBoxW(") != 1:
+    if launcher.count("showMessage(") != 7 or launcher.count("MessageBoxW(") != 1:
         fail("launcher dialog surface changed; update the boundary inventory")
     if "LoadStringW" not in launcher_localization:
         fail("launcher dialogs must load native Win32 string resources")
     if launcher_resources.count("STRINGTABLE") != 16:
         fail("launcher must embed one STRINGTABLE for every production locale")
+    if not all(table.count("IDS_LAUNCHER_RECOVERY_FAILED") == 1
+               for table in launcher_resources.split("STRINGTABLE")[1:]):
+        fail("launcher recovery dialog must have one string in every production locale")
     if "qtTrId" in launcher or "qsTrId" in launcher or "Qt" in launcher_localization:
         fail("the static Win32 launcher must not depend on Qt catalogs")
 
     updater = (ROOT / "src" / "updater" / "UpdaterMain.cpp").read_text(encoding="utf-8")
-    if "MessageBox" in updater or "ShowErrorMessage" in updater:
-        fail("the detached updater helper is no longer log-only")
+    dialog_handoff = "GAMEHQ_LAUNCHER_RECOVERY_ERROR"
+    if (
+        dialog_handoff not in launcher or dialog_handoff not in updater
+        or updater.count("MessageBoxW(") != 1 or "ShowErrorMessage" in updater
+        or not re.search(
+            r'if \(result != 0 && \(mode == L"--recover" \|\| mode == L"--confirm-health"\)'
+            r'\s*&& messageLength > 0 && messageLength < 512\)\s*'
+            r'MessageBoxW\(nullptr, recoveryMessage, L"GameHQ", MB_ICONERROR\);',
+            updater,
+        )
+    ):
+        fail("the helper may only display the localized launcher message after recovery fails")
 
     plugin_root = ROOT / "integrations" / "playnite" / "src" / "GameHQ.Playnite"
     plugin_sources = "\n".join(
