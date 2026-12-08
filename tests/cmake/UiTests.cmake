@@ -29,11 +29,12 @@ foreach(suite IN ITEMS interfacescaling overlaylayout overlaypanels)
 endforeach()
 set_tests_properties(tst_overlaypanels PROPERTIES ENVIRONMENT "QT_QUICK_BACKEND=software")
 
+get_target_property(gamehq_runtime_qm_dir GameHQ GAMEHQ_RUNTIME_QM_DIRECTORY)
 add_test(NAME tst_importcleanupui
     COMMAND "${GAMEHQ_QMLTESTRUNNER}"
         -input "${CMAKE_CURRENT_SOURCE_DIR}/qml/tst_importcleanupui.qml"
         -import "${CMAKE_CURRENT_SOURCE_DIR}/qml/imports" -platform offscreen
-        -translation "${CMAKE_BINARY_DIR}/src/gamehq_pl_PL.qm"
+        -translation "${gamehq_runtime_qm_dir}/gamehq_pl_PL.qm"
         -o -,txt -o "${GAMEHQ_QT_TEST_REPORT_DIR}/tst_importcleanupui.xml,junitxml")
 set_tests_properties(tst_importcleanupui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QUICK_BACKEND=software")
 

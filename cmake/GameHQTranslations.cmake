@@ -2,6 +2,7 @@ function(gamehq_add_id_translations target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "TS_FILES;LUPDATE_OPTIONS;LUPDATE_EXTRA_TARGETS")
 
     if(Qt6_VERSION VERSION_LESS "6.10")
+        set_property(TARGET ${target} PROPERTY GAMEHQ_RUNTIME_QM_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
         # Without SOURCE_TARGETS, Qt scans all project targets, including modules.
         qt_add_translations(${target}
             TS_FILES ${arg_TS_FILES}
@@ -14,6 +15,7 @@ function(gamehq_add_id_translations target)
     # Qt 6.10+ recognizes a message ID as the lookup key only when the
     # context is empty. Keep the tracked catalogs grouped for translators.
     set(runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/id-catalogs/${target}")
+    set_property(TARGET ${target} PROPERTY GAMEHQ_RUNTIME_QM_DIRECTORY "${runtime_dir}")
     file(MAKE_DIRECTORY "${runtime_dir}")
     foreach(source IN LISTS arg_TS_FILES)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")

@@ -144,6 +144,7 @@ TestCase {
         const dialog = openPreview()
         const favorites = control("includeFavorites")
         const button = control("cleanupButton")
+        verify(!button.label.startsWith("gamehq."), "Generated Polish translations were not loaded")
         compare(Theme.skinOrder.length, 13)
         for (const skin of Theme.skinOrder) {
             Theme.activeSkin = skin
