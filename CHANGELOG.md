@@ -4,6 +4,12 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+### 0.8.2 Beta 11
+
+- Library can clear imports from unwatched folders without deleting original media. Automatic cleanup is off by default and always keeps favorites. Manual cleanup previews what it will remove and lets you include favorites explicitly (#45).
+- Change the screenshot and replay folders directly in Library, and choose a log folder under Advanced settings.
+- The updater checks that its helper meets the signed minimum version and handles interrupted installs more safely. See the [Beta 11 release notes](docs/releases/0.8.2-beta11.md).
+
 ### 0.8.2 Beta 10
 
 - In **Always** mode, maximized Paint.NET is captured, and the taskbar no longer drops the replay of the window in use or retries every 1.5 seconds. The taskbar and desktop stay screenshot targets; a window too small for the video encoder gets screenshots only, and a failed replay start is retried after 30 seconds (#37).

@@ -101,6 +101,7 @@ classes, threading, dependencies).
 
 | Document | Topic |
 |---|---|
+| [releases/0.8.2-beta11.md](releases/0.8.2-beta11.md) | 0.8.2 Beta 11 candidate |
 | [releases/0.8.2-beta10.md](releases/0.8.2-beta10.md) | 0.8.2 Beta 10 (latest) |
 | [0.8.2 Beta 9](releases/0.8.2-beta9.md), [Beta 8](releases/0.8.2-beta8.md), [Beta 7](releases/0.8.2-beta7.md), [Beta 6](releases/0.8.2-beta6.md), [Beta 5](releases/0.8.2-beta5.md), [Beta 4](releases/0.8.2-beta4.md), [Beta 3](releases/0.8.2-beta3.md) | Earlier 0.8.2 betas |
 | [releases/0.8.0-beta1.md](releases/0.8.0-beta1.md) | Clip audio repair and cumulative changes since stable 0.7.9 |
