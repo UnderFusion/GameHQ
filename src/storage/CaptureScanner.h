@@ -1,5 +1,6 @@
 #pragma once
 #include "storage/CaptureDatabase.h"
+#include "storage/ImportedCaptureCleanup.h"
 
 #include <QHash>
 #include <QObject>
@@ -10,6 +11,7 @@
 #include <QVector>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 class CaptureLocations;
@@ -71,6 +73,11 @@ public:
     void reconcileAsync(const QStringList& rootPaths, qint64 settleMs);
     bool reconcileQueued() const { return !m_reconcileQueued.isEmpty(); }
 
+    // Let the current pass land first, then hold new scans until the cleanup
+    // (including cache writes) is finished. Runs the callback on this thread.
+    bool importCleanup(ImportedCaptureCleanup::Request request,
+                       std::function<void(const ImportedCaptureCleanup::Result&)> completed);
+
 signals:
     void scanFinished(int added);
     void foldersReconciled(const QStringList& roots, const CaptureScanner::Delta& delta);
@@ -128,6 +135,7 @@ private:
     void finishPass(bool full, const QVector<Root>& walkedRoots, const QStringList& scope,
                     const WalkResult& result);
     void startQueuedPass();
+    void startImportCleanup();
     // Syncs the missing list for live rows; scope limits it to rows under
     // those roots (empty = every row).
     void refreshMissing(const QHash<QString, CaptureIndexEntry>& index,
@@ -138,6 +146,8 @@ private:
     QString m_thumbnailsDir;
     QThreadPool m_pool;   // one worker; the destructor waits for it
     bool m_asyncRunning = false;
+    bool m_importCleanupRunning = false;
+    std::function<void()> m_pendingImportCleanup;
     bool m_asyncQueued = false;               // a full scan follows the current pass
     QStringList m_reconcileQueued;            // roots for a follow-up reconcile
     qint64 m_reconcileQueuedSettleMs = 0;

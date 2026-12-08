@@ -111,6 +111,7 @@
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="389"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>Anuluj</translation>
@@ -510,7 +511,7 @@
       <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="194"></location>
       <source>Remove</source>
       <translation>Usuń</translation>
     </message>
@@ -525,9 +526,9 @@
       <translation>Przywróć</translation>
     </message>
     <message id="gamehq.action.restore_defaults">
-      <location filename="src/ui/qml/SettingsView.qml" line="508"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="525"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="511"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="528"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="542"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
@@ -578,7 +579,7 @@
     </message>
     <message id="gamehq.common.action.open">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="34"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="123"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="188"></location>
       <source>Open</source>
       <translation>Otwórz</translation>
     </message>
@@ -662,7 +663,7 @@
       <translation>Wybrany folder jest nieprawidłowy.</translation>
     </message>
     <message id="gamehq.error.capture_location.local_folder_required">
-      <location filename="src/ui/AppController_Settings.cpp" line="50"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="69"></location>
       <source>Choose a local folder.</source>
       <translation>Wybierz folder lokalny.</translation>
     </message>
@@ -682,8 +683,8 @@
       <translation>GameHQ nie mógł zapisać wybranego folderu.</translation>
     </message>
     <message id="gamehq.error.capture_location.type_invalid">
-      <location filename="src/ui/AppController_Settings.cpp" line="44"></location>
-      <location filename="src/ui/AppController_Settings.cpp" line="76"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="63"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="97"></location>
       <source>The capture type is invalid.</source>
       <translation>Typ przechwytywania jest nieprawidłowy.</translation>
     </message>
@@ -2140,7 +2141,7 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
     </message>
     <message id="gamehq.library.folder_dialog.title">
       <location filename="src/ui/qml/Main.qml" line="1298"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="187"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Wybierz folder do obserwowania</translation>
     </message>
@@ -3087,13 +3088,13 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
     </message>
     <message id="gamehq.settings.capture.storage.choose_clips">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="267"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="422"></location>
       <source>Choose the clips folder</source>
       <translation>Wybierz folder z klipami</translation>
     </message>
     <message id="gamehq.settings.capture.storage.choose_screenshots">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="260"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="419"></location>
       <source>Choose the screenshots folder</source>
       <translation>Wybierz folder ze zrzutami ekranu</translation>
     </message>
@@ -3877,12 +3878,12 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
       <translation>Jeden przycisk, kilka gestów</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="523"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="526"></location>
       <source>All controller, keyboard, and mouse overrides return to their built-in defaults.</source>
       <translation>Wszystkie niestandardowe przypisania kontrolera, klawiatury i myszy zostaną zastąpione wbudowanymi ustawieniami domyślnymi.</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="521"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="524"></location>
       <source>Restore all input bindings?</source>
       <translation>Przywrócić wszystkie przypisania sterowania?</translation>
     </message>
@@ -4093,19 +4094,80 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
       <source>Interface language</source>
       <translation>Język interfejsu</translation>
     </message>
+    <message id="gamehq.settings.library.cleanup.automatic">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="216"></location>
+      <source>Automatically remove imports when unwatching a folder</source>
+      <translation>Automatycznie usuwaj importy z biblioteki po zakończeniu obserwowania folderu</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.cache_failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="94"></location>
+      <source>Thumbnail files not removed: %1.</source>
+      <translation>Nieusunięte pliki miniatur: %1.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.confirm">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="16"></location>
+      <source>Clean up</source>
+      <translation>Wyczyść</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.empty">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="20"></location>
+      <source>No imported records to clean up.</source>
+      <translation>Nie ma zaimportowanych wpisów do wyczyszczenia.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="85"></location>
+      <source>Import cleanup failed. No library changes were made.</source>
+      <translation>Nie udało się wyczyścić importów. Biblioteka nie została zmieniona.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.favorites_kept">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="348"></location>
+      <source>Favorites kept</source>
+      <translation>Zachowane ulubione</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.include_favorites">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="361"></location>
+      <source>Include favorite captures</source>
+      <translation>Uwzględnij ulubione materiały</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.preview_changed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="325"></location>
+      <source>The library changed. Review the updated counts.</source>
+      <translation>Biblioteka się zmieniła. Sprawdź zaktualizowane liczby.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.removed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="90"></location>
+      <source>Library records removed: %1.</source>
+      <translation>Wpisy usunięte z biblioteki: %1.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.safety">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="18"></location>
+      <source>Original files will not be deleted.</source>
+      <translation>Oryginalne pliki nie zostaną usunięte.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.title">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="14"></location>
+      <source>Clean up imports from unwatched folders</source>
+      <translation>Wyczyść importy z nieobserwowanych folderów</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.working">
+      <location filename="src/ui/AppController_Settings.cpp" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <source>Import cleanup in progress…</source>
+      <translation>Czyszczenie importów…</translation>
+    </message>
     <message id="gamehq.settings.library.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="13"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="32"></location>
       <source>Review every folder GameHQ manages or scans for media.</source>
       <translation>Przejrzyj każdy folder zarządzany przez GameHQ lub skanowany w poszukiwaniu materiałów.</translation>
     </message>
     <message id="gamehq.settings.library.imports.add">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="207"></location>
       <source>Add watched folder</source>
       <translation>Dodaj obserwowany folder</translation>
     </message>
     <message id="gamehq.settings.library.imports.count" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
       <source>%n watched folder(s)</source>
       <translation>
         <numerusform>%n obserwowany folder</numerusform>
@@ -4114,42 +4176,42 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
       </translation>
     </message>
     <message id="gamehq.settings.library.imports.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="159"></location>
       <source>External folders are scanned read-only and never become GameHQ output locations.</source>
       <translation>Foldery zewnętrzne są skanowane tylko do odczytu i nigdy nie stają się folderami docelowymi GameHQ.</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="103"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="167"></location>
       <source>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</source>
       <translation>Dodaj foldery utworzone przez Steam, OBS, Xbox Game Bar lub inne narzędzie do przechwytywania.</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="101"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="165"></location>
       <source>No watched folders yet</source>
       <translation>Nie ma jeszcze obserwowanych folderów</translation>
     </message>
     <message id="gamehq.settings.library.imports.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="89"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
       <source>Imports</source>
       <translation>Importowanie</translation>
     </message>
     <message id="gamehq.settings.library.imports.folder">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="118"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="183"></location>
       <source>Watched folder</source>
       <translation>Folder obserwowany</translation>
     </message>
     <message id="gamehq.settings.library.imports.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="155"></location>
       <source>Watched folders</source>
       <translation>Obserwowane foldery</translation>
     </message>
     <message id="gamehq.settings.library.rescan">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="17"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="36"></location>
       <source>Rescan now</source>
       <translation>Skanuj ponownie</translation>
     </message>
     <message id="gamehq.settings.library.scan.added" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="160"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="272"></location>
       <source>%n new capture(s) added</source>
       <translation>
         <numerusform>Dodano %n nowy materiał</numerusform>
@@ -4158,82 +4220,84 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
       </translation>
     </message>
     <message id="gamehq.settings.library.scan.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="276"></location>
       <source>Rescan checks current, previous, and watched locations for media missing from the library.</source>
       <translation>Ponowne skanowanie sprawdza bieżące, poprzednie i obserwowane foldery pod kątem materiałów brakujących w bibliotece.</translation>
     </message>
     <message id="gamehq.settings.library.scan.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="261"></location>
       <source>Last scan</source>
       <translation>Ostatnie skanowanie</translation>
     </message>
     <message id="gamehq.settings.library.scan.not_scanned">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="265"></location>
       <source>Not scanned this session</source>
       <translation>Nie skanowano w tej sesji</translation>
     </message>
     <message id="gamehq.settings.library.scan.up_to_date">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="269"></location>
       <source>Library is up to date</source>
       <translation>Biblioteka jest aktualna</translation>
     </message>
     <message id="gamehq.settings.library.storage.active_count">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
       <source>2 active</source>
       <translation>2 aktywne</translation>
     </message>
     <message id="gamehq.settings.library.storage.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="108"></location>
       <source>Current output folders and earlier roots remain scanned so past media stays visible.</source>
       <translation>Bieżące foldery docelowe i wcześniejsze foldery bazowe są nadal skanowane, aby starsze materiały pozostały widoczne.</translation>
     </message>
     <message id="gamehq.settings.library.storage.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="38"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="102"></location>
       <source>Storage</source>
       <translation>Przechowywanie</translation>
     </message>
     <message id="gamehq.settings.library.storage.previous_location">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="143"></location>
       <source>Previous location</source>
       <translation>Poprzednia lokalizacja</translation>
     </message>
     <message id="gamehq.settings.library.storage.replay_clips">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
       <source>Replay clips</source>
       <translation>Klipy z powtórek</translation>
     </message>
     <message id="gamehq.settings.library.storage.screenshots">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="336"></location>
       <source>Screenshots</source>
       <translation>Zrzuty ekranu</translation>
     </message>
     <message id="gamehq.settings.library.storage.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="104"></location>
       <source>Managed locations</source>
       <translation>Zarządzane lokalizacje</translation>
     </message>
     <message id="gamehq.settings.library.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="30"></location>
       <source>Library</source>
       <translation>Biblioteka</translation>
     </message>
     <message id="gamehq.settings.portable_import.confirm">
-      <location filename="src/ui/qml/SettingsView.qml" line="488"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="491"></location>
       <source>Import and restart</source>
       <translation>Importuj i uruchom ponownie</translation>
     </message>
     <message id="gamehq.settings.portable_import.failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="493"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="496"></location>
       <source>Portable import failed</source>
       <translation>Nie udało się zaimportować profilu przenośnego</translation>
     </message>
     <message id="gamehq.settings.portable_import.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="486"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="489"></location>
       <source>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</source>
       <translation>Import jest możliwy tylko do czystego profilu instalacyjnego. Materiały profilu przenośnego pozostają na miejscu, źródło nie jest modyfikowane, a GameHQ uruchamia się ponownie, aby dokończyć import.</translation>
     </message>
     <message id="gamehq.settings.portable_import.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="484"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="487"></location>
       <source>Import this portable profile?</source>
       <translation>Zaimportować ten profil przenośny?</translation>
     </message>
@@ -4815,22 +4879,22 @@ Akcja %2 będzie wtedy uruchamiana po zwolnieniu przycisku i może czekać do %4
       <translation>Powtórki</translation>
     </message>
     <message id="gamehq.settings.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="506"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="509"></location>
       <source>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</source>
       <translation>Preferencje okna, przechwytywanie, opcje powtórek, powiadomienia i dźwięki wracają do ustawień domyślnych. Materiały i dane biblioteki nie są usuwane.</translation>
     </message>
     <message id="gamehq.settings.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="504"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="507"></location>
       <source>Restore all settings?</source>
       <translation>Przywrócić wszystkie ustawienia?</translation>
     </message>
     <message id="gamehq.settings.restore_category.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="537"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>
       <translation>Opcje %1 wracają do ustawień domyślnych. Materiały i dane biblioteki nie są usuwane.</translation>
     </message>
     <message id="gamehq.settings.restore_category.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="535"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="538"></location>
       <source>Restore %1 settings?</source>
       <translation>Przywrócić ustawienia %1?</translation>
     </message>

@@ -98,6 +98,10 @@ QVector<CaptureScanner::Root> CaptureScanner::roots() const
 
 int CaptureScanner::scanAll()
 {
+    if (m_importCleanupRunning || m_pendingImportCleanup) {
+        scanAllAsync();
+        return 0;
+    }
     // One snapshot of the captures table up front; the walk below then diffs
     // against memory instead of issuing two queries per file on disk.
     const WalkResult result = walk(roots(), m_db->captureIndex(), 0, m_thumbnailsDir);
@@ -111,7 +115,7 @@ int CaptureScanner::scanAll()
 
 void CaptureScanner::scanAllAsync()
 {
-    if (m_asyncRunning) {
+    if (m_asyncRunning || m_importCleanupRunning || m_pendingImportCleanup) {
         m_asyncQueued = true;
         return;
     }
@@ -122,7 +126,7 @@ void CaptureScanner::reconcileAsync(const QStringList& rootPaths, qint64 settleM
 {
     if (rootPaths.isEmpty())
         return;
-    if (m_asyncRunning) {
+    if (m_asyncRunning || m_importCleanupRunning || m_pendingImportCleanup) {
         // Bounded: one merged root set, never a queue of passes.
         for (const QString& root : rootPaths) {
             if (!m_reconcileQueued.contains(root, Qt::CaseInsensitive))
@@ -220,8 +224,12 @@ void CaptureScanner::continueApply(const std::shared_ptr<ApplyJob>& job)
 
 void CaptureScanner::startQueuedPass()
 {
-    if (m_asyncRunning)
+    if (m_asyncRunning || m_importCleanupRunning)
         return;   // a slot connected to our signals already started one
+    if (m_pendingImportCleanup) {
+        startImportCleanup();
+        return;
+    }
     if (m_asyncQueued) {
         // A full pass covers every root, so queued folder changes ride along.
         m_asyncQueued = false;
@@ -237,9 +245,47 @@ void CaptureScanner::startQueuedPass()
     }
 }
 
+bool CaptureScanner::importCleanup(
+    ImportedCaptureCleanup::Request request,
+    std::function<void(const ImportedCaptureCleanup::Result&)> completed)
+{
+    if (m_importCleanupRunning || m_pendingImportCleanup)
+        return false;
+    const QString database = m_db->filePath();
+    const QString cache = m_thumbnailsDir;
+    const QStringList managed = m_locations ? m_locations->managedRoots() : QStringList{};
+    const auto cancel = m_cancel;
+    m_pendingImportCleanup = [this, database, cache, managed, request = std::move(request),
+                              completed = std::move(completed), cancel] {
+        m_pool.start([this, database, cache, managed, request, completed, cancel] {
+            const auto result = ImportedCaptureCleanup::run(database, managed, cache, request, *cancel);
+            if (cancel->load())
+                return;
+            QMetaObject::invokeMethod(this, [this, completed, result] {
+                m_importCleanupRunning = false;
+                completed(result);
+                startQueuedPass();
+            }, Qt::QueuedConnection);
+        });
+    };
+    startQueuedPass();
+    return true;
+}
+
+void CaptureScanner::startImportCleanup()
+{
+    m_importCleanupRunning = true;
+    auto work = std::exchange(m_pendingImportCleanup, {});
+    work();
+}
+
 CaptureScanner::Delta CaptureScanner::reconcile(const QStringList& rootPaths, qint64 settleMs)
 {
     Delta delta;
+    if (m_importCleanupRunning || m_pendingImportCleanup) {
+        reconcileAsync(rootPaths, settleMs);
+        return delta;
+    }
     if (rootPaths.isEmpty())
         return delta;
     QVector<Root> scoped;

@@ -42,6 +42,7 @@ constexpr std::array liveKeys{
     ConfigKeys::InputSteamConflictHelp,
     ConfigKeys::StorageScreenshotsRoot,
     ConfigKeys::StorageClipsRoot,
+    ConfigKeys::LibraryAutoRemoveImports,
     ConfigKeys::StartupEnabled,
     ConfigKeys::StartupMinimized,
     ConfigKeys::SoundsEnabled,

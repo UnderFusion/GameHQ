@@ -6,7 +6,9 @@
 // count as media, which game and source a new row gets, and that one file is
 // never indexed twice nor brought back after the user deleted it in GameHQ.
 #include "config/CaptureLocations.h"
+#include "config/Paths.h"
 #include "core/GameIdentity.h"
+#include "core/ThumbnailCachePath.h"
 #include "storage/CaptureDatabase.h"
 #include "storage/CaptureScanner.h"
 
@@ -16,6 +18,7 @@
 #include <QHash>
 #include <QImage>
 #include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -66,11 +69,26 @@ class CaptureScannerTest : public QObject
         return out;
     }
 
+    int record(const QString& file, bool import = true, bool video = false)
+    {
+        return db->insertCapture(file, video ? QStringLiteral("video") : QStringLiteral("screenshot"),
+                                 QStringLiteral("Test"), QStringLiteral("2026-01-01T00:00:00"),
+                                 import ? QStringLiteral("Imported") : QStringLiteral("GameHQ"));
+    }
+
+    ImportedCaptureCleanup::Result cleanupImports(const ImportedCaptureCleanup::Request& request)
+    {
+        const std::atomic_bool canceled{false};
+        return ImportedCaptureCleanup::run(db->filePath(), g_managedRoots, path(QStringLiteral("thumbs")),
+                                           request, canceled);
+    }
+
 private slots:
     void init()
     {
         g_managedRoots.clear();
-        dir = std::make_unique<QTemporaryDir>();
+        dir = std::make_unique<QTemporaryDir>(QDir(QCoreApplication::applicationDirPath())
+              .filePath(QStringLiteral("library-test-XXXXXX")));
         QVERIFY(dir->isValid());
         base = QDir::cleanPath(dir->path());
         db = std::make_unique<CaptureDatabase>(dir->filePath(QStringLiteral("gamehq.db")));
@@ -249,6 +267,233 @@ private slots:
         // Root paths compare case-insensitively, as Windows paths do.
         QCOMPARE(scanner->reconcile({present.toUpper()}, 0).added, 1);
         QCOMPARE(db->listCaptures(QStringLiteral("all")).size(), 2);
+    }
+
+    void automaticCleanup_data()
+    {
+        QTest::addColumn<bool>("enabled");
+        QTest::newRow("off") << false;
+        QTest::newRow("on") << true;
+    }
+
+    void automaticCleanup()
+    {
+        using namespace ImportedCaptureCleanup;
+        QFETCH(bool, enabled);
+        const QString root = path(QStringLiteral("Imports"));
+        const QString drop = root + QStringLiteral("/drop.png");
+        const QString favorite = root + QStringLiteral("/favorite.png");
+        const QString nested = root + QStringLiteral("/Nested/keep.png");
+        const QString managed = root + QStringLiteral("/Managed/owned.png");
+        const QString gamehq = root + QStringLiteral("/gamehq.png");
+        const QString sibling = path(QStringLiteral("ImportsOld/keep.png"));
+        g_managedRoots = {root + QStringLiteral("/Managed")};
+        QVERIFY(db->addWatchedFolder(root, QStringLiteral("Imported")));
+        QVERIFY(db->addWatchedFolder(root + QStringLiteral("/NESTED"), QStringLiteral("Imported")));
+        QVERIFY(writeFile(drop, "original"));
+        QVERIFY(record(drop) > 0);
+        const int favoriteId = record(favorite);
+        QVERIFY(favoriteId > 0 && db->setFavorite(favoriteId, true));
+        QVERIFY(record(nested) > 0);
+        QVERIFY(record(managed) > 0);
+        QVERIFY(record(gamehq, false) > 0);
+        QVERIFY(record(sibling) > 0);
+
+        Request request{Kind::Unwatch, QDir::toNativeSeparators(root.toUpper()), enabled, true, {}};
+        const Result result = cleanupImports(request);
+        QCOMPARE(result.status, Status::Ok);
+        QVERIFY(result.unwatched);
+        QCOMPARE(result.removed, enabled ? 1 : 0);
+        QCOMPARE(db->hasCapture(drop), !enabled);
+        for (const QString& file : {favorite, nested, managed, gamehq, sibling})
+            QVERIFY2(db->hasCapture(file), qPrintable(file));
+        QFile original(drop);
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(original.readAll(), QByteArray("original"));
+        QCOMPARE(db->watchedFolders().size(), 1);
+    }
+
+    void historicalImportsAndTombstonesCanBeReimported()
+    {
+        using namespace ImportedCaptureCleanup;
+        const QString root = path(QStringLiteral("Unwatched"));
+        const QString drop = root + QStringLiteral("/drop.png");
+        const QString tombstone = root + QStringLiteral("/hidden.png");
+        const QString shared = root + QStringLiteral("/shared.png");
+        const QString external = root + QStringLiteral("/external.png");
+        const QString outsideThumb = root + QStringLiteral("/not-our-thumbnail.bin");
+        const QString favorite = root + QStringLiteral("/favorite.mp4");
+        const QString offline = path(QStringLiteral("Offline/folder/keep.png"));
+        QVERIFY(db->addWatchedFolder(path(QStringLiteral("OFFLINE")), QStringLiteral("Imported")));
+        QVERIFY(record(offline) > 0);
+        for (const QString& file : {drop, tombstone, shared, external, favorite, outsideThumb})
+            QVERIFY(writeImage(file));
+        const int first = record(drop);
+        const int hidden = record(tombstone);
+        const int sharedId = record(shared);
+        const int externalId = record(external);
+        const int favoriteId = record(favorite, true, true);
+        QVERIFY(first > 0 && hidden > 0 && sharedId > 0 && externalId > 0 && favoriteId > 0);
+        QVERIFY(db->deleteCapture(hidden));
+        QVERIFY(db->setFavorite(favoriteId, true));
+        const QString ownedThumb = ThumbnailCachePath::forSource(drop, path(QStringLiteral("thumbs")));
+        const QString sharedThumb = ThumbnailCachePath::forSource(shared, path(QStringLiteral("thumbs")));
+        QVERIFY(writeFile(ownedThumb));
+        QVERIFY(writeFile(sharedThumb));
+        QVERIFY(db->setThumbnail(first, ownedThumb));
+        QVERIFY(db->setThumbnail(sharedId, sharedThumb));
+        QVERIFY(db->setThumbnail(favoriteId, sharedThumb));
+        QVERIFY(db->setThumbnail(externalId, outsideThumb));
+
+        const Result before = cleanupImports({});
+        QCOMPARE(before.status, Status::Ok);
+        QCOMPARE(before.screenshots, 4);
+        QCOMPARE(before.videos, 0);
+        QCOMPARE(before.favoriteVideos, 1);
+        Request apply{Kind::Manual, {}, false, false, before.previewToken};
+        const Result done = cleanupImports(apply);
+        QCOMPARE(done.status, Status::Ok);
+        QCOMPARE(done.removed, 4);
+        QVERIFY(!QFile::exists(ownedThumb));
+        QVERIFY(QFile::exists(sharedThumb));
+        QVERIFY(QFile::exists(outsideThumb));
+        for (const QString& file : {drop, tombstone, shared, external})
+            QVERIFY(QFile::exists(file) && !db->hasCapture(file));
+        QVERIFY(db->hasCapture(favorite));
+        QVERIFY(db->hasCapture(offline));
+
+        QVERIFY(db->addWatchedFolder(root, QStringLiteral("Imported")));
+        QCOMPARE(scanner->scanAll(), 4);
+        QVERIFY(db->hasCapture(tombstone));
+        QCOMPARE(db->thumbnailForCapture(drop), ownedThumb);
+    }
+
+    void repairedPortableImportsStayProtected()
+    {
+        using namespace ImportedCaptureCleanup;
+        const QString currentRoot = Paths::capturesRoot();
+        QVERIFY(QDir().mkpath(currentRoot));
+        QTemporaryDir moved(QDir(currentRoot).filePath(QStringLiteral("moved-import-XXXXXX")));
+        QVERIFY(moved.isValid());
+        const QString historical = path(QStringLiteral("old/Captures/")
+                                        + QFileInfo(moved.path()).fileName());
+        const QString oldMedia = historical + QStringLiteral("/nested/one.png");
+        const QString newMedia = moved.filePath(QStringLiteral("nested/one.png"));
+        QVERIFY(writeImage(newMedia));
+        const int id = record(oldMedia);
+        QVERIFY(id > 0);
+        QSqlQuery query(QSqlDatabase::database(QStringLiteral("gamehq")));
+        QVERIFY(query.prepare(QStringLiteral("UPDATE captures SET file_path = ? WHERE id = ?")));
+        query.addBindValue(oldMedia);
+        query.addBindValue(id);
+        QVERIFY(query.exec());
+        query.finish();
+        QCOMPARE(Paths::MovedPathRepairer().repair(oldMedia), newMedia);
+
+        g_managedRoots = {currentRoot};
+        const auto managed = cleanupImports({});
+        QCOMPARE(managed.status, Status::Ok);
+        QCOMPARE(managed.screenshots, 0);
+        g_managedRoots.clear();
+        QVERIFY(db->addWatchedFolder(historical, QStringLiteral("Imported")));
+        QVERIFY(db->addWatchedFolder(moved.filePath(QStringLiteral("nested")), QStringLiteral("Imported")));
+        QCOMPARE(cleanupImports({}).screenshots, 0);
+
+        // The removed folder's displayed path is already repaired. The
+        // remaining nested watch must still protect the legacy absolute row.
+        const auto parent = cleanupImports({Kind::Unwatch, moved.path(), true, false, {}});
+        QCOMPARE(parent.status, Status::Ok);
+        QCOMPARE(parent.removed, 0);
+        QVERIFY(db->captureIndex().contains(oldMedia));
+        const auto last = cleanupImports({Kind::Unwatch, moved.filePath(QStringLiteral("nested")), true, false, {}});
+        QCOMPARE(last.status, Status::Ok);
+        QCOMPARE(last.removed, 1);
+        QVERIFY(!db->captureIndex().contains(oldMedia));
+        QVERIFY(QFile::exists(newMedia));
+    }
+
+    void favoriteOptInRequiresAnUpToDatePreview()
+    {
+        using namespace ImportedCaptureCleanup;
+        const QString file = path(QStringLiteral("Unwatched/video.mp4"));
+        const int id = record(file, true, true);
+        QVERIFY(id > 0);
+        const Result preview = cleanupImports({});
+        QCOMPARE(preview.videos, 1);
+        QVERIFY(db->setFavorite(id, true));
+        Request apply{Kind::Manual, {}, false, true, preview.previewToken};
+        const Result stale = cleanupImports(apply);
+        QCOMPARE(stale.status, Status::PreviewChanged);
+        QVERIFY(db->hasCapture(file));
+        QCOMPARE(stale.favoriteVideos, 1);
+        apply.previewToken = stale.previewToken;
+        QCOMPARE(cleanupImports(apply).removed, 1);
+        QVERIFY(!db->hasCapture(file));
+    }
+
+    void aDatabaseFailureRollsBackUnwatchAndKeepsTheCache()
+    {
+        using namespace ImportedCaptureCleanup;
+        const QString root = path(QStringLiteral("Watch"));
+        const QString media = root + QStringLiteral("/one.png");
+        const QString thumb = ThumbnailCachePath::forSource(media, path(QStringLiteral("thumbs")));
+        QVERIFY(writeImage(media));
+        QVERIFY(writeFile(thumb));
+        QVERIFY(db->addWatchedFolder(root, QStringLiteral("Imported")));
+        const int id = record(media);
+        QVERIFY(id > 0 && db->setThumbnail(id, thumb));
+        QSqlQuery query(QSqlDatabase::database(QStringLiteral("gamehq")));
+        QVERIFY(query.exec(QStringLiteral("CREATE TRIGGER reject_cleanup BEFORE DELETE ON captures "
+                                          "BEGIN SELECT RAISE(ABORT, 'fixture rejects delete'); END")));
+        QCOMPARE(cleanupImports({Kind::Unwatch, root, true, false, {}}).status, Status::Failed);
+        QVERIFY(db->hasCapture(media));
+        QCOMPARE(db->watchedFolders(), QStringList{root});
+        QVERIFY(QFile::exists(thumb));
+        QVERIFY(QFile::exists(media));
+    }
+
+    void queuedCleanupWaitsForScanAndPreventsRecreation()
+    {
+        using namespace ImportedCaptureCleanup;
+        const QString root = path(QStringLiteral("Watch"));
+        const QString media = root + QStringLiteral("/one.png");
+        QVERIFY(db->addWatchedFolder(root, QStringLiteral("Imported")));
+        QVERIFY(writeImage(media));
+        int scans = 0;
+        connect(scanner.get(), &CaptureScanner::scanFinished, this, [&](int) { ++scans; });
+        scanner->scanAllAsync();
+        QVERIFY(scanner->scanInProgress());
+        std::optional<Result> done;
+        QVERIFY(scanner->importCleanup({Kind::Unwatch, root, true, false, {}},
+                                       [&](const Result& result) { done = result; }));
+        scanner->scanAllAsync();
+        QTRY_VERIFY(done.has_value());
+        QTRY_COMPARE(scans, 2);
+        QCOMPARE(done->status, Status::Ok);
+        QCOMPARE(done->removed, 1);
+        QVERIFY(!db->hasCapture(media));
+        QVERIFY(QFile::exists(media));
+        QVERIFY(!QFile::exists(ThumbnailCachePath::forSource(media, path(QStringLiteral("thumbs")))));
+    }
+
+    void aLargeCleanupDoesNotNeedAnUnboundedSqlParameterList()
+    {
+        using namespace ImportedCaptureCleanup;
+        constexpr int count = 6000;
+        QVERIFY(db->beginWriteBatch());
+        QSqlQuery query(QSqlDatabase::database(QStringLiteral("gamehq")));
+        QVERIFY(query.prepare(QStringLiteral("INSERT INTO captures(file_path,type,created_at,source) "
+                                             "VALUES (?, 'screenshot','2026','Imported')")));
+        for (int i = 0; i < count; ++i) {
+            query.bindValue(0, CaptureDatabase::storedPathKey(path(QStringLiteral("Old/%1.png").arg(i))));
+            QVERIFY(query.exec());
+        }
+        query.finish();
+        QVERIFY(db->commitWriteBatch());
+        const Result preview = cleanupImports({});
+        QCOMPARE(preview.screenshots, count);
+        QCOMPARE(cleanupImports({Kind::Manual, {}, false, false, preview.previewToken}).removed, count);
+        QVERIFY(db->captureIndex().isEmpty());
     }
 };
 

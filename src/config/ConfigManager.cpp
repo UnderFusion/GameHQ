@@ -64,6 +64,7 @@ QJsonObject ConfigManager::defaults()
         { ConfigKeys::StorageScreenshotsRoot,  "" },
         { ConfigKeys::StorageClipsRoot,        "" },
         { ConfigKeys::StorageLogsRoot,         "" },
+        { ConfigKeys::LibraryAutoRemoveImports, false },
         { ConfigKeys::StartupEnabled,          false },
         { ConfigKeys::StartupMinimized,        false },
         { ConfigKeys::SoundsEnabled,           true },

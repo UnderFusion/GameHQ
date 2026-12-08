@@ -141,6 +141,7 @@ public:
     static constexpr int kCurrentSchemaVersion = 9;
 
     bool open();      // opens + runs pending migrations
+    const QString& filePath() const { return m_filePath; }
     int schemaVersion() const;
 
     // Captures. category: all | recent | favorites | screenshots | clips.

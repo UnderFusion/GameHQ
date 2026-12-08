@@ -394,6 +394,10 @@
           "line": 580
         },
         {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 389
+        },
+        {
           "file": "src/ui/qml/settings/TelegramAccountSection.qml",
           "line": 179
         }
@@ -1764,7 +1768,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 129
+          "line": 194
         }
       ],
       "plural": false,
@@ -1815,15 +1819,15 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 508
+          "line": 511
         },
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 525
+          "line": 528
         },
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 539
+          "line": 542
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
@@ -2003,7 +2007,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 123
+          "line": 188
         }
       ],
       "plural": false,
@@ -2285,7 +2289,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Settings.cpp",
-          "line": 50
+          "line": 69
         }
       ],
       "plural": false,
@@ -2357,11 +2361,11 @@
       "locations": [
         {
           "file": "src/ui/AppController_Settings.cpp",
-          "line": 44
+          "line": 63
         },
         {
           "file": "src/ui/AppController_Settings.cpp",
-          "line": 76
+          "line": 97
         }
       ],
       "plural": false,
@@ -7456,7 +7460,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 187
+          "line": 433
         }
       ],
       "plural": false,
@@ -10708,7 +10712,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 176
+          "line": 422
         }
       ],
       "plural": false,
@@ -10729,7 +10733,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 173
+          "line": 419
         }
       ],
       "plural": false,
@@ -13434,7 +13438,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 523
+          "line": 526
         }
       ],
       "plural": false,
@@ -13451,7 +13455,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 521
+          "line": 524
         }
       ],
       "plural": false,
@@ -14187,6 +14191,218 @@
       "source_hash": "482632e3ca011fdd94119156e2ae156aadd84977be41c382a1ddae5b67e02dce"
     },
     {
+      "id": "gamehq.settings.library.cleanup.automatic",
+      "source": "Automatically remove imports when unwatching a folder",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 216
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.cache_failed",
+      "source": "Thumbnail files not removed: %1.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 94
+        }
+      ],
+      "plural": false,
+      "placeholders": [
+        "%1"
+      ],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.confirm",
+      "source": "Clean up",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 16
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.empty",
+      "source": "No imported records to clean up.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 20
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.failed",
+      "source": "Import cleanup failed. No library changes were made.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 85
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.favorites_kept",
+      "source": "Favorites kept",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 348
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.include_favorites",
+      "source": "Include favorite captures",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 361
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.preview_changed",
+      "source": "The library changed. Review the updated counts.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 325
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.removed",
+      "source": "Library records removed: %1.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 90
+        }
+      ],
+      "plural": false,
+      "placeholders": [
+        "%1"
+      ],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.safety",
+      "source": "Original files will not be deleted.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 18
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.title",
+      "source": "Clean up imports from unwatched folders",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 14
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0"
+    },
+    {
+      "id": "gamehq.settings.library.cleanup.working",
+      "source": "Import cleanup in progress…",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/AppController_Settings.cpp",
+          "line": 48
+        },
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 79
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095"
+    },
+    {
       "id": "gamehq.settings.library.description",
       "source": "Review every folder GameHQ manages or scans for media.",
       "context": "ID",
@@ -14194,7 +14410,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 13
+          "line": 32
         }
       ],
       "plural": false,
@@ -14213,11 +14429,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 106
+          "line": 170
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 141
+          "line": 207
         }
       ],
       "plural": false,
@@ -14234,7 +14450,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 93
+          "line": 157
         }
       ],
       "plural": true,
@@ -14253,7 +14469,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 95
+          "line": 159
         }
       ],
       "plural": false,
@@ -14272,7 +14488,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 103
+          "line": 167
         }
       ],
       "plural": false,
@@ -14289,7 +14505,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 101
+          "line": 165
         }
       ],
       "plural": false,
@@ -14306,7 +14522,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 89
+          "line": 153
         }
       ],
       "plural": false,
@@ -14323,7 +14539,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 118
+          "line": 183
         }
       ],
       "plural": false,
@@ -14340,7 +14556,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 91
+          "line": 155
         }
       ],
       "plural": false,
@@ -14357,7 +14573,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 17
+          "line": 36
         }
       ],
       "plural": false,
@@ -14374,7 +14590,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 160
+          "line": 272
         }
       ],
       "plural": true,
@@ -14393,7 +14609,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 164
+          "line": 276
         }
       ],
       "plural": false,
@@ -14410,7 +14626,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 149
+          "line": 261
         }
       ],
       "plural": false,
@@ -14427,7 +14643,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 153
+          "line": 265
         }
       ],
       "plural": false,
@@ -14444,7 +14660,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 157
+          "line": 269
         }
       ],
       "plural": false,
@@ -14461,7 +14677,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 42
+          "line": 106
         }
       ],
       "plural": false,
@@ -14478,7 +14694,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 44
+          "line": 108
         }
       ],
       "plural": false,
@@ -14495,7 +14711,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 38
+          "line": 102
         }
       ],
       "plural": false,
@@ -14512,7 +14728,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 79
+          "line": 143
         }
       ],
       "plural": false,
@@ -14529,7 +14745,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 56
+          "line": 120
+        },
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 342
         }
       ],
       "plural": false,
@@ -14546,7 +14766,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 48
+          "line": 112
+        },
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 336
         }
       ],
       "plural": false,
@@ -14563,7 +14787,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 40
+          "line": 104
         }
       ],
       "plural": false,
@@ -14580,7 +14804,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 11
+          "line": 30
         }
       ],
       "plural": false,
@@ -14597,7 +14821,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 488
+          "line": 491
         }
       ],
       "plural": false,
@@ -14614,7 +14838,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 493
+          "line": 496
         }
       ],
       "plural": false,
@@ -14631,7 +14855,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 486
+          "line": 489
         }
       ],
       "plural": false,
@@ -14650,7 +14874,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 484
+          "line": 487
         }
       ],
       "plural": false,
@@ -16593,7 +16817,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 506
+          "line": 509
         }
       ],
       "plural": false,
@@ -16610,7 +16834,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 504
+          "line": 507
         }
       ],
       "plural": false,
@@ -16627,7 +16851,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 537
+          "line": 540
         }
       ],
       "plural": false,
@@ -16646,7 +16870,7 @@
       "locations": [
         {
           "file": "src/ui/qml/SettingsView.qml",
-          "line": 535
+          "line": 538
         }
       ],
       "plural": false,

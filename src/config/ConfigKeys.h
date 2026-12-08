@@ -63,6 +63,7 @@ inline constexpr QLatin1StringView AudioSource{ "audio.source" };
 inline constexpr QLatin1StringView StorageScreenshotsRoot{ "storage.screenshots_root" };
 inline constexpr QLatin1StringView StorageClipsRoot{ "storage.clips_root" };
 inline constexpr QLatin1StringView StorageLogsRoot{ "storage.logs_root" }; // applied on app restart
+inline constexpr QLatin1StringView LibraryAutoRemoveImports{ "library.auto_remove_imports" };
 
 // startup.* / tray.* / sounds.* / notifications.*
 inline constexpr QLatin1StringView StartupEnabled{ "startup.enabled" };

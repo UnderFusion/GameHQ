@@ -106,6 +106,7 @@
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="389"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>Cancel</translation>
@@ -505,7 +506,7 @@
       <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="194"></location>
       <source>Remove</source>
       <translation>Remove</translation>
     </message>
@@ -520,9 +521,9 @@
       <translation>Restore</translation>
     </message>
     <message id="gamehq.action.restore_defaults">
-      <location filename="src/ui/qml/SettingsView.qml" line="508"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="525"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="511"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="528"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="542"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
@@ -568,7 +569,7 @@
     </message>
     <message id="gamehq.common.action.open">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="34"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="123"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="188"></location>
       <source>Open</source>
       <translation>Open</translation>
     </message>
@@ -650,7 +651,7 @@
       <translation>The selected folder is invalid.</translation>
     </message>
     <message id="gamehq.error.capture_location.local_folder_required">
-      <location filename="src/ui/AppController_Settings.cpp" line="50"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="69"></location>
       <source>Choose a local folder.</source>
       <translation>Choose a local folder.</translation>
     </message>
@@ -670,8 +671,8 @@
       <translation>GameHQ could not save the selected folder.</translation>
     </message>
     <message id="gamehq.error.capture_location.type_invalid">
-      <location filename="src/ui/AppController_Settings.cpp" line="44"></location>
-      <location filename="src/ui/AppController_Settings.cpp" line="76"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="63"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="97"></location>
       <source>The capture type is invalid.</source>
       <translation>The capture type is invalid.</translation>
     </message>
@@ -2121,7 +2122,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.library.folder_dialog.title">
       <location filename="src/ui/qml/Main.qml" line="1298"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="187"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Choose a folder to watch</translation>
     </message>
@@ -3061,13 +3062,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.capture.storage.choose_clips">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="267"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="422"></location>
       <source>Choose the clips folder</source>
       <translation>Choose the clips folder</translation>
     </message>
     <message id="gamehq.settings.capture.storage.choose_screenshots">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="260"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="419"></location>
       <source>Choose the screenshots folder</source>
       <translation>Choose the screenshots folder</translation>
     </message>
@@ -3851,12 +3852,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>One button, several gestures</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="523"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="526"></location>
       <source>All controller, keyboard, and mouse overrides return to their built-in defaults.</source>
       <translation>All controller, keyboard, and mouse overrides return to their built-in defaults.</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="521"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="524"></location>
       <source>Restore all input bindings?</source>
       <translation>Restore all input bindings?</translation>
     </message>
@@ -4067,19 +4068,80 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <source>Interface language</source>
       <translation>Interface language</translation>
     </message>
+    <message id="gamehq.settings.library.cleanup.automatic">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="216"></location>
+      <source>Automatically remove imports when unwatching a folder</source>
+      <translation>Automatically remove imports when unwatching a folder</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.cache_failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="94"></location>
+      <source>Thumbnail files not removed: %1.</source>
+      <translation>Thumbnail files not removed: %1.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.confirm">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="16"></location>
+      <source>Clean up</source>
+      <translation>Clean up</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.empty">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="20"></location>
+      <source>No imported records to clean up.</source>
+      <translation>No imported records to clean up.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="85"></location>
+      <source>Import cleanup failed. No library changes were made.</source>
+      <translation>Import cleanup failed. No library changes were made.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.favorites_kept">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="348"></location>
+      <source>Favorites kept</source>
+      <translation>Favorites kept</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.include_favorites">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="361"></location>
+      <source>Include favorite captures</source>
+      <translation>Include favorite captures</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.preview_changed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="325"></location>
+      <source>The library changed. Review the updated counts.</source>
+      <translation>The library changed. Review the updated counts.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.removed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="90"></location>
+      <source>Library records removed: %1.</source>
+      <translation>Library records removed: %1.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.safety">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="18"></location>
+      <source>Original files will not be deleted.</source>
+      <translation>Original files will not be deleted.</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.title">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="14"></location>
+      <source>Clean up imports from unwatched folders</source>
+      <translation>Clean up imports from unwatched folders</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.working">
+      <location filename="src/ui/AppController_Settings.cpp" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <source>Import cleanup in progress…</source>
+      <translation>Import cleanup in progress…</translation>
+    </message>
     <message id="gamehq.settings.library.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="13"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="32"></location>
       <source>Review every folder GameHQ manages or scans for media.</source>
       <translation>Review every folder GameHQ manages or scans for media.</translation>
     </message>
     <message id="gamehq.settings.library.imports.add">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="207"></location>
       <source>Add watched folder</source>
       <translation>Add watched folder</translation>
     </message>
     <message id="gamehq.settings.library.imports.count" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
       <source>%n watched folder(s)</source>
       <translation>
         <numerusform>%n watched folder</numerusform>
@@ -4087,42 +4149,42 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       </translation>
     </message>
     <message id="gamehq.settings.library.imports.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="159"></location>
       <source>External folders are scanned read-only and never become GameHQ output locations.</source>
       <translation>External folders are scanned read-only and never become GameHQ output locations.</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="103"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="167"></location>
       <source>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</source>
       <translation>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="101"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="165"></location>
       <source>No watched folders yet</source>
       <translation>No watched folders yet</translation>
     </message>
     <message id="gamehq.settings.library.imports.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="89"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
       <source>Imports</source>
       <translation>Imports</translation>
     </message>
     <message id="gamehq.settings.library.imports.folder">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="118"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="183"></location>
       <source>Watched folder</source>
       <translation>Watched folder</translation>
     </message>
     <message id="gamehq.settings.library.imports.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="155"></location>
       <source>Watched folders</source>
       <translation>Watched folders</translation>
     </message>
     <message id="gamehq.settings.library.rescan">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="17"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="36"></location>
       <source>Rescan now</source>
       <translation>Rescan now</translation>
     </message>
     <message id="gamehq.settings.library.scan.added" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="160"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="272"></location>
       <source>%n new capture(s) added</source>
       <translation>
         <numerusform>%n new capture added</numerusform>
@@ -4130,82 +4192,84 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       </translation>
     </message>
     <message id="gamehq.settings.library.scan.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="276"></location>
       <source>Rescan checks current, previous, and watched locations for media missing from the library.</source>
       <translation>Rescan checks current, previous, and watched locations for media missing from the library.</translation>
     </message>
     <message id="gamehq.settings.library.scan.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="261"></location>
       <source>Last scan</source>
       <translation>Last scan</translation>
     </message>
     <message id="gamehq.settings.library.scan.not_scanned">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="265"></location>
       <source>Not scanned this session</source>
       <translation>Not scanned this session</translation>
     </message>
     <message id="gamehq.settings.library.scan.up_to_date">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="269"></location>
       <source>Library is up to date</source>
       <translation>Library is up to date</translation>
     </message>
     <message id="gamehq.settings.library.storage.active_count">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
       <source>2 active</source>
       <translation>2 active</translation>
     </message>
     <message id="gamehq.settings.library.storage.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="108"></location>
       <source>Current output folders and earlier roots remain scanned so past media stays visible.</source>
       <translation>Current output folders and earlier roots remain scanned so past media stays visible.</translation>
     </message>
     <message id="gamehq.settings.library.storage.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="38"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="102"></location>
       <source>Storage</source>
       <translation>Storage</translation>
     </message>
     <message id="gamehq.settings.library.storage.previous_location">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="143"></location>
       <source>Previous location</source>
       <translation>Previous location</translation>
     </message>
     <message id="gamehq.settings.library.storage.replay_clips">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
       <source>Replay clips</source>
       <translation>Replay clips</translation>
     </message>
     <message id="gamehq.settings.library.storage.screenshots">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="336"></location>
       <source>Screenshots</source>
       <translation>Screenshots</translation>
     </message>
     <message id="gamehq.settings.library.storage.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="104"></location>
       <source>Managed locations</source>
       <translation>Managed locations</translation>
     </message>
     <message id="gamehq.settings.library.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="30"></location>
       <source>Library</source>
       <translation>Library</translation>
     </message>
     <message id="gamehq.settings.portable_import.confirm">
-      <location filename="src/ui/qml/SettingsView.qml" line="488"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="491"></location>
       <source>Import and restart</source>
       <translation>Import and restart</translation>
     </message>
     <message id="gamehq.settings.portable_import.failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="493"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="496"></location>
       <source>Portable import failed</source>
       <translation>Portable import failed</translation>
     </message>
     <message id="gamehq.settings.portable_import.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="486"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="489"></location>
       <source>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</source>
       <translation>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</translation>
     </message>
     <message id="gamehq.settings.portable_import.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="484"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="487"></location>
       <source>Import this portable profile?</source>
       <translation>Import this portable profile?</translation>
     </message>
@@ -4787,22 +4851,22 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Replay</translation>
     </message>
     <message id="gamehq.settings.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="506"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="509"></location>
       <source>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</source>
       <translation>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</translation>
     </message>
     <message id="gamehq.settings.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="504"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="507"></location>
       <source>Restore all settings?</source>
       <translation>Restore all settings?</translation>
     </message>
     <message id="gamehq.settings.restore_category.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="537"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>
       <translation>%1 options return to defaults. Captures and library data are not deleted.</translation>
     </message>
     <message id="gamehq.settings.restore_category.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="535"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="538"></location>
       <source>Restore %1 settings?</source>
       <translation>Restore %1 settings?</translation>
     </message>

@@ -318,13 +318,18 @@ void AppController::updateReplayBufferState(ReplayBufferState::State state, cons
 
 void AppController::rescan()
 {
+    refreshCaptureWatchRoots();
+    m_scanner->scanAllAsync();
+}
+
+void AppController::refreshCaptureWatchRoots()
+{
     // The roots can change right now (a folder added or removed); the watcher
     // follows at once, the walk itself runs in the background.
     QStringList roots;
     for (const CaptureScanner::Root& root : m_scanner->roots())
         roots.append(root.path);
     m_folderWatcher->setRoots(roots);
-    m_scanner->scanAllAsync();
 }
 
 void AppController::onScanFinished(int added)
@@ -455,7 +460,7 @@ void AppController::rememberGameExecutable(const QString& gameName, const QStrin
 void AppController::addWatchedFolder(const QUrl& folderUrl)
 {
     const QString path = folderUrl.toLocalFile();
-    if (path.isEmpty())
+    if (path.isEmpty() || importCleanupBusy())
         return;
     m_db->addWatchedFolder(path, QStringLiteral("Imported"));
     emit foldersChanged();

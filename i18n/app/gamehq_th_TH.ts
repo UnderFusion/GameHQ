@@ -111,6 +111,7 @@
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="389"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>ยกเลิก</translation>
@@ -510,7 +511,7 @@
       <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="194"></location>
       <source>Remove</source>
       <translation>ลบ</translation>
     </message>
@@ -525,9 +526,9 @@
       <translation>คืนค่า</translation>
     </message>
     <message id="gamehq.action.restore_defaults">
-      <location filename="src/ui/qml/SettingsView.qml" line="508"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="525"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="511"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="528"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="542"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
@@ -578,7 +579,7 @@
     </message>
     <message id="gamehq.common.action.open">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="34"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="123"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="188"></location>
       <source>Open</source>
       <translation>เปิด</translation>
     </message>
@@ -658,7 +659,7 @@
       <translation>โฟลเดอร์ที่เลือกไม่ถูกต้อง</translation>
     </message>
     <message id="gamehq.error.capture_location.local_folder_required">
-      <location filename="src/ui/AppController_Settings.cpp" line="50"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="69"></location>
       <source>Choose a local folder.</source>
       <translation>เลือกโฟลเดอร์ในเครื่อง</translation>
     </message>
@@ -678,8 +679,8 @@
       <translation>GameHQ ไม่สามารถบันทึกโฟลเดอร์ที่เลือกได้</translation>
     </message>
     <message id="gamehq.error.capture_location.type_invalid">
-      <location filename="src/ui/AppController_Settings.cpp" line="44"></location>
-      <location filename="src/ui/AppController_Settings.cpp" line="76"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="63"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="97"></location>
       <source>The capture type is invalid.</source>
       <translation>ประเภทการจับภาพไม่ถูกต้อง</translation>
     </message>
@@ -2130,7 +2131,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.library.folder_dialog.title">
       <location filename="src/ui/qml/Main.qml" line="1298"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="187"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>เลือกโฟลเดอร์ที่จะดู</translation>
     </message>
@@ -3077,13 +3078,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.capture.storage.choose_clips">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="267"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="422"></location>
       <source>Choose the clips folder</source>
       <translation>เลือกโฟลเดอร์คลิป</translation>
     </message>
     <message id="gamehq.settings.capture.storage.choose_screenshots">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="260"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="419"></location>
       <source>Choose the screenshots folder</source>
       <translation>เลือกโฟลเดอร์ภาพหน้าจอ</translation>
     </message>
@@ -3867,12 +3868,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>ปุ่มเดียว หลายรูปแบบการกด</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="523"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="526"></location>
       <source>All controller, keyboard, and mouse overrides return to their built-in defaults.</source>
       <translation>การแทนที่คอนโทรลเลอร์ คีย์บอร์ด และเมาส์ทั้งหมดจะกลับสู่ค่าเริ่มต้นในตัว</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="521"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="524"></location>
       <source>Restore all input bindings?</source>
       <translation>กู้คืนการกำหนดอินพุตทั้งหมดหรือไม่</translation>
     </message>
@@ -4083,143 +4084,206 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <source>Interface language</source>
       <translation>ภาษาอินเทอร์เฟซ</translation>
     </message>
+    <message id="gamehq.settings.library.cleanup.automatic">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="216"></location>
+      <source>Automatically remove imports when unwatching a folder</source>
+      <translation>ลบรายการนำเข้าโดยอัตโนมัติเมื่อเลิกเฝ้าดูโฟลเดอร์</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.cache_failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="94"></location>
+      <source>Thumbnail files not removed: %1.</source>
+      <translation>ไฟล์ภาพขนาดย่อที่ไม่ได้ลบ: %1</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.confirm">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="16"></location>
+      <source>Clean up</source>
+      <translation>ล้างรายการ</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.empty">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="20"></location>
+      <source>No imported records to clean up.</source>
+      <translation>ไม่มีรายการนำเข้าที่ต้องล้าง</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="85"></location>
+      <source>Import cleanup failed. No library changes were made.</source>
+      <translation>ล้างรายการนำเข้าไม่สำเร็จ คลังไม่ถูกเปลี่ยนแปลง</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.favorites_kept">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="348"></location>
+      <source>Favorites kept</source>
+      <translation>รายการโปรดที่เก็บไว้</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.include_favorites">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="361"></location>
+      <source>Include favorite captures</source>
+      <translation>รวมรายการจับภาพโปรด</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.preview_changed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="325"></location>
+      <source>The library changed. Review the updated counts.</source>
+      <translation>คลังมีการเปลี่ยนแปลง โปรดตรวจสอบจำนวนล่าสุด</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.removed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="90"></location>
+      <source>Library records removed: %1.</source>
+      <translation>รายการที่ลบออกจากคลัง: %1</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.safety">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="18"></location>
+      <source>Original files will not be deleted.</source>
+      <translation>ไฟล์ต้นฉบับจะไม่ถูกลบ</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.title">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="14"></location>
+      <source>Clean up imports from unwatched folders</source>
+      <translation>ล้างรายการนำเข้าจากโฟลเดอร์ที่ไม่ได้เฝ้าดู</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.working">
+      <location filename="src/ui/AppController_Settings.cpp" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <source>Import cleanup in progress…</source>
+      <translation>กำลังล้างรายการนำเข้า…</translation>
+    </message>
     <message id="gamehq.settings.library.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="13"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="32"></location>
       <source>Review every folder GameHQ manages or scans for media.</source>
       <translation>ตรวจสอบทุกโฟลเดอร์ที่ GameHQ จัดการหรือสแกนหาสื่อ</translation>
     </message>
     <message id="gamehq.settings.library.imports.add">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="207"></location>
       <source>Add watched folder</source>
       <translation>เพิ่มโฟลเดอร์ที่เฝ้าดู</translation>
     </message>
     <message id="gamehq.settings.library.imports.count" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
       <source>%n watched folder(s)</source>
       <translation>
         <numerusform>%n โฟลเดอร์ที่เฝ้าดู</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.imports.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="159"></location>
       <source>External folders are scanned read-only and never become GameHQ output locations.</source>
       <translation>โฟลเดอร์ภายนอกจะถูกสแกนแบบอ่านอย่างเดียวและจะไม่กลายเป็นตำแหน่งบันทึกไฟล์ของ GameHQ</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="103"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="167"></location>
       <source>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</source>
       <translation>เพิ่มโฟลเดอร์ที่สร้างโดย Steam, OBS, Xbox Game Bar หรือเครื่องมือจับภาพอื่น</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="101"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="165"></location>
       <source>No watched folders yet</source>
       <translation>ยังไม่มีโฟลเดอร์ที่เฝ้าดู</translation>
     </message>
     <message id="gamehq.settings.library.imports.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="89"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
       <source>Imports</source>
       <translation>นำเข้า</translation>
     </message>
     <message id="gamehq.settings.library.imports.folder">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="118"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="183"></location>
       <source>Watched folder</source>
       <translation>โฟลเดอร์ที่เฝ้าดู</translation>
     </message>
     <message id="gamehq.settings.library.imports.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="155"></location>
       <source>Watched folders</source>
       <translation>โฟลเดอร์ที่เฝ้าดู</translation>
     </message>
     <message id="gamehq.settings.library.rescan">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="17"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="36"></location>
       <source>Rescan now</source>
       <translation>สแกนใหม่เลย</translation>
     </message>
     <message id="gamehq.settings.library.scan.added" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="160"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="272"></location>
       <source>%n new capture(s) added</source>
       <translation>
         <numerusform>เพิ่มรายการสื่อใหม่ %n รายการ</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.scan.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="276"></location>
       <source>Rescan checks current, previous, and watched locations for media missing from the library.</source>
       <translation>สแกนตำแหน่งปัจจุบัน ตำแหน่งก่อนหน้า และโฟลเดอร์ที่เฝ้าดูอีกครั้ง เพื่อหารายการสื่อที่ยังไม่มีในคลัง</translation>
     </message>
     <message id="gamehq.settings.library.scan.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="261"></location>
       <source>Last scan</source>
       <translation>สแกนครั้งสุดท้าย</translation>
     </message>
     <message id="gamehq.settings.library.scan.not_scanned">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="265"></location>
       <source>Not scanned this session</source>
       <translation>ไม่ได้สแกนเซสชันนี้</translation>
     </message>
     <message id="gamehq.settings.library.scan.up_to_date">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="269"></location>
       <source>Library is up to date</source>
       <translation>คลังสื่อเป็นข้อมูลล่าสุด</translation>
     </message>
     <message id="gamehq.settings.library.storage.active_count">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
       <source>2 active</source>
       <translation>2 ใช้งานอยู่</translation>
     </message>
     <message id="gamehq.settings.library.storage.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="108"></location>
       <source>Current output folders and earlier roots remain scanned so past media stays visible.</source>
       <translation>ระบบยังสแกนโฟลเดอร์บันทึกปัจจุบันและโฟลเดอร์รากก่อนหน้า เพื่อให้สื่อเดิมยังมองเห็นได้</translation>
     </message>
     <message id="gamehq.settings.library.storage.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="38"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="102"></location>
       <source>Storage</source>
       <translation>พื้นที่จัดเก็บ</translation>
     </message>
     <message id="gamehq.settings.library.storage.previous_location">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="143"></location>
       <source>Previous location</source>
       <translation>ตำแหน่งก่อนหน้า</translation>
     </message>
     <message id="gamehq.settings.library.storage.replay_clips">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
       <source>Replay clips</source>
       <translation>คลิปรีเพลย์</translation>
     </message>
     <message id="gamehq.settings.library.storage.screenshots">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="336"></location>
       <source>Screenshots</source>
       <translation>ภาพหน้าจอ</translation>
     </message>
     <message id="gamehq.settings.library.storage.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="104"></location>
       <source>Managed locations</source>
       <translation>สถานที่ที่ได้รับการจัดการ</translation>
     </message>
     <message id="gamehq.settings.library.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="30"></location>
       <source>Library</source>
       <translation>คลังสื่อ</translation>
     </message>
     <message id="gamehq.settings.portable_import.confirm">
-      <location filename="src/ui/qml/SettingsView.qml" line="488"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="491"></location>
       <source>Import and restart</source>
       <translation>นำเข้าและรีสตาร์ท</translation>
     </message>
     <message id="gamehq.settings.portable_import.failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="493"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="496"></location>
       <source>Portable import failed</source>
       <translation>การนำเข้าแบบพกพาล้มเหลว</translation>
     </message>
     <message id="gamehq.settings.portable_import.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="486"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="489"></location>
       <source>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</source>
       <translation>นำเข้าได้เฉพาะโปรไฟล์ที่ติดตั้งใหม่และยังไม่มีข้อมูล ไฟล์สื่อแบบพกพาจะอยู่ที่เดิม แหล่งข้อมูลจะไม่ถูกแก้ไข และ GameHQ จะเริ่มใหม่เพื่อให้นำเข้าเสร็จสมบูรณ์</translation>
     </message>
     <message id="gamehq.settings.portable_import.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="484"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="487"></location>
       <source>Import this portable profile?</source>
       <translation>นำเข้าโปรไฟล์แบบพกพานี้หรือไม่</translation>
     </message>
@@ -4801,22 +4865,22 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>รีเพลย์</translation>
     </message>
     <message id="gamehq.settings.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="506"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="509"></location>
       <source>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</source>
       <translation>การตั้งค่าหน้าต่าง พฤติกรรมการจับภาพ ตัวเลือกรีเพลย์ การแจ้งเตือน และเสียงจะกลับเป็นค่าเริ่มต้น โดยไม่ลบรายการสื่อหรือข้อมูลคลังสื่อ</translation>
     </message>
     <message id="gamehq.settings.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="504"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="507"></location>
       <source>Restore all settings?</source>
       <translation>คืนค่าการตั้งค่าทั้งหมดหรือไม่</translation>
     </message>
     <message id="gamehq.settings.restore_category.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="537"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>
       <translation>ตัวเลือก %1 จะกลับเป็นค่าเริ่มต้น โดยไม่ลบรายการสื่อหรือข้อมูลคลังสื่อ</translation>
     </message>
     <message id="gamehq.settings.restore_category.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="535"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="538"></location>
       <source>Restore %1 settings?</source>
       <translation>คืนค่าการตั้งค่า %1 หรือไม่</translation>
     </message>

@@ -8588,6 +8588,138 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -12683,7 +12815,7 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
+          "total": 1164,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -13466,6 +13598,18 @@
             "gamehq.settings.language.row_description",
             "gamehq.settings.language.system",
             "gamehq.settings.language.title",
+            "gamehq.settings.library.cleanup.automatic",
+            "gamehq.settings.library.cleanup.cache_failed",
+            "gamehq.settings.library.cleanup.confirm",
+            "gamehq.settings.library.cleanup.empty",
+            "gamehq.settings.library.cleanup.failed",
+            "gamehq.settings.library.cleanup.favorites_kept",
+            "gamehq.settings.library.cleanup.include_favorites",
+            "gamehq.settings.library.cleanup.preview_changed",
+            "gamehq.settings.library.cleanup.removed",
+            "gamehq.settings.library.cleanup.safety",
+            "gamehq.settings.library.cleanup.title",
+            "gamehq.settings.library.cleanup.working",
             "gamehq.settings.library.description",
             "gamehq.settings.library.imports.add",
             "gamehq.settings.library.imports.count",
@@ -22440,6 +22584,138 @@
           },
           "updated_at": "2026-09-04T12:00:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "0781e5948bcaf73dffc472d5e5179038f19fb4f177c2bced13ed14aab7b34c49",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "e51755819b1dbea7cf8c0311107fed81b6668505c446e91f5b579b68bfb5df7d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "b9bb9f5d98261180ea7abdaa7a42d2fa5d46b67a5483a439209f29ddb2ecc830",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "9ae86cb3e94d91e287d1e38782c431f04b004440b517449f88c341336baa6494",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "ba3da5416532b205386b2ad7073cc0537f5dc7520fbf6bb2ad5887dad12e8c39",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "5e6c88e57d07d59606b69636467f8e17d99cfe8dd0ccafcdc05a8c1258965d8e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "edb954dbeddd472760b0151038c78479da98c82d6aabe3e5b24a007179037031",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "7742022135d4164397daacb8e9a83992fe58a214cebbe64314cc2d23aa113826",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "e0c7b10b45edde2909889410de6e06b69870cb216e39705fa4af326b174dac35",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "b936a131d706e049db810d303a9f6d14d4309af8bcd63b030e844559e18ad7d7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "da6187a05dd39669e096de19e265d7803767338fd50961b65059925b787f915a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "810d6641940b3b7740c64c8f43264a6619d52cff092d1ce67514bc0b06bb08f5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -26535,8 +26811,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -35139,6 +35415,138 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "d7ec9c125d5dbffeceafa988d08a976af69c33790dce8e9ebdea0272abb9e489",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "cf30c661349f1e563d789475782b2806516590752e5afbd5311854a2c9a3676a",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "0a1e0add13bfb4d593cc231887e5826281149519d1b982ecf794ab23e95531d7",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "fc8651dee36e5f6d172da9f60b518c6a0c1eb23ce52deb754a3015eaeafd1123",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "d7af8a8cb31624266f7648bfa81b689f8293b2a0b1ac80defd78530e7c6bec7e",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "99ac8e404c7696e54b095b97f9c7ea5115d8e3a92f13d4997f2f05a23e242ccc",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "9011d718830973d67edaa2e95e156851a0089f303f762909f46f017a58ad4084",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "961ff4c3dff09f723e45d0312c8148ce757a19f6994a6840e3ce0b5ce277dee4",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "68e44799ec6332cea80ab1e0db7a0a0f25ba97ed6cfce45762ea0f86c01a61ea",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "a3cd160821588cce014b10f05b8d9b1acfc437ddacb264f2f07aa2df9d5b37d2",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "5f7cd92eb17873ed42710c79c422a4f2d61dd3b5c7f339f342b2b4aa04c5ed01",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "e2f039a6dee3d9951c62feef5ed737c9d8375d8d3fadd5d4eb60446352c80b6e",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -39234,8 +39642,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -47838,6 +48246,138 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "08054f8fd6d099fa3ed16f9ee7fdbebd82dfe346ba3c920fd88675abd4f8c71c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "01dad695e31eac28c188bdc4e781be8b7d7623bcd34364dbfe492c69ca008986",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "793757cad9afabe3680bdfc2aa030844ab12556af530688afef62063198474ca",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "59a115479642159e5797a59593ce9912ca5b122c311f5e08f4f3da6964d51ecc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "9b3093cea709f4be2981af430bb75578d58e9fd672b388431a0936c2b71a9053",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "f4dfd2bdbff51662faafe3cf07e43df06f2bb96f1aaf85dcf8fa2b5994f50386",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "8208395c1f9fc88c852d759917ed1b832d40255f4f93df35e202db6d4b4cc61b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "6b8583ab5e8b5132836281bf106e75baa2013b51f8f8537c6a7aff64055e5b79",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "5eda353bf0d1cacfa3057d1d656575680248659a4cd5d74ed985c133bf3f0d8a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "a841f2f27b9c7a5d0de106ef78a1e6bdee23deaef79189684f1003856cfc0c5c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "e6bac7d8d06240081e2c7a5d183137412497a6a3aada076bdd52452e666c111c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "d02f9b27490ef787e1b886e33bd705b5198ccc62daaf71a16efc34710b32aa8d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -51933,8 +52473,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -60537,6 +61077,138 @@
           },
           "updated_at": "2026-09-04T02:45:50Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "b1744d70f2fc2d6371895b2713419c5cce0eb13d02c83c0af6633f64a38d02fa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "5c54d5667446d4f6e573efc9383c44b0fcb127acc91ebea815b8778ba3342cf1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "793757cad9afabe3680bdfc2aa030844ab12556af530688afef62063198474ca",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "b3db1a44c2137964204f01b6a88fea92951338802924b2bfdf48b5a9501f2b87",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "b813abdff8e0c2d0e9b6fd8822ceb12066fedff3c30133721478de27a369f37b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "f4dfd2bdbff51662faafe3cf07e43df06f2bb96f1aaf85dcf8fa2b5994f50386",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "8208395c1f9fc88c852d759917ed1b832d40255f4f93df35e202db6d4b4cc61b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "1fa358a8a1aae92df4cbba80a5c8c17772312f6a2dc78dde10a2b85f9ae118e0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "5eda353bf0d1cacfa3057d1d656575680248659a4cd5d74ed985c133bf3f0d8a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "a841f2f27b9c7a5d0de106ef78a1e6bdee23deaef79189684f1003856cfc0c5c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "39d551f3486d8ad263189d312b0fba7c0a1de06b8311bc9edb0a6912424c8cd0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "d02f9b27490ef787e1b886e33bd705b5198ccc62daaf71a16efc34710b32aa8d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -64632,8 +65304,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -73236,6 +73908,138 @@
           },
           "updated_at": "2026-09-04T16:30:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "1cbeeada5904adc13da98674d9feae1cdc7492a6307fd61540c96d845e79a228",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "1d804de117d4c74df733a0c4e44bb0620f9b3010aa84990540e1c2203a1b41e8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "b48da1e5964f068a8a1e76be59b4a31ecaf48563c85937ac9d3b1061c2dc5290",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "3f302f79143b048820cd47296e1359722d5e571691579e1821b04a30e1a456b8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "febbe81227edce1fd47ddffb78ccff3f413b0a97f56f03d142a7bdce0c0b6d2d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "afa6f0328a3c5c6561096d4a26712ecc691a862489b907579d84dd93a65c7827",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "f9ae99258a12a1656c406ec71e6835a8f5d93cff8f5cf85cf4cc6fb9bfd3270d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "30a5a94a736e8d0ac29cd9ec424bd3eb2f8392a68bcff38b70b6043b9fa01513",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "27852835e1c15d49e0a0c5adc1d881239594abc7e4e66035f48a1b1fa8080ac8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "2610af8c338b0bf43163ca8871bf715851a2b1e209377a9e1cddc567b45ec17b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "7f4b12c4c34e506cb85e4e6618a9b218ce4c42f9aeb300bb16c2b86592e7d73f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "69d489fa78312d8ca89cca7102eb5580c521618681b29a3cd13d8de0d4c6fdc3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -77331,8 +78135,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -85935,6 +86739,138 @@
           },
           "updated_at": "2026-09-04T13:20:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "a87dde588fc62d253ceefb43b85aabae2bdb0038be2c80e3b7ecea61496428f3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "c1a14acd35af5a3f796055f85aa33d3fe617f0ad77c24d570614bb7976ae389a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "7bc0995c034ebb7942ee2769ba2545815f48497f9f6e8ae030d2791d695a39ab",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "c4a5b81d84c036eb72aef5decb8346305b3a4a271f0a0b42fe97745cb6616b3d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "50b573af30d9cb786d576def6c3d95943857b6053beb56e4419b5327a4cba667",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "681fe20653b270cb2373e417e310a37584cf0af71f11b9a360d8c8fb947599c8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "ad22811a17a2fc46902c892cbbe8bc2ee5b957a7f2f237bee5b7ce2441a507bd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "dc862f3fd69b62aec98979253af8ac46ec503082fc8ed6a2c82eaada6799303e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "8813411992d9afd59f5c4e2e6d595ec2ea829694618cdce5134c15a913cb77a9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "9c8f82f7bffa0188928e45581b144f1a36c259d0bee9cf08ef511b3027fa7cc5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "04591728a33e0747afc7fe1c4345189ba975cb936b889ada0fd6050ecf15e2a1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "5614a778ffb21db01445b9888d1ac4e93172a653cd1d36dfa932773c16ea3178",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -90030,8 +90966,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -98634,6 +99570,138 @@
           },
           "updated_at": "2026-09-04T14:30:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "5c302acef5fcd888022e7f14ff62f641875eef95a179daedd165cb40b3d1cfb6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "52aa914d099580e7ee0b0b53e58c3201db2dd6ab2695d9e412f13c040e91ba93",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "871582557a1c052812ecc54e0c5e094db8bc131f0423a0dfb46a7dd53223f4f8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "335e7e3158ec67761eb4153dac8561a94917656149d253bce0cd9a036b319fd5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "59b481ed46574f0601eefd61873bc6c853119201609072cdced361345529cbe2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "d358a6b5d14f5169d5f9c6a9d68c9078308f42b28dbef64c0cf4f8b87fa9b815",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "f9256a654ef42dd8d89475d6c21eb2b7a904ed09eff3c8cc469c109fde9c6a62",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "5db7da63916fe80862a2b2a14fcbd5ec0fd93b9aa37aa51d3b9104f1e02b11a6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "c5629fd95ff25e28f7f6ec1d86679c4b237d6bb8932e9ff4e19a593c641d1795",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "ed28133fccdbfd3a4f3d31a03ec4347fc1cee29ae471f0d50025f2fd86f9df4c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "605ce9a4c1a106eda361600306d5af778fdfb359e98e63b996bdc4d6a6cc44c6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "a08ba7507da5c77ccb0818028637304d415738c0043f4518945d1d39db9a8c7d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -102729,8 +103797,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -111333,6 +112401,138 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "7e676002c357acecc2646586e5cd6f6bca24d373f279fca2a213fd89f1c85619",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "d72096e99c5dcb483364c9da946245e60465476c42c77f929d0ad2c033375e33",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "45d1f39cf5303da6c747a3e4d926d9610465bdd8305df4bf6704ca26af5838e2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "d30ca2daf700da9665a6db5e9650db674f68de4744dd44b1b9548e417e3c8342",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "d82ecd0a7f654f2a5d526c3330d30a6d04b440a2b2c7b8595e9f362651a09028",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "c4473ea0aa903a6b4f29c52aa7c831bb85ec9839d53177a92854d5e5856904e8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "650abb2047ac0232dd958031cd33cb2a9d10a38a87458dc55aec4ee7c5e5bb8d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "c0d89f1671fdaec83b5f8547603f61fd271962fbd188aa16c7280505747ff7e6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "b6487e670c3b18d5e4ebf169aa8dde1daf5847b271e5f0236466095caa163788",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "e165037795cb34cec14dfadfdf9aecd500d13da0437e2d6e62fe90768fbb100d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "5f1f9553a771e549d5858981f4031b7f7d3cd509b2b50b61d8079796440986a2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "65a0b00634342b01e144d4b97fc8a8f427f6dac44d00a77fde9991adc717fb2b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -115428,8 +116628,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -124032,6 +125232,138 @@
           },
           "updated_at": "2026-09-03T22:45:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "18a2e831857965b784b0bcd96825248fba8eb4f297a1b47bed3c0a9d3e731b23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "69943ba0bb240ebf168ea583871ba2e68884d738bab1a8ed10a5cffd63c39da1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "254c45480d96df89c3483825724e8e3c6aef4bdf737bcd6ec501fd4adf47f33b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "483b36f800e8abe4b03b59ffd7034ee727228024f35b718101e4154dbeec27d2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "ed31c1925c06e5967f2194975ed51c4633e71fd33a4b5604f7bdad68d3da5a63",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "2e4e6648ceac5972167dd8c6086b962545483699c260daa2df109b334a4db314",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "c16b7f263af524c8b4f9e6e1de7d4fad4f0fb6daf4966425fbafb0ff25f54a35",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "78a9dea31cb4e0ca836af66bd2fbb4078f1f3bdc83660069fd26cf307f55a2aa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "c882055cdc146117a34e5fb25492a907dd0d071bc0f7c489692adae78f8b92ea",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "9667f7cddd71ffce4db531904dfa513a1a48b7444bdd7b9c356ae87885210a46",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "1391df6bdae19d60e46d024a8137c79359a4b6381023f1a2973f894572288fcf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "c64c5de36a038855645cd7a133fda12451d1e67f13380263a77248ca7b33e423",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -128127,8 +129459,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -136731,6 +138063,138 @@
           },
           "updated_at": "2026-09-04T03:19:03Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "66c476f7ebd5613197f3aab10df4f8930632966c19a2f0b22a8dd7ae5fc5253d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "a5d9be646b8d5438b903bfc68f7f10aa03143427f8b8793e0cf738a455e0a1d7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "99e3091549d5a7db869c6d895c7d5af5dee1f5264cc908a0b36fc0483b420ead",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "85a4f2e3ff75fe37755dca5bc8b98ea0209b10a1169347b35d6ba9a67d8f8545",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "a027105745f4839d5c1ae7c12cfe7c0e54181867ae712a85c7b642a1dc5fc8f3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "d1aa033d3e0d0c6f5f3969e2a8ef893e6416ac0bdaaff407a07d631133b8dcf6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "8208395c1f9fc88c852d759917ed1b832d40255f4f93df35e202db6d4b4cc61b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "3747d10b7bc4b4508164e2ca5bac07d3e3551e933e5f7debbcab56a255f3ab58",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "a3412b7b93fac76a893320dc224bfb482d2704a91dceecdd0b344e21ff55b267",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "fc106c82159d444443a5a6cbd2bf23c695bdce269988d30b5f11179f7ced141e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "d2e3ebc38befe3e2959c399f30beb22bd6f7f4ac4ad4b5d683b9f0c0c1843397",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "0920a0a8f91ec71baa28ea62b3d7b52db8b7f168d218f220a854cfaf83181d66",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -140826,8 +142290,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -149430,6 +150894,138 @@
           },
           "updated_at": "2026-09-04T04:00:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "b77c8667f89f24a47140c49c8da572034bca28ebc59a247d315ba361926ae038",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "6c0c0270f50f63432a4769f48c5b6ce062a1f55b24b0f4301eb7861d31aff03c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "bc5ce4661fcaaafccfe768e7271bb94f1d3118d1004cb64d3b135b5d6b8d707b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "121463e9f29fe5ade94ab6c3b0a5e79d0f072a3082bd240bfd0c738cdcc5f935",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "e7adf73eeedf72381d6d288fb597c65c2d8edf98bf703fcaf305ddfedfb24072",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "7db2b00c2125698c262be42d630be3d16f3f327e76ae4b8879dd64ec1a35f428",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "79588601a2130aece00ecc667d660c749981da64c0c6a718e0bc260ddd24d580",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "cd6df199e1233dbefca69ddf1f14564e7f89308d462e177e416230b8c0984f41",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "3ee21221a2e2bf8c03d0d155959af6b71ab5fb899d93665b2428181bd9c702d5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "30aabb7e32f79c86e0a8dc3756d252638f612d2dd0fd9dc336a6f93083e7e014",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "2f1e22250d35a7458db582493fdc64b9fa577e455face144ccafa7a7e1b111dc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "777caa1915c9582a9cc8019cdad16cdbf6861fb81618e4e0a45b0532b7b19b91",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -153525,8 +155121,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -162129,6 +163725,138 @@
           },
           "updated_at": "2026-09-04T17:00:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "4e43b2ea7f48a991e75d7b18c53c7e0d9e5b68fd3834e9898f0255e0cf7b4432",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "8f71fc54e32f257cbcbcff4d644dc6bf5e86f976e6334fbda75011566718eeb1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "4db810d895f47d5073f2cc522fd6bafcbd9a65c4d57c6792c7a43406600fdb63",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "1a2fde5bed427b9d87571a7b79e4d0c805c333a1801f2dfea1a304b7c2af7999",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "d93fc115401a7c592f7f098f97c918a0b5eedab9995862fb77e0f8283bb004b3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "2ab399d8253eb69095522f6041b3bfcdc07a491f60b665b96b38aefdbf3e9113",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "94cd0ffaa2af555f722395dffca5f84c9515920985585a3afe3f3556cf2eb280",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "43f07d3037667417b14e6d93bd45b337de2a26e2d88bdf5028c44b623e87a2a2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "0116e4cf037758b89ce5f5b16d3c9d01a35e3f0562bcec29a64e7fd786ecdfe9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "1e70ee8c27788360bcdd48fe64ca73fccdba705553c51f91fe558e59520571a5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "21518958de76d175a0eeba6539a96bb20120b1e213e52f50987b972b4abe778c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "68be7af518f783092a5dcc724bda8b69a309f097f3ca911d0eb28060141ca0ff",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -166224,8 +167952,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -174828,6 +176556,138 @@
           },
           "updated_at": "2026-09-04T08:11:57Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "9ccd1325ffe9cbf5cf44333b6fe95c0592fd5cfab829057815a9df0b3e2f0931",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "acb88e2c86d9dc5473750dfc6fd8078de656e34631fe9d25bcb3bc1b7bef2735",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "f368172c357fcd042af2d3124c98acb3b05887f68c534ea16df42e3217d24d3d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "9ab560249a25cbcaa829c9e6fcd1d24872361b985b333002c409e5a6200299a8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "1bbcbfc7df16a4aff8906910a3a691691fd2d8eab402485b949323ecf520dbdd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "1acfd4fe5f76bbfe2e3b4fa94fe56cbad25ebf5e0c46767f0c11eb8b55566693",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "3285b7f34839bec57ab0832c193f0ecccdebeecf1b84c11919ded8c6b75803c3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "f296bf53195c0eedaff6d5f764ca5bcc8093c603b82c722f02da7cd37f5684bf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "4cd3a241202736fa58536e34f0f50a38ac1d0f5893e5a622f8df1ee468fb1c47",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "0ef7b0a0d2ee5a4d9cf2a55046feecbcc2cef662f830b6a9a21caf73253afd75",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "4f7696d27d0c71ecd7a12297268680aef4178efcec1d7450201462cda03470e7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "89db9b849228c8c557de65ac60e9fe2fbe9ef4828cc9442b20c11e8bb0219d23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -178923,8 +180783,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -187527,6 +189387,138 @@
           },
           "updated_at": "2026-09-04T11:59:30Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "4e83b5609f6944da7904c3f435f6846465d509af0c13004769e88056b55f92bc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "7bd6b1bd5913d388766fe92145c9536c7142e6c1f9710f1c0c8e12fdabc24939",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "d255abf950a39ac74cd1db57fa579fbcc68d7c9f0f1ebaf3e9731f3c3eead580",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "018769f2fcc39d0e109786d1b0d9fe0422b8a2661bf0bcf20e29e42975331093",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "122c6cfba1ec1fe15399d50e447114e8da5357c96f626dd647fbb6e4cece272f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "f974c63a2bd642a26e82eeae558827693e3d7db886405dc0cc76b47b4146eeba",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "8b852d03494661e4d7417d644769e8f7b7508c384535a7067553b1f493998dca",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "82139d4dcdceb68c684c400799ef741ad3472d3972e2142619a980d642c7f937",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "bcf0d119fc24ce2d3cb22364bfa7f3567db05339b69e09e4b85801c2240033b6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "3a85e83b60c0cdf5248eb4853ec8aaaee9dff68159aaf3a65340f4b67bbd7069",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "8bb7d206c09f7f9b5b90962c2ec7e4cf78350014bf98207ba317ba53d5b9b330",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "7f77cf3bcf26cc71222bcd206f690ae96a52426be4e3470aff69c7b21221e07e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -191622,8 +193614,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -200226,6 +202218,138 @@
           },
           "updated_at": "2026-09-04T03:10:00Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "99ec8a9f40cf15dfbb7eaa27302b8de403795cb1eb544a53c8742641338cab1e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "cb31735d1915e014dcf669825d8575e33f5768fe8cdba3625215d772f9242049",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "47da3c47d52f645caa9fc0f7888289d69749a40fb94e1a275c2618fb1867781e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "457205f8e6571c30340518f8689543b450def0d51ef85839d837f09c50f3c1fa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "acca97bb801331d423d57aa39862e7a6d5954e043d62c675ca35670f35629f2e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "701cb82ff483fe3a9e6374b48e3a79a845333f6cd1dd6bce97f7653ec692dad0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "e6b872913533cc5b746ec1755b6bc034fa6477dcb44ab75fa17cd6ffab5c259e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "30673f922b358048f6e7652c877c4ff0c870671488fd2d795df8c2d49142d5f1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "9fe65a3ab2f4c70c386938d682477b19b45d4e90e85ad0d74087140fc4229352",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "7351ef0e22cebf5174a3cc34c13612b27f7f79f7336f2acad3a011b90d7c77cc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "fecb660751977a1a4b8e4df0b1a002736d1debabcfd899459556f341ea09abc2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "d40f9dac2317cccbcf98c739dba9feb46b5dae99883f3f4b1cfe5e62be3eb15a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -204321,8 +206445,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },
@@ -212925,6 +215049,138 @@
           },
           "updated_at": "2026-09-04T06:45:28Z"
         },
+        "gamehq.settings.library.cleanup.automatic": {
+          "domain": "application",
+          "source_hash": "158b673a6730f36f5cebf0c0c4cf9d515727596c4208bd2e93c476d35f23aaaf",
+          "translation_hash": "9c3628a6902dffcfeef310ab540a749f2d644e9b5f52c696e0478ce7d544d906",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.cache_failed": {
+          "domain": "application",
+          "source_hash": "ed2fd564a440b67d0ae46cd37b629f50d715b288869f76cbeda7c864cdfd2b8e",
+          "translation_hash": "4d8ab1546d359015cdee382c300096ae9c0827076e3e5ea73e2438fa8b760d58",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.confirm": {
+          "domain": "application",
+          "source_hash": "e86cf6c9b2f04123d2cc0eb52261ca77fdcfdc84071bb32582193aa6abb0fe19",
+          "translation_hash": "47da3c47d52f645caa9fc0f7888289d69749a40fb94e1a275c2618fb1867781e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.empty": {
+          "domain": "application",
+          "source_hash": "c9970d18546724e341cf12c05dbf88f7e402a57a33718b3d2a86b6bfcef214d5",
+          "translation_hash": "a71e919f508d5adae4f3fab79e49f61ba9f76704b2484c210c8f22b088b4cc1c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.failed": {
+          "domain": "application",
+          "source_hash": "c1e76dae089bad71cdd2a52dfcaad2b44ec69f6055131150f48cf043110bba54",
+          "translation_hash": "d958ed4f0303db6ae028ab612ec449f79a7032842f11a7055cc762e17c59042e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.favorites_kept": {
+          "domain": "application",
+          "source_hash": "bfe7fc1062e552783b7a864fb8b6b6afef6ac52fb6766be093257b2d95b19e22",
+          "translation_hash": "288071f68711ab940ed6002d70eea0beb7c3415f0a0b3fd3eaaec2cf3b061128",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.include_favorites": {
+          "domain": "application",
+          "source_hash": "598b21dbe7512bd8fad9195b000ce3505d4222f9ecb5dc5bdf2d73f0785d2610",
+          "translation_hash": "f46c751926f0072d8f84a31b6694c07a5265e699acd9d9b06653550daa8d027b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.preview_changed": {
+          "domain": "application",
+          "source_hash": "aaeaa21b4dfac0b7b3e107772286bc950f328b6b7fb8aeeacc1ea68edd8fea60",
+          "translation_hash": "59f35232f2bf7970bcfca48fe41aa8d2c0867182392dd39f6ade2a65966de4b2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.removed": {
+          "domain": "application",
+          "source_hash": "f245484f2aae27ae5e0b1a8821b948ff779e770bfa77baa3783725320a3923b5",
+          "translation_hash": "2f468f57f2c02320d71b4ee075946244d81b8da32c6107928e500c88bccbe66e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.safety": {
+          "domain": "application",
+          "source_hash": "3afb11183fb19bfac11aaa15d049a8b0e1df647569cecb1818be46101a736476",
+          "translation_hash": "da88dfefdf98a9d82e88ef7f34995731d20fc56fc46b9addbcd4d2d2d8ac51c6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.title": {
+          "domain": "application",
+          "source_hash": "ea1ed94bac52cd6978b6e9fbf95d3c2a3789c4289994b0ae7424f1441a3146b0",
+          "translation_hash": "f64e455cbb10661244a82fcceab678841efb5de6571c799a939c8dab1f031586",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
+        "gamehq.settings.library.cleanup.working": {
+          "domain": "application",
+          "source_hash": "b3e6f26cf6a31894112dce9da4023dec5f84e0ad2ed091a5a0392053266e1095",
+          "translation_hash": "9276dc2d38e206dc23c5537e4944ec0aca611a4955388b0e416a0b2e49b92013",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-import-cleanup-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:28:26Z"
+        },
         "gamehq.settings.library.description": {
           "domain": "application",
           "source_hash": "6ba7b9d6b5d8dcb93c9ff29bb4d35e92456cf1e871dfbb6fc6a586f3fe3e7cca",
@@ -217020,8 +219276,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1152,
-          "current": 1152,
+          "total": 1164,
+          "current": 1164,
           "missing": [],
           "stale": []
         },

@@ -111,6 +111,7 @@
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="389"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>取消</translation>
@@ -510,7 +511,7 @@
       <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="194"></location>
       <source>Remove</source>
       <translation>移除</translation>
     </message>
@@ -525,9 +526,9 @@
       <translation>恢复</translation>
     </message>
     <message id="gamehq.action.restore_defaults">
-      <location filename="src/ui/qml/SettingsView.qml" line="508"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="525"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="511"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="528"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="542"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
@@ -578,7 +579,7 @@
     </message>
     <message id="gamehq.common.action.open">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="34"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="123"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="188"></location>
       <source>Open</source>
       <translation>打开</translation>
     </message>
@@ -658,7 +659,7 @@
       <translation>所选文件夹无效。</translation>
     </message>
     <message id="gamehq.error.capture_location.local_folder_required">
-      <location filename="src/ui/AppController_Settings.cpp" line="50"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="69"></location>
       <source>Choose a local folder.</source>
       <translation>请选择一个本地文件夹。</translation>
     </message>
@@ -678,8 +679,8 @@
       <translation>GameHQ 无法保存所选文件夹。</translation>
     </message>
     <message id="gamehq.error.capture_location.type_invalid">
-      <location filename="src/ui/AppController_Settings.cpp" line="44"></location>
-      <location filename="src/ui/AppController_Settings.cpp" line="76"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="63"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="97"></location>
       <source>The capture type is invalid.</source>
       <translation>捕获类型无效。</translation>
     </message>
@@ -2130,7 +2131,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.library.folder_dialog.title">
       <location filename="src/ui/qml/Main.qml" line="1298"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="187"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>选择要监视的文件夹</translation>
     </message>
@@ -3077,13 +3078,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.capture.storage.choose_clips">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="267"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="422"></location>
       <source>Choose the clips folder</source>
       <translation>选择片段文件夹</translation>
     </message>
     <message id="gamehq.settings.capture.storage.choose_screenshots">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="260"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="419"></location>
       <source>Choose the screenshots folder</source>
       <translation>选择截图文件夹</translation>
     </message>
@@ -3867,12 +3868,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>一个按键，多种手势</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="523"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="526"></location>
       <source>All controller, keyboard, and mouse overrides return to their built-in defaults.</source>
       <translation>所有手柄、键盘和鼠标的自定义设置都将恢复为内置默认值。</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="521"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="524"></location>
       <source>Restore all input bindings?</source>
       <translation>要恢复所有输入绑定吗？</translation>
     </message>
@@ -4083,143 +4084,206 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <source>Interface language</source>
       <translation>界面语言</translation>
     </message>
+    <message id="gamehq.settings.library.cleanup.automatic">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="216"></location>
+      <source>Automatically remove imports when unwatching a folder</source>
+      <translation>停止监视文件夹时自动移除导入项</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.cache_failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="94"></location>
+      <source>Thumbnail files not removed: %1.</source>
+      <translation>未移除的缩略图文件：%1。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.confirm">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="16"></location>
+      <source>Clean up</source>
+      <translation>清理</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.empty">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="20"></location>
+      <source>No imported records to clean up.</source>
+      <translation>没有需要清理的导入记录。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.failed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="85"></location>
+      <source>Import cleanup failed. No library changes were made.</source>
+      <translation>无法清理导入记录。媒体库未更改。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.favorites_kept">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="348"></location>
+      <source>Favorites kept</source>
+      <translation>保留的收藏</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.include_favorites">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="361"></location>
+      <source>Include favorite captures</source>
+      <translation>包括收藏的截图和录像</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.preview_changed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="325"></location>
+      <source>The library changed. Review the updated counts.</source>
+      <translation>媒体库已更改。请核对更新后的数量。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.removed">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="90"></location>
+      <source>Library records removed: %1.</source>
+      <translation>已从媒体库移除的记录：%1。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.safety">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="18"></location>
+      <source>Original files will not be deleted.</source>
+      <translation>不会删除原始文件。</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.title">
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="14"></location>
+      <source>Clean up imports from unwatched folders</source>
+      <translation>清理未监视文件夹中的导入项</translation>
+    </message>
+    <message id="gamehq.settings.library.cleanup.working">
+      <location filename="src/ui/AppController_Settings.cpp" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <source>Import cleanup in progress…</source>
+      <translation>正在清理导入记录…</translation>
+    </message>
     <message id="gamehq.settings.library.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="13"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="32"></location>
       <source>Review every folder GameHQ manages or scans for media.</source>
       <translation>查看 GameHQ 管理或扫描媒体的每一个文件夹。</translation>
     </message>
     <message id="gamehq.settings.library.imports.add">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="207"></location>
       <source>Add watched folder</source>
       <translation>添加监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.count" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
       <source>%n watched folder(s)</source>
       <translation>
         <numerusform>%n 个监视文件夹</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.imports.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="159"></location>
       <source>External folders are scanned read-only and never become GameHQ output locations.</source>
       <translation>外部文件夹仅以只读方式扫描，绝不会成为 GameHQ 的输出位置。</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="103"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="167"></location>
       <source>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</source>
       <translation>添加由 Steam、OBS、Xbox Game Bar 或其他捕获工具创建的文件夹。</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="101"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="165"></location>
       <source>No watched folders yet</source>
       <translation>尚无监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="89"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
       <source>Imports</source>
       <translation>导入</translation>
     </message>
     <message id="gamehq.settings.library.imports.folder">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="118"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="183"></location>
       <source>Watched folder</source>
       <translation>监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="155"></location>
       <source>Watched folders</source>
       <translation>监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.rescan">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="17"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="36"></location>
       <source>Rescan now</source>
       <translation>立即重新扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.added" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="160"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="272"></location>
       <source>%n new capture(s) added</source>
       <translation>
         <numerusform>已添加 %n 个新捕获内容</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.scan.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="276"></location>
       <source>Rescan checks current, previous, and watched locations for media missing from the library.</source>
       <translation>重新扫描会检查当前位置、以前的位置和监视位置，查找媒体库中缺失的媒体。</translation>
     </message>
     <message id="gamehq.settings.library.scan.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="261"></location>
       <source>Last scan</source>
       <translation>上次扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.not_scanned">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="265"></location>
       <source>Not scanned this session</source>
       <translation>本次会话尚未扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.up_to_date">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="269"></location>
       <source>Library is up to date</source>
       <translation>媒体库已是最新</translation>
     </message>
     <message id="gamehq.settings.library.storage.active_count">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
       <source>2 active</source>
       <translation>2 个使用中</translation>
     </message>
     <message id="gamehq.settings.library.storage.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="108"></location>
       <source>Current output folders and earlier roots remain scanned so past media stays visible.</source>
       <translation>当前输出文件夹和早前的根目录仍会被扫描，因此以往的媒体依然可见。</translation>
     </message>
     <message id="gamehq.settings.library.storage.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="38"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="102"></location>
       <source>Storage</source>
       <translation>存储</translation>
     </message>
     <message id="gamehq.settings.library.storage.previous_location">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="143"></location>
       <source>Previous location</source>
       <translation>上一个位置</translation>
     </message>
     <message id="gamehq.settings.library.storage.replay_clips">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
       <source>Replay clips</source>
       <translation>回放片段</translation>
     </message>
     <message id="gamehq.settings.library.storage.screenshots">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="48"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="336"></location>
       <source>Screenshots</source>
       <translation>屏幕截图</translation>
     </message>
     <message id="gamehq.settings.library.storage.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="104"></location>
       <source>Managed locations</source>
       <translation>受管位置</translation>
     </message>
     <message id="gamehq.settings.library.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="30"></location>
       <source>Library</source>
       <translation>媒体库</translation>
     </message>
     <message id="gamehq.settings.portable_import.confirm">
-      <location filename="src/ui/qml/SettingsView.qml" line="488"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="491"></location>
       <source>Import and restart</source>
       <translation>导入并重启</translation>
     </message>
     <message id="gamehq.settings.portable_import.failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="493"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="496"></location>
       <source>Portable import failed</source>
       <translation>便携配置导入失败</translation>
     </message>
     <message id="gamehq.settings.portable_import.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="486"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="489"></location>
       <source>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</source>
       <translation>只能导入到全新的已安装配置文件中。便携版的捕获内容会保留在原位置，源始终不会被修改，GameHQ 将重启以完成导入。</translation>
     </message>
     <message id="gamehq.settings.portable_import.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="484"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="487"></location>
       <source>Import this portable profile?</source>
       <translation>要导入此便携配置文件吗？</translation>
     </message>
@@ -4801,22 +4865,22 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>回放</translation>
     </message>
     <message id="gamehq.settings.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="506"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="509"></location>
       <source>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</source>
       <translation>窗口首选项、捕获行为、回放选项、通知和声音设置都将恢复为默认值。捕获内容和媒体库数据不会被删除。</translation>
     </message>
     <message id="gamehq.settings.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="504"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="507"></location>
       <source>Restore all settings?</source>
       <translation>要恢复所有设置吗？</translation>
     </message>
     <message id="gamehq.settings.restore_category.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="537"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>
       <translation>%1 选项将恢复默认值。不会删除捕获内容和媒体库数据。</translation>
     </message>
     <message id="gamehq.settings.restore_category.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="535"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="538"></location>
       <source>Restore %1 settings?</source>
       <translation>要恢复 %1 设置吗？</translation>
     </message>

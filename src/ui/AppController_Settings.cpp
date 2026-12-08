@@ -15,7 +15,9 @@
 #include "ui/SettingsRouter.h"
 
 #include <QDebug>
+#include <QPointer>
 #include <QUrl>
+#include <algorithm>
 
 namespace
 {
@@ -32,10 +34,27 @@ bool parseCaptureKind(const QString& value, CaptureLocations::Kind& kind)
     return false;
 }
 
+bool changesProtectedCaptureRoots(const QString& key)
+{
+    return key == ConfigKeys::StorageScreenshotsRoot || key == ConfigKeys::StorageClipsRoot
+        || key == ConfigKeys::InternalCaptureRootHistory;
+}
+
+QString importCleanupBusyText()
+{
+    return NativeText::get(
+        //: Shown when a managed folder change must wait for library cleanup.
+        //% "Import cleanup in progress…"
+        QT_TRID_NOOP("gamehq.settings.library.cleanup.working"),
+        "Import cleanup in progress…");
+}
+
 }
 
 QString AppController::setCaptureRoot(const QString& kindValue, const QUrl& folderUrl)
 {
+    if (importCleanupBusy())
+        return importCleanupBusyText();
     CaptureLocations::Kind kind;
     if (!parseCaptureKind(kindValue, kind))
         return NativeText::get(
@@ -69,6 +88,8 @@ bool AppController::removeCaptureExecutable(const QString& path)
 
 QString AppController::resetCaptureRoot(const QString& kindValue)
 {
+    if (importCleanupBusy())
+        return importCleanupBusyText();
     CaptureLocations::Kind kind;
     if (!parseCaptureKind(kindValue, kind))
         return NativeText::get(
@@ -85,8 +106,72 @@ QString AppController::resetCaptureRoot(const QString& kindValue)
 
 void AppController::removeWatchedFolder(const QString& path)
 {
-    m_db->removeWatchedFolder(path);
-    emit foldersChanged();
+    ImportedCaptureCleanup::Request request;
+    request.kind = ImportedCaptureCleanup::Kind::Unwatch;
+    request.folder = path;
+    request.cleanOnUnwatch = m_config->value(ConfigKeys::LibraryAutoRemoveImports).toBool();
+    requestImportCleanup(std::move(request));
+}
+
+void AppController::previewImportCleanup()
+{
+    requestImportCleanup({});
+}
+
+void AppController::cleanUpImports(bool includeFavorites)
+{
+    if (m_importCleanupToken.isEmpty())
+        return;
+    ImportedCaptureCleanup::Request request;
+    request.kind = ImportedCaptureCleanup::Kind::Manual;
+    request.includeFavorites = includeFavorites;
+    request.previewToken = m_importCleanupToken;
+    requestImportCleanup(std::move(request));
+}
+
+void AppController::requestImportCleanup(ImportedCaptureCleanup::Request request)
+{
+    using namespace ImportedCaptureCleanup;
+    if (importCleanupBusy())
+        return;
+    const Kind kind = request.kind;
+    const bool reportUnwatch = request.cleanOnUnwatch;
+    const QPointer<AppController> self(this);
+    if (!m_scanner->importCleanup(std::move(request), [self, kind, reportUnwatch](const Result& result) {
+            if (!self)
+                return;
+            const bool preview = kind == Kind::Preview || result.status == Status::PreviewChanged;
+            self->m_importCleanupToken = preview ? result.previewToken : QByteArray();
+            if (result.removed > 0) {
+                const QSet<qint64> ids(result.removedIds.cbegin(), result.removedIds.cend());
+                self->m_gallery->removeLibraryRecords(ids);
+                if (self->m_overlayGallery)
+                    self->m_overlayGallery->removeLibraryRecords(ids);
+                emit self->gamesChanged();
+            }
+            if (result.unwatched) {
+                emit self->foldersChanged();
+                self->refreshCaptureWatchRoots();
+            }
+            self->m_importCleanupBusy = false;
+            emit self->importCleanupBusyChanged();
+            if (kind == Kind::Unwatch && !reportUnwatch && result.status == Status::Ok)
+                return;
+            emit self->importCleanupFinished({
+                {QStringLiteral("ok"), result.status != Status::Failed},
+                {QStringLiteral("preview"), preview},
+                {QStringLiteral("changed"), result.status == Status::PreviewChanged},
+                {QStringLiteral("screenshots"), result.screenshots},
+                {QStringLiteral("videos"), result.videos},
+                {QStringLiteral("favoriteScreenshots"), result.favoriteScreenshots},
+                {QStringLiteral("favoriteVideos"), result.favoriteVideos},
+                {QStringLiteral("removed"), result.removed},
+                {QStringLiteral("cacheFailures"), result.cacheFailures}
+            });
+        }))
+        return;
+    m_importCleanupBusy = true;
+    emit importCleanupBusyChanged();
 }
 
 QVariant AppController::config(const QString& key, const QVariant& fallback) const
@@ -126,6 +211,10 @@ void AppController::setConfigValues(const QVariantMap& values)
 // Returns true when the caller should store the value in ConfigManager.
 bool AppController::routeConfigChange(const QString& key, const QVariant& value)
 {
+    if (importCleanupBusy() && changesProtectedCaptureRoots(key)) {
+        emit configChanged(key, m_config->value(key));
+        return false;
+    }
     switch (m_settings->change(key, value)) {
     case SettingsRouter::Outcome::Rejected:
         emit configChanged(key, m_config->value(key, false));
@@ -165,6 +254,8 @@ bool AppController::configIsDefault(const QString& key) const
 
 void AppController::resetConfig(const QString& key)
 {
+    if (importCleanupBusy() && changesProtectedCaptureRoots(key))
+        return;
     switch (m_settings->reset(key)) {
     case SettingsRouter::Outcome::Rejected:
         emit configChanged(key, m_config->value(key, false));
@@ -187,6 +278,9 @@ void AppController::resetConfig(const QString& key)
 void AppController::resetConfigGroup(const QString& prefix)
 {
     const QStringList changedKeys = m_config->overriddenKeys(prefix);
+    if (importCleanupBusy() && (prefix.isEmpty() ||
+        std::any_of(changedKeys.cbegin(), changedKeys.cend(), changesProtectedCaptureRoots)))
+        return;
     if (prefix == QStringLiteral("startup") || prefix.isEmpty())
         m_startup->setEnabled(false);
     if (prefix == QStringLiteral("storage") || prefix.isEmpty())
@@ -200,17 +294,20 @@ void AppController::resetConfigGroup(const QString& prefix)
         rescan();
 }
 
-void AppController::resetAllConfig()
+bool AppController::resetAllConfig()
 {
+    if (importCleanupBusy())
+        return false;
     const QStringList changedKeys = m_config->overriddenKeys();
     m_startup->setEnabled(false);
     m_locations->preserveCurrentRoots();
     if (!m_config->resetAll())
-        return;
+        return true;
     m_config->save();
     if (SettingsApplyPolicy::requiresReplayBufferRestart(changedKeys))
         emit replaySettingsChanged();
     rescan();
+    return true;
 }
 
 // The preview deliberately goes through the ordinary play path: it obeys the
@@ -225,12 +322,15 @@ void AppController::previewCaptureSound()
     m_sounds->play(SoundLevels::previewEvent());
 }
 
-void AppController::resetCategory(const QString& category)
+bool AppController::resetCategory(const QString& category)
 {
+    if (importCleanupBusy() && category == QStringLiteral("Capture"))
+        return false;
     for (const QString& prefix : SettingsCategories::groups().value(category))
         resetConfigGroup(prefix);
     for (const QString& key : SettingsCategories::keys().value(category))
         resetConfig(key);
+    return true;
 }
 
 bool AppController::cursorCaptureControlSupported() const

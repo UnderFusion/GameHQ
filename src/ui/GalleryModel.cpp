@@ -125,6 +125,22 @@ void GalleryModel::sync()
     }
 }
 
+void GalleryModel::removeLibraryRecords(const QSet<qint64>& ids)
+{
+    const auto removed = [&](const CaptureRecord& row) { return ids.contains(row.id); };
+    if (std::none_of(m_items.cbegin(), m_items.cend(), removed))
+        return;
+    if (m_category == QLatin1String("recent")) {
+        // Fill the now-empty slots in this bounded view with older captures.
+        refresh();
+        return;
+    }
+    // Nothing to re-query or stat, and one notification for a bulk change.
+    beginResetModel();
+    m_items.erase(std::remove_if(m_items.begin(), m_items.end(), removed), m_items.end());
+    endResetModel();
+}
+
 void GalleryModel::retranslate()
 {
     if (!m_items.isEmpty())

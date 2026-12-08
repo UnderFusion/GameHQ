@@ -40,7 +40,11 @@ Each helper is a no-op once the current path exists, so later starts cost only a
 
 ## Watched/import folders
 
-Any local folder the user adds (e.g. Game Bar Captures, Steam screenshots, NVIDIA ShadowPlay output) is a row in the `folders` table with `source = 'Imported'`; captures found there are tagged `source = 'Imported'`, captures under managed roots `GameHQ`. The scanner indexes images (`png`, `jpg`, `jpeg`, `bmp`, `webp`) and videos (`mp4`, `mkv`, `mov`, `avi`, `webm`). **GameHQ never writes, moves or deletes files in imported folders**; a user delete of an imported capture keeps both the file and its library row ([database.md](database.md#hard-rules)). Removing a watched folder only deletes its `folders` row.
+Any local folder the user adds (e.g. Game Bar Captures, Steam screenshots, NVIDIA ShadowPlay output) is a row in the `folders` table with `source = 'Imported'`; captures found there are tagged `source = 'Imported'`, captures under managed roots `GameHQ`. The scanner indexes images (`png`, `jpg`, `jpeg`, `bmp`, `webp`) and videos (`mp4`, `mkv`, `mov`, `avi`, `webm`). **GameHQ never writes, moves or deletes imported media files.** The gallery's Delete action keeps an imported file and its row ([database.md](database.md#hard-rules)).
+
+In **Settings → Library → Watched folders**, removing a folder normally keeps its imports. Turn on **Automatically remove imports when unwatching a folder** to clean records from that folder when you explicitly unwatch it. This skips favorites and any media still covered by another watched or GameHQ-managed location, including disconnected watched drives.
+
+**Clean up imports from unwatched folders** previews records from all unwatched locations, including folders removed before this feature. Favorites are excluded unless you explicitly include them for that cleanup. Cleanup forgets the selected library records and their saved metadata, but never touches the originals. Re-add the folder to import the media again.
 
 ## Log retention (`Logger.cpp`)
 

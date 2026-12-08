@@ -1,5 +1,6 @@
 #pragma once
 #include <QAbstractListModel>
+#include <QSet>
 #include <QVariantMap>
 #include "storage/CaptureDatabase.h"
 
@@ -38,6 +39,7 @@ public:
     // selection, scroll position and the overlay's current capture survive.
     // Falls back to refresh() when the surviving rows changed order.
     void sync();
+    void removeLibraryRecords(const QSet<qint64>& ids);
     Q_INVOKABLE void retranslate();
     Q_INVOKABLE void toggleFavorite(int row);
     // A capture just committed: inserts that one row where the view's order

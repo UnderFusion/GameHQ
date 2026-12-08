@@ -293,7 +293,10 @@ Item {
             const page = currentPage()
             const point = page ? active.mapToItem(page, active.width / 2,
                                                   active.height / 2) : null
-            active.clicked()
+            if (active.padActivate)
+                active.padActivate()
+            else
+                active.clicked()
             Qt.callLater(function() { root.restoreOptionsFocus(active, point) })
         }
     }
@@ -507,7 +510,7 @@ Item {
         //% "Restore defaults"
         confirmLabel: qsTrId("gamehq.action.restore_defaults")
         onConfirmed: {
-            app.resetAllConfig()
+            if (!app.resetAllConfig()) { sounds.play("error"); return }
             root.currentCategory = 0
             sounds.play("confirm")
         }
@@ -538,8 +541,7 @@ Item {
         //% "Restore defaults"
         confirmLabel: qsTrId("gamehq.action.restore_defaults")
         onConfirmed: {
-            app.resetCategory(restoreCategoryDialog.category)
-            sounds.play("confirm")
+            sounds.play(app.resetCategory(restoreCategoryDialog.category) ? "confirm" : "error")
         }
     }
 }

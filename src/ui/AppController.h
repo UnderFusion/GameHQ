@@ -50,6 +50,7 @@ class AppController : public QObject
     Q_PROPERTY(bool currentGameAvailable READ currentGameAvailable NOTIFY currentGameChanged)
     Q_PROPERTY(int overlayGameId READ overlayGameId NOTIFY overlayGameChanged)
     Q_PROPERTY(QStringList watchedFolders READ watchedFolders NOTIFY foldersChanged)
+    Q_PROPERTY(bool importCleanupBusy READ importCleanupBusy NOTIFY importCleanupBusyChanged)
     Q_PROPERTY(QString capturesRoot READ capturesRoot CONSTANT)
     Q_PROPERTY(QString screenshotsRoot READ screenshotsRoot NOTIFY captureLocationsChanged)
     Q_PROPERTY(QString clipsRoot READ clipsRoot NOTIFY captureLocationsChanged)
@@ -102,6 +103,7 @@ public:
     bool currentGameAvailable() const;
     int overlayGameId() const;
     QStringList watchedFolders() const;
+    bool importCleanupBusy() const { return m_importCleanupBusy; }
     QString capturesRoot() const;
     QString screenshotsRoot() const;
     QString clipsRoot() const;
@@ -170,6 +172,8 @@ public:
 
     Q_INVOKABLE void addWatchedFolder(const QUrl& folderUrl);
     Q_INVOKABLE void removeWatchedFolder(const QString& path);
+    Q_INVOKABLE void previewImportCleanup();
+    Q_INVOKABLE void cleanUpImports(bool includeFavorites);
     Q_INVOKABLE QString setCaptureRoot(const QString& kind, const QUrl& folderUrl);
     Q_INVOKABLE bool addCaptureExecutable(const QUrl& file);
     Q_INVOKABLE bool removeCaptureExecutable(const QString& path);
@@ -188,7 +192,7 @@ public:
     Q_INVOKABLE void copyDiagnosticSummary() const;
     // Restores one settings category (a small set of related config prefixes)
     // to defaults; unlike resetAllConfig, other categories are untouched.
-    Q_INVOKABLE void resetCategory(const QString& category);
+    Q_INVOKABLE bool resetCategory(const QString& category);
 
     // Records a freshly-captured file (screenshot/clip) in the DB, builds its
     // thumbnail and refreshes the gallery + games sidebar. Called from App when
@@ -221,7 +225,7 @@ public:
     Q_INVOKABLE bool configIsDefault(const QString& key) const;
     Q_INVOKABLE void resetConfig(const QString& key);
     Q_INVOKABLE void resetConfigGroup(const QString& prefix);
-    Q_INVOKABLE void resetAllConfig();
+    Q_INVOKABLE bool resetAllConfig();
     // Replay audio source: whether this Windows build can record one game's
     // audio, and the concrete game/desktop/off choice a stored value means.
     Q_INVOKABLE bool gameAudioSupported() const;
@@ -242,6 +246,8 @@ signals:
     void currentGameChanged();
     void overlayGameChanged();
     void foldersChanged();
+    void importCleanupBusyChanged();
+    void importCleanupFinished(const QVariantMap& result);
     void captureLocationsChanged();
     void logsLocationChanged();
     void configChanged(const QString& key, const QVariant& value);
@@ -263,6 +269,10 @@ signals:
     void captureDeletionKeptImported(int count);
 
 private:
+    void requestImportCleanup(ImportedCaptureCleanup::Request request);
+    void refreshCaptureWatchRoots();
+    bool m_importCleanupBusy = false;
+    QByteArray m_importCleanupToken;
     QString storeLogsRoot(const QString& stored);
     void pollHdrStatus();
     void requestHdrDisplayRefresh(bool topology);

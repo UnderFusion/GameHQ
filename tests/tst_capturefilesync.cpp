@@ -32,7 +32,8 @@ class TestCaptureFileSync : public QObject
 private:
     struct Library
     {
-        QTemporaryDir dir;
+        QTemporaryDir dir{QDir(QCoreApplication::applicationDirPath())
+                            .filePath(QStringLiteral("file-sync-test-XXXXXX"))};
         QString root;
         std::unique_ptr<CaptureDatabase> db;
         std::unique_ptr<CaptureScanner> scanner;
@@ -46,6 +47,8 @@ private:
 
         bool open()
         {
+            if (!dir.isValid())
+                return false;
             root = QDir::cleanPath(dir.filePath(QStringLiteral("Imported")));
             QDir().mkpath(root + QStringLiteral("/Game A"));
             db = std::make_unique<CaptureDatabase>(dir.filePath(QStringLiteral("gamehq.db")));
