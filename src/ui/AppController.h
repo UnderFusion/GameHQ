@@ -60,6 +60,8 @@ class AppController : public QObject
     Q_PROPERTY(bool portableMode READ portableMode CONSTANT)
     Q_PROPERTY(QString dataRoot READ dataRoot CONSTANT)
     Q_PROPERTY(QString logsRoot READ logsRoot CONSTANT)
+    Q_PROPERTY(QString selectedLogsRoot READ selectedLogsRoot NOTIFY logsLocationChanged)
+    Q_PROPERTY(bool customLogsRoot READ customLogsRoot NOTIFY logsLocationChanged)
     Q_PROPERTY(bool replayBufferActive READ replayBufferActive NOTIFY replayBufferStateChanged)
     Q_PROPERTY(ReplayBufferState::State replayBufferState READ replayBufferState NOTIFY replayBufferStateChanged)
     Q_PROPERTY(QString replayBufferGame READ replayBufferGame NOTIFY replayBufferStateChanged)
@@ -110,6 +112,8 @@ public:
     bool portableMode() const;
     QString dataRoot() const;
     QString logsRoot() const;
+    QString selectedLogsRoot() const;
+    bool customLogsRoot() const;
     bool replayBufferActive() const { return ReplayBufferState::isRecording(m_replayBufferState); }
     ReplayBufferState::State replayBufferState() const { return m_replayBufferState; }
     QString replayBufferGame() const { return m_replayBufferGame; }
@@ -172,6 +176,8 @@ public:
     Q_INVOKABLE QString resetCaptureRoot(const QString& kind);
     Q_INVOKABLE void openDataFolder();
     Q_INVOKABLE void openLogsFolder();
+    Q_INVOKABLE QString setLogsRoot(const QUrl& folderUrl);
+    Q_INVOKABLE QString resetLogsRoot();
     // A QML top-level child (the desktop lightbox) has closed. Ask App to
     // restore the native foreground to the desktop window; requestActivate()
     // alone is not reliable under the Windows foreground lock.
@@ -237,6 +243,7 @@ signals:
     void overlayGameChanged();
     void foldersChanged();
     void captureLocationsChanged();
+    void logsLocationChanged();
     void configChanged(const QString& key, const QVariant& value);
     void configGroupReset(const QString& prefix);
     // Any replay.* config key changed (fps, resolution, length, ...).
@@ -256,6 +263,7 @@ signals:
     void captureDeletionKeptImported(int count);
 
 private:
+    QString storeLogsRoot(const QString& stored);
     void pollHdrStatus();
     void requestHdrDisplayRefresh(bool topology);
     void startHdrFullProbe();

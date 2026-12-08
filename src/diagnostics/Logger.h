@@ -20,8 +20,9 @@ namespace Logger
 
     // Writes to <logsDir>/gamehq.log, first flushing anything buffered since
     // beginBuffering(). Installing again for the directory already in use is a
-    // no-op.
-    void install(const QString& logsDir);
+    // no-op. Try a supplied fallback before flushing buffered lines, and return
+    // the directory selected for the session (or attempted if neither opened).
+    QString install(const QString& logsDir, const QString& fallbackDir = {});
 
     // Full path of the active log file for the given logs directory.
     QString filePath(const QString& logsDir);

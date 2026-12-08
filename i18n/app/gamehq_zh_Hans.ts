@@ -4,54 +4,54 @@
   <context>
     <name>GameHQ</name>
     <message id="gamehq.about.enjoying_gamehq">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="959"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="895"></location>
       <source>Enjoying GameHQ?</source>
       <translation>喜欢 GameHQ 吗？</translation>
     </message>
     <message id="gamehq.about.full_release_notes">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="893"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="829"></location>
       <source>View full release notes</source>
       <translation>查看完整的发布说明</translation>
     </message>
     <message id="gamehq.about.github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="918"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1282"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="854"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1218"></location>
       <source>GitHub</source>
       <translation>GitHub</translation>
     </message>
     <message id="gamehq.about.license">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="930"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="866"></location>
       <source>License</source>
       <translation>许可证</translation>
     </message>
     <message id="gamehq.about.mode.installed">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="730"></location>
+      <location filename="src/ui/qml/components/AboutProductHeader.qml" line="69"></location>
       <source>Installed</source>
       <translation>已安装</translation>
     </message>
     <message id="gamehq.about.mode.portable">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="727"></location>
+      <location filename="src/ui/qml/components/AboutProductHeader.qml" line="66"></location>
       <source>Portable</source>
       <translation>便携版</translation>
     </message>
     <message id="gamehq.about.more_improvements">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="883"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="819"></location>
       <source>Plus more improvements and fixes.</source>
       <translation>此外还有更多改进和修复。</translation>
     </message>
     <message id="gamehq.about.product_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="838"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="774"></location>
       <source>A controller-friendly screenshot, replay, and media gallery for PC games.</source>
       <translation>面向 PC 游戏、支持手柄操作的截图、回放和媒体图库。</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="97"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="693"></location>
+      <location filename="src/ui/qml/Main.qml" line="98"></location>
+      <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 已更新</translation>
     </message>
     <message id="gamehq.about.project_links">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="902"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="838"></location>
       <source>PROJECT LINKS</source>
       <translation>项目链接</translation>
     </message>
@@ -61,40 +61,40 @@
       <translation>快速操作</translation>
     </message>
     <message id="gamehq.about.report_issue">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="924"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="860"></location>
       <source>Report issue</source>
       <translation>报告问题</translation>
     </message>
     <message id="gamehq.about.star_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="968"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="904"></location>
       <source>A GitHub star helps more players discover the project.</source>
       <translation>在 GitHub 上点星可以帮助更多玩家发现这个项目。</translation>
     </message>
     <message id="gamehq.about.star_on_github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="979"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="915"></location>
       <source>Star on GitHub</source>
       <translation>在 GitHub 上点星</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="99"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="708"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="997"></location>
+      <location filename="src/ui/qml/Main.qml" line="100"></location>
+      <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="933"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
       <source>Version %1</source>
       <translation>版本 %1</translation>
     </message>
     <message id="gamehq.about.whats_new_in">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="848"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="784"></location>
       <source>WHAT'S NEW IN %1</source>
       <translation>%1 的新增内容</translation>
     </message>
     <message id="gamehq.action.back">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="784"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="720"></location>
       <source>Back</source>
       <translation>返回</translation>
     </message>
     <message id="gamehq.action.back_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="781"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="717"></location>
       <source>%1  Back</source>
       <translation>%1  返回</translation>
     </message>
@@ -110,16 +110,16 @@
       <location filename="src/ui/qml/components/ShareDialog.qml" line="441"></location>
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="644"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1343"></location>
-      <location filename="src/ui/qml/Main.qml" line="1362"></location>
-      <location filename="src/ui/qml/Main.qml" line="1402"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1134"></location>
+      <location filename="src/ui/qml/Main.qml" line="1330"></location>
+      <location filename="src/ui/qml/Main.qml" line="1349"></location>
+      <location filename="src/ui/qml/Main.qml" line="1389"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1143"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
@@ -510,7 +510,7 @@
       <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="108"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="129"></location>
       <source>Remove</source>
       <translation>移除</translation>
     </message>
@@ -529,8 +529,8 @@
       <location filename="src/ui/qml/SettingsView.qml" line="525"></location>
       <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="504"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="888"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
       <source>Restore defaults</source>
       <translation>恢复默认设置</translation>
     </message>
@@ -578,7 +578,7 @@
     </message>
     <message id="gamehq.common.action.open">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="34"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="102"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="123"></location>
       <source>Open</source>
       <translation>打开</translation>
     </message>
@@ -593,30 +593,30 @@
       <translation>确定要继续吗？</translation>
     </message>
     <message id="gamehq.duration.decimal_seconds">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="304"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="306"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="308"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="310"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="21"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="23"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="25"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="27"></location>
       <source>%1 seconds</source>
       <translation>%1 秒</translation>
     </message>
     <message id="gamehq.duration.milliseconds">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="325"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="327"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="344"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="346"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="61"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="63"></location>
       <source>%1 ms</source>
       <translation>%1 毫秒</translation>
     </message>
     <message id="gamehq.duration.milliseconds.fast">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="323"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="342"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="59"></location>
       <source>%1 ms (fast)</source>
       <translation>%1 毫秒（快速）</translation>
     </message>
     <message id="gamehq.duration.milliseconds.relaxed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="329"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="348"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="46"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="65"></location>
       <source>%1 ms (relaxed)</source>
       <translation>%1 毫秒（宽松）</translation>
     </message>
@@ -683,305 +683,320 @@
       <source>The capture type is invalid.</source>
       <translation>捕获类型无效。</translation>
     </message>
+    <message id="gamehq.error.logs.folder_invalid">
+      <location filename="src/ui/AppController_Profile.cpp" line="59"></location>
+      <source>Choose an existing folder for logs.</source>
+      <translation>请选择一个已有的文件夹来保存日志。</translation>
+    </message>
+    <message id="gamehq.error.logs.not_writable">
+      <location filename="src/ui/AppController_Profile.cpp" line="68"></location>
+      <source>GameHQ cannot write to the selected logs folder.</source>
+      <translation>GameHQ 无法写入所选的日志文件夹。</translation>
+    </message>
+    <message id="gamehq.error.logs.save_failed">
+      <location filename="src/ui/AppController_Profile.cpp" line="90"></location>
+      <source>The logs folder setting could not be saved.</source>
+      <translation>无法保存日志文件夹设置。</translation>
+    </message>
     <message id="gamehq.error.portable_import.backup_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="306"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="313"></location>
       <source>The interrupted portable-import backup is missing.</source>
       <translation>中断的便携导入备份丢失。</translation>
     </message>
     <message id="gamehq.error.portable_import.capture_history_value_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="394"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="375"></location>
       <source>Capture-root history contains a non-string value.</source>
       <translation>捕获根目录历史记录包含非字符串值。</translation>
     </message>
     <message id="gamehq.error.portable_import.commit_staged_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="185"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="192"></location>
       <source>Cannot commit staged file %1.</source>
       <translation>无法提交暂存文件 %1。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_malformed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="346"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="41"></location>
       <source>The portable config.json is malformed.</source>
       <translation>便携配置的 config.json 格式不正确。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="420"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="401"></location>
       <source>Unsupported portable path in config key %1.</source>
       <translation>配置键 %1 中的便携路径不受支持。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="336"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="31"></location>
       <source>Cannot read the portable config.json.</source>
       <translation>无法读取便携配置的 config.json。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_array">
-      <location filename="src/config/PortableProfileImporter.cpp" line="385"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="366"></location>
       <source>%1 must be an array.</source>
       <translation>%1 必须是数组。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_string">
-      <location filename="src/config/PortableProfileImporter.cpp" line="367"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="348"></location>
       <source>%1 must be a string.</source>
       <translation>%1 必须是字符串。</translation>
     </message>
     <message id="gamehq.error.portable_import.data_directory_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1013"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="782"></location>
       <source>The portable data directory escapes the selected package root.</source>
       <translation>便携数据目录超出了所选的包根目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_foreign_key_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="953"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="722"></location>
       <source>The staged database failed its foreign-key check.</source>
       <translation>暂存的数据库未通过外键检查。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_integrity_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="942"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="711"></location>
       <source>The staged database failed its integrity check.</source>
       <translation>暂存的数据库未通过完整性检查。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1035"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="804"></location>
       <source>The portable profile has no gamehq.db.</source>
       <translation>便携配置文件中没有 gamehq.db。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_open_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="869"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="638"></location>
       <source>The staged portable database cannot be opened: %1</source>
       <translation>无法打开暂存的便携数据库：%1</translation>
     </message>
     <message id="gamehq.error.portable_import.database_operation_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="31"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="38"></location>
       <source>A portable-profile database operation failed: %1</source>
       <translation>便携配置数据库操作失败：%1</translation>
     </message>
     <message id="gamehq.error.portable_import.database_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="921"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="690"></location>
       <source>Unsupported portable path in database setting %1.</source>
       <translation>数据库设置 %1 中的便携路径不受支持。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="877"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="646"></location>
       <source>The portable database schema cannot be read.</source>
       <translation>无法读取便携数据库架构。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="883"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="652"></location>
       <source>The portable database schema is unsupported.</source>
       <translation>便携数据库架构不受支持。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1107"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="876"></location>
       <source>The portable database cannot be staged.</source>
       <translation>无法暂存便携数据库。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_transaction_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="889"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="658"></location>
       <source>The portable database transaction cannot begin.</source>
       <translation>无法启动便携数据库事务。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_backup_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1176"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="945"></location>
       <source>The empty installed profile cannot be backed up for import.</source>
       <translation>无法为导入备份空的已安装配置文件。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_config_not_default">
-      <location filename="src/config/PortableProfileImporter.cpp" line="621"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="172"></location>
       <source>The installed profile has non-default configuration.</source>
       <translation>已安装配置文件包含非默认配置。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_contains_link">
-      <location filename="src/config/PortableProfileImporter.cpp" line="565"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="113"></location>
       <source>The installed profile contains a symbolic link or junction: %1.</source>
       <translation>已安装配置文件中包含符号链接或联接点：%1。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_data_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="495"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="602"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="150"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="441"></location>
       <source>The installed profile contains unsupported data: %1.</source>
       <translation>已安装配置文件中包含不受支持的数据：%1。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_database_inspection_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="640"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="662"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="194"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="216"></location>
       <source>The installed database cannot be inspected.</source>
       <translation>无法检查已安装的数据库。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_file_exists">
-      <location filename="src/config/PortableProfileImporter.cpp" line="575"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="594"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="123"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="142"></location>
       <source>The installed profile already has its own %1.</source>
       <translation>已安装配置文件中已存在自己的 %1。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_not_empty">
-      <location filename="src/config/PortableProfileImporter.cpp" line="673"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="687"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="227"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="241"></location>
       <source>The installed profile is not empty.</source>
       <translation>已安装配置文件不是空的。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="295"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="302"></location>
       <source>The interrupted portable import could not restore its destination backup.</source>
       <translation>中断的便携导入无法恢复其目标备份。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_root_link">
-      <location filename="src/config/PortableProfileImporter.cpp" line="530"></location>
+      <location filename="src/config/PortableProfileDestination.cpp" line="262"></location>
       <source>The installed profile root must not be a symbolic link or junction.</source>
       <translation>已安装配置文件的根目录不能是符号链接或联接点。</translation>
     </message>
     <message id="gamehq.error.portable_import.game_path_scheme_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="724"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="493"></location>
       <source>A game executable path incorrectly uses portable:/.</source>
       <translation>游戏可执行文件路径错误地使用了 portable:/。</translation>
     </message>
     <message id="gamehq.error.portable_import.hash_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="162"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="169"></location>
       <source>Cannot hash %1.</source>
       <translation>无法计算 %1 的哈希值。</translation>
     </message>
     <message id="gamehq.error.portable_import.installed_copy_required">
-      <location filename="src/ui/AppController_Profile.cpp" line="55"></location>
+      <location filename="src/ui/AppController_Profile.cpp" line="110"></location>
       <source>Portable profiles can only be imported by an installed copy of GameHQ.</source>
       <translation>便携配置文件只能由已安装的 GameHQ 副本导入。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="266"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="273"></location>
       <source>The interrupted portable-import journal is invalid.</source>
       <translation>中断的便携导入日志无效。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_malformed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="245"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="252"></location>
       <source>The interrupted portable-import journal is malformed.</source>
       <translation>中断的便携导入日志格式不正确。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="234"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="241"></location>
       <source>The interrupted portable-import journal cannot be read.</source>
       <translation>无法读取中断的便携导入日志。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_remove_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="318"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="325"></location>
       <source>The recovered portable-import journal could not be removed.</source>
       <translation>无法删除已恢复的便携导入日志。</translation>
     </message>
     <message id="gamehq.error.portable_import.local_folder_required">
-      <location filename="src/ui/AppController_Profile.cpp" line="61"></location>
+      <location filename="src/ui/AppController_Profile.cpp" line="116"></location>
       <source>Select a local folder containing portable GameHQ.</source>
       <translation>请选择包含便携版 GameHQ 的本地文件夹。</translation>
     </message>
     <message id="gamehq.error.portable_import.package_invalid">
-      <location filename="src/ui/AppController_Profile.cpp" line="70"></location>
+      <location filename="src/ui/AppController_Profile.cpp" line="125"></location>
       <source>The selected folder is not a GameHQ portable package.</source>
       <translation>所选文件夹不是 GameHQ 便携包。</translation>
     </message>
     <message id="gamehq.error.portable_import.package_root_canonicalize_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="59"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="66"></location>
       <source>The portable package root cannot be canonicalized.</source>
       <translation>无法规范化便携包根目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="76"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="83"></location>
       <source>A portable path escapes the selected package root.</source>
       <translation>便携路径超出了所选的包根目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="109"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="116"></location>
       <source>A portable:/ path is empty or absolute.</source>
       <translation>portable:/ 路径为空或为绝对路径。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_scheme_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="96"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="103"></location>
       <source>Imported paths must be absolute or use portable:/.</source>
       <translation>导入的路径必须是绝对路径或使用 portable:/。</translation>
     </message>
     <message id="gamehq.error.portable_import.portable_path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="120"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="127"></location>
       <source>A portable:/ path escapes the selected package root.</source>
       <translation>portable:/ 路径超出了所选的包根目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.process_identity_failed">
-      <location filename="src/ui/AppController_Profile.cpp" line="81"></location>
+      <location filename="src/ui/AppController_Profile.cpp" line="136"></location>
       <source>GameHQ could not identify its own process for the import.</source>
       <translation>GameHQ 无法为导入识别自身进程。</translation>
     </message>
     <message id="gamehq.error.portable_import.process_start_failed">
-      <location filename="src/ui/AppController_Profile.cpp" line="91"></location>
+      <location filename="src/ui/AppController_Profile.cpp" line="146"></location>
       <source>GameHQ could not start the portable import process.</source>
       <translation>GameHQ 无法启动便携导入进程。</translation>
     </message>
     <message id="gamehq.error.portable_import.publish_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1200"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="969"></location>
       <source>The staged profile cannot be published.</source>
       <translation>无法发布暂存的配置文件。</translation>
     </message>
     <message id="gamehq.error.portable_import.published_destination_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="282"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="289"></location>
       <source>The published portable-import destination is missing.</source>
       <translation>已发布的便携导入目标不存在。</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_remove_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="206"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="213"></location>
       <source>Portable-import recovery could not remove a transaction directory.</source>
       <translation>便携导入恢复无法删除事务目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1093"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="862"></location>
       <source>%1 Recovery required: %2</source>
       <translation>%1 需要恢复：%2</translation>
     </message>
     <message id="gamehq.error.portable_import.rollback_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1081"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="850"></location>
       <source>The installed profile backup could not be restored.</source>
       <translation>无法恢复已安装配置文件的备份。</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="826"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="595"></location>
       <source>A referenced portable sound file is missing.</source>
       <translation>引用的便携声音文件丢失。</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="838"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="607"></location>
       <source>A referenced sound file could not be staged.</source>
       <translation>无法暂存引用的声音文件。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_changed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1132"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="901"></location>
       <source>The portable source changed during import.</source>
       <translation>便携源在导入过程中发生了变化。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_destination_overlap">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1021"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="790"></location>
       <source>Source and destination profiles must be separate.</source>
       <translation>源配置文件和目标配置文件必须相互独立。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_package_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1004"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="773"></location>
       <source>Select a valid GameHQ portable package root.</source>
       <translation>请选择有效的 GameHQ 便携包根目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="153"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="500"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="160"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="446"></location>
       <source>Cannot read %1 for source verification.</source>
       <translation>无法读取 %1 以验证来源。</translation>
     </message>
     <message id="gamehq.error.portable_import.stage_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="176"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="515"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="1148"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="183"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="461"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="917"></location>
       <source>Cannot stage %1.</source>
       <translation>无法暂存 %1。</translation>
     </message>
     <message id="gamehq.error.portable_import.staging_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="1059"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="828"></location>
       <source>The import staging directory cannot be created.</source>
       <translation>无法创建导入暂存目录。</translation>
     </message>
     <message id="gamehq.error.portable_import.transaction_running">
-      <location filename="src/config/PortableProfileImporter.cpp" line="992"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="761"></location>
       <source>Another portable-profile import is already running.</source>
       <translation>已有另一个便携配置文件导入正在运行。</translation>
     </message>
     <message id="gamehq.error.update.capture_quiescence_timeout">
-      <location filename="src/app/App_UpdateWiring.cpp" line="159"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="153"></location>
       <source>The update was canceled because capture work did not finish safely in time.</source>
       <translation>由于捕获任务未能及时安全完成，更新已取消。</translation>
     </message>
@@ -1001,7 +1016,7 @@
       <translation>GitHub 暂时限制了更新检查。GameHQ 将在 %1 后重试。</translation>
     </message>
     <message id="gamehq.error.update.download.checksum_calculation_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="523"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="535"></location>
       <source>GameHQ could not calculate the update checksum.</source>
       <translation>GameHQ 无法计算更新的校验和。</translation>
     </message>
@@ -1111,7 +1126,7 @@
       <translation>更新下载的大小与发布元数据不一致。</translation>
     </message>
     <message id="gamehq.error.update.download.sha256_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="532"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="545"></location>
       <source>The update package failed SHA-256 verification and was rejected.</source>
       <translation>更新包未通过 SHA-256 验证，已被拒绝。</translation>
     </message>
@@ -1166,12 +1181,13 @@
       <translation>GameHQ 无法将更新下载写入磁盘。</translation>
     </message>
     <message id="gamehq.error.update.install.handshake_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="186"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="183"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="207"></location>
       <source>GameHQ could not prepare the updater handshake.</source>
       <translation>GameHQ 无法准备更新程序握手。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_missing">
-      <location filename="src/updates/UpdateInstaller.cpp" line="172"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="173"></location>
       <source>%1 is missing or cannot run.</source>
       <translation>缺少 %1 或无法运行。</translation>
     </message>
@@ -1181,7 +1197,7 @@
       <translation>更新助手在更新就绪前拒绝了此次更新。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_start_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="198"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="194"></location>
       <source>GameHQ could not start the updater helper.</source>
       <translation>GameHQ 无法启动更新助手。</translation>
     </message>
@@ -1191,48 +1207,48 @@
       <translation>更新助手未能及时确认已就绪。</translation>
     </message>
     <message id="gamehq.error.update.install.manifest_mismatch">
-      <location filename="src/updates/UpdateInstaller.cpp" line="75"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="76"></location>
       <source>The staged package no longer matches the signed manifest.</source>
       <translation>暂存的更新包与签名清单不再匹配。</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_incomplete">
-      <location filename="src/updates/UpdateInstaller.cpp" line="32"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="33"></location>
       <source>The verified update metadata is incomplete.</source>
       <translation>已验证的更新元数据不完整。</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_invalid">
-      <location filename="src/updates/UpdateInstaller.cpp" line="66"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="67"></location>
       <source>The verified update metadata is invalid.</source>
       <translation>已验证的更新元数据无效。</translation>
     </message>
     <message id="gamehq.error.update.install.package_changed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="85"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="86"></location>
       <source>The update package changed before installation: %1</source>
       <translation>更新包在安装前发生了变化：%1</translation>
     </message>
     <message id="gamehq.error.update.install.package_outside_staging">
-      <location filename="src/updates/UpdateInstaller.cpp" line="57"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="58"></location>
       <source>The verified update package is outside GameHQ's staging directory.</source>
       <translation>已验证的更新包位于 GameHQ 的暂存目录之外。</translation>
     </message>
     <message id="gamehq.error.update.install.process_identity_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="109"></location>
-      <location filename="src/updates/UpdateInstaller.cpp" line="118"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="110"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="119"></location>
       <source>GameHQ could not identify its own process for the update.</source>
       <translation>GameHQ 无法为更新识别自身进程。</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_directory_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="94"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="95"></location>
       <source>GameHQ could not create the update transaction directory.</source>
       <translation>GameHQ 无法创建更新事务目录。</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_publish_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="156"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="157"></location>
       <source>GameHQ could not publish the update transaction.</source>
       <translation>GameHQ 无法发布更新事务。</translation>
     </message>
     <message id="gamehq.error.update.maintenance_handoff_failed">
-      <location filename="src/app/App_UpdateWiring.cpp" line="134"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="128"></location>
       <source>GameHQ could not begin update maintenance: %1</source>
       <translation>GameHQ 无法开始更新维护：%1</translation>
     </message>
@@ -1353,19 +1369,19 @@
       <translation>添加文件夹…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1404"></location>
+      <location filename="src/ui/qml/Main.qml" line="1391"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>批量选择</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1398"></location>
+      <location filename="src/ui/qml/Main.qml" line="1385"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>分享</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1400"></location>
+      <location filename="src/ui/qml/Main.qml" line="1387"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>在文件夹中显示</translation>
@@ -1378,7 +1394,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1331"></location>
+      <location filename="src/ui/qml/Main.qml" line="1318"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1387,13 +1403,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 该文件将被移到回收站。监视文件夹中的文件不会被改动。</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1341"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1132"></location>
+      <location filename="src/ui/qml/Main.qml" line="1328"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1141"></location>
       <source>Delete capture?</source>
       <translation>删除该捕获内容？</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="589"></location>
+      <location filename="src/ui/qml/Main.qml" line="576"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1404,7 +1420,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1360"></location>
+      <location filename="src/ui/qml/Main.qml" line="1347"></location>
       <source>Delete selected captures?</source>
       <translation>删除选中的捕获内容？</translation>
     </message>
@@ -1456,27 +1472,27 @@ Files in imported folders are left untouched.</oldsource>
       <translation>%1 查看器</translation>
     </message>
     <message id="gamehq.hdr.detail.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="141"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="187"></location>
       <source>Check the current HDR state of every display.</source>
       <translation>检查每个显示器的当前 HDR 状态。</translation>
     </message>
     <message id="gamehq.hdr.status.active">
-      <location filename="src/ui/AppController_Hdr.cpp" line="127"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="173"></location>
       <source>Windows HDR is active</source>
       <translation>Windows HDR 已启用</translation>
     </message>
     <message id="gamehq.hdr.status.inactive">
-      <location filename="src/ui/AppController_Hdr.cpp" line="132"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="178"></location>
       <source>Windows HDR is inactive</source>
       <translation>Windows HDR 未启用</translation>
     </message>
     <message id="gamehq.hdr.status.no_displays">
-      <location filename="src/ui/AppController_Hdr.cpp" line="121"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="167"></location>
       <source>No displays reported by the graphics driver</source>
       <translation>图形驱动程序未报告任何显示器</translation>
     </message>
     <message id="gamehq.hdr.status.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="115"></location>
+      <location filename="src/ui/AppController_Hdr.cpp" line="161"></location>
       <source>Not checked yet</source>
       <translation>尚未检查</translation>
     </message>
@@ -1967,7 +1983,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>三击</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine.cpp" line="504"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="458"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 已连接到 Windows，但被 HID 筛选驱动程序隐藏，应用无法看到它。</translation>
     </message>
@@ -1987,12 +2003,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ 现已在 HidHide 中获得允许。如果几秒内仍未出现控制器，请拔下后重新连接。</translation>
     </message>
     <message id="gamehq.input.hidden.fix_failed">
-      <location filename="src/input/InputEngine_HidHide.cpp" line="67"></location>
+      <location filename="src/input/InputEngine_HidHide.cpp" line="68"></location>
       <source>Automatic whitelisting failed (code %1). Add GameHQ.exe on the Applications tab of the HidHide Configuration Client instead.</source>
       <translation>自动允许失败（代码 %1）。请改为在 HidHide Configuration Client 的“Applications”选项卡中添加 GameHQ.exe。</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine.cpp" line="495"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="449"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 已连接，但被 HidHide 驱动程序（随 DSX、DS4Windows 或 reWASD 安装）对应用隐藏。</translation>
     </message>
@@ -2113,8 +2129,8 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Windows 将 F12 保留用于调试。请尝试 F10 或 Ctrl+Shift+F10。</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1311"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
+      <location filename="src/ui/qml/Main.qml" line="1298"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="187"></location>
       <source>Choose a folder to watch</source>
       <translation>选择要监视的文件夹</translation>
     </message>
@@ -2127,44 +2143,44 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>关于</translation>
     </message>
     <message id="gamehq.navigation.category.all">
-      <location filename="src/ui/qml/Main.qml" line="212"></location>
+      <location filename="src/ui/qml/Main.qml" line="213"></location>
       <location filename="src/ui/qml/components/DesktopSidebar.qml" line="160"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="31"></location>
       <source>All</source>
       <translation>全部</translation>
     </message>
     <message id="gamehq.navigation.category.clips">
-      <location filename="src/ui/qml/Main.qml" line="220"></location>
+      <location filename="src/ui/qml/Main.qml" line="221"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="39"></location>
       <source>Clips</source>
       <translation>片段</translation>
     </message>
     <message id="gamehq.navigation.category.favorites">
-      <location filename="src/ui/qml/Main.qml" line="216"></location>
+      <location filename="src/ui/qml/Main.qml" line="217"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="35"></location>
       <source>Favorites</source>
       <translation>收藏</translation>
     </message>
     <message id="gamehq.navigation.category.game">
-      <location filename="src/ui/qml/Main.qml" line="222"></location>
+      <location filename="src/ui/qml/Main.qml" line="223"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="41"></location>
       <source>Game</source>
       <translation>游戏</translation>
     </message>
     <message id="gamehq.navigation.category.game_favorites">
-      <location filename="src/ui/qml/Main.qml" line="224"></location>
+      <location filename="src/ui/qml/Main.qml" line="225"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="43"></location>
       <source>Game favorites</source>
       <translation>游戏收藏</translation>
     </message>
     <message id="gamehq.navigation.category.recent">
-      <location filename="src/ui/qml/Main.qml" line="214"></location>
+      <location filename="src/ui/qml/Main.qml" line="215"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="33"></location>
       <source>Recent</source>
       <translation>最近</translation>
     </message>
     <message id="gamehq.navigation.category.screenshots">
-      <location filename="src/ui/qml/Main.qml" line="218"></location>
+      <location filename="src/ui/qml/Main.qml" line="219"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="37"></location>
       <source>Screenshots</source>
       <translation>截图</translation>
@@ -2230,60 +2246,60 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>显示工具</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="336"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="98"></location>
       <source>Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again.</source>
       <translation>部分文件无法删除。它们可能正被其他程序使用。请关闭正在使用这些文件的程序后重试。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="343"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="105"></location>
       <source>The file couldn't be deleted. It may be in use by another program. Close any program using it and try again.</source>
       <translation>无法删除该文件。它可能正被其他程序使用。请关闭正在使用该文件的程序后重试。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="349"></location>
-      <location filename="src/app/App_CaptureWiring.cpp" line="380"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="111"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="142"></location>
       <source>Couldn't delete</source>
       <translation>无法删除</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="367"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="129"></location>
       <source>Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched.</source>
       <oldsource>Some files are in imported folders. GameHQ doesn't delete originals there, so they were left untouched.</oldsource>
       <translation>部分文件位于监视文件夹中。GameHQ 不会删除这些文件夹中的原始文件，因此未对其做任何改动。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="374"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="136"></location>
       <source>This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched.</source>
       <oldsource>This file is in an imported folder. GameHQ doesn't delete originals there, so it was left untouched.</oldsource>
       <translation>此文件位于监视文件夹中。GameHQ 不会删除这些文件夹中的原始文件，因此未对其做任何改动。</translation>
     </message>
     <message id="gamehq.notification.capture_failed.resume_game">
-      <location filename="src/app/App_CaptureWiring.cpp" line="204"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="271"></location>
       <source>Resume the game and try again. No game frame is available for this screenshot.</source>
       <translation>请继续游戏并重试。目前没有可用于截图的游戏画面。</translation>
     </message>
     <message id="gamehq.notification.capture_lost.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="132"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="199"></location>
       <source>It was not added to the library and the file is not on disk.</source>
       <translation>未添加到媒体库，磁盘上也没有该文件。</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="126"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="193"></location>
       <source>The file is in your captures folder, but it could not be added to the library.</source>
       <translation>文件位于你的捕获文件夹中，但无法添加到媒体库。</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="116"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="183"></location>
       <source>Saved to disk, not in library</source>
       <translation>已保存到磁盘，未加入媒体库</translation>
     </message>
     <message id="gamehq.notification.capture_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="246"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="313"></location>
       <source>Capture request received</source>
       <translation>已收到捕获请求</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason">
-      <location filename="src/app/App_CaptureWiring.cpp" line="311"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="378"></location>
       <source>Reason: %1</source>
       <translation>原因：%1</translation>
     </message>
@@ -2338,42 +2354,42 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>目前没有可保存的回放。请继续游戏以录制画面。</translation>
     </message>
     <message id="gamehq.notification.replay_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="148"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="215"></location>
       <source>Replay failed</source>
       <translation>回放失败</translation>
     </message>
     <message id="gamehq.notification.replay_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="241"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="308"></location>
       <source>Replay save requested</source>
       <translation>已请求保存回放</translation>
     </message>
     <message id="gamehq.notification.replay_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="292"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="359"></location>
       <source>Replay saved</source>
       <translation>回放已保存</translation>
     </message>
     <message id="gamehq.notification.screenshot_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="141"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="208"></location>
       <source>Screenshot failed</source>
       <translation>屏幕截图失败</translation>
     </message>
     <message id="gamehq.notification.screenshot_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="183"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="250"></location>
       <source>Screenshot saved</source>
       <translation>屏幕截图已保存</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="300"></location>
+      <location filename="src/app/App.cpp" line="320"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ 已使用默认设置启动。系统保留了之前的设置文件，因此没有丢失任何内容。</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="295"></location>
+      <location filename="src/app/App.cpp" line="315"></location>
       <source>Settings could not be read</source>
       <translation>无法读取设置</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="327"></location>
+      <location filename="src/app/App.cpp" line="347"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>部分界面声音不可用</translation>
     </message>
@@ -2393,7 +2409,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>捕获操作</translation>
     </message>
     <message id="gamehq.overlay.focus_warning">
-      <location filename="src/ui/qml/OverlayWindow.qml" line="332"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="341"></location>
       <source>The game still has focus and may react to controller input</source>
       <translation>游戏仍处于焦点状态，可能会响应手柄输入</translation>
     </message>
@@ -2514,7 +2530,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1 / %2</translation>
     </message>
     <message id="gamehq.release_notes.title">
-      <location filename="src/ui/AppController.cpp" line="141"></location>
+      <location filename="src/ui/AppController.cpp" line="140"></location>
       <source>Release notes</source>
       <translation>发布说明</translation>
     </message>
@@ -2594,7 +2610,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>报告问题</translation>
     </message>
     <message id="gamehq.settings.about.security_privacy">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="936"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="872"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="279"></location>
       <source>Security &amp; privacy</source>
       <translation>安全与隐私</translation>
@@ -2641,234 +2657,244 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>查看系统运行状况、打开诊断资源并恢复设置。</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.copy.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="121"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="152"></location>
       <source>Version, profile mode, and managed paths.</source>
       <translation>版本、配置文件模式以及受管路径。</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.copy.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="119"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="150"></location>
       <source>Copy diagnostic summary</source>
       <translation>复制诊断摘要</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="110"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="141"></location>
       <source>Collect support information or refresh hardware status without changing settings.</source>
       <translation>在不更改设置的情况下收集支持信息或刷新硬件状态。</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="106"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="137"></location>
       <source>Diagnostics</source>
       <translation>诊断</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.import.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="138"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="169"></location>
       <source>Validate, stage, and import a fresh portable profile.</source>
       <translation>验证、暂存并导入一个全新的便携配置文件。</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.import.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="136"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="167"></location>
       <source>Import portable profile</source>
       <translation>导入便携配置文件</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.refresh.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="160"></location>
       <source>Recheck HDR and capture capabilities.</source>
       <translation>重新检查 HDR 与捕获能力。</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.refresh.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="127"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="158"></location>
       <source>Refresh display status</source>
       <translation>刷新显示器状态</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.title">
       <location filename="src/ui/qml/components/DesktopSidebar.qml" line="454"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="108"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="139"></location>
       <source>Tools</source>
       <translation>工具</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.active">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="63"></location>
       <source>HDR active</source>
       <translation>HDR 已启用</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="183"></location>
       <source>Technical adapter and fallback details are available when troubleshooting capture output.</source>
       <translation>排查捕获输出问题时，可查看适配器与回退方案的技术细节。</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.disclosure">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="155"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="186"></location>
       <source>Technical HDR details</source>
       <translation>HDR 技术详情</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="146"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="177"></location>
       <source>Display capture</source>
       <translation>显示器捕获</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.inactive">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="58"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="65"></location>
       <source>HDR inactive</source>
       <translation>HDR 未启用</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="148"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="179"></location>
       <source>HDR details</source>
       <translation>HDR 详情</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="37"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="44"></location>
       <source>A concise view of the environment GameHQ is currently using.</source>
       <translation>简要展示 GameHQ 当前使用的环境。</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="33"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="40"></location>
       <source>Overview</source>
       <translation>概览</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.storage">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="65"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="72"></location>
       <source>Storage</source>
       <translation>存储</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.system">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="49"></location>
       <source>System</source>
       <translation>系统</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="35"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="42"></location>
       <source>System status</source>
       <translation>系统状态</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.version">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="73"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="80"></location>
       <source>Version</source>
       <translation>版本</translation>
     </message>
     <message id="gamehq.settings.advanced.portable_folder.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="274"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="312"></location>
       <source>Select the GameHQ portable folder</source>
       <translation>选择 GameHQ 便携版文件夹</translation>
     </message>
     <message id="gamehq.settings.advanced.profile.installed">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="49"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="56"></location>
       <source>Installed profile</source>
       <translation>已安装配置文件</translation>
     </message>
     <message id="gamehq.settings.advanced.profile.portable">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="47"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="54"></location>
       <source>Portable profile</source>
       <translation>便携配置文件</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.action">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="261"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="292"></location>
       <source>Restore all</source>
       <translation>全部恢复</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="257"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="288"></location>
       <source>Return every configuration category to its default values.</source>
       <translation>将所有配置类别恢复为默认值。</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="255"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="286"></location>
       <source>Restore all settings</source>
       <translation>恢复所有设置</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.category.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="213"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="244"></location>
       <source>Return only the selected category to its defaults.</source>
       <translation>仅将选定的类别恢复为默认值。</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.category.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="211"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="242"></location>
       <source>Restore one category</source>
       <translation>恢复单个类别</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="205"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="236"></location>
       <source>Restoring settings never deletes captures, favorites, watched media, or database records.</source>
       <translation>恢复设置绝不会删除捕获内容、收藏、监视的媒体或数据库记录。</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="200"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="231"></location>
       <source>Recovery</source>
       <translation>恢复</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.feedback">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="235"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="266"></location>
       <source>Feedback</source>
       <translation>反馈</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.action">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="247"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="278"></location>
       <source>Restore input</source>
       <translation>恢复输入</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="244"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="275"></location>
       <source>Return controller, keyboard, and mouse overrides to built-in defaults.</source>
       <translation>将手柄、键盘和鼠标的自定义设置恢复为内置默认值。</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="242"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="273"></location>
       <source>Restore input bindings</source>
       <translation>恢复输入绑定</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.options">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="208"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="239"></location>
       <source>Restore options</source>
       <translation>恢复选项</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="202"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="233"></location>
       <source>Restore</source>
       <translation>恢复</translation>
     </message>
+    <message id="gamehq.settings.advanced.resources.choose_logs">
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="305"></location>
+      <source>Choose the logs folder</source>
+      <translation>选择日志文件夹</translation>
+    </message>
     <message id="gamehq.settings.advanced.resources.data">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="97"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="128"></location>
       <source>Data folder</source>
       <translation>数据文件夹</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="88"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="95"></location>
       <source>Open GameHQ-owned folders used for logs, configuration, database, and support data.</source>
       <translation>打开 GameHQ 用于日志、配置、数据库和支持数据的自有文件夹。</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="84"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="91"></location>
       <source>Resources</source>
       <translation>资源</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.logs">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="98"></location>
       <source>Logs folder</source>
       <translation>日志文件夹</translation>
     </message>
+    <message id="gamehq.settings.advanced.resources.logs_pending">
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="110"></location>
+      <source>Selected folder: %1. Restart GameHQ to use it if available.</source>
+      <translation>所选文件夹：%1。重启 GameHQ 后，如果该文件夹可用，就会使用它。</translation>
+    </message>
     <message id="gamehq.settings.advanced.resources.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="86"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="93"></location>
       <source>Locations</source>
       <translation>位置</translation>
     </message>
     <message id="gamehq.settings.advanced.status.healthy">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="67"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="74"></location>
       <source>Healthy</source>
       <translation>正常</translation>
     </message>
     <message id="gamehq.settings.advanced.status.ready">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="44"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="830"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="51"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="766"></location>
       <source>Ready</source>
       <translation>就绪</translation>
     </message>
     <message id="gamehq.settings.advanced.storage.available">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="69"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="76"></location>
       <source>Managed folders available</source>
       <translation>受管文件夹可用</translation>
     </message>
     <message id="gamehq.settings.advanced.version.current">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="76"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="83"></location>
       <source>Current installation</source>
       <translation>当前安装</translation>
     </message>
@@ -3051,11 +3077,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.capture.storage.choose_clips">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="267"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="176"></location>
       <source>Choose the clips folder</source>
       <translation>选择片段文件夹</translation>
     </message>
     <message id="gamehq.settings.capture.storage.choose_screenshots">
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="260"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="173"></location>
       <source>Choose the screenshots folder</source>
       <translation>选择截图文件夹</translation>
     </message>
@@ -3102,14 +3130,14 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.category.capture">
       <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="53"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="223"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="60"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="254"></location>
       <source>Capture</source>
       <translation>捕获</translation>
     </message>
     <message id="gamehq.settings.category.general">
       <location filename="src/ui/qml/SettingsView.qml" line="13"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="217"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="248"></location>
       <source>General</source>
       <translation>常规</translation>
     </message>
@@ -3132,7 +3160,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.category.replay">
       <location filename="src/ui/qml/SettingsView.qml" line="17"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="229"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="260"></location>
       <source>Replay</source>
       <translation>回放</translation>
     </message>
@@ -3493,54 +3521,54 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>常规</translation>
     </message>
     <message id="gamehq.settings.input.bindings.action_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="492"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="428"></location>
       <source>%1 · %2</source>
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.settings.input.bindings.assignment_heading">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="533"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="469"></location>
       <source>Input assignments</source>
       <translation>输入分配</translation>
     </message>
     <message id="gamehq.settings.input.bindings.assignment_hint">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="542"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="478"></location>
       <source>Both slots can be active. Select one to edit.</source>
       <translation>两个槽位可以同时生效。选择其中一个进行编辑。</translation>
     </message>
     <message id="gamehq.settings.input.bindings.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="437"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="373"></location>
       <source>Primary and secondary slots are independent. Contexts can reuse the same input safely.</source>
       <translation>主槽位和副槽位相互独立。不同上下文可以安全地复用同一输入。</translation>
     </message>
     <message id="gamehq.settings.input.bindings.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="433"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="369"></location>
       <source>Bindings</source>
       <translation>绑定</translation>
     </message>
     <message id="gamehq.settings.input.bindings.fixed">
       <location filename="src/ui/qml/components/BindingCard.qml" line="250"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="567"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="584"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="503"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="520"></location>
       <source>Fixed</source>
       <translation>固定</translation>
     </message>
     <message id="gamehq.settings.input.bindings.primary">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="561"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="497"></location>
       <source>Primary</source>
       <translation>主</translation>
     </message>
     <message id="gamehq.settings.input.bindings.secondary">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="578"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="514"></location>
       <source>Secondary</source>
       <translation>副</translation>
     </message>
     <message id="gamehq.settings.input.bindings.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="435"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="371"></location>
       <source>Assignments</source>
       <translation>分配</translation>
     </message>
     <message id="gamehq.settings.input.capture.waiting">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="629"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="565"></location>
       <source>Waiting for input</source>
       <translation>等待输入</translation>
     </message>
@@ -3595,47 +3623,47 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>设备类型</translation>
     </message>
     <message id="gamehq.settings.input.gestures.combination_window">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="335"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="52"></location>
       <source>Combination window</source>
       <translation>组合时间窗口</translation>
     </message>
     <message id="gamehq.settings.input.gestures.combination_window_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="337"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="54"></location>
       <source>How long the first button of a combination waits for the second one.</source>
       <translation>组合中第一个按键等待第二个按键的时长。</translation>
     </message>
     <message id="gamehq.settings.input.gestures.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="294"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="11"></location>
       <source>How long GameHQ waits before it decides what a button press meant.</source>
       <translation>GameHQ 在判定按钮按下操作的含义前要等待多久。</translation>
     </message>
     <message id="gamehq.settings.input.gestures.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="290"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="7"></location>
       <source>Gestures</source>
       <translation>手势</translation>
     </message>
     <message id="gamehq.settings.input.gestures.hold_time">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="297"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="14"></location>
       <source>Hold time</source>
       <translation>长按时长</translation>
     </message>
     <message id="gamehq.settings.input.gestures.hold_time_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="299"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="16"></location>
       <source>How long a button must be held for a hold action. A completed hold consumes the tap.</source>
       <translation>触发长按操作需要按住按键多长时间。完成的长按会占用该次单击。</translation>
     </message>
     <message id="gamehq.settings.input.gestures.multi_tap">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="316"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="33"></location>
       <source>Multi-tap interval</source>
       <translation>连击间隔</translation>
     </message>
     <message id="gamehq.settings.input.gestures.multi_tap_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="318"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="35"></location>
       <source>How long a single tap waits when the same button also has a double or triple tap.</source>
       <translation>当同一按键还设置了双击或三击时，单击需要等待多长时间。</translation>
     </message>
     <message id="gamehq.settings.input.gestures.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="292"></location>
+      <location filename="src/ui/qml/settings/InputGestureTimingSection.qml" line="9"></location>
       <source>Gesture timing</source>
       <translation>手势时间</translation>
     </message>
@@ -3651,94 +3679,94 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>自动修复</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="178"></location>
+      <location filename="src/ui/qml/Main.qml" line="179"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="128"></location>
       <source>Controller hidden</source>
       <translation>手柄被隐藏</translation>
     </message>
     <message id="gamehq.settings.input.modern.auto">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="793"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="729"></location>
       <source>Auto</source>
       <translation>自动</translation>
     </message>
     <message id="gamehq.settings.input.modern.device_layout_changed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="804"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="740"></location>
       <source>%1 button layout changed</source>
       <translation>%1 按钮布局已更改</translation>
     </message>
     <message id="gamehq.settings.input.modern.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="776"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="712"></location>
       <source>Modern controllers</source>
       <translation>现代手柄</translation>
     </message>
     <message id="gamehq.settings.input.modern.guide.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="854"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="790"></location>
       <source>Learn about View and true Share buttons, probe results, reconnects, gestures, and combinations.</source>
       <translation>了解 View 键与真正的 Share 键、探测结果、重新连接、手势和组合键。</translation>
     </message>
     <message id="gamehq.settings.input.modern.guide.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="852"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="788"></location>
       <source>Controller compatibility guide</source>
       <translation>手柄兼容性指南</translation>
     </message>
     <message id="gamehq.settings.input.modern.layout_warning">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="781"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="717"></location>
       <source>A controller layout changed. Review its extra-button assignments before using them.</source>
       <translation>某个手柄的按键布局已更改。使用前请检查其额外按键的分配。</translation>
     </message>
     <message id="gamehq.settings.input.modern.legacy_fallback">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="827"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="763"></location>
       <source>Legacy fallback</source>
       <translation>旧版回退</translation>
     </message>
     <message id="gamehq.settings.input.modern.off">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="795"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="731"></location>
       <source>Off</source>
       <translation>关闭</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.copy">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="844"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="780"></location>
       <source>Copy report</source>
       <translation>复制报告</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="841"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="777"></location>
       <source>Copies anonymous identity, providers, Share/Guide availability, extra buttons, and layout state—never serials or full device paths.</source>
       <translation>复制匿名标识、提供程序、Share/Guide 键可用性、额外按键和布局状态 — 绝不包含序列号或完整设备路径。</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="839"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="775"></location>
       <source>Compatibility report</source>
       <translation>兼容性报告</translation>
     </message>
     <message id="gamehq.settings.input.modern.review_buttons">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="808"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="744"></location>
       <source>Review buttons</source>
       <translation>检查按键</translation>
     </message>
     <message id="gamehq.settings.input.modern.runtime">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="821"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="757"></location>
       <source>GameInput runtime</source>
       <translation>GameInput 运行时</translation>
     </message>
     <message id="gamehq.settings.input.modern.support.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="788"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="724"></location>
       <source>Auto uses the bundled GameInput runtime with a safe legacy fallback; Off disables GameInput.</source>
       <translation>“自动”使用捆绑的 GameInput 运行时，并提供安全的旧版回退；“关闭”会禁用 GameInput。</translation>
     </message>
     <message id="gamehq.settings.input.modern.support.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="786"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="722"></location>
       <source>Modern controller support</source>
       <translation>现代手柄支持</translation>
     </message>
     <message id="gamehq.settings.input.modern.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="778"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="714"></location>
       <source>GameInput support</source>
       <translation>GameInput 支持</translation>
     </message>
     <message id="gamehq.settings.input.modern.use_current_layout">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="814"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="750"></location>
       <source>Use current layout</source>
       <translation>使用当前布局</translation>
     </message>
@@ -3849,102 +3877,102 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>要恢复所有输入绑定吗？</translation>
     </message>
     <message id="gamehq.settings.input.restore_displayed.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="886"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="822"></location>
       <source>Only the currently displayed device/profile overrides will be removed.</source>
       <translation>仅会删除当前显示的设备/配置的自定义设置。</translation>
     </message>
     <message id="gamehq.settings.input.restore_displayed.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="884"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="820"></location>
       <source>Restore displayed bindings?</source>
       <translation>要恢复当前显示的绑定吗？</translation>
     </message>
     <message id="gamehq.settings.input.steam.capture.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="729"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="665"></location>
       <source>If Steam Input is on for this game, remove the Steam binding on this button in the game's controller layout.</source>
       <translation>如果此游戏开启了 Steam Input，请在游戏的手柄布局中移除此按钮的 Steam 绑定。</translation>
     </message>
     <message id="gamehq.settings.input.steam.capture.open">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="732"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="668"></location>
       <source>Open Steam controller layout</source>
       <translation>打开 Steam 手柄布局</translation>
     </message>
     <message id="gamehq.settings.input.steam.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="693"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="629"></location>
       <source>Steam Input may also send a GameHQ controller shortcut to a Steam game, so one press can trigger both. GameHQ never changes Steam settings.</source>
       <translation>Steam Input 也可能把 GameHQ 的手柄快捷键发送给 Steam 游戏，因此按一次可能会同时触发两者。GameHQ 从不更改 Steam 设置。</translation>
     </message>
     <message id="gamehq.settings.input.steam.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="689"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="625"></location>
       <source>Steam</source>
       <translation>Steam</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="706"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="642"></location>
       <source>Current game</source>
       <translation>当前游戏</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.none">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="711"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="647"></location>
       <source>No Steam game is in session.</source>
       <translation>没有正在运行的 Steam 游戏。</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.pending">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="719"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="655"></location>
       <source>%1: Steam Input may also send this GameHQ shortcut to the game.</source>
       <translation>%1：Steam Input 也可能把此 GameHQ 快捷键发送到游戏。</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.reviewed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="722"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="658"></location>
       <source>%1: reviewed. This help returns if these shortcuts change.</source>
       <translation>%1：已检查。如果这些快捷键发生变化，此帮助会再次出现。</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.unbound">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="715"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="651"></location>
       <source>%1: no GameHQ shortcut uses Create / Share or PS.</source>
       <translation>%1：没有 GameHQ 快捷键使用 Create / Share 或 PS。</translation>
     </message>
     <message id="gamehq.settings.input.steam.guide.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="741"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="677"></location>
       <source>Steam sets this button for all games. In Steam's controller settings, review the Guide Button Chord Layout.</source>
       <translation>Steam 会为所有游戏设置此按钮。请在 Steam 的控制器设置中检查“Guide Button Chord Layout”。</translation>
     </message>
     <message id="gamehq.settings.input.steam.guide.open">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="744"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="680"></location>
       <source>Open Steam controller settings</source>
       <translation>打开 Steam 控制器设置</translation>
     </message>
     <message id="gamehq.settings.input.steam.help.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="700"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="636"></location>
       <source>Explain when a Create / Share or PS shortcut may also reach the game through Steam Input.</source>
       <translation>说明 Create / Share 或 PS 上的快捷键何时可能也会通过 Steam Input 发送到游戏。</translation>
     </message>
     <message id="gamehq.settings.input.steam.help.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="698"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="634"></location>
       <source>Steam Input conflict help</source>
       <translation>Steam Input 冲突帮助</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="755"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="691"></location>
       <source>Mark this game as reviewed, or hide this help for it.</source>
       <translation>请将此游戏标记为已检查，或为此游戏隐藏此帮助。</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.done">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="760"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="696"></location>
       <source>I've reviewed it</source>
       <translation>我已检查</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.hide">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="766"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="702"></location>
       <source>Don't show for this game</source>
       <translation>此游戏不再显示</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="753"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="689"></location>
       <source>Reviewed in Steam?</source>
       <translation>已在 Steam 中检查？</translation>
     </message>
     <message id="gamehq.settings.input.steam.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="691"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="627"></location>
       <source>Steam Input</source>
       <translation>Steam Input</translation>
     </message>
@@ -4056,122 +4084,122 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>界面语言</translation>
     </message>
     <message id="gamehq.settings.library.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="13"></location>
       <source>Review every folder GameHQ manages or scans for media.</source>
       <translation>查看 GameHQ 管理或扫描媒体的每一个文件夹。</translation>
     </message>
     <message id="gamehq.settings.library.imports.add">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="85"></location>
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="106"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="141"></location>
       <source>Add watched folder</source>
       <translation>添加监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.count" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="72"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="93"></location>
       <source>%n watched folder(s)</source>
       <translation>
         <numerusform>%n 个监视文件夹</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.imports.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="74"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="95"></location>
       <source>External folders are scanned read-only and never become GameHQ output locations.</source>
       <translation>外部文件夹仅以只读方式扫描，绝不会成为 GameHQ 的输出位置。</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="82"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="103"></location>
       <source>Add folders created by Steam, OBS, Xbox Game Bar, or another capture tool.</source>
       <translation>添加由 Steam、OBS、Xbox Game Bar 或其他捕获工具创建的文件夹。</translation>
     </message>
     <message id="gamehq.settings.library.imports.empty.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="80"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="101"></location>
       <source>No watched folders yet</source>
       <translation>尚无监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="68"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="89"></location>
       <source>Imports</source>
       <translation>导入</translation>
     </message>
     <message id="gamehq.settings.library.imports.folder">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="97"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="118"></location>
       <source>Watched folder</source>
       <translation>监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.imports.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="70"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="91"></location>
       <source>Watched folders</source>
       <translation>监视文件夹</translation>
     </message>
     <message id="gamehq.settings.library.rescan">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="15"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="17"></location>
       <source>Rescan now</source>
       <translation>立即重新扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.added" numerus="yes">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="139"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="160"></location>
       <source>%n new capture(s) added</source>
       <translation>
         <numerusform>已添加 %n 个新捕获内容</numerusform>
       </translation>
     </message>
     <message id="gamehq.settings.library.scan.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="143"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="164"></location>
       <source>Rescan checks current, previous, and watched locations for media missing from the library.</source>
       <translation>重新扫描会检查当前位置、以前的位置和监视位置，查找媒体库中缺失的媒体。</translation>
     </message>
     <message id="gamehq.settings.library.scan.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="128"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="149"></location>
       <source>Last scan</source>
       <translation>上次扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.not_scanned">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="132"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="153"></location>
       <source>Not scanned this session</source>
       <translation>本次会话尚未扫描</translation>
     </message>
     <message id="gamehq.settings.library.scan.up_to_date">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="136"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="157"></location>
       <source>Library is up to date</source>
       <translation>媒体库已是最新</translation>
     </message>
     <message id="gamehq.settings.library.storage.active_count">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="34"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="42"></location>
       <source>2 active</source>
       <translation>2 个使用中</translation>
     </message>
     <message id="gamehq.settings.library.storage.description">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="36"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="44"></location>
       <source>Current output folders and earlier roots remain scanned so past media stays visible.</source>
       <translation>当前输出文件夹和早前的根目录仍会被扫描，因此以往的媒体依然可见。</translation>
     </message>
     <message id="gamehq.settings.library.storage.eyebrow">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="30"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="38"></location>
       <source>Storage</source>
       <translation>存储</translation>
     </message>
     <message id="gamehq.settings.library.storage.previous_location">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="58"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
       <source>Previous location</source>
       <translation>上一个位置</translation>
     </message>
     <message id="gamehq.settings.library.storage.replay_clips">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="46"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="56"></location>
       <source>Replay clips</source>
       <translation>回放片段</translation>
     </message>
     <message id="gamehq.settings.library.storage.screenshots">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="48"></location>
       <source>Screenshots</source>
       <translation>屏幕截图</translation>
     </message>
     <message id="gamehq.settings.library.storage.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="32"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="40"></location>
       <source>Managed locations</source>
       <translation>受管位置</translation>
     </message>
     <message id="gamehq.settings.library.title">
-      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="9"></location>
+      <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="11"></location>
       <source>Library</source>
       <translation>媒体库</translation>
     </message>
@@ -4291,12 +4319,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>内置默认设置</translation>
     </message>
     <message id="gamehq.settings.presets.delete.confirm">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="424"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="360"></location>
       <source>"%1" will be deleted. This cannot be undone.</source>
       <translation>预设“%1”将被删除。此操作无法撤销。</translation>
     </message>
     <message id="gamehq.settings.presets.delete.in_use">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="421"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="357"></location>
       <source>"%1" is used elsewhere. Pick the preset that takes over its users.</source>
       <translation>预设“%1”仍被其他地方使用。请选择要接手其映射的预设。</translation>
     </message>
@@ -4316,7 +4344,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>此组中没有其他预设可接手其映射。请先创建一个预设。</translation>
     </message>
     <message id="gamehq.settings.presets.delete.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="418"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="354"></location>
       <source>Delete preset</source>
       <translation>删除预设</translation>
     </message>
@@ -4326,22 +4354,22 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>预设是可重复使用的映射配置。可以为设备或游戏分配一个预设。</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="390"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="326"></location>
       <source>Name the copy.</source>
       <translation>为副本命名。</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="388"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="324"></location>
       <source>Duplicate preset</source>
       <translation>复制预设</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate_target.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="400"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="336"></location>
       <source>Name the copy that this controller will use.</source>
       <translation>为此手柄要使用的副本命名。</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate_target.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="398"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="334"></location>
       <source>Duplicate for this controller</source>
       <translation>为此手柄复制</translation>
     </message>
@@ -4422,12 +4450,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>切换预设前，请完成或取消当前编辑。</translation>
     </message>
     <message id="gamehq.settings.presets.more.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="360"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="296"></location>
       <source>Choose what to do with "%1".</source>
       <translation>选择要对预设“%1”执行的操作。</translation>
     </message>
     <message id="gamehq.settings.presets.more.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="358"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="294"></location>
       <source>Preset actions</source>
       <translation>预设操作</translation>
     </message>
@@ -4438,17 +4466,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>名称</translation>
     </message>
     <message id="gamehq.settings.presets.new.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="370"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="306"></location>
       <source>Name the new preset. You can rename it later.</source>
       <translation>为新预设命名。之后可以重命名。</translation>
     </message>
     <message id="gamehq.settings.presets.new.suggested">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="373"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="309"></location>
       <source>My mappings</source>
       <translation>我的映射</translation>
     </message>
     <message id="gamehq.settings.presets.new.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="368"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="304"></location>
       <source>New preset</source>
       <translation>新建预设</translation>
     </message>
@@ -4523,12 +4551,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>无法保存该更改。未做任何修改。</translation>
     </message>
     <message id="gamehq.settings.presets.rename.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="381"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="317"></location>
       <source>Enter the new name for this preset.</source>
       <translation>请输入此预设的新名称。</translation>
     </message>
     <message id="gamehq.settings.presets.rename.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="379"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="315"></location>
       <source>Rename preset</source>
       <translation>重命名预设</translation>
     </message>
@@ -5264,7 +5292,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ 无法确认是否已发送。请先检查，再重新分享。</translation>
     </message>
     <message id="gamehq.share.provider.clipboard">
-      <location filename="src/share/providers/ClipboardShareProvider.cpp" line="24"></location>
+      <location filename="src/share/providers/ClipboardShareProvider.cpp" line="29"></location>
       <source>Copy to clipboard</source>
       <translation>复制到剪贴板</translation>
     </message>
@@ -5364,68 +5392,68 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>分享</translation>
     </message>
     <message id="gamehq.startup.fatal.another_copy_running">
-      <location filename="src/main.cpp" line="373"></location>
+      <location filename="src/main.cpp" line="384"></location>
       <source>GameHQ cannot start while another copy of GameHQ or its installer is running.</source>
       <translation>另一个 GameHQ 副本或其安装程序正在运行，GameHQ 无法启动。</translation>
     </message>
     <message id="gamehq.startup.fatal.details_hint">
-      <location filename="src/main.cpp" line="90"></location>
+      <location filename="src/main.cpp" line="87"></location>
       <source>For details, see:</source>
       <translation>详细信息请参阅：</translation>
     </message>
     <message id="gamehq.startup.fatal.init_failed">
-      <location filename="src/main.cpp" line="435"></location>
+      <location filename="src/main.cpp" line="446"></location>
       <source>GameHQ could not start.</source>
       <translation>GameHQ 无法启动。</translation>
     </message>
     <message id="gamehq.startup.fatal.update_in_progress">
-      <location filename="src/main.cpp" line="337"></location>
+      <location filename="src/main.cpp" line="303"></location>
       <source>A GameHQ update is being installed. Start GameHQ again when it has finished.</source>
       <translation>正在安装 GameHQ 更新。请在安装完成后重新启动 GameHQ。</translation>
     </message>
     <message id="gamehq.startup.fatal.update_recovery_failed">
-      <location filename="src/main.cpp" line="305"></location>
+      <location filename="src/main.cpp" line="320"></location>
       <source>GameHQ could not finish recovering from an interrupted update, so it cannot start.</source>
       <translation>GameHQ 无法完成从中断的更新中恢复，因此无法启动。</translation>
     </message>
     <message id="gamehq.startup.portable_import.failed_title">
-      <location filename="src/main.cpp" line="272"></location>
+      <location filename="src/main.cpp" line="269"></location>
       <source>Portable import failed</source>
       <translation>便携版配置导入失败</translation>
     </message>
     <message id="gamehq.startup.portable_import.installed_copy_required">
-      <location filename="src/main.cpp" line="239"></location>
+      <location filename="src/main.cpp" line="236"></location>
       <source>Run portable import from an installed copy of GameHQ.</source>
       <translation>请从已安装的 GameHQ 副本运行便携导入。</translation>
     </message>
     <message id="gamehq.startup.portable_import.instance_running">
-      <location filename="src/main.cpp" line="251"></location>
+      <location filename="src/main.cpp" line="248"></location>
       <source>Another GameHQ instance is running, so the portable import cannot start.</source>
       <translation>另一个 GameHQ 实例正在运行，因此无法启动便携导入。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_argument_incomplete">
-      <location filename="src/main.cpp" line="111"></location>
+      <location filename="src/main.cpp" line="108"></location>
       <source>The portable import parent-process argument is incomplete.</source>
       <translation>便携导入的父进程参数不完整。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_identifier_invalid">
-      <location filename="src/main.cpp" line="139"></location>
-      <location filename="src/main.cpp" line="145"></location>
+      <location filename="src/main.cpp" line="136"></location>
+      <location filename="src/main.cpp" line="142"></location>
       <source>The portable import parent-process identifier is invalid.</source>
       <translation>便携导入的父进程标识符无效。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_still_running">
-      <location filename="src/main.cpp" line="125"></location>
+      <location filename="src/main.cpp" line="122"></location>
       <source>The running GameHQ instance did not close in time.</source>
       <translation>正在运行的 GameHQ 实例未能及时关闭。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_unverifiable">
-      <location filename="src/main.cpp" line="132"></location>
+      <location filename="src/main.cpp" line="129"></location>
       <source>GameHQ could not confirm that the previous instance has closed.</source>
       <translation>GameHQ 无法确认上一个实例已经关闭。</translation>
     </message>
     <message id="gamehq.startup.portable_import.source_missing">
-      <location filename="src/main.cpp" line="233"></location>
+      <location filename="src/main.cpp" line="230"></location>
       <source>The portable import source folder is missing.</source>
       <translation>便携导入的源文件夹不存在。</translation>
     </message>
@@ -5450,37 +5478,37 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Steam Input 也可能使用此按钮</translation>
     </message>
     <message id="gamehq.tray.automatic_capture">
-      <location filename="src/tray/TrayIcon.cpp" line="309"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="347"></location>
       <source>Return to Automatic Capture</source>
       <translation>恢复自动捕获</translation>
     </message>
     <message id="gamehq.tray.exit">
-      <location filename="src/tray/TrayIcon.cpp" line="313"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="351"></location>
       <source>Exit</source>
       <translation>退出</translation>
     </message>
     <message id="gamehq.tray.open_gallery">
-      <location filename="src/tray/TrayIcon.cpp" line="288"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="326"></location>
       <source>Open Gallery</source>
       <translation>打开图库</translation>
     </message>
     <message id="gamehq.tray.pin_current_game">
-      <location filename="src/tray/TrayIcon.cpp" line="303"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="341"></location>
       <source>Pin Current Game</source>
       <translation>固定当前游戏</translation>
     </message>
     <message id="gamehq.tray.rescan_captures">
-      <location filename="src/tray/TrayIcon.cpp" line="292"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="330"></location>
       <source>Rescan Captures</source>
       <translation>重新扫描捕获内容</translation>
     </message>
     <message id="gamehq.tray.save_replay">
-      <location filename="src/tray/TrayIcon.cpp" line="300"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="338"></location>
       <source>Save Replay</source>
       <translation>保存回放</translation>
     </message>
     <message id="gamehq.tray.select_capture_target">
-      <location filename="src/tray/TrayIcon.cpp" line="306"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="344"></location>
       <source>Select Capture Target</source>
       <translation>选择捕获目标</translation>
     </message>
@@ -5575,7 +5603,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>窗口：%1</translation>
     </message>
     <message id="gamehq.tray.take_screenshot">
-      <location filename="src/tray/TrayIcon.cpp" line="296"></location>
+      <location filename="src/tray/TrayIcon.cpp" line="334"></location>
       <source>Take Screenshot</source>
       <translation>截取屏幕截图</translation>
     </message>
@@ -5664,7 +5692,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.update.check_again">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="379"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1231"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1167"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="209"></location>
       <source>Check again</source>
       <translation>重新检查</translation>
@@ -5790,12 +5818,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>上次检查 %1</translation>
     </message>
     <message id="gamehq.update.last_checked_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="763"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="699"></location>
       <source>%1  %2</source>
       <translation>%1  %2</translation>
     </message>
     <message id="gamehq.update.new_version_available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="792"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="728"></location>
       <source>New version available</source>
       <translation>新版本可用</translation>
     </message>
@@ -5852,7 +5880,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>已发布 %1</translation>
     </message>
     <message id="gamehq.update.remind_later">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1082"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1018"></location>
       <source>Remind me later</source>
       <translation>稍后提醒我</translation>
     </message>
@@ -5884,7 +5912,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>SHA-256 可以检测文件损坏，但无法检测 GitHub 账户是否遭到入侵。</translation>
     </message>
     <message id="gamehq.update.skip_this_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1096"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1032"></location>
       <source>Skip this version</source>
       <translation>跳过此版本</translation>
     </message>
@@ -5948,7 +5976,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ %1 现已可用。</translation>
     </message>
     <message id="gamehq.update.versions">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1132"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1068"></location>
       <source>VERSIONS</source>
       <translation>版本</translation>
     </message>

@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Dialogs
+import QtQuick.Layouts
 import GameHQ
 import "../components"
 
 SettingsPage {
     id: root
+    property string locationError: ""
     //% "Library"
     pageTitle: qsTrId("gamehq.settings.library.title")
     //% "Review every folder GameHQ manages or scans for media."
@@ -25,6 +27,12 @@ SettingsPage {
         Qt.openUrlExternally("file:///" + path.replace(/\\/g, "/"))
     }
 
+    function chooseCaptureFolder(kind) {
+        locationError = ""
+        captureFolderDialog.captureKind = kind
+        captureFolderDialog.open()
+    }
+
     SettingsSection {
         //% "Storage"
         eyebrow: qsTrId("gamehq.settings.library.storage.eyebrow")
@@ -39,13 +47,26 @@ SettingsPage {
             //% "Screenshots"
             label: qsTrId("gamehq.settings.library.storage.screenshots")
             path: app.screenshotsRoot
+            showChange: true
+            onChangeRequested: root.chooseCaptureFolder("screenshots")
             onOpenRequested: root.openFolder(app.screenshotsRoot)
         }
         SettingsPathRow {
             //% "Replay clips"
             label: qsTrId("gamehq.settings.library.storage.replay_clips")
             path: app.clipsRoot
+            showChange: true
+            onChangeRequested: root.chooseCaptureFolder("clips")
             onOpenRequested: root.openFolder(app.clipsRoot)
+        }
+        Text {
+            visible: root.locationError.length > 0
+            text: root.locationError
+            color: Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
         Repeater {
             model: app.managedRoots.filter(function(path) {
@@ -141,6 +162,23 @@ SettingsPage {
         variant: "compact"
         //% "Rescan checks current, previous, and watched locations for media missing from the library."
         description: qsTrId("gamehq.settings.library.scan.description")
+    }
+
+    FolderDialog {
+        id: captureFolderDialog
+        property string captureKind: "screenshots"
+        title: {
+            if (captureKind === "screenshots") {
+                //% "Choose the screenshots folder"
+                return qsTrId("gamehq.settings.capture.storage.choose_screenshots")
+            }
+            //% "Choose the clips folder"
+            return qsTrId("gamehq.settings.capture.storage.choose_clips")
+        }
+        onAccepted: {
+            root.locationError = app.setCaptureRoot(captureKind, selectedFolder)
+            sounds.play(root.locationError.length > 0 ? "error" : "confirm")
+        }
     }
 
     FolderDialog {

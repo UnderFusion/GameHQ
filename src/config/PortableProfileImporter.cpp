@@ -1,4 +1,5 @@
 #include "config/PortableProfileImporter.h"
+#include "config/ConfigKeys.h"
 #include "config/PortableProfileDestination.h"
 #include <QDebug>
 #include <QDirIterator>
@@ -330,6 +331,9 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
 
 bool rewriteConfig(QJsonObject& config, const QString& sourceRoot, QString& error)
 {
+    // Logs are not imported, and the installed copy must not write into the
+    // portable copy's diagnostics folder.
+    config.remove(ConfigKeys::StorageLogsRoot);
     const QStringList pathKeys = {
         QStringLiteral("storage.screenshots_root"),
         QStringLiteral("storage.clips_root")

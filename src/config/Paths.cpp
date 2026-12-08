@@ -10,6 +10,8 @@
 
 namespace
 {
+QString sessionLogsDir;
+
 QString exeDir()
 {
     return QCoreApplication::applicationDirPath();
@@ -63,7 +65,21 @@ QString databasePath()
                                                  dataDir() + QStringLiteral("/playhq.db") });
 }
 
-QString logsDir()        { return dataDir() + QStringLiteral("/logs"); }
+QString defaultLogsDir() { return dataDir() + QStringLiteral("/logs"); }
+
+QString configuredLogsDir(const QString& stored)
+{
+    const QString resolved = stored.isEmpty() ? QString() : fromStoredPath(stored);
+    return resolved.isEmpty() || QDir::isRelativePath(resolved) ? defaultLogsDir() : resolved;
+}
+
+QString logsDir() { return sessionLogsDir.isEmpty() ? defaultLogsDir() : sessionLogsDir; }
+
+void setSessionLogsDir(const QString& directory)
+{
+    sessionLogsDir = directory;
+}
+
 QString thumbnailsDir()  { return dataDir() + QStringLiteral("/thumbnails"); }
 QString gameIconsDir()   { return dataDir() + QStringLiteral("/game-icons"); }
 QString replayCacheDir() { return dataDir() + QStringLiteral("/replay-cache"); }

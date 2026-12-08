@@ -63,6 +63,7 @@ QJsonObject ConfigManager::defaults()
         { ConfigKeys::AudioSource,             "auto" },
         { ConfigKeys::StorageScreenshotsRoot,  "" },
         { ConfigKeys::StorageClipsRoot,        "" },
+        { ConfigKeys::StorageLogsRoot,         "" },
         { ConfigKeys::StartupEnabled,          false },
         { ConfigKeys::StartupMinimized,        false },
         { ConfigKeys::SoundsEnabled,           true },

@@ -100,6 +100,8 @@ bool contains(const std::array<Key, Size>& keys, const QString& key)
 
 SettingsApplyPolicy::Action SettingsApplyPolicy::actionFor(const QString& key)
 {
+    if (key == ConfigKeys::StorageLogsRoot)
+        return Action::RestartApplication;
     return contains(restartKeys, key) ? Action::RestartReplayBuffer : Action::ApplyLive;
 }
 
@@ -120,10 +122,11 @@ bool SettingsApplyPolicy::requiresReplayBufferRestart(const QStringList& keys)
 QStringList SettingsApplyPolicy::classifiedKeys()
 {
     QStringList result;
-    result.reserve(static_cast<qsizetype>(restartKeys.size() + liveKeys.size()));
+    result.reserve(static_cast<qsizetype>(restartKeys.size() + liveKeys.size() + 1));
     for (const Key key : restartKeys)
         result.append(QString(key));
     for (const Key key : liveKeys)
         result.append(QString(key));
+    result.append(QString(ConfigKeys::StorageLogsRoot));
     return result;
 }

@@ -141,14 +141,15 @@ void beginBuffering()
     g_previous = qInstallMessageHandler(handler);
 }
 
-void install(const QString& logsDir)
+QString install(const QString& logsDir, const QString& fallbackDir)
 {
     bool alreadyInstalled = false;
     bool opened = false;
+    QString directory = logsDir;
     {
         QMutexLocker lock(&g_mutex);
         if (g_logFile.isOpen() && g_logDirectory == logsDir)
-            return;
+            return g_logDirectory;
         alreadyInstalled = g_handlerInstalled;
         g_handlerInstalled = true;
         if (g_logFile.isOpen())
@@ -156,6 +157,11 @@ void install(const QString& logsDir)
         g_logDirectory = logsDir;
         QDir().mkpath(logsDir);
         opened = openLogFile();
+        if (!opened && !fallbackDir.isEmpty() && fallbackDir != logsDir) {
+            directory = g_logDirectory = fallbackDir;
+            QDir().mkpath(fallbackDir);
+            opened = openLogFile();
+        }
         // Buffered lines keep their original timestamps and go first, in
         // order, so the file reads as if it had been open all along.
         for (const QByteArray& line : std::as_const(g_pending)) {
@@ -178,6 +184,7 @@ void install(const QString& logsDir)
     // unbounded recursion.
     if (!alreadyInstalled)
         g_previous = qInstallMessageHandler(handler);
+    return directory;
 }
 
 QString filePath(const QString& logsDir)

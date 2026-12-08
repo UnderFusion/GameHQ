@@ -11,7 +11,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 959
+          "line": 895
         }
       ],
       "plural": false,
@@ -30,7 +30,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 893
+          "line": 829
         }
       ],
       "plural": false,
@@ -47,11 +47,11 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 918
+          "line": 854
         },
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 1282
+          "line": 1218
         }
       ],
       "plural": false,
@@ -68,7 +68,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 930
+          "line": 866
         }
       ],
       "plural": false,
@@ -84,8 +84,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 730
+          "file": "src/ui/qml/components/AboutProductHeader.qml",
+          "line": 69
         }
       ],
       "plural": false,
@@ -101,8 +101,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 727
+          "file": "src/ui/qml/components/AboutProductHeader.qml",
+          "line": 66
         }
       ],
       "plural": false,
@@ -119,7 +119,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 883
+          "line": 819
         }
       ],
       "plural": false,
@@ -136,7 +136,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 838
+          "line": 774
         }
       ],
       "plural": false,
@@ -153,11 +153,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 97
+          "line": 98
         },
         {
-          "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 693
+          "file": "src/ui/qml/components/AboutProductHeader.qml",
+          "line": 32
         }
       ],
       "plural": false,
@@ -176,7 +176,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 902
+          "line": 838
         }
       ],
       "plural": false,
@@ -210,7 +210,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 924
+          "line": 860
         }
       ],
       "plural": false,
@@ -227,7 +227,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 968
+          "line": 904
         }
       ],
       "plural": false,
@@ -244,7 +244,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 979
+          "line": 915
         }
       ],
       "plural": false,
@@ -261,15 +261,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 99
+          "line": 100
+        },
+        {
+          "file": "src/ui/qml/components/AboutProductHeader.qml",
+          "line": 47
         },
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 708
-        },
-        {
-          "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 997
+          "line": 933
         },
         {
           "file": "src/ui/qml/settings/AboutSettingsPage.qml",
@@ -292,7 +292,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 848
+          "line": 784
         }
       ],
       "plural": false,
@@ -311,7 +311,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 784
+          "line": 720
         }
       ],
       "plural": false,
@@ -328,7 +328,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 781
+          "line": 717
         }
       ],
       "plural": false,
@@ -391,7 +391,7 @@
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 644
+          "line": 580
         },
         {
           "file": "src/ui/qml/settings/TelegramAccountSection.qml",
@@ -412,19 +412,19 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1343
+          "line": 1330
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1362
+          "line": 1349
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1402
+          "line": 1389
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
-          "line": 1134
+          "line": 1143
         },
         {
           "file": "src/ui/qml/components/ConfirmDialog.qml",
@@ -1764,7 +1764,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 108
+          "line": 129
         }
       ],
       "plural": false,
@@ -1831,11 +1831,11 @@
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 504
+          "line": 440
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 888
+          "line": 824
         }
       ],
       "plural": false,
@@ -2003,7 +2003,7 @@
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 102
+          "line": 123
         }
       ],
       "plural": false,
@@ -2053,20 +2053,20 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 304
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 21
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 306
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 23
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 308
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 25
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 310
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 27
         }
       ],
       "plural": false,
@@ -2084,20 +2084,20 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 325
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 42
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 327
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 44
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 344
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 61
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 346
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 63
         }
       ],
       "plural": false,
@@ -2115,12 +2115,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 323
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 40
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 342
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 59
         }
       ],
       "plural": false,
@@ -2138,12 +2138,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 329
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 46
         },
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 348
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 65
         }
       ],
       "plural": false,
@@ -2371,6 +2371,59 @@
       "source_hash": "5635e2877e45be9c99462fda1eb7f7d115546186d1c9fbafe6e58d4548516b70"
     },
     {
+      "id": "gamehq.error.logs.folder_invalid",
+      "source": "Choose an existing folder for logs.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/AppController_Profile.cpp",
+          "line": 59
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712"
+    },
+    {
+      "id": "gamehq.error.logs.not_writable",
+      "source": "GameHQ cannot write to the selected logs folder.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/AppController_Profile.cpp",
+          "line": 68
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [
+        "GameHQ"
+      ],
+      "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8"
+    },
+    {
+      "id": "gamehq.error.logs.save_failed",
+      "source": "The logs folder setting could not be saved.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/AppController_Profile.cpp",
+          "line": 90
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0"
+    },
+    {
       "id": "gamehq.error.portable_import.backup_missing",
       "source": "The interrupted portable-import backup is missing.",
       "context": "ID",
@@ -2378,7 +2431,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 306
+          "line": 313
         }
       ],
       "plural": false,
@@ -2395,7 +2448,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 394
+          "line": 375
         }
       ],
       "plural": false,
@@ -2412,7 +2465,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 185
+          "line": 192
         }
       ],
       "plural": false,
@@ -2430,8 +2483,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 346
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 41
         }
       ],
       "plural": false,
@@ -2448,7 +2501,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 420
+          "line": 401
         }
       ],
       "plural": false,
@@ -2466,8 +2519,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 336
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 31
         }
       ],
       "plural": false,
@@ -2484,7 +2537,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 385
+          "line": 366
         }
       ],
       "plural": false,
@@ -2503,7 +2556,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 367
+          "line": 348
         }
       ],
       "plural": false,
@@ -2522,7 +2575,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1013
+          "line": 782
         }
       ],
       "plural": false,
@@ -2539,7 +2592,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 953
+          "line": 722
         }
       ],
       "plural": false,
@@ -2556,7 +2609,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 942
+          "line": 711
         }
       ],
       "plural": false,
@@ -2573,7 +2626,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1035
+          "line": 804
         }
       ],
       "plural": false,
@@ -2590,7 +2643,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 869
+          "line": 638
         }
       ],
       "plural": false,
@@ -2609,7 +2662,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 31
+          "line": 38
         }
       ],
       "plural": false,
@@ -2628,7 +2681,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 921
+          "line": 690
         }
       ],
       "plural": false,
@@ -2647,7 +2700,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 877
+          "line": 646
         }
       ],
       "plural": false,
@@ -2664,7 +2717,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 883
+          "line": 652
         }
       ],
       "plural": false,
@@ -2681,7 +2734,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1107
+          "line": 876
         }
       ],
       "plural": false,
@@ -2698,7 +2751,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 889
+          "line": 658
         }
       ],
       "plural": false,
@@ -2715,7 +2768,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1176
+          "line": 945
         }
       ],
       "plural": false,
@@ -2731,8 +2784,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 621
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 172
         }
       ],
       "plural": false,
@@ -2748,8 +2801,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 565
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 113
         }
       ],
       "plural": false,
@@ -2767,12 +2820,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 495
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 150
         },
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 602
+          "line": 441
         }
       ],
       "plural": false,
@@ -2790,12 +2843,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 640
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 194
         },
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 662
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 216
         }
       ],
       "plural": false,
@@ -2811,12 +2864,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 575
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 123
         },
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 594
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 142
         }
       ],
       "plural": false,
@@ -2834,12 +2887,12 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 673
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 227
         },
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 687
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 241
         }
       ],
       "plural": false,
@@ -2856,7 +2909,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 295
+          "line": 302
         }
       ],
       "plural": false,
@@ -2872,8 +2925,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/config/PortableProfileImporter.cpp",
-          "line": 530
+          "file": "src/config/PortableProfileDestination.cpp",
+          "line": 262
         }
       ],
       "plural": false,
@@ -2890,7 +2943,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 724
+          "line": 493
         }
       ],
       "plural": false,
@@ -2907,7 +2960,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 162
+          "line": 169
         }
       ],
       "plural": false,
@@ -2926,7 +2979,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Profile.cpp",
-          "line": 55
+          "line": 110
         }
       ],
       "plural": false,
@@ -2945,7 +2998,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 266
+          "line": 273
         }
       ],
       "plural": false,
@@ -2962,7 +3015,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 245
+          "line": 252
         }
       ],
       "plural": false,
@@ -2979,7 +3032,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 234
+          "line": 241
         }
       ],
       "plural": false,
@@ -2996,7 +3049,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 318
+          "line": 325
         }
       ],
       "plural": false,
@@ -3013,7 +3066,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Profile.cpp",
-          "line": 61
+          "line": 116
         }
       ],
       "plural": false,
@@ -3032,7 +3085,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Profile.cpp",
-          "line": 70
+          "line": 125
         }
       ],
       "plural": false,
@@ -3051,7 +3104,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 59
+          "line": 66
         }
       ],
       "plural": false,
@@ -3068,7 +3121,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 76
+          "line": 83
         }
       ],
       "plural": false,
@@ -3085,7 +3138,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 109
+          "line": 116
         }
       ],
       "plural": false,
@@ -3102,7 +3155,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 96
+          "line": 103
         }
       ],
       "plural": false,
@@ -3119,7 +3172,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 120
+          "line": 127
         }
       ],
       "plural": false,
@@ -3136,7 +3189,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Profile.cpp",
-          "line": 81
+          "line": 136
         }
       ],
       "plural": false,
@@ -3155,7 +3208,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Profile.cpp",
-          "line": 91
+          "line": 146
         }
       ],
       "plural": false,
@@ -3174,7 +3227,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1200
+          "line": 969
         }
       ],
       "plural": false,
@@ -3191,7 +3244,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 282
+          "line": 289
         }
       ],
       "plural": false,
@@ -3208,7 +3261,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 206
+          "line": 213
         }
       ],
       "plural": false,
@@ -3225,7 +3278,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1093
+          "line": 862
         }
       ],
       "plural": false,
@@ -3245,7 +3298,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1081
+          "line": 850
         }
       ],
       "plural": false,
@@ -3262,7 +3315,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 826
+          "line": 595
         }
       ],
       "plural": false,
@@ -3279,7 +3332,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 838
+          "line": 607
         }
       ],
       "plural": false,
@@ -3296,7 +3349,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1132
+          "line": 901
         }
       ],
       "plural": false,
@@ -3313,7 +3366,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1021
+          "line": 790
         }
       ],
       "plural": false,
@@ -3330,7 +3383,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1004
+          "line": 773
         }
       ],
       "plural": false,
@@ -3349,11 +3402,11 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 153
+          "line": 160
         },
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 500
+          "line": 446
         }
       ],
       "plural": false,
@@ -3372,15 +3425,15 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 176
+          "line": 183
         },
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 515
+          "line": 461
         },
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1148
+          "line": 917
         }
       ],
       "plural": false,
@@ -3399,7 +3452,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 1059
+          "line": 828
         }
       ],
       "plural": false,
@@ -3416,7 +3469,7 @@
       "locations": [
         {
           "file": "src/config/PortableProfileImporter.cpp",
-          "line": 992
+          "line": 761
         }
       ],
       "plural": false,
@@ -3433,7 +3486,7 @@
       "locations": [
         {
           "file": "src/app/App_UpdateWiring.cpp",
-          "line": 159
+          "line": 153
         }
       ],
       "plural": false,
@@ -3509,7 +3562,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateDownloader.cpp",
-          "line": 523
+          "line": 535
         }
       ],
       "plural": false,
@@ -3899,7 +3952,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateDownloader.cpp",
-          "line": 532
+          "line": 545
         }
       ],
       "plural": false,
@@ -4102,7 +4155,11 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 186
+          "line": 183
+        },
+        {
+          "file": "src/updates/UpdateInstaller.cpp",
+          "line": 207
         }
       ],
       "plural": false,
@@ -4121,7 +4178,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 172
+          "line": 173
         }
       ],
       "plural": false,
@@ -4157,7 +4214,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 198
+          "line": 194
         }
       ],
       "plural": false,
@@ -4193,7 +4250,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 75
+          "line": 76
         }
       ],
       "plural": false,
@@ -4210,7 +4267,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 32
+          "line": 33
         }
       ],
       "plural": false,
@@ -4227,7 +4284,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 66
+          "line": 67
         }
       ],
       "plural": false,
@@ -4244,7 +4301,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 85
+          "line": 86
         }
       ],
       "plural": false,
@@ -4263,7 +4320,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 57
+          "line": 58
         }
       ],
       "plural": false,
@@ -4282,11 +4339,11 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 109
+          "line": 110
         },
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 118
+          "line": 119
         }
       ],
       "plural": false,
@@ -4305,7 +4362,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 94
+          "line": 95
         }
       ],
       "plural": false,
@@ -4324,7 +4381,7 @@
       "locations": [
         {
           "file": "src/updates/UpdateInstaller.cpp",
-          "line": 156
+          "line": 157
         }
       ],
       "plural": false,
@@ -4343,7 +4400,7 @@
       "locations": [
         {
           "file": "src/app/App_UpdateWiring.cpp",
-          "line": 134
+          "line": 128
         }
       ],
       "plural": false,
@@ -4786,7 +4843,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1404
+          "line": 1391
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
@@ -4807,7 +4864,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1398
+          "line": 1385
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4828,7 +4885,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1400
+          "line": 1387
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4877,7 +4934,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1331
+          "line": 1318
         }
       ],
       "plural": false,
@@ -4897,11 +4954,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1341
+          "line": 1328
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
-          "line": 1132
+          "line": 1141
         }
       ],
       "plural": false,
@@ -4918,7 +4975,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 589
+          "line": 576
         }
       ],
       "plural": true,
@@ -4937,7 +4994,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1360
+          "line": 1347
         }
       ],
       "plural": false,
@@ -5111,7 +5168,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 141
+          "line": 187
         }
       ],
       "plural": false,
@@ -5128,7 +5185,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 127
+          "line": 173
         }
       ],
       "plural": false,
@@ -5145,7 +5202,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 132
+          "line": 178
         }
       ],
       "plural": false,
@@ -5162,7 +5219,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 121
+          "line": 167
         }
       ],
       "plural": false,
@@ -5179,7 +5236,7 @@
       "locations": [
         {
           "file": "src/ui/AppController_Hdr.cpp",
-          "line": 115
+          "line": 161
         }
       ],
       "plural": false,
@@ -6855,8 +6912,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/input/InputEngine.cpp",
-          "line": 504
+          "file": "src/input/InputEngine_Wiring.cpp",
+          "line": 458
         }
       ],
       "plural": false,
@@ -6930,7 +6987,7 @@
       "locations": [
         {
           "file": "src/input/InputEngine_HidHide.cpp",
-          "line": 67
+          "line": 68
         }
       ],
       "plural": false,
@@ -6952,8 +7009,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/input/InputEngine.cpp",
-          "line": 495
+          "file": "src/input/InputEngine_Wiring.cpp",
+          "line": 449
         }
       ],
       "plural": false,
@@ -7395,11 +7452,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1311
+          "line": 1298
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 149
+          "line": 187
         }
       ],
       "plural": false,
@@ -7445,7 +7502,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 212
+          "line": 213
         },
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
@@ -7470,7 +7527,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 220
+          "line": 221
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7491,7 +7548,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 216
+          "line": 217
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7512,7 +7569,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 222
+          "line": 223
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7533,7 +7590,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 224
+          "line": 225
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7554,7 +7611,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 214
+          "line": 215
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7575,7 +7632,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 218
+          "line": 219
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7805,7 +7862,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 336
+          "line": 98
         }
       ],
       "plural": false,
@@ -7822,7 +7879,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 343
+          "line": 105
         }
       ],
       "plural": false,
@@ -7839,11 +7896,11 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 349
+          "line": 111
         },
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 380
+          "line": 142
         }
       ],
       "plural": false,
@@ -7860,7 +7917,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 367
+          "line": 129
         }
       ],
       "plural": false,
@@ -7879,7 +7936,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 374
+          "line": 136
         }
       ],
       "plural": false,
@@ -7898,7 +7955,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 204
+          "line": 271
         }
       ],
       "plural": false,
@@ -7915,7 +7972,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 132
+          "line": 199
         }
       ],
       "plural": false,
@@ -7932,7 +7989,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 126
+          "line": 193
         }
       ],
       "plural": false,
@@ -7949,7 +8006,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 116
+          "line": 183
         }
       ],
       "plural": false,
@@ -7966,7 +8023,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 246
+          "line": 313
         }
       ],
       "plural": false,
@@ -7983,7 +8040,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 311
+          "line": 378
         }
       ],
       "plural": false,
@@ -8155,7 +8212,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 148
+          "line": 215
         }
       ],
       "plural": false,
@@ -8172,7 +8229,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 241
+          "line": 308
         }
       ],
       "plural": false,
@@ -8189,7 +8246,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 292
+          "line": 359
         }
       ],
       "plural": false,
@@ -8206,7 +8263,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 141
+          "line": 208
         }
       ],
       "plural": false,
@@ -8223,7 +8280,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 183
+          "line": 250
         }
       ],
       "plural": false,
@@ -8240,7 +8297,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 300
+          "line": 320
         }
       ],
       "plural": false,
@@ -8259,7 +8316,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 295
+          "line": 315
         }
       ],
       "plural": false,
@@ -8276,7 +8333,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 327
+          "line": 347
         }
       ],
       "plural": false,
@@ -8346,7 +8403,7 @@
       "locations": [
         {
           "file": "src/ui/qml/OverlayWindow.qml",
-          "line": 332
+          "line": 341
         }
       ],
       "plural": false,
@@ -8765,7 +8822,7 @@
       "locations": [
         {
           "file": "src/ui/AppController.cpp",
-          "line": 141
+          "line": 140
         }
       ],
       "plural": false,
@@ -9043,7 +9100,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 936
+          "line": 872
         },
         {
           "file": "src/ui/qml/settings/AboutSettingsPage.qml",
@@ -9208,7 +9265,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 121
+          "line": 152
         }
       ],
       "plural": false,
@@ -9225,7 +9282,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 119
+          "line": 150
         }
       ],
       "plural": false,
@@ -9242,7 +9299,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 110
+          "line": 141
         }
       ],
       "plural": false,
@@ -9259,7 +9316,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 106
+          "line": 137
         }
       ],
       "plural": false,
@@ -9276,7 +9333,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 138
+          "line": 169
         }
       ],
       "plural": false,
@@ -9293,7 +9350,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 136
+          "line": 167
         }
       ],
       "plural": false,
@@ -9310,7 +9367,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 129
+          "line": 160
         }
       ],
       "plural": false,
@@ -9327,7 +9384,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 127
+          "line": 158
         }
       ],
       "plural": false,
@@ -9348,7 +9405,7 @@
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 108
+          "line": 139
         }
       ],
       "plural": false,
@@ -9365,7 +9422,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 56
+          "line": 63
         }
       ],
       "plural": false,
@@ -9382,7 +9439,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 152
+          "line": 183
         }
       ],
       "plural": false,
@@ -9399,7 +9456,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 155
+          "line": 186
         }
       ],
       "plural": false,
@@ -9416,7 +9473,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 146
+          "line": 177
         }
       ],
       "plural": false,
@@ -9433,7 +9490,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 58
+          "line": 65
         }
       ],
       "plural": false,
@@ -9450,7 +9507,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 148
+          "line": 179
         }
       ],
       "plural": false,
@@ -9467,7 +9524,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 37
+          "line": 44
         }
       ],
       "plural": false,
@@ -9486,7 +9543,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 33
+          "line": 40
         }
       ],
       "plural": false,
@@ -9503,7 +9560,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 65
+          "line": 72
         }
       ],
       "plural": false,
@@ -9520,7 +9577,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 42
+          "line": 49
         }
       ],
       "plural": false,
@@ -9537,7 +9594,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 35
+          "line": 42
         }
       ],
       "plural": false,
@@ -9554,7 +9611,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 73
+          "line": 80
         }
       ],
       "plural": false,
@@ -9571,7 +9628,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 274
+          "line": 312
         }
       ],
       "plural": false,
@@ -9590,7 +9647,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 49
+          "line": 56
         }
       ],
       "plural": false,
@@ -9607,7 +9664,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 47
+          "line": 54
         }
       ],
       "plural": false,
@@ -9624,7 +9681,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 261
+          "line": 292
         }
       ],
       "plural": false,
@@ -9641,7 +9698,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 257
+          "line": 288
         }
       ],
       "plural": false,
@@ -9658,7 +9715,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 255
+          "line": 286
         }
       ],
       "plural": false,
@@ -9675,7 +9732,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 213
+          "line": 244
         }
       ],
       "plural": false,
@@ -9692,7 +9749,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 211
+          "line": 242
         }
       ],
       "plural": false,
@@ -9709,7 +9766,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 205
+          "line": 236
         }
       ],
       "plural": false,
@@ -9726,7 +9783,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 200
+          "line": 231
         }
       ],
       "plural": false,
@@ -9743,7 +9800,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 235
+          "line": 266
         }
       ],
       "plural": false,
@@ -9760,7 +9817,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 247
+          "line": 278
         }
       ],
       "plural": false,
@@ -9777,7 +9834,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 244
+          "line": 275
         }
       ],
       "plural": false,
@@ -9794,7 +9851,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 242
+          "line": 273
         }
       ],
       "plural": false,
@@ -9811,7 +9868,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 208
+          "line": 239
         }
       ],
       "plural": false,
@@ -9828,7 +9885,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 202
+          "line": 233
         }
       ],
       "plural": false,
@@ -9838,6 +9895,23 @@
       "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a"
     },
     {
+      "id": "gamehq.settings.advanced.resources.choose_logs",
+      "source": "Choose the logs folder",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
+          "line": 305
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d"
+    },
+    {
       "id": "gamehq.settings.advanced.resources.data",
       "source": "Data folder",
       "context": "ID",
@@ -9845,7 +9919,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 97
+          "line": 128
         }
       ],
       "plural": false,
@@ -9862,7 +9936,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 88
+          "line": 95
         }
       ],
       "plural": false,
@@ -9881,7 +9955,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 84
+          "line": 91
         }
       ],
       "plural": false,
@@ -9898,7 +9972,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 91
+          "line": 98
         }
       ],
       "plural": false,
@@ -9908,6 +9982,27 @@
       "source_hash": "8c581ee0ce559c30e06eecc9d000b144eab6c0c344004a621dffe47ef8793cd6"
     },
     {
+      "id": "gamehq.settings.advanced.resources.logs_pending",
+      "source": "Selected folder: %1. Restart GameHQ to use it if available.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
+          "line": 110
+        }
+      ],
+      "plural": false,
+      "placeholders": [
+        "%1"
+      ],
+      "markup_signature": [],
+      "protected_tokens": [
+        "GameHQ"
+      ],
+      "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1"
+    },
+    {
       "id": "gamehq.settings.advanced.resources.title",
       "source": "Locations",
       "context": "ID",
@@ -9915,7 +10010,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 86
+          "line": 93
         }
       ],
       "plural": false,
@@ -9932,7 +10027,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 67
+          "line": 74
         }
       ],
       "plural": false,
@@ -9949,11 +10044,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 44
+          "line": 51
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 830
+          "line": 766
         }
       ],
       "plural": false,
@@ -9970,7 +10065,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 69
+          "line": 76
         }
       ],
       "plural": false,
@@ -9987,7 +10082,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 76
+          "line": 83
         }
       ],
       "plural": false,
@@ -10610,6 +10705,10 @@
         {
           "file": "src/ui/qml/settings/CaptureSettingsPage.qml",
           "line": 267
+        },
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 176
         }
       ],
       "plural": false,
@@ -10627,6 +10726,10 @@
         {
           "file": "src/ui/qml/settings/CaptureSettingsPage.qml",
           "line": 260
+        },
+        {
+          "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
+          "line": 173
         }
       ],
       "plural": false,
@@ -10787,11 +10890,11 @@
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 53
+          "line": 60
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 223
+          "line": 254
         }
       ],
       "plural": false,
@@ -10812,7 +10915,7 @@
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 217
+          "line": 248
         }
       ],
       "plural": false,
@@ -10892,7 +10995,7 @@
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
-          "line": 229
+          "line": 260
         }
       ],
       "plural": false,
@@ -12142,7 +12245,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 492
+          "line": 428
         }
       ],
       "plural": false,
@@ -12162,7 +12265,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 533
+          "line": 469
         }
       ],
       "plural": false,
@@ -12179,7 +12282,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 542
+          "line": 478
         }
       ],
       "plural": false,
@@ -12196,7 +12299,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 437
+          "line": 373
         }
       ],
       "plural": false,
@@ -12213,7 +12316,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 433
+          "line": 369
         }
       ],
       "plural": false,
@@ -12234,11 +12337,11 @@
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 567
+          "line": 503
         },
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 584
+          "line": 520
         }
       ],
       "plural": false,
@@ -12255,7 +12358,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 561
+          "line": 497
         }
       ],
       "plural": false,
@@ -12272,7 +12375,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 578
+          "line": 514
         }
       ],
       "plural": false,
@@ -12289,7 +12392,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 435
+          "line": 371
         }
       ],
       "plural": false,
@@ -12306,7 +12409,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 629
+          "line": 565
         }
       ],
       "plural": false,
@@ -12492,8 +12595,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 335
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 52
         }
       ],
       "plural": false,
@@ -12509,8 +12612,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 337
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 54
         }
       ],
       "plural": false,
@@ -12526,8 +12629,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 294
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 11
         }
       ],
       "plural": false,
@@ -12545,8 +12648,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 290
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 7
         }
       ],
       "plural": false,
@@ -12562,8 +12665,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 297
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 14
         }
       ],
       "plural": false,
@@ -12579,8 +12682,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 299
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 16
         }
       ],
       "plural": false,
@@ -12596,8 +12699,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 316
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 33
         }
       ],
       "plural": false,
@@ -12613,8 +12716,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 318
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 35
         }
       ],
       "plural": false,
@@ -12630,8 +12733,8 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 292
+          "file": "src/ui/qml/settings/InputGestureTimingSection.qml",
+          "line": 9
         }
       ],
       "plural": false,
@@ -12686,7 +12789,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 178
+          "line": 179
         },
         {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",
@@ -12711,7 +12814,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 793
+          "line": 729
         }
       ],
       "plural": false,
@@ -12728,7 +12831,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 804
+          "line": 740
         }
       ],
       "plural": false,
@@ -12747,7 +12850,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 776
+          "line": 712
         }
       ],
       "plural": false,
@@ -12764,7 +12867,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 854
+          "line": 790
         }
       ],
       "plural": false,
@@ -12781,7 +12884,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 852
+          "line": 788
         }
       ],
       "plural": false,
@@ -12798,7 +12901,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 781
+          "line": 717
         }
       ],
       "plural": false,
@@ -12815,7 +12918,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 827
+          "line": 763
         }
       ],
       "plural": false,
@@ -12832,7 +12935,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 795
+          "line": 731
         }
       ],
       "plural": false,
@@ -12849,7 +12952,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 844
+          "line": 780
         }
       ],
       "plural": false,
@@ -12866,7 +12969,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 841
+          "line": 777
         }
       ],
       "plural": false,
@@ -12883,7 +12986,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 839
+          "line": 775
         }
       ],
       "plural": false,
@@ -12900,7 +13003,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 808
+          "line": 744
         }
       ],
       "plural": false,
@@ -12917,7 +13020,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 821
+          "line": 757
         }
       ],
       "plural": false,
@@ -12934,7 +13037,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 788
+          "line": 724
         }
       ],
       "plural": false,
@@ -12951,7 +13054,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 786
+          "line": 722
         }
       ],
       "plural": false,
@@ -12968,7 +13071,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 778
+          "line": 714
         }
       ],
       "plural": false,
@@ -12985,7 +13088,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 814
+          "line": 750
         }
       ],
       "plural": false,
@@ -13365,7 +13468,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 886
+          "line": 822
         }
       ],
       "plural": false,
@@ -13382,7 +13485,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 884
+          "line": 820
         }
       ],
       "plural": false,
@@ -13399,7 +13502,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 729
+          "line": 665
         }
       ],
       "plural": false,
@@ -13416,7 +13519,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 732
+          "line": 668
         }
       ],
       "plural": false,
@@ -13433,7 +13536,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 693
+          "line": 629
         }
       ],
       "plural": false,
@@ -13453,7 +13556,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 689
+          "line": 625
         }
       ],
       "plural": false,
@@ -13470,7 +13573,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 706
+          "line": 642
         }
       ],
       "plural": false,
@@ -13487,7 +13590,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 711
+          "line": 647
         }
       ],
       "plural": false,
@@ -13504,7 +13607,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 719
+          "line": 655
         }
       ],
       "plural": false,
@@ -13525,7 +13628,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 722
+          "line": 658
         }
       ],
       "plural": false,
@@ -13544,7 +13647,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 715
+          "line": 651
         }
       ],
       "plural": false,
@@ -13565,7 +13668,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 741
+          "line": 677
         }
       ],
       "plural": false,
@@ -13582,7 +13685,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 744
+          "line": 680
         }
       ],
       "plural": false,
@@ -13599,7 +13702,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 700
+          "line": 636
         }
       ],
       "plural": false,
@@ -13616,7 +13719,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 698
+          "line": 634
         }
       ],
       "plural": false,
@@ -13633,7 +13736,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 755
+          "line": 691
         }
       ],
       "plural": false,
@@ -13650,7 +13753,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 760
+          "line": 696
         }
       ],
       "plural": false,
@@ -13667,7 +13770,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 766
+          "line": 702
         }
       ],
       "plural": false,
@@ -13684,7 +13787,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 753
+          "line": 689
         }
       ],
       "plural": false,
@@ -13701,7 +13804,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 691
+          "line": 627
         }
       ],
       "plural": false,
@@ -14091,7 +14194,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 11
+          "line": 13
         }
       ],
       "plural": false,
@@ -14110,11 +14213,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 85
+          "line": 106
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 120
+          "line": 141
         }
       ],
       "plural": false,
@@ -14131,7 +14234,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 72
+          "line": 93
         }
       ],
       "plural": true,
@@ -14150,7 +14253,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 74
+          "line": 95
         }
       ],
       "plural": false,
@@ -14169,7 +14272,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 82
+          "line": 103
         }
       ],
       "plural": false,
@@ -14186,7 +14289,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 80
+          "line": 101
         }
       ],
       "plural": false,
@@ -14203,7 +14306,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 68
+          "line": 89
         }
       ],
       "plural": false,
@@ -14220,7 +14323,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 97
+          "line": 118
         }
       ],
       "plural": false,
@@ -14237,7 +14340,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 70
+          "line": 91
         }
       ],
       "plural": false,
@@ -14254,7 +14357,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 15
+          "line": 17
         }
       ],
       "plural": false,
@@ -14271,7 +14374,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 139
+          "line": 160
         }
       ],
       "plural": true,
@@ -14290,7 +14393,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 143
+          "line": 164
         }
       ],
       "plural": false,
@@ -14307,7 +14410,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 128
+          "line": 149
         }
       ],
       "plural": false,
@@ -14324,7 +14427,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 132
+          "line": 153
         }
       ],
       "plural": false,
@@ -14341,7 +14444,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 136
+          "line": 157
         }
       ],
       "plural": false,
@@ -14358,7 +14461,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 34
+          "line": 42
         }
       ],
       "plural": false,
@@ -14375,7 +14478,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 36
+          "line": 44
         }
       ],
       "plural": false,
@@ -14392,7 +14495,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 30
+          "line": 38
         }
       ],
       "plural": false,
@@ -14409,7 +14512,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 58
+          "line": 79
         }
       ],
       "plural": false,
@@ -14426,7 +14529,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 46
+          "line": 56
         }
       ],
       "plural": false,
@@ -14443,7 +14546,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 40
+          "line": 48
         }
       ],
       "plural": false,
@@ -14460,7 +14563,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 32
+          "line": 40
         }
       ],
       "plural": false,
@@ -14477,7 +14580,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
-          "line": 9
+          "line": 11
         }
       ],
       "plural": false,
@@ -14892,7 +14995,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 424
+          "line": 360
         }
       ],
       "plural": false,
@@ -14911,7 +15014,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 421
+          "line": 357
         }
       ],
       "plural": false,
@@ -14981,7 +15084,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 418
+          "line": 354
         }
       ],
       "plural": false,
@@ -15015,7 +15118,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 390
+          "line": 326
         }
       ],
       "plural": false,
@@ -15032,7 +15135,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 388
+          "line": 324
         }
       ],
       "plural": false,
@@ -15049,7 +15152,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 400
+          "line": 336
         }
       ],
       "plural": false,
@@ -15066,7 +15169,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 398
+          "line": 334
         }
       ],
       "plural": false,
@@ -15351,7 +15454,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 360
+          "line": 296
         }
       ],
       "plural": false,
@@ -15370,7 +15473,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 358
+          "line": 294
         }
       ],
       "plural": false,
@@ -15408,7 +15511,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 370
+          "line": 306
         }
       ],
       "plural": false,
@@ -15425,7 +15528,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 373
+          "line": 309
         }
       ],
       "plural": false,
@@ -15442,7 +15545,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 368
+          "line": 304
         }
       ],
       "plural": false,
@@ -15697,7 +15800,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 381
+          "line": 317
         }
       ],
       "plural": false,
@@ -15714,7 +15817,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/InputSettingsPage.qml",
-          "line": 379
+          "line": 315
         }
       ],
       "plural": false,
@@ -18193,7 +18296,7 @@
       "locations": [
         {
           "file": "src/share/providers/ClipboardShareProvider.cpp",
-          "line": 24
+          "line": 29
         }
       ],
       "plural": false,
@@ -18542,7 +18645,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 373
+          "line": 384
         }
       ],
       "plural": false,
@@ -18562,7 +18665,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 90
+          "line": 87
         }
       ],
       "plural": false,
@@ -18579,7 +18682,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 435
+          "line": 446
         }
       ],
       "plural": false,
@@ -18598,7 +18701,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 337
+          "line": 303
         }
       ],
       "plural": false,
@@ -18618,7 +18721,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 305
+          "line": 320
         }
       ],
       "plural": false,
@@ -18637,7 +18740,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 272
+          "line": 269
         }
       ],
       "plural": false,
@@ -18654,7 +18757,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 239
+          "line": 236
         }
       ],
       "plural": false,
@@ -18673,7 +18776,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 251
+          "line": 248
         }
       ],
       "plural": false,
@@ -18692,7 +18795,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 111
+          "line": 108
         }
       ],
       "plural": false,
@@ -18709,11 +18812,11 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 139
+          "line": 136
         },
         {
           "file": "src/main.cpp",
-          "line": 145
+          "line": 142
         }
       ],
       "plural": false,
@@ -18730,7 +18833,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 125
+          "line": 122
         }
       ],
       "plural": false,
@@ -18749,7 +18852,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 132
+          "line": 129
         }
       ],
       "plural": false,
@@ -18768,7 +18871,7 @@
       "locations": [
         {
           "file": "src/main.cpp",
-          "line": 233
+          "line": 230
         }
       ],
       "plural": false,
@@ -18856,7 +18959,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 309
+          "line": 347
         }
       ],
       "plural": false,
@@ -18873,7 +18976,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 313
+          "line": 351
         }
       ],
       "plural": false,
@@ -18890,7 +18993,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 288
+          "line": 326
         }
       ],
       "plural": false,
@@ -18907,7 +19010,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 303
+          "line": 341
         }
       ],
       "plural": false,
@@ -18924,7 +19027,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 292
+          "line": 330
         }
       ],
       "plural": false,
@@ -18941,7 +19044,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 300
+          "line": 338
         }
       ],
       "plural": false,
@@ -18958,7 +19061,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 306
+          "line": 344
         }
       ],
       "plural": false,
@@ -19289,7 +19392,7 @@
       "locations": [
         {
           "file": "src/tray/TrayIcon.cpp",
-          "line": 296
+          "line": 334
         }
       ],
       "plural": false,
@@ -19619,7 +19722,7 @@
         },
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 1231
+          "line": 1167
         },
         {
           "file": "src/ui/qml/settings/AboutSettingsPage.qml",
@@ -20076,7 +20179,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 763
+          "line": 699
         }
       ],
       "plural": false,
@@ -20096,7 +20199,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 792
+          "line": 728
         }
       ],
       "plural": false,
@@ -20304,7 +20407,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 1082
+          "line": 1018
         }
       ],
       "plural": false,
@@ -20416,7 +20519,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 1096
+          "line": 1032
         }
       ],
       "plural": false,
@@ -20648,7 +20751,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/AboutWhatsNewDialog.qml",
-          "line": 1132
+          "line": 1068
         }
       ],
       "plural": false,

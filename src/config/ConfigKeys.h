@@ -62,6 +62,7 @@ inline constexpr QLatin1StringView AudioSource{ "audio.source" };
 // storage.* — empty means "use the managed default root" (see CaptureLocations).
 inline constexpr QLatin1StringView StorageScreenshotsRoot{ "storage.screenshots_root" };
 inline constexpr QLatin1StringView StorageClipsRoot{ "storage.clips_root" };
+inline constexpr QLatin1StringView StorageLogsRoot{ "storage.logs_root" }; // applied on app restart
 
 // startup.* / tray.* / sounds.* / notifications.*
 inline constexpr QLatin1StringView StartupEnabled{ "startup.enabled" };

@@ -82,6 +82,8 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
     connect(m_config, &ConfigManager::valueChanged, this, [this](const QString& key) {
         if (key == ConfigKeys::UiPinnedGames)
             emit gamesChanged();
+        if (key == ConfigKeys::StorageLogsRoot)
+            emit logsLocationChanged();
     });
     connect(m_config, &ConfigManager::groupReset,
             this, &AppController::configGroupReset);

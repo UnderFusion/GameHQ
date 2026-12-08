@@ -14,6 +14,10 @@ namespace Paths
     QString dataDir();        // config.json, gamehq.db
     QString databasePath();   // gamehq.db, adopting a legacy-named DB if present
     QString logsDir();
+    QString defaultLogsDir();
+    QString configuredLogsDir(const QString& stored);
+    // Set once at startup, before crash handling and worker threads start.
+    void setSessionLogsDir(const QString& directory);
     QString thumbnailsDir();
     QString gameIconsDir();
     QString replayCacheDir();

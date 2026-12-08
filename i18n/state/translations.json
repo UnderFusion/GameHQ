@@ -1361,6 +1361,39 @@
           },
           "updated_at": null
         },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
           "source_hash": "9654bd564b7a9377faff329282c1bef2bf3f422364e5a71d55928039537700dc",
@@ -5871,6 +5904,17 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -5907,6 +5951,17 @@
         "gamehq.settings.advanced.resources.logs": {
           "domain": "application",
           "source_hash": "8c581ee0ce559c30e06eecc9d000b144eab6c0c344004a621dffe47ef8793cd6",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
           "translation_hash": null,
           "status": "missing",
           "provenance": {
@@ -12628,7 +12683,7 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
+          "total": 1152,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -12754,6 +12809,9 @@
             "gamehq.error.capture_location.restore_default_failed",
             "gamehq.error.capture_location.save_failed",
             "gamehq.error.capture_location.type_invalid",
+            "gamehq.error.logs.folder_invalid",
+            "gamehq.error.logs.not_writable",
+            "gamehq.error.logs.save_failed",
             "gamehq.error.portable_import.backup_missing",
             "gamehq.error.portable_import.capture_history_value_invalid",
             "gamehq.error.portable_import.commit_staged_file_failed",
@@ -13164,10 +13222,12 @@
             "gamehq.settings.advanced.recovery.input.label",
             "gamehq.settings.advanced.recovery.options",
             "gamehq.settings.advanced.recovery.title",
+            "gamehq.settings.advanced.resources.choose_logs",
             "gamehq.settings.advanced.resources.data",
             "gamehq.settings.advanced.resources.description",
             "gamehq.settings.advanced.resources.eyebrow",
             "gamehq.settings.advanced.resources.logs",
+            "gamehq.settings.advanced.resources.logs_pending",
             "gamehq.settings.advanced.resources.title",
             "gamehq.settings.advanced.status.healthy",
             "gamehq.settings.advanced.status.ready",
@@ -15152,6 +15212,39 @@
             "actor": "codex-gpt-5-contextual-de-de-review"
           },
           "updated_at": "2026-09-04T12:00:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "c6ce111f5f10ea2ead60316ba3d9090fffcca68bc18d1075c743e751be1f16bb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "37db73f74304373e98c3586540a33e93d29e90887af4585addfb444d889d3f5e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "7f59d5e52b938450b7ef46c28474d79685300d76236d852189ecaf4ae761c49b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -19663,6 +19756,17 @@
           },
           "updated_at": "2026-09-04T12:00:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "9626844f1f9f6655f52c9227df9641ee3c34e1a96f864ad7dd0511b63a3e8703",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -19706,6 +19810,17 @@
             "actor": "codex-gpt-5-contextual-de-de-review"
           },
           "updated_at": "2026-09-04T12:00:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "6e454e98b0d8612f763df12888f92750ece5eaca8ab08dd473c5f935ff8e11fc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -26420,8 +26535,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -27790,6 +27905,39 @@
           "domain": "application",
           "source_hash": "5635e2877e45be9c99462fda1eb7f7d115546186d1c9fbafe6e58d4548516b70",
           "translation_hash": "b4eb08b158de49737bde80a83e8ce509a32ba57be746629519d1ebaeb758b32b",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "4e7097446a92be1fb33337d5e963e3833c71170394fd34ea4209432f9670f663",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "aab1f817782ef65dec377beda8dddd2ac60f82deea9a1439da2e05ecf0fd74ea",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "936ecf0e33c5e82f3ed9983ef1af6b3ef3a225b57159ff1db99a6984b483b396",
           "status": "human_reviewed",
           "provenance": {
             "kind": "source",
@@ -32307,6 +32455,17 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "77676047d55908ec86139b8c8a0579a748199dd5d8bc7718eca4719a6c760b8e",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -32344,6 +32503,17 @@
           "domain": "application",
           "source_hash": "8c581ee0ce559c30e06eecc9d000b144eab6c0c344004a621dffe47ef8793cd6",
           "translation_hash": "aef85fc5fb5d13f1fe028474732bcfb77485b0bc38f38496fe4698a9dae464db",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "7a223eaff5ee6a46c7c7faaa426e0a379df8c8c52954660a939117352df81f89",
           "status": "human_reviewed",
           "provenance": {
             "kind": "source",
@@ -39064,8 +39234,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -40440,6 +40610,39 @@
             "actor": "codex-gpt-5-contextual-es-419"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "817041d107827a476173b7b90df8f78595d7104de9a8b81fc357a01909f2d263",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "8547132ce9203a3c71358052a8cf2edb6a9dc5cfdfbfa3cfa822cd1f79957d26",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "2b0a422d3d0e46c4e5decd7bebd275ad59d7a91ba53e82ec0c896d10394f1e50",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -44951,6 +45154,17 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "e9e1843c33e1d58e9e1b41f7896b37051f4d29bb788ddeb25de991565a2d917a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -44994,6 +45208,17 @@
             "actor": "codex-gpt-5-contextual-es-419"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "3288fa3d25bdcd7af4e81a07b8c11bb46869f14d6cdc2a95ef95aa0445a5dd5d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -51708,8 +51933,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -53084,6 +53309,39 @@
             "actor": "codex-gpt-5-contextual-es-es-review"
           },
           "updated_at": "2026-09-04T02:45:50Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "817041d107827a476173b7b90df8f78595d7104de9a8b81fc357a01909f2d263",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "8547132ce9203a3c71358052a8cf2edb6a9dc5cfdfbfa3cfa822cd1f79957d26",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "f579430ab7356fa47b1403098f3cb316cf4e5510defc086e58c187b57838dc29",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -57595,6 +57853,17 @@
           },
           "updated_at": "2026-09-04T02:45:50Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "e9e1843c33e1d58e9e1b41f7896b37051f4d29bb788ddeb25de991565a2d917a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -57638,6 +57907,17 @@
             "actor": "codex-gpt-5-contextual-es-es-review"
           },
           "updated_at": "2026-09-04T02:45:50Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "3288fa3d25bdcd7af4e81a07b8c11bb46869f14d6cdc2a95ef95aa0445a5dd5d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -64352,8 +64632,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -65728,6 +66008,39 @@
             "actor": "codex-gpt-5-contextual-fr-fr"
           },
           "updated_at": "2026-09-04T16:30:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "e02e4929caa30c507745b4cde179aeec0cd1faf9f5dfd4ac099ad1005b0130a6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "c03ef7e9917078e5fe4328235764624be2119f1cb9b0d956fada74f5f0ff1e15",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "30a01bda4e399aa74ee741ece24db9d5479b714dc18ac3729f39d11cab19cad2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -70239,6 +70552,17 @@
           },
           "updated_at": "2026-09-04T16:30:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "51b097055261fd906a252968acab610eb4635d0f091ee329ea57116d1b7e0db0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -70282,6 +70606,17 @@
             "actor": "codex-gpt-5-contextual-fr-fr"
           },
           "updated_at": "2026-09-04T16:30:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "09cc5efd64a1f81c9e0a18d1ecd85f7d339c8d2f24821ddef2a81415e1987273",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -76996,8 +77331,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -78372,6 +78707,39 @@
             "actor": "claude-opus-5-contextual-it-it-review"
           },
           "updated_at": "2026-09-04T13:20:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "c5322ceecc34dfbbd921cedd7c18c50042f9bed5a1eb7e3dd574eb626b32d3d5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "cb48a21ac67ebbf94cd49f36c78f58ff6cf1a6c93f98ae8f1633c05f8066014c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "347d378fb745a6c8d95764a92631bab31f552f81ea026cc27d30b0fd18aa54e9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -82883,6 +83251,17 @@
           },
           "updated_at": "2026-09-04T13:20:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "d39941209e8b4587de70204fb0109af5f3188c621043aad27eba4b06417318f2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -82926,6 +83305,17 @@
             "actor": "claude-opus-5-contextual-it-it-review"
           },
           "updated_at": "2026-09-04T13:20:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "2f2abbe82c17178eb44657f374450ee79e55905ae4dbdb9f218a52a6914b9e0e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -89640,8 +90030,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -91016,6 +91406,39 @@
             "actor": "codex-gpt-5-contextual-ja-jp"
           },
           "updated_at": "2026-09-04T14:30:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "2a0d52aa587243442d9f01efea72e14f2f8d09d34e74c06204ac48e4f54f0d02",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "3457d20be1e0981459c9ce6cdc322d8ea44f8e07cd1e203c4c2f33a0c6a5330d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "a58023e738ddb102446e24ec8c5b7533fc0522e90f6c5b96c155a2795a1980bf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -95527,6 +95950,17 @@
           },
           "updated_at": "2026-09-04T14:30:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "661321a2e1223d9a14c295589a2c355d30ec4648e71abc5f68587c451e66e04a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -95570,6 +96004,17 @@
             "actor": "codex-gpt-5-contextual-ja-jp"
           },
           "updated_at": "2026-09-04T14:30:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "1553e5db8fddaa961112aeca927300746bd14da9c97a8e132daf76b0a1a8b942",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -102284,8 +102729,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -103660,6 +104105,39 @@
             "actor": "codex-gpt-5-contextual-ko-kr"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "bbc8a47afafb2012fd369e6ee289ac06b34006a4484aa51f70b981ef2928a9b3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "46e75f2fdace41cde18d61bf9422712ccb6c5e25b3afa4177484db24d1d4488b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "7f48eda799dacf944a86672c0fe482b5118bf373f8c26445867d2455686b1a32",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -108171,6 +108649,17 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "0c65cad9ed980c310776564633eda7113524e18490dae5ff2bacc5e7cb1bd5e8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -108214,6 +108703,17 @@
             "actor": "codex-gpt-5-contextual-ko-kr"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "7ba0150ca8ba84f24101697482264b049f12e48f577af844973ad0d7f2b05a2f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -114928,8 +115428,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -116304,6 +116804,39 @@
             "actor": "codex-gpt-5-contextual-pl-review"
           },
           "updated_at": "2026-09-03T22:45:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "e6067b710ca386ccf536f358494129b5f9542b9c98e1f7b6dcfa7f2b2d087f6a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "566d58e147f44c8165681c44990a841a18f59a7f33a52e125874443e68f4d0bd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "adcd36ce8b04edcccfabf9ec0c39415e657b0da65a9e9946fff6783d800390d8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -120815,6 +121348,17 @@
           },
           "updated_at": "2026-09-03T22:45:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "8b473f98f2db2c126d12558a7b2b540978c601beb467b82ab6d89963a8920c05",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -120858,6 +121402,17 @@
             "actor": "codex-gpt-5-contextual-pl-review"
           },
           "updated_at": "2026-09-03T22:45:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "4f79f1cda95326c52f4106f4275f5bec6c42906893f3141883796592112da322",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -127572,8 +128127,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -128948,6 +129503,39 @@
             "actor": "codex-gpt-5-contextual-pt-br-review"
           },
           "updated_at": "2026-09-04T03:19:03Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "1bb805bea42f69eda43d52223143334e184a6cb661028d70f688d273d7782abf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "fbab836c4919b9ef8ef0bc44483267c6d1c2cb653b31ab762d0c2f23ca65991b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "dfedb68fe932db40b8359c1f865a0d1a441f0815327c7b6dd783dd48d649d73b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -133459,6 +134047,17 @@
           },
           "updated_at": "2026-09-04T03:19:03Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "748ec8bbfdfd7f9826448f36cd8d1bbb1680d29d6c71ed8f23a2fcb5fa9c4331",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -133502,6 +134101,17 @@
             "actor": "codex-gpt-5-contextual-pt-br-review"
           },
           "updated_at": "2026-09-04T03:19:03Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "6f53256079973a64254aac15b464e3b5e2c80c75239ba6f54109a4d84cb7c38d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -140216,8 +140826,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -141592,6 +142202,39 @@
             "actor": "claude-opus-5-contextual-ru-review"
           },
           "updated_at": "2026-09-04T04:00:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "73b1fa066d43bc90c0ada0b8c9032f1133e1c434afa2932cbb13c3268643a3a3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "89c9e4777136367957912b0ae5741032acc91648a9bd3341b0eaf7d3683260ac",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "fbd6248fd77e29f43c84ed404cb4eb5d152f88f8c65dd02550527a712aeb97bb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -146103,6 +146746,17 @@
           },
           "updated_at": "2026-09-04T04:00:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "8a4d736aa85a6ba26d718ca5ab21a1b18ce5a175e2530e7e83bd00ae6866093b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -146146,6 +146800,17 @@
             "actor": "claude-opus-5-contextual-ru-review"
           },
           "updated_at": "2026-09-04T04:00:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "0a0fd9440dbcd7bccfc38670fdf04e80ebcc340c5655b40ac8832e49aff83bc2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -152860,8 +153525,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -154236,6 +154901,39 @@
             "actor": "codex-gpt-5-contextual-th-th"
           },
           "updated_at": "2026-09-04T17:00:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "43b06e826b155bbb350bffa03220346182abb08c0f4917e64a0124db5661357b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "dc6830e973d9994da5b8fbe47761a5d1e7c2ab7b5ff90547f9ed62a03c6b7b9f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "25ecbba2f5d817fa2b8359c4a153b846ae4f66693f65f735a1f038d7d3b40327",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -158747,6 +159445,17 @@
           },
           "updated_at": "2026-09-04T17:00:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "e5b61922152bc4408748ba351bbc43a79423e7675ee2acc234039e665012ee61",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -158790,6 +159499,17 @@
             "actor": "codex-gpt-5-contextual-th-th"
           },
           "updated_at": "2026-09-04T17:00:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "3c1bd85d036018d4c8b7d48cb87ba25c8c4236b3aeb90d344403a64db0ff4ec1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -165504,8 +166224,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -166880,6 +167600,39 @@
             "actor": "codex-gpt-5-contextual-tr-tr"
           },
           "updated_at": "2026-09-04T08:11:57Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "9f9f117a45c89a2191ac0fad33f95b67603e89cad51fcc5f266e1cc40122596e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "01040c054abba20010e41d880cb6d6fd114ccdd6e02aa326b0deb448924c14e2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "78b063bac26b3e86681eff6d1394aaf52741349b2b317094074d6dd090a2c839",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -171391,6 +172144,17 @@
           },
           "updated_at": "2026-09-04T08:11:57Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "7037bcac59a4355e9b9982df42c2620a4d4f52f43180aedc2e964be8c030f02d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -171434,6 +172198,17 @@
             "actor": "codex-gpt-5-contextual-tr-tr"
           },
           "updated_at": "2026-09-04T08:11:57Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "0d05e0995e5bd83250e35f7d051175a38766036caec5db150d20444b2faeaf36",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -178148,8 +178923,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -179524,6 +180299,39 @@
             "actor": "codex-gpt-5-contextual-uk-UA"
           },
           "updated_at": "2026-09-04T11:59:30Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "7c00fad80528bb5f270c28c9b6ad2408457fa3bfb82d922ac02a40185cd9b1f1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "1836c9268c2ba187e22cc604bc310953bc2e077424d556be7d96652c198b52f3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "311f5699c5cdb61ddabf6667f5c13a08f95d9c072b14b52492fbee53b07bb484",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -184035,6 +184843,17 @@
           },
           "updated_at": "2026-09-04T11:59:30Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "129b04aed6a9efd957c960615bcb326213d2e9d98b4712381f83f0656362d7d3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -184078,6 +184897,17 @@
             "actor": "codex-gpt-5-contextual-uk-UA"
           },
           "updated_at": "2026-09-04T11:59:30Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "0b4a656cc815b10e275b570a592608b866dff55eca8ca097f32874653e08d21b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -190792,8 +191622,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -192168,6 +192998,39 @@
             "actor": "claude-opus-5-contextual-zh-hans-review"
           },
           "updated_at": "2026-09-04T03:10:00Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "28a3f40dcd54d60d8882b965428101df89f3b254367f9be26fcd2689a5f58150",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "694fbcdca8ecaf61e5acb4fd2b688a5c1a3ff5b6a1fe68b2c30e5e801946b747",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "60763b49aa97ac9faddaad744ed5a06f6d05e640cde33244828c1f9a47f353ac",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -196679,6 +197542,17 @@
           },
           "updated_at": "2026-09-04T03:10:00Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "2cbc89ffeed0890da7e8e13abe73082d46528268789c1ea46320c83773a7df63",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -196722,6 +197596,17 @@
             "actor": "claude-opus-5-contextual-zh-hans-review"
           },
           "updated_at": "2026-09-04T03:10:00Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "787d4a40404877bf3546da5d9baac05e4572d328f71cfca055789ba4b071c252",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -203436,8 +204321,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },
@@ -204812,6 +205697,39 @@
             "actor": "codex-gpt-5-contextual-zh-hant"
           },
           "updated_at": "2026-09-04T06:45:28Z"
+        },
+        "gamehq.error.logs.folder_invalid": {
+          "domain": "application",
+          "source_hash": "92f8a8966d7c9056392f29ce28e8722238769ce23c83be6b926d7fb5872dc712",
+          "translation_hash": "8e10df21ac431cb3869ca6a18dfc6d275bfec45ae5f44720d57257671a801801",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.not_writable": {
+          "domain": "application",
+          "source_hash": "c481f5c088ab48aa50d80768950dc911a0167611ef03574d5917f8ee4da7d6b8",
+          "translation_hash": "124decfd2d54947d85cd1798e768c5fe2263ce77616baca2a6c3e6ba05faa699",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
+        "gamehq.error.logs.save_failed": {
+          "domain": "application",
+          "source_hash": "25afc93855003d8784c38967ac8a23bee1a19874fd7589de1df1f98d425f8cb0",
+          "translation_hash": "af4568444b8c5aaf4bc95586abe7056bdb6d0c500616a2ae5b8c48358d44cbd7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.error.portable_import.backup_missing": {
           "domain": "application",
@@ -209323,6 +210241,17 @@
           },
           "updated_at": "2026-09-04T06:45:28Z"
         },
+        "gamehq.settings.advanced.resources.choose_logs": {
+          "domain": "application",
+          "source_hash": "06430d24ba8e798d7d4bff05937c5f94927f4beecc2bb40ba7d61676b439aa3d",
+          "translation_hash": "698b6a1bc4579963a23df8c402f205de064bc2b8c33199647e13ac1be1daee33",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
+        },
         "gamehq.settings.advanced.resources.data": {
           "domain": "application",
           "source_hash": "593663c540ee774285df6253f59b76ac3c986c48eff9f89fc9426f8dacb4acef",
@@ -209366,6 +210295,17 @@
             "actor": "codex-gpt-5-contextual-zh-hant"
           },
           "updated_at": "2026-09-04T06:45:28Z"
+        },
+        "gamehq.settings.advanced.resources.logs_pending": {
+          "domain": "application",
+          "source_hash": "41b09894664ad58e8400773378800f20726b66fe6e65807b1802ef343ed1a9c1",
+          "translation_hash": "9f5a2d0ecd9c4ae60b92e639b5fa5ccfccfd25b6a4d8aba344c7a67da8ef16f8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-logs-folder-contextual-review"
+          },
+          "updated_at": "2026-12-08T13:07:57Z"
         },
         "gamehq.settings.advanced.resources.title": {
           "domain": "application",
@@ -216080,8 +217020,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1147,
-          "current": 1147,
+          "total": 1152,
+          "current": 1152,
           "missing": [],
           "stale": []
         },

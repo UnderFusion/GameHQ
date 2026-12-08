@@ -14,7 +14,7 @@ A name already taken in the same second gets `_2`, `_3`, ... appended. `<Game Na
 
 Screenshots and clips share the same default root: `%USERPROFILE%\Videos\GameHQ` (never Game Bar's `Videos\Captures`). Full-portable mode defaults both to `Captures/` next to the portable root. Settings may override them independently through `storage.screenshots_root` and `storage.clips_root`; an empty value means the current portable/installed default, so moving a portable package does not bake in its old absolute path.
 
-Changing a root affects new writes only. GameHQ never auto-moves or deletes existing media. The default root and every previous custom managed root remain in an internal scan history, including after a per-location reset or Restore all settings, so rebuilding/rescanning the library can still find earlier captures. Duplicate or shared roots are de-duplicated before scanning.
+Use **Change** next to **Open** under **Settings → Library → Managed locations** to set either folder. Changing a root affects new writes only. GameHQ never auto-moves or deletes existing media. The default root and every previous custom managed root remain in an internal scan history, including after a per-location reset or Restore all settings, so rebuilding/rescanning the library can still find earlier captures. Duplicate or shared roots are de-duplicated before scanning.
 
 ## Portable resolution (`Paths.cpp`)
 
@@ -44,7 +44,9 @@ Any local folder the user adds (e.g. Game Bar Captures, Steam screenshots, NVIDI
 
 ## Log retention (`Logger.cpp`)
 
-`gamehq.log` rotates once it reaches 8 MiB, keeping `gamehq.1.log` … `gamehq.3.log` and dropping the oldest — at most four files, ~32 MiB, no matter how long the install lives. Rotation is best effort: if a generation cannot be renamed because something still has it open, the current log is left in place and keeps growing, because losing the log is worse than exceeding the limit. Logs are local only and are never uploaded ([privacy-data-flow.md](privacy-data-flow.md)); delete them from **Settings → About → Open logs folder** at any time.
+`gamehq.log` rotates once it reaches 8 MiB, keeping `gamehq.1.log` … `gamehq.3.log` and dropping the oldest. Rotation is best effort: if a generation cannot be renamed because something still has it open, the current log is left in place and keeps growing. Logs are local only and are never uploaded ([privacy-data-flow.md](privacy-data-flow.md)).
+
+In **Settings → Advanced → Locations**, use **Change** or **Use default** on the Logs folder row. The next launch uses the selected folder for new logs and crash dumps, or falls back to the profile's default if the folder is unavailable. Existing files are not moved. **Open** always opens the folder in use for the current session.
 
 If the log directory cannot be created or the file cannot be opened, GameHQ still starts and writes diagnostics to stderr instead of running silently, and the copied diagnostic summary says so on its "Logs folder" line.
 

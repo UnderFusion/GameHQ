@@ -14,6 +14,8 @@
 #include "app/App.h"
 #include "app/PackagedLocalizationProbe.h"
 #include "Brand.h"
+#include "config/ConfigKeys.h"
+#include "config/ConfigManager.h"
 #include "config/Paths.h"
 #include "config/PortableProfileImporter.h"
 #include "input/HidCloakMonitor.h"
@@ -354,7 +356,17 @@ int main(int argc, char* argv[])
     }
     // This copy owns the instance lock, so the log file is now ours to write;
     // everything buffered since startup goes out first.
-    Logger::install(Paths::logsDir());
+    {
+        ConfigManager startupConfig(Paths::dataDir() + QStringLiteral("/config.json"));
+        // Read only. App::init owns config recovery and any later saves.
+        startupConfig.load();
+        const QString chosen = Paths::configuredLogsDir(
+            startupConfig.value(ConfigKeys::StorageLogsRoot).toString());
+        const QString active = Logger::install(chosen, Paths::defaultLogsDir());
+        Paths::setSessionLogsDir(active);
+        if (active != chosen)
+            qWarning() << "Log folder unavailable:" << chosen << "- using" << active;
+    }
     // From here an unhandled crash leaves a small local minidump next to the log.
     CrashDump::install(Paths::logsDir());
 

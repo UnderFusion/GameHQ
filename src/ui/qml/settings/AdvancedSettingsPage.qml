@@ -16,6 +16,13 @@ SettingsPage {
     signal restoreInputRequested()
     signal importPortableRequested(url folderUrl)
 
+    property string logsLocationError: ""
+
+    function finishLogsLocationChange(error) {
+        logsLocationError = error
+        sounds.play(error.length > 0 ? "error" : "confirm")
+    }
+
     function hdrDetailItems() {
         return String(app.hdrDetailText || "").split(/\r?\n/)
             .filter(function(line) { return line.trim().length > 0 })
@@ -90,7 +97,31 @@ SettingsPage {
             //% "Logs folder"
             label: qsTrId("gamehq.settings.advanced.resources.logs")
             path: app.logsRoot
+            showChange: true
+            showReset: app.customLogsRoot
+            onChangeRequested: logsFolderDialog.open()
             onOpenRequested: app.openLogsFolder()
+            onResetRequested: root.finishLogsLocationChange(app.resetLogsRoot())
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: app.logsRoot.toLowerCase() !== app.selectedLogsRoot.toLowerCase()
+            //% "Selected folder: %1. Restart GameHQ to use it if available."
+            text: qsTrId("gamehq.settings.advanced.resources.logs_pending").arg(app.selectedLogsRoot)
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: root.logsLocationError.length > 0
+            text: root.logsLocationError
+            color: Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.WordWrap
         }
         SettingsPathRow {
             //% "Data folder"
@@ -266,6 +297,13 @@ SettingsPage {
                 }
             }
         }
+    }
+
+    FolderDialog {
+        id: logsFolderDialog
+        //% "Choose the logs folder"
+        title: qsTrId("gamehq.settings.advanced.resources.choose_logs")
+        onAccepted: root.finishLogsLocationChange(app.setLogsRoot(selectedFolder))
     }
 
     FolderDialog {
