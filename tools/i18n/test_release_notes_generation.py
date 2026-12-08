@@ -330,9 +330,14 @@ class ReleaseNotesGenerationTest(unittest.TestCase):
         # service that shows it; it is display-only, so it alone may use it.
         presentation = {ROOT / "src" / "updates" / "RemoteReleaseNotes.cpp",
                         ROOT / "src" / "updates" / "RemoteReleaseNotes.h"}
+        # The offline presentation loader moved here from src/app. Keep its
+        # two implementation files outside the authorization scan, as before.
+        bundled_presentation = {ROOT / "src" / "updates" / "ReleaseNotes.cpp",
+                                ROOT / "src" / "updates" / "ReleaseNotes.h"}
         paths = sorted(
             path for root in trust_roots for path in root.rglob("*")
-            if path.is_file() and path.suffix in {".cpp", ".h", ".cs", ".csproj"}
+            if path.is_file() and path not in bundled_presentation
+            and path.suffix in {".cpp", ".h", ".cs", ".csproj"}
         )
         self.assertTrue(paths)
         for path in paths:
