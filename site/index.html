@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GameHQ — Controller-first game capture for Windows</title>
-<meta name="description" content="GameHQ 0.7.7 is a controller-first Windows capture app with a sixteen-language interface, automatic updates, HDR-aware screenshots, recent-gameplay clips, an in-game gallery, a Windows installer, Portable mode, and Playnite integration.">
+<meta name="description" content="GameHQ is a controller-first Windows capture app with background replay recording, tray capture controls, an in-game gallery, and non-destructive library cleanup. Install it or run it as a portable app.">
 <style>
   :root {
     --bg:#0b0f20; --bg2:#131a33; --card:#171f3d; --text:#e8eaf0; --muted:#8b93a7;
@@ -97,11 +97,11 @@
 
   <h2>What is GameHQ?</h2>
   <div class="about">
-    <p><b>GameHQ 0.7.7 adds sixteen interface languages across the app, overlay, Settings, tray and installer, switchable without a restart.</b> Earlier releases brought automatic updates, HDR-aware capture, a standard per-user Windows installer and Playnite integration; production-signed update manifests protect authenticity while failed updates can roll back safely.</p>
+    <p><b>GameHQ is available in sixteen languages.</b> Use the Windows installer or run it from a portable folder. Production-signed update manifests verify downloads, and the updater can roll back interrupted changes.</p>
     <p><b>GameHQ brings one coherent capture workflow to PC gaming.</b> Tap one button for a screenshot, hold it after something memorable happens to save recent gameplay, and open a gallery above the running game without alt-tabbing. Captures are identified, grouped, and filed automatically per game.</p>
     <p>At its heart is a <b>configurable rolling replay buffer</b>: while you play, GameHQ encodes recent gameplay with system audio into crash-safe segments on disk. Hold Share and those previous minutes become a normal H.264 MP4 with a thumbnail and game metadata. Tap Share for an instant PNG or JPEG, or focus a recorded clip and press Share or <b>S</b> to save the exact displayed video frame as a screenshot.</p>
     <p>The <b>in-game overlay</b> supports browsing, playback, favorites, reveal, and deletion from a controller. It refreshes immediately after new captures and automatically closes when Windows focus moves to Start, the task switcher, or another application. The desktop gallery adds thumbnail zoom, bulk selection, watched folders, and a unified view of Game Bar, Steam, NVIDIA, and OBS captures without modifying imported files.</p>
-    <p>GameHQ 0.7.7 includes <b>thirteen live-switchable themes</b> with Obsidian as the fresh-install default and adjustable overlay dimming. Input supports DualSense, XInput, WinMM, keyboard, and safe extra mouse buttons with fully configurable bindings. If HidHide makes a connected Sony controller invisible to applications, Settings explains the cause and can safely add GameHQ to the existing allow-list.</p>
+    <p>GameHQ includes <b>thirteen live-switchable themes</b> with Obsidian as the fresh-install default and adjustable overlay dimming. Input supports DualSense, XInput, WinMM, keyboard, and safe extra mouse buttons with fully configurable bindings. If HidHide makes a connected Sony controller invisible to applications, Settings explains the cause and can safely add GameHQ to the existing allow-list.</p>
     <p>GameHQ is a <b>portable native C++20/Qt 6 app</b> — no Electron, account, telemetry, background service, or game-process injection. It uses Windows Graphics Capture, Media Foundation, and WASAPI directly, and can keep its settings, database, logs, and captures beside the executable.</p>
   </div>
 
@@ -128,7 +128,7 @@
 
   <h2>Languages</h2>
   <div class="about">
-    <p>GameHQ is localized across the desktop interface, the in-game overlay, Settings, the tray menu, the installer and the release notes. The language is taken from Windows on first start and can be changed at any time in <b>Settings &rsaquo; General</b> — the change applies immediately, without restarting.</p>
+    <p>GameHQ is localized across the desktop interface, the in-game overlay, Settings, the tray menu and the installer. GameHQ 0.8.2 release notes are available in English and use an English fallback in the other locales. The language is taken from Windows on first start and can be changed at any time in <b>Settings &rsaquo; General</b> — the change applies immediately, without restarting.</p>
     <p>English &middot; 简体中文 &middot; 繁體中文 &middot; Русский &middot; Español (España) &middot; Español (Latinoamérica) &middot; Português (Brasil) &middot; Deutsch &middot; 日本語 &middot; Français &middot; Polski &middot; 한국어 &middot; Türkçe &middot; ไทย &middot; Українська &middot; Italiano</p>
   </div>
 
@@ -138,15 +138,19 @@
     <p>GameHQ Integration 0.4.13 discovers GameHQ, launches it when a game starts, forwards game lifecycle events, restores state after reconnects, and provides path and connection diagnostics. Download the <a href="https://github.com/underfusion/GameHQ/releases/download/playnite-v0.4.13/GameHQ_Playnite_Integration_0_4_13.pext" style="color:var(--accent2)">Playnite .pext package</a> from its dedicated release.</p>
   </div>
 
-  <h2>Current release</h2>
-  <div class="status">
-    <span class="pill now">0.7.7 — Beta</span>
-    <span class="pill">16 languages</span>
-    <span class="pill">Automatic updates</span>
-    <span class="pill">HDR capture</span>
-    <span class="pill">Windows Setup + Portable</span>
-    <span class="pill">Playnite plugin 0.4.13</span>
-  </div>
+  <section aria-labelledby="stable-release">
+    <h2 id="stable-release">New in GameHQ 0.8.2 Stable</h2>
+    <div class="grid">
+      <div class="card"><h3>Keep the replay rolling</h3><p>Keep capturing your last game when you switch apps, or pin a capture target from the tray.</p></div>
+      <div class="card"><h3>Clean up without deleting files</h3><p>Remove imports from unwatched folders while keeping the original screenshots and clips on disk.</p></div>
+      <div class="card"><h3>Capture what you want</h3><p>Choose the pointer separately for screenshots and replays, and see at a glance what you saved in the tray.</p></div>
+    </div>
+    <div class="status">
+      <a class="pill now" href="https://github.com/UnderFusion/GameHQ/releases/latest">Latest stable</a>
+      <a class="pill" href="https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/releases/0.8.2.md">Release notes and beta changelog</a>
+      <a class="pill" href="https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/download-verification.md">Verify your download</a>
+    </div>
+  </section>
 
   <h2>Support the project</h2>
   <div class="card">
@@ -155,7 +159,7 @@
   </div>
 
   <footer>
-    GameHQ 0.8.0 · <a href="https://github.com/underfusion/GameHQ">GitHub</a> · <a href="https://github.com/underfusion/GameHQ/releases/latest">Download</a> · <a href="https://github.com/underfusion/GameHQ/releases/download/playnite-v0.4.13/GameHQ_Playnite_Integration_0_4_13.pext">Playnite plugin</a> · GPL-3.0 licensed core · Windows 10 1903+ · No telemetry or game-process injection.
+    GameHQ · <a href="https://github.com/underfusion/GameHQ">GitHub</a> · <a href="https://github.com/underfusion/GameHQ/releases/latest">Download</a> · <a href="https://github.com/underfusion/GameHQ/releases/download/playnite-v0.4.13/GameHQ_Playnite_Integration_0_4_13.pext">Playnite plugin</a> · GPL-3.0 licensed core · Windows 10 1903+ · No telemetry or game-process injection.
   </footer>
 
 </div>
