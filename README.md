@@ -32,6 +32,10 @@ overlay, and Settings - can be driven from the controller alone.</p>
 
 ![GameHQ gallery](docs/assets/gamehq-gallery.png)
 
+## New in 0.8.2
+
+Keep the last game recording in the background, pin a capture target from the tray, and choose whether screenshots and replays show the Windows pointer. The library can now clear imports from unwatched folders without touching the original files. See the [stable notes and full beta changelog](docs/releases/0.8.2.md).
+
 ## Highlights
 
 - **Save recent gameplay after it happens** - the rolling buffer turns the
@@ -98,8 +102,9 @@ overlay, and Settings - can be driven from the controller alone.</p>
 - Separate switches for capture-request, Steam Input conflict, and
   controller-hidden notices, plus early dismissal with the mouse.
 
-See [what's new in 0.8.0](https://github.com/underfusion/GameHQ/releases/tag/v0.8.0)
-for the full release notes and links to all 16 reviewed translations.
+See [what's new in 0.8.2](docs/releases/0.8.2.md)
+for the full release notes and all eleven beta changelogs. The 0.8.2 notes
+are in English, with an English fallback for the other 15 locales.
 
 ## Languages
 
@@ -193,7 +198,7 @@ Authenticode-signed. See the [Code signing policy](docs/code-signing-policy.md).
 <details>
 <summary><strong>Building from source</strong></summary>
 
-GameHQ uses C++20, Qt 6.8.3/QML, CMake, Ninja, SQLite, Windows Graphics Capture,
+GameHQ uses C++20, Qt 6.11.3/QML, CMake, Ninja, SQLite, Windows Graphics Capture,
 Media Foundation, WASAPI, and Windows input APIs.
 
 See [Development Setup](docs/dev-setup.md) for the toolchain and
