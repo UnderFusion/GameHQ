@@ -4,6 +4,15 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-10
+
+- Capture in the background, pin a game, and choose the Windows pointer separately for screenshots and replays.
+- Clear unwatched library imports without deleting originals, and choose media and log folders directly in Settings.
+- More reliable window capture, replay export, tray feedback, controller gestures, keyboard shortcuts, and Playnite detection.
+- Install updates directly from the banner and recover more safely from interrupted installs.
+
+[Full stable notes and Beta 1?11 release links](docs/releases/0.8.2.md). Remaining community reports and hardware checks stay open.
+
 ### 0.8.2 Beta 11
 
 - Library can clear imports from unwatched folders without deleting original media. Automatic cleanup is off by default and always keeps favorites. Manual cleanup previews what it will remove and lets you include favorites explicitly (#45).
@@ -59,17 +68,17 @@ Public release history and the current local release candidate.
 - Windows packages use Qt 6.11.3 and FFmpeg 7.1.5, including the upstream fixes for CVE-2026-105946 and CVE-2026-8461.
 - Long recordings with hardware encoder reuse still need validation on AMD GPUs. See the [Beta 3 release-note draft](docs/releases/0.8.2-beta3.md).
 
-## [0.8.2] - 2026-11-24
+### 0.8.2 Betas 1?2
 
-Beta 2 (`v0.8.2-beta2`) adds fixes for community reports #33, #34, #36 and #37 and a Discord report about games paused by Playnite Console Overlay. Use it with GameHQ Integration 0.4.14 for Playnite, published as the `playnite-v0.4.14` pre-release. Beta 1 (`v0.8.2-beta1`) tested native Share/Guide routing and update-dialog feedback. GameHQ 0.8.1 remains Latest Stable; real-device confirmation is required before 0.8.2 Stable.
+Beta 2 (`v0.8.2-beta2`) adds fixes for community reports #33, #34, #36 and #37 and a Discord report about games paused by Playnite Console Overlay. Use it with GameHQ Integration 0.4.14 for Playnite, published as the `playnite-v0.4.14` pre-release. Beta 1 (`v0.8.2-beta1`) tested native Share/Guide routing and update-dialog feedback. GameHQ 0.8.1 was Latest Stable at the time. Outstanding real-device checks remain tracked separately.
 
-### Changed
+#### Changed
 
 - **Install updates straight from the banner.** Install and restart is the first, primary banner action; it downloads, verifies and installs the new version without opening release notes first.
 - **Download progress stays beside the update action.** The About dialog pins its update controls, status and progress above the scrolling notes; the banner mirrors the same download and installation state.
 - **No About dialog after an update.** After an update restarts GameHQ, a short notification confirms the new version instead of the About dialog opening on its own; the About row keeps its dot until you read the notes.
 
-### Fixed
+#### Fixed
 
 - Native Share and Guide gestures survive ordinary controller-source switches, and Input feedback clears the previous action when a new button is pressed.
 - Opening or closing About cancels navigation repeats from the previous view, and the gallery cannot select tiles or play navigation ticks behind a modal. About navigation stops silently at either end of its control list.
