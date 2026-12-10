@@ -103,7 +103,8 @@ Keep the last game recording in the background, pin a capture target from the tr
   controller-hidden notices, plus early dismissal with the mouse.
 
 See [what's new in 0.8.2](docs/releases/0.8.2.md)
-for the full release notes and links to all 16 reviewed translations.
+for the full release notes and all eleven beta changelogs. The 0.8.2 notes
+are in English, with an English fallback for the other 15 locales.
 
 ## Languages
 
