@@ -33,7 +33,7 @@
 
 - Playnite capture and game matching (#37, #43), the reported tray-exit case (#34), and 8BitDo behavior (#33) are still open for follow-up. Some fixes in those areas do not close the reports.
 - Long AMD recordings, some physical controller configurations, and the reported intermittent recording pause remain unconfirmed. The full five-second pause was not reproduced in the bounded test.
-- See the [Beta 1?11 changelog](https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/releases/0.8.2.md#beta-1-11) for the individual changes and release links.
+- See the [Beta 1-11 changelog](https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/releases/0.8.2.md#beta-1-11) for the individual changes and release links.
 
 ## Downloads and verification
 

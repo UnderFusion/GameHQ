@@ -34,10 +34,10 @@
       "date": "2026-12-10",
       "status": "released",
       "localization_policy": "fallback-allowed",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "original_source_integrity": "sha256:19bcf1c8552c69bd3b9647b0f89c7e2dc288e5211ef6fcdd08c74bdd95b181bd",
       "correction": {
-        "reason": "Replaces the Beta 2 notes with the owner-authorized stable summary of Betas 1?11. Published beta notes and assets remain unchanged.",
+        "reason": "Replaces the Beta 2 notes with the owner-authorized stable summary of Betas 1-11. Published beta notes and assets remain unchanged.",
         "approved_by": "owner",
         "corrected_at": "2026-12-10"
       }

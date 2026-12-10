@@ -44,7 +44,7 @@
       "items": [
         "Playnite capture and game matching (#37, #43), the reported tray-exit case (#34), and 8BitDo behavior (#33) are still open for follow-up. Some fixes in those areas do not close the reports.",
         "Long AMD recordings, some physical controller configurations, and the reported intermittent recording pause remain unconfirmed. The full five-second pause was not reproduced in the bounded test.",
-        "See the [Beta 1?11 changelog](https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/releases/0.8.2.md#beta-1-11) for the individual changes and release links."
+        "See the [Beta 1-11 changelog](https://github.com/UnderFusion/GameHQ/blob/v0.8.2/docs/releases/0.8.2.md#beta-1-11) for the individual changes and release links."
       ]
     },
     {
@@ -588,7 +588,7 @@
     "documents": [
       {
         "version": "0.8.2",
-        "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+        "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
         "resolved_locale": "en-US",
         "fallback": true,
         "fallback_reason": "declared-en-US-fallback"

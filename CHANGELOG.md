@@ -11,7 +11,7 @@ Public release history and the current local release candidate.
 - More reliable window capture, replay export, tray feedback, controller gestures, keyboard shortcuts, and Playnite detection.
 - Install updates directly from the banner and recover more safely from interrupted installs.
 
-[Full stable notes and Beta 1?11 release links](docs/releases/0.8.2.md). Remaining community reports and hardware checks stay open.
+[Full stable notes and Beta 1-11 release links](docs/releases/0.8.2.md). Remaining community reports and hardware checks stay open.
 
 ### 0.8.2 Beta 11
 
@@ -68,7 +68,7 @@ Public release history and the current local release candidate.
 - Windows packages use Qt 6.11.3 and FFmpeg 7.1.5, including the upstream fixes for CVE-2026-105946 and CVE-2026-8461.
 - Long recordings with hardware encoder reuse still need validation on AMD GPUs. See the [Beta 3 release-note draft](docs/releases/0.8.2-beta3.md).
 
-### 0.8.2 Betas 1?2
+### 0.8.2 Betas 1-2
 
 Beta 2 (`v0.8.2-beta2`) adds fixes for community reports #33, #34, #36 and #37 and a Discord report about games paused by Playnite Console Overlay. Use it with GameHQ Integration 0.4.14 for Playnite, published as the `playnite-v0.4.14` pre-release. Beta 1 (`v0.8.2-beta1`) tested native Share/Guide routing and update-dialog feedback. GameHQ 0.8.1 was Latest Stable at the time. Outstanding real-device checks remain tracked separately.
 

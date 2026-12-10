@@ -102,7 +102,7 @@ Keep the last game recording in the background, pin a capture target from the tr
 - Separate switches for capture-request, Steam Input conflict, and
   controller-hidden notices, plus early dismissal with the mouse.
 
-See [what's new in 0.8.0](https://github.com/underfusion/GameHQ/releases/tag/v0.8.0)
+See [what's new in 0.8.2](docs/releases/0.8.2.md)
 for the full release notes and links to all 16 reviewed translations.
 
 ## Languages

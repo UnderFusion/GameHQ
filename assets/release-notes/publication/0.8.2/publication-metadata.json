@@ -6,11 +6,11 @@
   "source_locale": "en-US",
   "default_locale": "en-US",
   "localization_policy": "fallback-allowed",
-  "release_source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+  "release_source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
   "release_body": {
     "filename": "RELEASE_BODY.md",
     "size": 6274,
-    "sha256": "c87e7225dfb9eb6dfd135b67fc07d25d847e04f02a08f79db999db5b12a23c96"
+    "sha256": "abefa53e96f1867613b3f99e66458ba8204cac92e8c0c76b49f9556ba1b49bee"
   },
   "distribution": {
     "localized_documents": "repository",
@@ -31,8 +31,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.en-US.md",
       "size": 4766,
-      "sha256": "e3340046ffa9fd3093c4eda61e08ffe8d86a0aedc11a58a204962c6ed1012ab8",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "8702fa755239b587bdb57fc7dcfae673d3c6c23232da915dc3b357635b5be82a",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -103,8 +103,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.zh-Hans.md",
       "size": 4956,
-      "sha256": "baa2191585cdf20ab8ea8c8da4014a1394293b50e58f5aaf25804873cdd5171e",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "99954bc60c3fbbf65003242a48e4a4553d09240e9df932c2c0a0d9990c9c2623",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -175,8 +175,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.ru-RU.md",
       "size": 4943,
-      "sha256": "284ac9c50f14f9961851406d17aff895df7981d21452d23d79d2eb24eb1630e7",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "65bae218c7c43f7e037c90007708842a7a81fe7df2188bb3cf5789a647d44da7",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -247,8 +247,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.es-ES.md",
       "size": 4943,
-      "sha256": "948e50f5b002e2d1f3321c49d435fc04aefe212fbf79043beb2a0733f73c47f1",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "379c475185face46c361374fc53d948929e9804c689df67d6148e2d68a5996a1",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -319,8 +319,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.pt-BR.md",
       "size": 4955,
-      "sha256": "c99a953f2d0441fe5771bb4441c189a1c876655b69dd370d4968637105f614f9",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "71ec27fd4710e497d2cbe83df41b8bfd4dd0de52ba9062f4f9524dc30e1b1d64",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -391,8 +391,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.de-DE.md",
       "size": 4942,
-      "sha256": "26d4c43925f646df53a5c85cda852f5c5564101def36bb84e1e8029f329d9ae2",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "d39293151934d508ca20860cb1d638c3ebbf74b770231afee54bb6621e5f73e9",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -463,8 +463,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.ja-JP.md",
       "size": 4944,
-      "sha256": "949cb9f24915171b2b1ec30598a1edab357d08bef0c268707920dbdde0687b1a",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "8444fa21bc50f7f5925158c0be5d4faf66a2c96ec36e890495bdf0f147e00d18",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -535,8 +535,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.fr-FR.md",
       "size": 4942,
-      "sha256": "159779024ad8fb650697798eb426fc0ea83030952f13adc19fac920f609ed230",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "8707320193d498754417d93676eac1c390086211483e9a224b152a85973bf14e",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -607,8 +607,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.pl-PL.md",
       "size": 4942,
-      "sha256": "a9099fafc0ebaa6be69aaa01cb325f0b1d6d88ab43aacb09f0b86eba7de8ac9f",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "18999dc5c1bcb30b9b8ea3c15b1181b9a5039af304beedde9f1741226ba97262",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -679,8 +679,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.ko-KR.md",
       "size": 4942,
-      "sha256": "33c26d5dee512e3ff2b9fab86eeb6a8bee27e501bd54fa7f28dc6cc0c9be6a69",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "14424046a77d01254abcd0039d53acfa7088899052822bbc40733b3f65063857",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -751,8 +751,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.zh-Hant.md",
       "size": 4957,
-      "sha256": "aef8f5ba8253bc6727207aa2478edca256ba965fe63b1ac65acbdaa514c776c3",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "a6215c7dda919ac0684ce0d806032292fafe02afa5ded82b934b75f326e637d6",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -823,8 +823,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.tr-TR.md",
       "size": 4943,
-      "sha256": "0750cdeb744a82d9c7ee99fa1cf23e646afbf19274211901af201970b3ea1b57",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "f4a721955b37a9a6470486a2a2a3ac10a12eaeca0d95233d1c5bd5183fe3653d",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -895,8 +895,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.th-TH.md",
       "size": 4940,
-      "sha256": "bac6fe01ce72a8f0854c27568b7dc624133ed2086343fd823dc740eee3e0ae84",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "744911cf480d3a98fc62f32d3aea94eac7210c70b5b0c9a90df8a9a60fcbc115",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -967,8 +967,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.es-419.md",
       "size": 4959,
-      "sha256": "52aa12c37aabd39b85b78ec8d157bd79de93dc81b6585fb25cfb729ea6c5ea79",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "9fd54de35eb63818cb262978899d0ecd9c46a39591067c3336194fd5bd4cea8c",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -1039,8 +1039,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.uk-UA.md",
       "size": 4945,
-      "sha256": "5b19413955456de7c020d103b5686ec0bd894a121a83fe2223a7b467f99b8998",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "fd9b1ad3e4a48d5b0a4d676ac4808853ee374db21da646ab07d14b14e0a6b667",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
@@ -1111,8 +1111,8 @@
       "date": "2026-12-10",
       "filename": "release-notes.it-IT.md",
       "size": 4943,
-      "sha256": "d5fcf09fb335464227bc6abb1a4b11605828c1a76e81fcaa7f222d40fff88255",
-      "source_integrity": "sha256:017d1d99905c250ab596cc8ecbcd174591d11640a10b4ba9cc315fcb4e29592d",
+      "sha256": "24722546b35e745496b0d9eaba0ef6acfabfde20f1eff0c91a8f8813d36ea674",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
           "section_id": "capture",
