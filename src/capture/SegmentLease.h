@@ -25,6 +25,7 @@ public:
     bool filesMatchFinalizedSizes() const;
 
     static bool removeIfUnleased(const QString& path);
+    static bool isRetired(const QString& path);
     static void removeWhenUnleased(const QString& path,
                                    std::function<bool(const QString&)> canRemove = {});
     // Retain the newest keep paths PLUS all leases. An old lease must never

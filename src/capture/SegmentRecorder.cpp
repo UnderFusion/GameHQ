@@ -221,6 +221,10 @@ void SegmentRecorder::restoreRing()
         const qsizetype firstProbe  = qMax(qsizetype(0), files.size() - probeWindow);
         for (qsizetype index = 0; index < files.size(); ++index) {
             const QString full = m_cacheDir + QLatin1Char('/') + files.at(index);
+            // An evicted ring may still physically exist during its export.
+            // It must not rejoin a replacement ring and disappear mid-save.
+            if (SegmentLease::isRetired(full))
+                continue;
             // A segment an in-flight export still leases is never deleted and
             // keeps its place in the ring like any restored segment.
             if (index < firstProbe && SegmentLease::removeIfUnleased(full))

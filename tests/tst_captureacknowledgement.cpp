@@ -1454,6 +1454,34 @@ private slots:
         QCOMPARE(state.last().first().toBool(), false);
     }
 
+    void replayCleanupRunsPeriodicallyWhileIdle()
+    {
+        QVERIFY(Paths::isPortable());
+        const QString root = Paths::replayCacheDir();
+        QVERIFY(QDir().mkpath(root));
+        QTemporaryDir game(root + "/idle-cache-XXXXXX");
+        QVERIFY(game.isValid());
+        const QString profile = game.filePath("video-640x480-30fps");
+        const auto writeStale = [](const QString& fileName) {
+            QFile file(fileName);
+            return file.open(QIODevice::WriteOnly) && file.write("abandoned") == 9
+                && file.flush() && file.setFileTime(QDateTime::currentDateTime().addSecs(-900),
+                                                   QFileDevice::FileModificationTime);
+        };
+        FramePumpService pump(nullptr, nullptr);
+        pump.m_autoTimer->stop();
+        QVERIFY(QMetaObject::invokeMethod(pump.m_worker, [] {}, Qt::BlockingQueuedConnection));
+        QVERIFY(QDir().mkpath(profile));
+        const QString abandoned = profile + "/2026-12-10_18-30-00-000_clip.mp4";
+        const QString unrelated = profile + "/recording-notes.txt";
+        QVERIFY(writeStale(abandoned));
+        QVERIFY(writeStale(unrelated));
+        QCOMPARE(pump.bufferState(), ReplayBufferState::Stopped);
+        QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(abandoned), 70000);
+        QVERIFY(QFile::exists(unrelated));
+        QCOMPARE(pump.bufferState(), ReplayBufferState::Stopped);
+    }
+
     void replayCacheFollowsWindowRatherThanFocusOrProcessLifetime()
     {
         QTemporaryDir temp(QCoreApplication::applicationDirPath() + "/cache-XXXXXX");

@@ -114,6 +114,13 @@ bool SegmentLease::removeIfUnleased(const QString& path)
     return QFile::remove(path) || !QFile::exists(path);
 }
 
+bool SegmentLease::isRetired(const QString& path)
+{
+    auto& r = registry();
+    QMutexLocker lock(&r.mutex);
+    return r.retiredPaths.contains(pathKey(path));
+}
+
 void SegmentLease::removeWhenUnleased(const QString& path,
                                       std::function<bool(const QString&)> canRemove)
 {

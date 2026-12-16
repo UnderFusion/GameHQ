@@ -1892,6 +1892,23 @@ private slots:
 
     // The prune above must never delete a file an export still leases, even
     // when it sits far outside the window a restore can keep.
+    void restoreRingDoesNotReadoptRetiredExportFiles()
+    {
+        QTemporaryDir dir(QDir::currentPath() + "/retired-ring-XXXXXX");
+        QVERIFY(dir.isValid());
+        const QString path = segment(dir.path(), 0);
+        SegmentLease exportLease({path});
+        SegmentLease::removeWhenUnleased(path);
+        SegmentRecorder recorder;
+        recorder.m_cacheDir = dir.path();
+        recorder.m_segmentProbe = [](const QString&) { return true; };
+        recorder.restoreRing();
+        QVERIFY(recorder.m_segments.isEmpty());
+        QVERIFY(exportLease.filesMatchFinalizedSizes());
+        exportLease = {};
+        QVERIFY(!QFile::exists(path));
+    }
+
     void restoreRingNeverDeletesAnOlderLeasedSegment()
     {
         QTemporaryDir dir(QDir::currentPath() + "/segment-window-lease-XXXXXX");
