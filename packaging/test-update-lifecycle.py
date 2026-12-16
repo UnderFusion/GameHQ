@@ -266,6 +266,8 @@ def main() -> None:
     parser.add_argument("--test-helper")
     parser.add_argument("--work")
     parser.add_argument("--version", default="0.8.1")
+    parser.add_argument("--seed-legacy-replay-cache", action="store_true",
+                        help="Verify removal of recent and stale 0.8.2 replay-cache segments on upgrade")
     parser.add_argument("--handoff")
     parser.add_argument("--fixture-setup", help="Installer compiled with isolated acceptance registry identity")
     parser.add_argument("--check-inputs", action="store_true",
@@ -300,6 +302,24 @@ def main() -> None:
         archive.extractall(root)
     seed(root)
     before = preserved(root)
+    if args.seed_legacy_replay_cache:
+        cache = root / "gamehq-data" / "replay-cache"
+        profile = cache / "PixelReReLoaded Preview" / (
+            "gameaudio-1920x1080-30fps-48000hz-2ch-0123456789abcdef01234567")
+        profile.mkdir(parents=True, exist_ok=True)
+        legacy = [profile / "2026-12-10_18-30-00-000_clip.mp4",
+                  profile / "2026-12-10_18-30-05-000_2_clip.mp4"]
+        for segment in legacy:
+            segment.write_bytes(b"temporary segment fixture" * 256)
+        stale = legacy[0]
+        old = stale.stat().st_mtime - 1200
+        os.utime(stale, (old, old))
+        keep = profile / "unrelated.dat"
+        keep.write_bytes(b"do not remove")
+        saved = root / "Captures" / "Hotfix Sentinel" / "Clips" / legacy[0].name
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_bytes(b"saved clip outside replay-cache")
+        saved_digest = digest(saved)
     releases = scoped(args.release_dir)
     update = root / ".update"
     downloads = update / "downloads"
@@ -347,6 +367,12 @@ def main() -> None:
     assert (update / "updater.log").exists()
     checks = ["actual-update", "post-update", "ordinary-start-1", "ordinary-start-2",
               "settings", "favorite", "library-record", "capture-bytes", "delayed-cleanup"]
+    if args.seed_legacy_replay_cache:
+        assert not any(segment.exists() for segment in legacy), "Legacy replay segments survived upgrade"
+        assert keep.read_bytes() == b"do not remove", "Cleanup touched an unrelated cache file"
+        assert digest(saved) == saved_digest, "Cleanup touched a saved clip"
+        checks.append("legacy-replay-cache")
+        print("PASS: recent and stale replay segments removed, saved clip and unrelated file preserved", flush=True)
     if args.fixture_setup:
         # Independent installer-repair case. The lifecycle above has already
         # exercised the actual updater; this installs over a released affected

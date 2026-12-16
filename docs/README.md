@@ -101,6 +101,7 @@ classes, threading, dependencies).
 
 | Document | Topic |
 |---|---|
+| [releases/0.8.3-beta1.md](releases/0.8.3-beta1.md) | 0.8.3 replay storage maintenance beta |
 | [releases/0.8.2.md](releases/0.8.2.md) | 0.8.2 Stable and Beta 1-11 changelog |
 | [releases/0.8.2-beta11.md](releases/0.8.2-beta11.md) | 0.8.2 Beta 11 |
 | [releases/0.8.2-beta10.md](releases/0.8.2-beta10.md) | 0.8.2 Beta 10 |

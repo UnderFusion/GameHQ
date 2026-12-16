@@ -18,6 +18,7 @@
 #include <QSignalSpy>
 #include <QSemaphore>
 #include <QMutex>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QElapsedTimer>
 #include <QTemporaryDir>
@@ -1327,6 +1328,130 @@ private slots:
         QVERIFY(cache.checkSpace([] { return 768 * MiB; }));
         QCOMPARE(QFileInfo(unrelated).size(), 4096);
         QCOMPARE(QFileInfo(outside).size(), 4096);
+    }
+
+    void replayCacheBoundsLiveRingsAndProtectsExport()
+    {
+        QTemporaryDir temp(QCoreApplication::applicationDirPath() + "/bounded-cache-XXXXXX");
+        QVERIFY(temp.isValid());
+        const QString root = temp.filePath("replay-cache");
+        ReplayCache cache(root);
+        HWND windows[4]{};
+        const auto closeWindows = qScopeGuard([&] {
+            for (HWND window : windows)
+                if (window)
+                    DestroyWindow(window);
+        });
+        quint64 started = 0;
+        QVERIFY(ProcessIdentity::creationTimeOf(GetCurrentProcess(), started));
+        QStringList profiles, paths;
+        for (int i = 0; i < 4; ++i) {
+            windows[i] = CreateWindowW(L"STATIC", L"Live", 0, 0, 0, 32, 32, HWND_MESSAGE, nullptr, nullptr, nullptr);
+            QVERIFY(windows[i]);
+            profiles << root + QStringLiteral("/Game%1/video-640x480-30fps").arg(i);
+            paths << profiles.last() + "/2026-12-10_18-30-00-000_clip.mp4";
+        }
+        const auto target = [&](int i) {
+            return ReplayCache::Window{windows[i], GetCurrentProcessId(), started};
+        };
+        const auto write = [&](int i) {
+            QFile file(paths[i]);
+            return QDir().mkpath(profiles[i]) && file.open(QIODevice::WriteOnly)
+                && file.write(QByteArray(4096, char('a' + i))) == 4096;
+        };
+        QVERIFY(!cache.activate(profiles[0], target(0)));
+        QVERIFY(write(0));
+        SegmentLease lease({paths[0]});
+        cache.deactivate();
+        QVERIFY(!cache.activate(profiles[1], target(1)));
+        QVERIFY(write(1));
+        cache.deactivate();
+        QVERIFY(cache.activate(profiles[0], target(0))); // switch between eligible games
+        QCOMPARE(QFileInfo(paths[0]).size(), 4096);
+        cache.deactivate();
+        QVERIFY(!cache.activate(profiles[2], target(2)));
+        QVERIFY(write(2));
+        QVERIFY(!QFile::exists(paths[1])); // third window drops the older live ring
+        cache.deactivate();
+        QVERIFY(!cache.activate(profiles[3], target(3)));
+        QVERIFY(write(3));
+        QVERIFY(lease.filesMatchFinalizedSizes());
+        lease = {};
+        QVERIFY(!QFile::exists(paths[0]));
+        QVERIFY(QFile::exists(paths[2]));
+
+        constexpr qint64 MiB = 1024 * 1024;
+        // Urgent cleanup may abandon the parked ring while the active writer
+        // still owns its open file, which is not an export lease.
+        QFile writer(paths[3]);
+        QVERIFY(writer.open(QIODevice::ReadWrite));
+        QVERIFY(cache.checkSpace([&] { return QFile::exists(paths[2]) ? 14 * MiB : 700 * MiB; }));
+        QCOMPARE(writer.size(), 4096);
+        QVERIFY(QFile::exists(paths[3]));
+        QVERIFY(!QFile::exists(paths[2]));
+        writer.close();
+        cache.deactivate();
+        cache.retireParked();
+        QVERIFY(!QFile::exists(paths[3]));
+    }
+
+    void replayCleanupSkipsJunctionsAtSweepAndLeaseRelease()
+    {
+        QTemporaryDir temp(QCoreApplication::applicationDirPath() + "/junction-cache-XXXXXX");
+        QVERIFY(temp.isValid());
+        const QString root = temp.filePath("replay-cache");
+        const QString profile = root + "/Game/video-640x480-30fps";
+        const QString outside = temp.filePath("saved-captures");
+        const QString name = QStringLiteral("/2026-12-10_18-30-00-000_clip.mp4");
+        QVERIFY(QDir().mkpath(profile));
+        QVERIFY(QDir().mkpath(outside));
+        for (const QString& path : {profile + name, outside + name}) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write("retained"), 8);
+        }
+        ReplayCache cache(root);
+        SegmentLease lease({profile + name});
+        cache.sweep(true);
+        QVERIFY(lease.filesMatchFinalizedSizes());
+        const QString moved = temp.filePath("old-profile");
+        QVERIFY(QDir().rename(profile, moved));
+        QVERIFY(QProcess::execute(QStringLiteral("cmd.exe"), {"/d", "/c", "mklink", "/J",
+            QDir::toNativeSeparators(profile), QDir::toNativeSeparators(outside)}) == 0);
+        const auto profileLink = QDir::toNativeSeparators(profile).toStdWString();
+        const auto unlink = qScopeGuard([&] { RemoveDirectoryW(profileLink.c_str()); });
+        QVERIFY(!cache.safeProfile(profile));
+        cache.sweep(true);
+        lease = {};
+        QCOMPARE(QFileInfo(outside + name).size(), 8);
+        QCOMPARE(QFileInfo(moved + name).size(), 8);
+        const QString symbolicProfile = root + "/Game/video-1280x720-30fps";
+        const auto symlink = QDir::toNativeSeparators(symbolicProfile).toStdWString();
+        const auto destination = QDir::toNativeSeparators(outside).toStdWString();
+        if (CreateSymbolicLinkW(symlink.c_str(), destination.c_str(), SYMBOLIC_LINK_FLAG_DIRECTORY | 0x2)) {
+            const auto unlinkSymlink = qScopeGuard([&] { RemoveDirectoryW(symlink.c_str()); });
+            QVERIFY(!cache.safeProfile(symbolicProfile));
+            cache.sweep(true);
+            QCOMPARE(QFileInfo(outside + name).size(), 8);
+        } else {
+            qInfo() << "Directory symbolic link unavailable, Windows error" << GetLastError();
+        }
+    }
+
+    void lowReplaySpaceReportsOnlyTransitions()
+    {
+        FramePumpWorker worker;
+        QSignalSpy state(&worker, &FramePumpWorker::replaySpaceChanged);
+        constexpr qint64 MiB = 1024 * 1024;
+        QVERIFY(!worker.checkReplaySpace([] { return 14 * MiB; }));
+        for (int tick = 0; tick < 3; ++tick)
+            QVERIFY(!worker.checkReplaySpace([] { return 600 * MiB; }));
+        QCOMPARE(state.count(), 1);
+        QCOMPARE(state.first().first().toBool(), true);
+        QVERIFY(worker.checkReplaySpace([] { return 768 * MiB; }));
+        QVERIFY(worker.checkReplaySpace([] { return 700 * MiB; }));
+        QCOMPARE(state.count(), 2);
+        QCOMPARE(state.last().first().toBool(), false);
     }
 
     void replayCacheFollowsWindowRatherThanFocusOrProcessLifetime()

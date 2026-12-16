@@ -4,6 +4,13 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+## [0.8.3 Beta 1] - 2026-12-16
+
+- Replay cleanup retires closed sessions, limits retained history across windows, and removes abandoned segments from earlier runs.
+- Replay recording pauses after emergency cleanup if disk space remains critically low, then resumes when enough space returns.
+
+[Beta 1 release notes](docs/releases/0.8.3-beta1.md)
+
 ## [0.8.2] - 2026-12-10
 
 - Capture in the background, pin a game, and choose the Windows pointer separately for screenshots and replays.

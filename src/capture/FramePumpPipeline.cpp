@@ -140,7 +140,9 @@ void FramePumpWorker::onThreadStarted()
     m_mfHeld = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL));
 
     // Both timers outlive individual capture pipelines, including while idle.
-    m_cache.sweep();
+    // The single-instance lock has been acquired. Every disk ring at startup
+    // belongs to an earlier run, including fresh files left by the old build.
+    m_cache.sweep(true);
     // The service deletes the worker on the GUI thread after joining it.
     // Stop these worker-owned timers before its event dispatcher goes away.
     auto* sweep = new QTimer(this);
@@ -152,8 +154,10 @@ void FramePumpWorker::onThreadStarted()
     connect(maintenance, &QTimer::timeout, this, [this] {
         m_cache.reapClosedWindows();
         if (m_cache.paused() || (m_pipe && m_pipe->recordReplay)) {
-            if (!checkReplaySpace() && m_pipe && m_pipe->recordReplay)
+            if (!checkReplaySpace() && m_pipe && m_pipe->recordReplay) {
                 stopPump();
+                m_cache.retireParked();
+            }
         }
     });
     maintenance->start(2000);
@@ -161,10 +165,16 @@ void FramePumpWorker::onThreadStarted()
 
 bool FramePumpWorker::checkReplaySpace()
 {
-    const bool wasPaused = m_cache.paused();
-    const bool ready = m_cache.checkSpace([] {
-        return QStorageInfo(Paths::replayCacheDir()).bytesAvailable();
+    return checkReplaySpace([] {
+        const auto free = QStorageInfo(Paths::replayCacheDir()).bytesAvailable();
+        return free >= 0 ? free : QStorageInfo(Paths::dataDir()).bytesAvailable();
     });
+}
+
+bool FramePumpWorker::checkReplaySpace(const std::function<qint64()>& available)
+{
+    const bool wasPaused = m_cache.paused();
+    const bool ready = m_cache.checkSpace(available);
     if (wasPaused != m_cache.paused()) {
         qInfo() << "FramePump: replay paused for low disk space:" << m_cache.paused();
         emit replaySpaceChanged(m_cache.paused());
@@ -176,6 +186,7 @@ void FramePumpWorker::onThreadFinished()
 {
     finishExport();
     teardown();
+    m_cache.retireParked();
     if (m_mfHeld) {
         MFShutdown();
         m_mfHeld = false;

@@ -97,6 +97,7 @@ private:
     friend class CaptureAcknowledgementTest;
     struct Pipeline;                 // all WGC/D3D pointers + timer + fps state (FramePumpPipeline.h)
     void teardown();                 // delete m_pipe (releases everything, reverse order)
+    bool checkReplaySpace(const std::function<qint64()>& available);
     bool checkReplaySpace();
     ReplayCache m_cache;
     void finishExport();             // join before worker/apartment shutdown

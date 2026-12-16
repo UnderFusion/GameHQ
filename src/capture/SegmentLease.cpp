@@ -9,9 +9,18 @@
 
 namespace {
 struct Registry {
+    struct RetiredFile {
+        QString path;
+        std::function<bool(const QString&)> canRemove;
+
+        void remove() const {
+            if (!path.isEmpty() && (!canRemove || canRemove(path)))
+                QFile::remove(path);
+        }
+    };
     QMutex mutex;
     QHash<QString, int> references;
-    QHash<QString, QString> retiredPaths;
+    QHash<QString, RetiredFile> retiredPaths;
     quint64 nextOwner = 0;
 };
 
@@ -45,9 +54,7 @@ struct SegmentLease::State {
             auto it = r.references.find(key);
             if (--it.value() == 0) {
                 r.references.erase(it);
-                const QString retired = r.retiredPaths.take(key);
-                if (!retired.isEmpty())
-                    QFile::remove(retired);
+                r.retiredPaths.take(key).remove();
             }
         }
     }
@@ -107,15 +114,21 @@ bool SegmentLease::removeIfUnleased(const QString& path)
     return QFile::remove(path) || !QFile::exists(path);
 }
 
-void SegmentLease::removeWhenUnleased(const QString& path)
+void SegmentLease::removeWhenUnleased(const QString& path,
+                                      std::function<bool(const QString&)> canRemove)
 {
     auto& r = registry();
     QMutexLocker lock(&r.mutex);
     const QString key = pathKey(path);
-    if (r.references.contains(key))
-        r.retiredPaths.insert(key, path);
-    else
-        QFile::remove(path);
+    Registry::RetiredFile retired{path, std::move(canRemove)};
+    if (r.references.contains(key)) {
+        // A later recorder without a guard must not weaken a queued check.
+        const auto previous = r.retiredPaths.constFind(key);
+        if (previous == r.retiredPaths.cend() || retired.canRemove)
+            r.retiredPaths.insert(key, std::move(retired));
+    } else {
+        retired.remove();
+    }
 }
 
 void SegmentLease::trim(QStringList& paths, int keep)

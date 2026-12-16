@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QStringList>
 #include <memory>
+#include <functional>
 
 // A snapshot owns its files independently of any recorder or worker. Registry
 // access and deletion share a lock, so overlapping exports cannot unpin one
@@ -24,7 +25,8 @@ public:
     bool filesMatchFinalizedSizes() const;
 
     static bool removeIfUnleased(const QString& path);
-    static void removeWhenUnleased(const QString& path);
+    static void removeWhenUnleased(const QString& path,
+                                   std::function<bool(const QString&)> canRemove = {});
     // Retain the newest keep paths PLUS all leases. An old lease must never
     // stop us from deleting later, unleased paths outside the normal window.
     static void trim(QStringList& chronologicalPaths, int keep);

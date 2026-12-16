@@ -6,6 +6,9 @@
 #include <QDir>
 #include <QRegularExpression>
 
+#include <algorithm>
+#include <utility>
+
 namespace {
 bool ordinaryDirectory(const QString& path)
 {
@@ -16,6 +19,13 @@ bool ordinaryDirectory(const QString& path)
         return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
     }
     return (attr & FILE_ATTRIBUTE_DIRECTORY) && !(attr & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+bool ordinaryFile(const QString& path)
+{
+    const auto native = QDir::toNativeSeparators(path).toStdWString();
+    const DWORD attr = GetFileAttributesW(native.c_str());
+    return attr != INVALID_FILE_ATTRIBUTES && !(attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
 }
 }
 
@@ -36,31 +46,50 @@ bool ReplayCache::safeProfile(const QString& path) const
 
 bool ReplayCache::activate(const QString& path, Window window)
 {
-    const QString key = path.toCaseFolded();
-    const bool resume = m_parked.contains(key);
-    m_active = key;
+    const bool resume = m_parked.removeIf([&](const Ring& ring) {
+        return ring.path.compare(path, Qt::CaseInsensitive) == 0;
+    }) != 0;
+    m_active = path;
+    // At most two rings globally. During a focus change the two old
+    // rings stay parked until we know which window is being resumed.
+    while (m_parked.size() > 1)
+        cleanProfile(m_parked.takeFirst().path, true);
     if (window.hwnd)
-        m_parked.insert(key, Ring{path, window});
+        m_recording = Ring{path, window};
     return resume;
 }
 
 void ReplayCache::deactivate()
 {
     m_active.clear();
+    if (m_recording) {
+        const auto& w = m_recording->window;
+        if (GameDetector::windowMatchesProcess(w.hwnd, w.pid, w.started)) {
+            m_parked.append(std::move(*m_recording));
+        } else {
+            cleanProfile(m_recording->path, true);
+        }
+        m_recording.reset();
+    }
     reapClosedWindows();
 }
 
 void ReplayCache::reapClosedWindows()
 {
-    for (auto it = m_parked.begin(); it != m_parked.end();) {
-        const Window& w = it->window;
-        if (it.key() == m_active || GameDetector::windowMatchesProcess(w.hwnd, w.pid, w.started)) {
-            ++it;
-            continue;
-        }
-        cleanProfile(it->path, true);
-        it = m_parked.erase(it);
-    }
+    m_parked.removeIf([this](const Ring& ring) {
+        const auto& w = ring.window;
+        if (GameDetector::windowMatchesProcess(w.hwnd, w.pid, w.started))
+            return false;
+        cleanProfile(ring.path, true);
+        return true;
+    });
+}
+
+void ReplayCache::retireParked()
+{
+    for (const Ring& ring : std::as_const(m_parked))
+        cleanProfile(ring.path, true);
+    m_parked.clear();
 }
 
 void ReplayCache::cleanProfile(const QString& path, bool all)
@@ -73,7 +102,11 @@ void ReplayCache::cleanProfile(const QString& path, bool all)
     for (const QFileInfo& file : files) {
         if (CaptureUtil::isSegmentName(file.fileName())
             && (all || file.lastModified().toSecsSinceEpoch() < cutoff))
-            SegmentLease::removeWhenUnleased(file.filePath());
+            SegmentLease::removeWhenUnleased(file.filePath(), [root = m_root, path](const QString& segment) {
+                // Deferred removal can run after the worker and its cache
+                // have gone away. Recheck the directory before using the path.
+                return ReplayCache(root).safeProfile(path) && ordinaryFile(segment);
+            });
     }
     // Non-recursive. Leased files, unrelated files and failed removals keep
     // the directory around until a later sweep.
@@ -92,9 +125,12 @@ void ReplayCache::sweep(bool urgent)
             continue;
         const auto profiles = QDir(game.filePath()).entryInfoList(dirs);
         for (const QFileInfo& profile : profiles) {
-            const QString key = profile.filePath().toCaseFolded();
-            if (key != m_active && !m_parked.contains(key))
-                cleanProfile(profile.filePath(), urgent);
+            const QString path = profile.filePath();
+            const auto parked = std::any_of(m_parked.cbegin(), m_parked.cend(), [&](const Ring& ring) {
+                return path.compare(ring.path, Qt::CaseInsensitive) == 0;
+            });
+            if (path.compare(m_active, Qt::CaseInsensitive) != 0 && !parked)
+                cleanProfile(path, urgent);
         }
     }
 }
@@ -109,7 +145,10 @@ bool ReplayCache::checkSpace(const std::function<qint64()>& available)
     } else if (free >= 0 && free < 512 * MiB) {
         reapClosedWindows();
         sweep(true);
-        m_paused = available() < 512 * MiB;
+        if (available() < 512 * MiB) {
+            retireParked();
+            m_paused = available() < 512 * MiB;
+        }
     }
     return !m_paused;
 }

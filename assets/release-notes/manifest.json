@@ -30,6 +30,15 @@
   },
   "releases": [
     {
+      "version": "0.8.3",
+      "date": "2026-12-16",
+      "status": "released",
+      "localization_policy": "fallback-allowed",
+      "source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef",
+      "original_source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef",
+      "correction": null
+    },
+    {
       "version": "0.8.2",
       "date": "2026-12-10",
       "status": "released",

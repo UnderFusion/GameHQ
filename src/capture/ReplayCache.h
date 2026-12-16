@@ -1,8 +1,9 @@
 #pragma once
 
-#include <QHash>
+#include <QList>
 #include <QString>
 #include <functional>
+#include <optional>
 
 // Confined to the capture worker. A foreground ring can outlive its pipeline
 // while the user is in another window. Export ownership is separate.
@@ -20,6 +21,7 @@ public:
     bool activate(const QString& path, Window window);
     void deactivate();
     void reapClosedWindows();
+    void retireParked();
     void sweep(bool urgent = false);
     bool checkSpace(const std::function<qint64()>& available);
     bool paused() const { return m_paused; }
@@ -33,7 +35,11 @@ private:
     void cleanProfile(const QString& path, bool all);
     QString m_root;
     QString m_active;
-    struct Ring { QString path; Window window; };
-    QHash<QString, Ring> m_parked;
+    struct Ring {
+        QString path;
+        Window window;
+    };
+    std::optional<Ring> m_recording;
+    QList<Ring> m_parked;
     bool m_paused = false;
 };
