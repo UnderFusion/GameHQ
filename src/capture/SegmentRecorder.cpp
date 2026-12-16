@@ -161,7 +161,7 @@ bool SegmentRecorder::begin(int sourceWidth, int sourceHeight, int encodeWidth, 
 
     QDir().mkpath(m_cacheDir);
 
-    if (m_cacheHistory == CacheHistory::Restore)
+    if (m_cacheHistory != CacheHistory::SessionOnly)
         restoreRing();
 
     if (!openSegment()) {
@@ -209,8 +209,9 @@ void SegmentRecorder::restoreRing()
         const qint64 lengthSecs = qint64(m_keepSegments) * (m_segTicks / 10000000LL);
         const qint64 staleSecs  = CaptureUtil::kStaleSegmentMaxAgeSecs;   // 10 min — see note above
         const qint64 nowSecs    = QDateTime::currentSecsSinceEpoch();
-        const QStringList files = QDir(m_cacheDir).entryList(
-            QStringList() << QStringLiteral("*_clip.mp4"), QDir::Files, QDir::Name);
+        QStringList files = QDir(m_cacheDir).entryList(
+            QStringList() << QStringLiteral("*_clip.mp4"), QDir::Files | QDir::NoSymLinks, QDir::Name);
+        files.removeIf([](const QString& name) { return !CaptureUtil::isSegmentName(name); });
         // Probing opens the file through Media Foundation, and it is the whole
         // cost of a restore. Files older than the window we can actually keep
         // (trimRing() drops everything past m_keepSegments) can never rejoin, so
@@ -225,7 +226,8 @@ void SegmentRecorder::restoreRing()
             if (index < firstProbe && SegmentLease::removeIfUnleased(full))
                 continue;
             const qint64 ageSecs = nowSecs - QFileInfo(full).lastModified().toSecsSinceEpoch();
-            if (ageSecs > staleSecs && SegmentLease::removeIfUnleased(full))
+            if (m_cacheHistory != CacheHistory::ResumeLiveWindow
+                && ageSecs > staleSecs && SegmentLease::removeIfUnleased(full))
                 continue;
             // A crash can leave an empty or truncated segment (the prepared
             // writer's file, a segment cut mid-write). The exporter refuses

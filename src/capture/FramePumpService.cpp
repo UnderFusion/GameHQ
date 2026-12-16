@@ -150,6 +150,18 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
                 m_capturePaused = paused;
                 publishCaptureTarget();
             });
+    connect(m_worker, &FramePumpWorker::replaySpaceChanged, this, [this](bool paused) {
+        m_replaySpaceLow = paused;
+        if (m_exitRequested || m_preparingForUpdate)
+            return;
+        if (paused) {
+            if (m_targetHasReplay)
+                stopBuffer();
+            emit replaySpaceLow();
+        } else {
+            autoTick();
+        }
+    });
     connect(m_worker, &FramePumpWorker::captureTargetLost, this, [this](quint64 generation) {
         if (generation != m_buffer.generation())
             return;
@@ -277,6 +289,10 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
     }
     if (m_owners.savePending()) {
         reject(QStringLiteral("Replay"), QStringLiteral("A replay save is already in progress"));
+        return;
+    }
+    if (m_replaySpaceLow) {
+        reject(QStringLiteral("Replay"), ReplayCache::lowSpaceReason());
         return;
     }
     if (!GameDetector::onInputDesktop()) {
@@ -694,6 +710,8 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
         return;
     // Screenshots only: too small for the encoder, or its recorder failed and
     // waits out its retry delay. Never rebuilt every tick (#37).
+    if (m_replaySpaceLow)
+        return;
     if (!replayStartAllowed(selected)) {
         logReplaySkipped(selected, replayEncodable(selected) ? "replay start failed, retried later"
                                                              : "too small for replay recording");
@@ -734,7 +752,7 @@ bool FramePumpService::replayEncodable(const ForegroundGame& target) const
 
 bool FramePumpService::replayStartAllowed(const ForegroundGame& target) const
 {
-    return replayEncodable(target)
+    return !m_replaySpaceLow && replayEncodable(target)
         && !m_replayBackoff.blocked(replayStartKey(target), m_ownerClock.elapsed());
 }
 

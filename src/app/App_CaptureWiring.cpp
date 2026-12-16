@@ -18,6 +18,12 @@ namespace {
 // logs and diagnostics keep one grammar; other technical reasons pass through.
 QString localizedReplayReason(const QString& reason)
 {
+    if (reason == ReplayCache::lowSpaceReason())
+        return NativeText::get(
+            //: Automatic replay recording stops until disk space is available again.
+            //% "Replay recording paused. Free up disk space to resume recording."
+            QT_TRID_NOOP("gamehq.notification.replay_low_space"),
+            "Replay recording paused. Free up disk space to resume recording.");
     if (reason == QStringLiteral("No replay ready during game pause"))
         return NativeText::get(
             //: The Playnite pause menu is open and there is no completed replay footage.
@@ -331,6 +337,11 @@ void App::wireCaptureFeedback()
             m_screenshots.get(), &ScreenshotService::skipped);
     connect(m_framePump.get(), &FramePumpService::failed, this,
             [this](const QString& why) { qWarning() << "FramePump: failed —" << why; });
+    connect(m_framePump.get(), &FramePumpService::replaySpaceLow, this, [this] {
+        if (m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
+            m_notify->post(NativeText::get("gamehq.settings.replay.status.title", "Replay buffer"),
+                           localizedReplayReason(ReplayCache::lowSpaceReason()), {}, QStringLiteral("error"));
+    });
     // The ring freezes immediately, but do not say "saved" until the final MP4
     // exists and the gallery commit path runs. Otherwise a remux failure sounds
     // successful while no thumbnail appears.

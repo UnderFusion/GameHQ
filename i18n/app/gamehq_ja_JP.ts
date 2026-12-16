@@ -2237,60 +2237,60 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>ツールを表示</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="98"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="104"></location>
       <source>Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again.</source>
       <translation>一部のファイルを削除できませんでした。別のプログラムで使用中の可能性があります。これらのファイルを使用しているプログラムを閉じて、もう一度お試しください。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="105"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="111"></location>
       <source>The file couldn't be deleted. It may be in use by another program. Close any program using it and try again.</source>
       <translation>ファイルを削除できませんでした。別のプログラムで使用中の可能性があります。そのファイルを使用しているプログラムを閉じて、もう一度お試しください。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="111"></location>
-      <location filename="src/app/App_CaptureWiring.cpp" line="142"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="117"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="148"></location>
       <source>Couldn't delete</source>
       <translation>削除できませんでした</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="129"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="135"></location>
       <source>Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched.</source>
       <oldsource>Some files are in imported folders. GameHQ doesn't delete originals there, so they were left untouched.</oldsource>
       <translation>一部のファイルは監視フォルダー内にあります。GameHQ は監視フォルダー内の元のファイルを削除しないため、変更されていません。</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="136"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="142"></location>
       <source>This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched.</source>
       <oldsource>This file is in an imported folder. GameHQ doesn't delete originals there, so it was left untouched.</oldsource>
       <translation>このファイルは監視フォルダー内にあります。GameHQ は監視フォルダー内の元のファイルを削除しないため、変更されていません。</translation>
     </message>
     <message id="gamehq.notification.capture_failed.resume_game">
-      <location filename="src/app/App_CaptureWiring.cpp" line="271"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="277"></location>
       <source>Resume the game and try again. No game frame is available for this screenshot.</source>
       <translation>ゲームを再開して、もう一度お試しください。スクリーンショットに使用できるゲームの映像がありません。</translation>
     </message>
     <message id="gamehq.notification.capture_lost.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="199"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="205"></location>
       <source>It was not added to the library and the file is not on disk.</source>
       <translation>ライブラリに追加されず、ファイルもディスク上にありません。</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="193"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="199"></location>
       <source>The file is in your captures folder, but it could not be added to the library.</source>
       <translation>ファイルはキャプチャフォルダーにありますが、ライブラリに追加できませんでした。</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="183"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="189"></location>
       <source>Saved to disk, not in library</source>
       <translation>ディスクに保存、ライブラリには未登録</translation>
     </message>
     <message id="gamehq.notification.capture_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="313"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="319"></location>
       <source>Capture request received</source>
       <translation>キャプチャのリクエストを受信しました</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason">
-      <location filename="src/app/App_CaptureWiring.cpp" line="378"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="389"></location>
       <source>Reason: %1</source>
       <translation>理由：%1</translation>
     </message>
@@ -2300,72 +2300,77 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation type="vanished">システム音声を録音できなかったため、クリップは保存されませんでした。Windows のサウンド出力を確認するか、リプレイ設定でシステム音声をオフにしてください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_buffer_failed">
-      <location filename="src/app/App_CaptureWiring.cpp" line="43"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="49"></location>
       <source>Replay buffer failed; no clip was saved</source>
       <translation>リプレイバッファでエラーが発生したため、クリップは保存されませんでした</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_collecting">
-      <location filename="src/app/App_CaptureWiring.cpp" line="37"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="43"></location>
       <source>Replay buffer is collecting footage; try saving again in a few seconds</source>
       <translation>リプレイバッファが映像を収集しています。数秒後にもう一度保存してください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_desktop_audio">
-      <location filename="src/app/App_CaptureWiring.cpp" line="49"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="55"></location>
       <source>Desktop audio could not be recorded, so no clip was saved. Check the Windows sound output or change the audio source in Replay settings</source>
       <translation>デスクトップ音声を録音できなかったため、クリップは保存されませんでした。Windows のサウンド出力を確認するか、リプレイ設定で音声ソースを変更してください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_empty">
-      <location filename="src/app/App_CaptureWiring.cpp" line="73"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="79"></location>
       <source>Replay buffer is empty</source>
       <translation>リプレイバッファが空です</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_game_audio">
-      <location filename="src/app/App_CaptureWiring.cpp" line="55"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="61"></location>
       <source>Game audio could not be recorded, so no clip was saved. Choose Desktop audio or Off as the audio source in Replay settings</source>
       <translation>ゲーム音声を録音できなかったため、クリップは保存されませんでした。リプレイ設定で音声ソースをデスクトップ音声またはオフにしてください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_game_audio_unsupported">
-      <location filename="src/app/App_CaptureWiring.cpp" line="61"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="67"></location>
       <source>Game audio needs Windows 11, so no clip was saved. Choose Desktop audio or Off as the audio source in Replay settings</source>
       <translation>ゲーム音声には Windows 11 が必要なため、クリップは保存されませんでした。リプレイ設定で音声ソースをデスクトップ音声またはオフにしてください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_not_running">
-      <location filename="src/app/App_CaptureWiring.cpp" line="67"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="73"></location>
       <source>Replay buffer is not running</source>
       <translation>リプレイバッファが実行されていません</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_starting">
-      <location filename="src/app/App_CaptureWiring.cpp" line="31"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="37"></location>
       <source>Replay buffer is starting; try saving again in a few seconds</source>
       <translation>リプレイバッファを開始しています。数秒後にもう一度保存してください</translation>
     </message>
     <message id="gamehq.notification.replay_failed.resume_game">
-      <location filename="src/app/App_CaptureWiring.cpp" line="25"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="31"></location>
       <source>There is no replay ready to save. Resume the game to collect footage.</source>
       <translation>保存できるリプレイがありません。ゲームを再開して映像を録画してください。</translation>
     </message>
     <message id="gamehq.notification.replay_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="215"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="221"></location>
       <source>Replay failed</source>
       <translation>リプレイに失敗しました</translation>
     </message>
+    <message id="gamehq.notification.replay_low_space">
+      <location filename="src/app/App_CaptureWiring.cpp" line="25"></location>
+      <source>Replay recording paused. Free up disk space to resume recording.</source>
+      <translation>リプレイの録画を一時停止しました。録画を再開するには、ディスクの空き容量を増やしてください。</translation>
+    </message>
     <message id="gamehq.notification.replay_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="308"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="314"></location>
       <source>Replay save requested</source>
       <translation>リプレイの保存をリクエストしました</translation>
     </message>
     <message id="gamehq.notification.replay_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="359"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="370"></location>
       <source>Replay saved</source>
       <translation>リプレイを保存しました</translation>
     </message>
     <message id="gamehq.notification.screenshot_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="208"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="214"></location>
       <source>Screenshot failed</source>
       <translation>スクリーンショットに失敗しました</translation>
     </message>
     <message id="gamehq.notification.screenshot_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="250"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="256"></location>
       <source>Screenshot saved</source>
       <translation>スクリーンショットを保存しました</translation>
     </message>

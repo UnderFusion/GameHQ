@@ -8,11 +8,11 @@
     "state": "contextually_reviewed",
     "authority": "p8-3",
     "reviewer_kind": "agent",
-    "actor": "codex-gpt-5-contextual-pl-review; claude-opus-5-capture-delete-notification-review; claude-opus-5-t1-localization-debt; codex-t2a-hold-hint-contextual-review; codex-ui-scaling-contextual-review; claude-sonnet-5-5-t27-share-and-preset-contextual-review; claude-opus-5-5-sidebar-mode-contextual-review; claude-opus-5-5-overlay-layout-contextual-review; claude-opus-5-5-sidebar-tools-contextual-review; claude-opus-5-5-notification-controls-contextual-review; claude-opus-5-5-game-pins-contextual-review; claude-opus-5-5-hidden-controller-banner-contextual-review; claude-opus-5-5-replay-audio-failure-contextual-review; claude-opus-5-5-game-audio-source-contextual-review; claude-aud-review-startup-dialogs; claude-opus-5-5-aud-c4-delete-policy-contextual-review; codex-gameplay-capture-contextual-review; codex-gamehq-shortcut-contextual-review; claude-opus-5-5-tray-status-contextual-review; claude-opus-5-5-background-capture-contextual-review; claude-opus-5-5-cursor-settings-contextual-review; codex-logs-folder-contextual-review; codex-import-cleanup-contextual-review",
+    "actor": "codex-gpt-5-contextual-pl-review; claude-opus-5-capture-delete-notification-review; claude-opus-5-t1-localization-debt; codex-t2a-hold-hint-contextual-review; codex-ui-scaling-contextual-review; claude-sonnet-5-5-t27-share-and-preset-contextual-review; claude-opus-5-5-sidebar-mode-contextual-review; claude-opus-5-5-overlay-layout-contextual-review; claude-opus-5-5-sidebar-tools-contextual-review; claude-opus-5-5-notification-controls-contextual-review; claude-opus-5-5-game-pins-contextual-review; claude-opus-5-5-hidden-controller-banner-contextual-review; claude-opus-5-5-replay-audio-failure-contextual-review; claude-opus-5-5-game-audio-source-contextual-review; claude-aud-review-startup-dialogs; claude-opus-5-5-aud-c4-delete-policy-contextual-review; codex-gameplay-capture-contextual-review; codex-gamehq-shortcut-contextual-review; claude-opus-5-5-tray-status-contextual-review; claude-opus-5-5-background-capture-contextual-review; claude-opus-5-5-cursor-settings-contextual-review; codex-logs-folder-contextual-review; codex-import-cleanup-contextual-review; codex-replay-space",
     "method": "complete_source_location_context_review",
     "draft_provider": "google-mobile-draft followed by complete contextual review",
     "privacy": "product-owned English source only; no user data, telemetry, secrets, credentials, prompts, responses, or conversation contents",
-    "recorded_at": "2026-12-08T13:28:26Z"
+    "recorded_at": "2026-12-16T22:09:45Z"
   },
   "baseline": {
     "path": "git:3f34ee863a94b02ff249d7eff8ac953529d8a6cf:i18n/app/gamehq_pl_PL.ts",
@@ -20,8 +20,8 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_pl_PL.ts",
-    "sha256": "7f1072d1f7bf153355559640c2d6801f644f49048f87387536d5e3f52932d298",
-    "message_count": 1164
+    "sha256": "708ff244ec08693bf017f57484f5828effb37f3af998a2d33ff294eedf2a721a",
+    "message_count": 1165
   },
   "coverage": [
     {
@@ -3915,7 +3915,7 @@
       "source_hash": "aa4add4b1083c0fe73ae5514a72cde225191944026d367ead5c47df5acbc98ce",
       "translation_hash": "1941c5f49379cf778c209648143dfc9b9d5a8a9c7b14941d465e5345e5858bac",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:336"
+        "src/app/App_CaptureWiring.cpp:104"
       ],
       "decision": "corrected"
     },
@@ -3924,7 +3924,7 @@
       "source_hash": "8ffdd9e9327ade134102cf98b3e7cd3969a8b007288bb658eb8f0eff16b17247",
       "translation_hash": "a155ba628c510ab6e3e584c2037453c8f83c320433d9fa7e26a53adf097cdddd",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:343"
+        "src/app/App_CaptureWiring.cpp:111"
       ],
       "decision": "corrected"
     },
@@ -3933,8 +3933,8 @@
       "source_hash": "21d8d5429f00e9e3563b1803f381b14f771ed7aa21a7ac58cfff64ab5824520c",
       "translation_hash": "d1d9bbd038d904cf3a3e208908b87e8dafc85b615cd9a5dd81d5982afadc69a4",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:349",
-        "src/app/App_CaptureWiring.cpp:380"
+        "src/app/App_CaptureWiring.cpp:117",
+        "src/app/App_CaptureWiring.cpp:148"
       ],
       "decision": "accepted"
     },
@@ -3943,7 +3943,7 @@
       "source_hash": "845e80a39da710f549cb3abf2de7510c0a6fda671968968bdc6419dd1307deca",
       "translation_hash": "a7e3a63661e1dc0163ff253afb75b5a4308be3348952248b5ad3cae39db1b0e2",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:367"
+        "src/app/App_CaptureWiring.cpp:135"
       ],
       "decision": "accepted"
     },
@@ -3952,7 +3952,7 @@
       "source_hash": "8c6cad7d11c45f59071df17e5c6069878384d35e24a9bf256d68098828da0461",
       "translation_hash": "4bbfc3a70ae8817f405de95c4d0c18db0bd9bd5687a8b23ea6faed9eb2411533",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:374"
+        "src/app/App_CaptureWiring.cpp:142"
       ],
       "decision": "accepted"
     },
@@ -3961,7 +3961,7 @@
       "source_hash": "047f69e8e963545f67268f4fff7c6e4ba539b1fe5d3ea0911ea018aa537175a1",
       "translation_hash": "d7d4c20311627a9b4078421628bb6edba8795e01d6c37ba09b65c55246d6faec",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:204"
+        "src/app/App_CaptureWiring.cpp:277"
       ],
       "decision": "accepted"
     },
@@ -3970,7 +3970,7 @@
       "source_hash": "70f15a1f370f36b7ae94c36f7554d7f52a2851b84bd9ec34f651d0f0db3ba819",
       "translation_hash": "acfd16655389b2710e8e7f322d46b5abc8cc10715e4f64ee1c718d7e835c54db",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:132"
+        "src/app/App_CaptureWiring.cpp:205"
       ],
       "decision": "accepted"
     },
@@ -3979,7 +3979,7 @@
       "source_hash": "24172ec755fb25eba2e71647ce6cb1c03c19b1ae3169fe820e0e10e2f2181e54",
       "translation_hash": "4209064582273ec0fcd8b81d14b27c55c06c151a1f837bb4b10622b87c74e1b4",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:126"
+        "src/app/App_CaptureWiring.cpp:199"
       ],
       "decision": "accepted"
     },
@@ -3988,7 +3988,7 @@
       "source_hash": "325239770a27469c01e08ea81ff86629b5cb52ce27d016b2fc1b1c79a29a202d",
       "translation_hash": "1c016acc892432b3fa508cdc3fcd73cc1ac5d84ea90b6223e64a6d35c6768efa",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:116"
+        "src/app/App_CaptureWiring.cpp:189"
       ],
       "decision": "accepted"
     },
@@ -3997,7 +3997,7 @@
       "source_hash": "f5a508cd116c4ab3b6a707c6a7ce2ae6baa636e8ee6090a66a64077fb0373555",
       "translation_hash": "a37bb09ebfe97c466de6c5f04a1b84901d79113600f2e55b83751a64c4c7e913",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:246"
+        "src/app/App_CaptureWiring.cpp:319"
       ],
       "decision": "accepted"
     },
@@ -4006,7 +4006,7 @@
       "source_hash": "a5cadb8e899f7085ce4c5d89a59153e9260d60a119c1cb944889bfda65a3de2d",
       "translation_hash": "078ca0af8bbe10c780c2646da9aa1fc4498f190a8caf7c8c037dd47c7de76358",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:311"
+        "src/app/App_CaptureWiring.cpp:389"
       ],
       "decision": "accepted"
     },
@@ -4015,7 +4015,7 @@
       "source_hash": "dc859d868d5b382daeb3213ecc28d0fe5473b37463b7a4aeb3172d5dcb154dbe",
       "translation_hash": "b859a7fe9c2702e84a2bffb2f5755957b6eb2e2bfb5d0798e603dab463f7ec1d",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:43"
+        "src/app/App_CaptureWiring.cpp:49"
       ],
       "decision": "accepted"
     },
@@ -4024,7 +4024,7 @@
       "source_hash": "91d2dfd1bd809733d933cc096f08b1bf0703faa6b4cb6e6ea03b405792e995b3",
       "translation_hash": "add2e2b73b3aaed919eec293430ac723e39895aad20c5bd6a138a688c975065f",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:37"
+        "src/app/App_CaptureWiring.cpp:43"
       ],
       "decision": "accepted"
     },
@@ -4033,7 +4033,7 @@
       "source_hash": "2ff38415d72f5b04d96d41e8dd83a4327ed7062907b04f3cf612deda93db4630",
       "translation_hash": "6fe826a54b60337133572b0f1234670ec0745c337d4d86d6242f0c1190907fd1",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:49"
+        "src/app/App_CaptureWiring.cpp:55"
       ],
       "decision": "accepted"
     },
@@ -4042,7 +4042,7 @@
       "source_hash": "6ae16902e0117b3d363219386368e72ecff2301942819100b62b8ff66d6af182",
       "translation_hash": "9b380e36b125f93b1e3e276adde98828a3caa490bb50debd3fb7b98586d40ac6",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:73"
+        "src/app/App_CaptureWiring.cpp:79"
       ],
       "decision": "accepted"
     },
@@ -4051,7 +4051,7 @@
       "source_hash": "9ccdc7978dd0e4a6eca85483c87a1fd9dcc18ea5a428eb4ad521adc8e90aa5d2",
       "translation_hash": "fe584a55f172fa8ee29b114f7c20907d3aa49bb9d4acecf5d49d74a52d0ca43e",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:55"
+        "src/app/App_CaptureWiring.cpp:61"
       ],
       "decision": "accepted"
     },
@@ -4060,7 +4060,7 @@
       "source_hash": "4e6e1bdfd75e07ff4edc62b276a7e8d9519ae37528f7185a0421da527ae820c8",
       "translation_hash": "891cdb1786bd4fdcca655fd9a08d599456e8ba502dfe849f48bd5f945d56281e",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:61"
+        "src/app/App_CaptureWiring.cpp:67"
       ],
       "decision": "accepted"
     },
@@ -4069,7 +4069,7 @@
       "source_hash": "6c6956d0e486f5f8991e45a9da1dd1bb451ef4fffe8a14c322686e85113a0080",
       "translation_hash": "f009daa7b5b19e117b47df82bad6b4af3692cc3b4a077e6e060077977a664973",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:67"
+        "src/app/App_CaptureWiring.cpp:73"
       ],
       "decision": "accepted"
     },
@@ -4078,7 +4078,7 @@
       "source_hash": "31ad76835b430f39144432cd0679793eec93a84118095c13d3ea858874b0b9c6",
       "translation_hash": "2a2d443c387af3fc52f56f50ab2c4925272fa82e458947c645d76f94d44f62e0",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:31"
+        "src/app/App_CaptureWiring.cpp:37"
       ],
       "decision": "accepted"
     },
@@ -4087,7 +4087,7 @@
       "source_hash": "e5bc26cd00da68c0ba12489825c986ace8e9c7c2294fde045a6b9da7602ea47b",
       "translation_hash": "3ee69aeca375d3f65522a9f31df423eb02fd2f935cc435e5bffab5a1d3f42c61",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:25"
+        "src/app/App_CaptureWiring.cpp:31"
       ],
       "decision": "accepted"
     },
@@ -4096,16 +4096,25 @@
       "source_hash": "24027af1461f776395f7cb1b22b0fbd39e73873acf6d2c67aeff45a8590528a2",
       "translation_hash": "78dabc618cbb758b437a560378a8cfa3964fd68c103e159a6cea10386acae1c3",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:148"
+        "src/app/App_CaptureWiring.cpp:221"
       ],
       "decision": "corrected"
+    },
+    {
+      "id": "gamehq.notification.replay_low_space",
+      "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+      "translation_hash": "6cae51575af35aac912fea4b1cfef48b6d9ccc33969ebc9f211a8fb318bad57b",
+      "decision": "accepted",
+      "locations": [
+        "src/app/App_CaptureWiring.cpp:25"
+      ]
     },
     {
       "id": "gamehq.notification.replay_requested.title",
       "source_hash": "6f61bb786cd7ac2c687dc8bf5d27725786abb51e8e56033209c19650b6b91202",
       "translation_hash": "16e211792785d65dcdb27f6cfb51cc0717709209bc5139ad26746e2ce3e878a2",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:241"
+        "src/app/App_CaptureWiring.cpp:314"
       ],
       "decision": "accepted"
     },
@@ -4114,7 +4123,7 @@
       "source_hash": "51884f334bd43b288a81f4d1380315616704f3104e581b63941881a6f406cdd4",
       "translation_hash": "2d263a3718a377c7b357916af2bd85b7a985699f919c1faee594d98c078b553f",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:292"
+        "src/app/App_CaptureWiring.cpp:370"
       ],
       "decision": "corrected"
     },
@@ -4123,7 +4132,7 @@
       "source_hash": "f60cb0e0cb16f7a2b36b4f0e6c64a2057b6aa27d22f91e9d5a3e8cc31558171c",
       "translation_hash": "fab99a8bb1773940776434153cb741c073f7ba1a5db4d3aa8a5e2d4ce6b21f92",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:141"
+        "src/app/App_CaptureWiring.cpp:214"
       ],
       "decision": "accepted"
     },
@@ -4132,7 +4141,7 @@
       "source_hash": "1af428084c0f9ec0675945efff01910d599ea64c5f35a42ba7e23cc5015ce702",
       "translation_hash": "67ad3c06df54a475bef2106f740c52f0a9f6fef31bcddef58e9210402d1df6f7",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:183"
+        "src/app/App_CaptureWiring.cpp:256"
       ],
       "decision": "corrected"
     },
@@ -19482,8 +19491,8 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_pl_PL.ts",
-      "sha256": "7f1072d1f7bf153355559640c2d6801f644f49048f87387536d5e3f52932d298",
-      "reviewed_units": 1164
+      "sha256": "708ff244ec08693bf017f57484f5828effb37f3af998a2d33ff294eedf2a721a",
+      "reviewed_units": 1165
     },
     {
       "surface": "installer",

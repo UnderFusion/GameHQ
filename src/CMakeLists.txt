@@ -48,6 +48,7 @@ qt_add_executable(GameHQ
     capture/SegmentRecorder.cpp capture/SegmentRecorder.h
     capture/HwH264Encoder.cpp capture/HwH264Encoder.h
     capture/SegmentLease.cpp capture/SegmentLease.h capture/ReplayExportTask.h
+    capture/ReplayCache.cpp capture/ReplayCache.h
     capture/ReplayExporter.cpp capture/ReplayExporter.h
     capture/Fmp4Index.cpp capture/Fmp4Index.h
     config/PortableProfileImporter.cpp config/PortableProfileImporter.h

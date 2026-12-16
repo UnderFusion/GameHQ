@@ -43,7 +43,7 @@ class TestSegmentRecorder : public QObject
 
     static QString segment(const QString& dir, int index, bool stale = false)
     {
-        const QString path = dir + QStringLiteral("/%1_clip.mp4").arg(index, 4, 10, QLatin1Char('0'));
+        const QString path = dir + QStringLiteral("/2026-01-01_00-00-00-000_%1_clip.mp4").arg(index, 4, 10, QLatin1Char('0'));
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly) || file.write(QByteArray::number(index)) <= 0)
             qFatal("Cannot create segment fixture");
@@ -2072,7 +2072,7 @@ private slots:
         QTemporaryDir dir(QDir::currentPath() + "/segment-lease-XXXXXX");
         QVERIFY(dir.isValid());
         const QString path = segment(dir.path(), 0);
-        QString alias = dir.path() + "/./0000_clip.mp4";
+        QString alias = dir.path() + "/./2026-01-01_00-00-00-000_0000_clip.mp4";
 #ifdef Q_OS_WIN
         alias = QDir::toNativeSeparators(alias.toUpper());
 #endif

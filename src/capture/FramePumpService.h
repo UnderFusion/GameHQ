@@ -4,6 +4,7 @@
 #include "capture/CaptureBorderState.h"
 #include "capture/CapturePublisher.h"
 #include "capture/SegmentLease.h"
+#include "capture/ReplayCache.h"
 #include "capture/ReplayBufferState.h"
 #include "capture/ReplayBufferOwners.h"
 #include "capture/ReplayEncodeLimits.h"
@@ -75,6 +76,7 @@ signals:
     void restartRequested(quint64 generation, const QString& reason);
     void capturePausedChanged(quint64 generation, bool paused);
     void captureTargetLost(quint64 generation);
+    void replaySpaceChanged(bool paused);
     // Fired the instant the ring is frozen (~1 s into the hold), before the
     // slower remux — thumbnailPath is a preview grabbed from the freshest
     // completed segment so the "saved" toast can show it right away.
@@ -95,6 +97,8 @@ private:
     friend class CaptureAcknowledgementTest;
     struct Pipeline;                 // all WGC/D3D pointers + timer + fps state (FramePumpPipeline.h)
     void teardown();                 // delete m_pipe (releases everything, reverse order)
+    bool checkReplaySpace();
+    ReplayCache m_cache;
     void finishExport();             // join before worker/apartment shutdown
     bool failStep(const char* step, long hr);
     void reportBufferState(ReplayBufferState::State state, const QString& reason = {});
@@ -202,6 +206,7 @@ signals:
     // Receipt only: the request may still be rejected by a later gate.
     void requestAccepted(const CaptureRequest& request, CaptureRequest::Kind kind);
     void failed(const QString& reason);
+    void replaySpaceLow();
     void clipSaving(const QString& gameName, const QString& thumbnailPath,
                     const QString& executablePath);   // ring frozen - instant feedback
     void clipSaved(const QString& clipPath, const QString& gameName,
@@ -282,6 +287,7 @@ private:
     QList<ForegroundGame> m_recentTargets;
     bool m_selectedInBackground = false;
     bool m_targetHasReplay = false;
+    bool m_replaySpaceLow = false;
     bool m_capturePaused = false;
     bool m_exportBusy = false;
     bool m_preparingForUpdate = false;

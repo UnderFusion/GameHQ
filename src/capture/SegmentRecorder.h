@@ -54,7 +54,7 @@ public:
     SegmentRecorder(const SegmentRecorder&) = delete;
     SegmentRecorder& operator=(const SegmentRecorder&) = delete;
 
-    enum class CacheHistory { Restore, SessionOnly };
+    enum class CacheHistory { Restore, ResumeLiveWindow, SessionOnly };
 
     // Encodes captured frames at (encodeWidth,encodeHeight) rounded down to
     // even. fps is the TARGET rate (source frames beyond it are dropped). Opens

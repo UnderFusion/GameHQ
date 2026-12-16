@@ -105,6 +105,7 @@ gamehq_add_test(tst_captureacknowledgement
     tst_captureacknowledgement.cpp
     "${CMAKE_SOURCE_DIR}/src/capture/FramePumpService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/FramePumpPipeline.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/ReplayCache.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplaySaveCoordinator.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ScreenshotService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/GdiReadback.cpp"

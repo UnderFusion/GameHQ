@@ -4848,6 +4848,17 @@
           },
           "updated_at": null
         },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
           "source_hash": "6f61bb786cd7ac2c687dc8bf5d27725786abb51e8e56033209c19650b6b91202",
@@ -12815,7 +12826,7 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
+          "total": 1165,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -13258,6 +13269,7 @@
             "gamehq.notification.replay_failed.reason_starting",
             "gamehq.notification.replay_failed.resume_game",
             "gamehq.notification.replay_failed.title",
+            "gamehq.notification.replay_low_space",
             "gamehq.notification.replay_requested.title",
             "gamehq.notification.replay_saved.title",
             "gamehq.notification.screenshot_failed.title",
@@ -18843,6 +18855,17 @@
             "actor": "codex-gpt-5-contextual-de-de-review"
           },
           "updated_at": "2026-09-04T12:00:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "3b01f58471a350a22091667c9d061a1583ee639c0db25d12695c5b16cfaeda5e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -26811,8 +26834,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -31668,6 +31691,17 @@
           "domain": "application",
           "source_hash": "24027af1461f776395f7cb1b22b0fbd39e73873acf6d2c67aeff45a8590528a2",
           "translation_hash": "7b2cbd492a16aeea741b0fe2e175897d94d5687c42e01249b0bbc0ec7a80859a",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "2747c412495eab8e490b39861e5806fa9607066bdc31bcd99f601bffc9ac1b62",
           "status": "human_reviewed",
           "provenance": {
             "kind": "source",
@@ -39642,8 +39676,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -44505,6 +44539,17 @@
             "actor": "codex-gpt-5-contextual-es-419"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "e0d9bb2b2901d6513bf4a85d40db0b202bc8dd4f0557746da81e649880af7f04",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -52473,8 +52518,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -57336,6 +57381,17 @@
             "actor": "codex-gpt-5-contextual-es-es-review"
           },
           "updated_at": "2026-09-04T02:45:50Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "b92d19c1534c1bbe918f1fd2285eb5639a55b81b2e0fe529594f4bb613fca4f3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -65304,8 +65360,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -70167,6 +70223,17 @@
             "actor": "codex-gpt-5-contextual-fr-fr"
           },
           "updated_at": "2026-09-04T16:30:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "7322e67695856cc39c6eea1253d7c1a4208b9d876bb1474fb91fd5c6d54d9e21",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -78135,8 +78202,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -82998,6 +83065,17 @@
             "actor": "claude-opus-5-contextual-it-it-review"
           },
           "updated_at": "2026-09-04T13:20:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "9aefb95f07917e6d401e406275aa91a334dcfc5ceb8cef9c9d1a6830caa28b9a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -90966,8 +91044,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -95829,6 +95907,17 @@
             "actor": "codex-gpt-5-contextual-ja-jp"
           },
           "updated_at": "2026-09-04T14:30:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "e9c4237bf003c59d9527099224b58c7bc087f44540371aaadd892d9502606aeb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -103797,8 +103886,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -108660,6 +108749,17 @@
             "actor": "codex-gpt-5-contextual-ko-kr"
           },
           "updated_at": "2026-09-04T20:00:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "281ceb5b78fff5c71d6c528ecfd44be12b8a3c91ba402999402de53a9af8d221",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -116628,8 +116728,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -121491,6 +121591,17 @@
             "actor": "codex-gpt-5-contextual-pl-review"
           },
           "updated_at": "2026-09-03T22:45:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "6cae51575af35aac912fea4b1cfef48b6d9ccc33969ebc9f211a8fb318bad57b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -129459,8 +129570,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -134322,6 +134433,17 @@
             "actor": "codex-gpt-5-contextual-pt-br-review"
           },
           "updated_at": "2026-09-04T03:19:03Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "0f35d53a7a05f324cc933f48381e798821e7be153e2e1ddf0e0265ce90b5f6aa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -142290,8 +142412,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -147153,6 +147275,17 @@
             "actor": "claude-opus-5-contextual-ru-review"
           },
           "updated_at": "2026-09-04T04:00:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "23e54f86090612549959c93849f8de1c2ee38161dafb5883847dcda6a34b6a24",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -155121,8 +155254,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -159984,6 +160117,17 @@
             "actor": "codex-gpt-5-contextual-th-th"
           },
           "updated_at": "2026-09-04T17:00:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "7d890e8bd317027483cbdb3e6899f3ba852142085d75d3e38470a79bc167b3ae",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -167952,8 +168096,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -172815,6 +172959,17 @@
             "actor": "codex-gpt-5-contextual-tr-tr"
           },
           "updated_at": "2026-09-04T08:11:57Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "5d1ff157263bd85957034176f4a6862fc10152e2863535fa8122983163121ae0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -180783,8 +180938,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -185646,6 +185801,17 @@
             "actor": "codex-gpt-5-contextual-uk-UA"
           },
           "updated_at": "2026-09-04T11:59:30Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "090fa831ae57d0d4b75fa657428a39d483cf7477f868f9537f05825720469d53",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -193614,8 +193780,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -198477,6 +198643,17 @@
             "actor": "claude-opus-5-contextual-zh-hans-review"
           },
           "updated_at": "2026-09-04T03:10:00Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "8911c7f3fbbc03338d69e1408c7390950092fde5e82fd65d39d58e57d08790fe",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -206445,8 +206622,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },
@@ -211308,6 +211485,17 @@
             "actor": "codex-gpt-5-contextual-zh-hant"
           },
           "updated_at": "2026-09-04T06:45:28Z"
+        },
+        "gamehq.notification.replay_low_space": {
+          "domain": "application",
+          "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106",
+          "translation_hash": "cfbcf072956bd5d7613561aac1c6c254e2f5f7cfb6eabf659dbf8aa51b6a3020",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "codex-replay-space"
+          },
+          "updated_at": "2026-12-16T22:09:45Z"
         },
         "gamehq.notification.replay_requested.title": {
           "domain": "application",
@@ -219276,8 +219464,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1164,
-          "current": 1164,
+          "total": 1165,
+          "current": 1165,
           "missing": [],
           "stale": []
         },

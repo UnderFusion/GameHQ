@@ -19,11 +19,8 @@
 #include "core/GameIdentity.h"
 
 #include <QDebug>
-#include <QDateTime>
-#include <QDir>
-#include <QDirIterator>
+#include <QStorageInfo>
 #include <QElapsedTimer>
-#include <QFileInfo>
 #include <QImage>
 #include <QScopeGuard>
 #include <QSize>
@@ -47,7 +44,6 @@
 //  FramePumpWorker — all WGC/D3D work, runs on a dedicated MTA thread
 // ===========================================================================
 
-namespace { void sweepStaleReplayCache(); }   // defined below with the helpers
 
 namespace {
 
@@ -117,6 +113,7 @@ int requestBorderlessAccess()
 
 FramePumpWorker::FramePumpWorker(QObject* parent)
     : QObject(parent)
+    , m_cache(Paths::replayCacheDir())
 {
 }
 
@@ -142,9 +139,37 @@ void FramePumpWorker::onThreadStarted()
     // Recorder/exporter MFStartup/MFShutdown pairs then only move the refcount.
     m_mfHeld = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL));
 
-    // One-time cleanup of segments orphaned by a previous session (Step 9);
-    // file IO stays off the GUI thread.
-    sweepStaleReplayCache();
+    // Both timers outlive individual capture pipelines, including while idle.
+    m_cache.sweep();
+    // The service deletes the worker on the GUI thread after joining it.
+    // Stop these worker-owned timers before its event dispatcher goes away.
+    auto* sweep = new QTimer(this);
+    connect(thread(), &QThread::finished, sweep, &QTimer::stop, Qt::DirectConnection);
+    connect(sweep, &QTimer::timeout, this, [this] { m_cache.sweep(m_cache.paused()); });
+    sweep->start(60000);
+    auto* maintenance = new QTimer(this);
+    connect(thread(), &QThread::finished, maintenance, &QTimer::stop, Qt::DirectConnection);
+    connect(maintenance, &QTimer::timeout, this, [this] {
+        m_cache.reapClosedWindows();
+        if (m_cache.paused() || (m_pipe && m_pipe->recordReplay)) {
+            if (!checkReplaySpace() && m_pipe && m_pipe->recordReplay)
+                stopPump();
+        }
+    });
+    maintenance->start(2000);
+}
+
+bool FramePumpWorker::checkReplaySpace()
+{
+    const bool wasPaused = m_cache.paused();
+    const bool ready = m_cache.checkSpace([] {
+        return QStorageInfo(Paths::replayCacheDir()).bytesAvailable();
+    });
+    if (wasPaused != m_cache.paused()) {
+        qInfo() << "FramePump: replay paused for low disk space:" << m_cache.paused();
+        emit replaySpaceChanged(m_cache.paused());
+    }
+    return ready;
 }
 
 void FramePumpWorker::onThreadFinished()
@@ -186,6 +211,7 @@ void FramePumpWorker::teardown()
     if (m_pipe) {
         delete m_pipe;   // ~Pipeline releases every WinRT/D3D object + the timer
         m_pipe = nullptr;
+        m_cache.deactivate();
     }
 }
 
@@ -318,41 +344,6 @@ IDirect3D11CaptureFramePoolStatics2* framePoolStatics(HRESULT* result)
                                      reinterpret_cast<void**>(&statics));
     if (poolClass) WindowsDeleteString(poolClass);
     return SUCCEEDED(*result) ? statics : nullptr;
-}
-
-// Step 9 — stale replay-cache cleanup. On worker start, drop segment files a
-// previous session left behind (same 10-minute threshold the ring restore in
-// SegmentRecorder::restoreRing uses, so a quick app restart keeps its ring) and
-// prune emptied per-game cache folders.
-void sweepStaleReplayCache()
-{
-    const QString root = Paths::replayCacheDir();
-    const qint64 nowSecs = QDateTime::currentSecsSinceEpoch();
-    int removed = 0;
-    QDirIterator it(root, QStringList() << QStringLiteral("*_clip.mp4"),
-                    QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QString f = it.next();
-        if (nowSecs - QFileInfo(f).lastModified().toSecsSinceEpoch()
-                > CaptureUtil::kStaleSegmentMaxAgeSecs
-            && SegmentLease::removeIfUnleased(f))
-            ++removed;
-    }
-    QDir rootDir(root);
-    const QStringList games = rootDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QString& g : games) {
-        QDir gdir(rootDir.filePath(g));
-        const QStringList subs = gdir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-        for (const QString& sub : subs) {
-            if (QDir(gdir.filePath(sub)).isEmpty())
-                gdir.rmdir(sub);
-        }
-        if (gdir.isEmpty())
-            rootDir.rmdir(g);
-    }
-    if (removed > 0)
-        qInfo() << "FramePump: stale replay-cache sweep removed" << removed
-                << "orphaned segment(s)";
 }
 
 } // namespace
@@ -531,19 +522,24 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
                              + GameIdentity::pathComponent(pipe->gameName) + QLatin1Char('/')
                              + cacheProfile;
     // Replay segments must stay inside the replay cache.
-    if (!GameIdentity::isInsideRoot(Paths::replayCacheDir(), cacheDir)) {
+    if (!m_cache.safeProfile(cacheDir)) {
         qWarning() << "FramePump: refusing a replay cache folder outside the cache root"
                    << cacheDir << "— capture-only";
         reportBufferState(ReplayBufferState::Failed,
                           ReplayEncodeLimits::recorderStartFailure());
-    } else if (pipe->recorder = new SegmentRecorder();
-               !pipe->recorder->begin(srcW, srcH, encodeSize.width(), encodeSize.height(),
+        return;
+    }
+    const bool sessionOnly = pipe->replayCacheKey.isEmpty();
+    const bool resume = m_cache.activate(cacheDir, {sessionOnly ? nullptr : pipe->hwnd,
+                                                   pipe->pid, pipe->processStarted});
+    const auto history = sessionOnly ? SegmentRecorder::CacheHistory::SessionOnly
+        : resume ? SegmentRecorder::CacheHistory::ResumeLiveWindow : SegmentRecorder::CacheHistory::Restore;
+    pipe->recorder = new SegmentRecorder();
+    if (!pipe->recorder->begin(srcW, srcH, encodeSize.width(), encodeSize.height(),
                                fps, bitrateMbps, segmentSeconds, lengthSeconds, cacheDir,
                                pipe->d3dDevice, pipe->d3dCtx,
                                pipe->audio ? pipe->audio->sampleRate() : 0,
-                               pipe->audio ? pipe->audio->channels() : 0,
-                               pipe->replayCacheKey.isEmpty() ? SegmentRecorder::CacheHistory::SessionOnly
-                                                             : SegmentRecorder::CacheHistory::Restore)) {
+                               pipe->audio ? pipe->audio->channels() : 0, history)) {
         qWarning() << "FramePump: segment recorder failed to start — capture-only";
         delete pipe->recorder;
         pipe->recorder = nullptr;
@@ -925,6 +921,10 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
         return;
     }
 
+    if (recordReplay && !checkReplaySpace()) {
+        reportBufferState(ReplayBufferState::Failed, ReplayCache::lowSpaceReason());
+        return;
+    }
     HWND hwnd = reinterpret_cast<HWND>(static_cast<quintptr>(hwndVal));
     if (!GameDetector::onInputDesktop() || !GameDetector::windowMatchesProcess(hwnd, pid, processStarted)
         || !GameDetector::captureWindowAvailable(hwnd)) {

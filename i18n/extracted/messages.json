@@ -7866,7 +7866,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 98
+          "line": 104
         }
       ],
       "plural": false,
@@ -7883,7 +7883,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 105
+          "line": 111
         }
       ],
       "plural": false,
@@ -7900,11 +7900,11 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 111
+          "line": 117
         },
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 142
+          "line": 148
         }
       ],
       "plural": false,
@@ -7921,7 +7921,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 129
+          "line": 135
         }
       ],
       "plural": false,
@@ -7940,7 +7940,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 136
+          "line": 142
         }
       ],
       "plural": false,
@@ -7959,7 +7959,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 271
+          "line": 277
         }
       ],
       "plural": false,
@@ -7976,7 +7976,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 199
+          "line": 205
         }
       ],
       "plural": false,
@@ -7993,7 +7993,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 193
+          "line": 199
         }
       ],
       "plural": false,
@@ -8010,7 +8010,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 183
+          "line": 189
         }
       ],
       "plural": false,
@@ -8027,7 +8027,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 313
+          "line": 319
         }
       ],
       "plural": false,
@@ -8044,7 +8044,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 378
+          "line": 389
         }
       ],
       "plural": false,
@@ -8063,7 +8063,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 43
+          "line": 49
         }
       ],
       "plural": false,
@@ -8080,7 +8080,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 37
+          "line": 43
         }
       ],
       "plural": false,
@@ -8097,7 +8097,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 49
+          "line": 55
         }
       ],
       "plural": false,
@@ -8114,7 +8114,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 73
+          "line": 79
         }
       ],
       "plural": false,
@@ -8131,7 +8131,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 55
+          "line": 61
         }
       ],
       "plural": false,
@@ -8148,7 +8148,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 61
+          "line": 67
         }
       ],
       "plural": false,
@@ -8165,7 +8165,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 67
+          "line": 73
         }
       ],
       "plural": false,
@@ -8182,7 +8182,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 31
+          "line": 37
         }
       ],
       "plural": false,
@@ -8199,7 +8199,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 25
+          "line": 31
         }
       ],
       "plural": false,
@@ -8216,7 +8216,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 215
+          "line": 221
         }
       ],
       "plural": false,
@@ -8226,6 +8226,23 @@
       "source_hash": "24027af1461f776395f7cb1b22b0fbd39e73873acf6d2c67aeff45a8590528a2"
     },
     {
+      "id": "gamehq.notification.replay_low_space",
+      "source": "Replay recording paused. Free up disk space to resume recording.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/app/App_CaptureWiring.cpp",
+          "line": 25
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "37cf410470c3209646fb0ac2ac77568c4928899cc652d51e0cd893fe8b42e106"
+    },
+    {
       "id": "gamehq.notification.replay_requested.title",
       "source": "Replay save requested",
       "context": "ID",
@@ -8233,7 +8250,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 308
+          "line": 314
         }
       ],
       "plural": false,
@@ -8250,7 +8267,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 359
+          "line": 370
         }
       ],
       "plural": false,
@@ -8267,7 +8284,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 208
+          "line": 214
         }
       ],
       "plural": false,
@@ -8284,7 +8301,7 @@
       "locations": [
         {
           "file": "src/app/App_CaptureWiring.cpp",
-          "line": 250
+          "line": 256
         }
       ],
       "plural": false,

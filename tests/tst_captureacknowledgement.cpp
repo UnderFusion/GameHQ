@@ -8,6 +8,7 @@
 #include "config/ConfigManager.h"
 #include "config/CaptureLocations.h"
 #include "config/ConfigKeys.h"
+#include "config/Paths.h"
 #include "core/ProcessIdentity.h"
 #include "integration/ExternalGameContext.h"
 #include <QDir>
@@ -1282,6 +1283,101 @@ private slots:
         QVERIFY(pump.replayStartAllowed(app));
     }
 
+    void replayCacheReclaimsLegacyFilesAndPausesOnlyAfterRetry()
+    {
+        QTemporaryDir temp(QCoreApplication::applicationDirPath() + "/cache-XXXXXX");
+        QVERIFY(temp.isValid());
+        const QString root = temp.filePath("replay-cache");
+        ReplayCache cache(root);
+        const auto write = [](const QString& path, bool stale) {
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(QByteArray(4096, 'x')) == 4096
+                && file.flush() && (!stale || file.setFileTime(QDateTime::currentDateTime().addSecs(-900),
+                                                               QFileDevice::FileModificationTime));
+        };
+        QStringList legacy;
+        for (int i = 0; i < 62; ++i) {
+            const QString dir = root + QStringLiteral("/Preview/gameaudio-1920x1080-30fps-48000hz-2ch-%1")
+                .arg(i, 24, 16, QLatin1Char('0'));
+            QVERIFY(QDir().mkpath(dir));
+            for (int s = 0; s < 22; ++s) {
+                legacy << dir + QStringLiteral("/2026-12-10_18-30-%1-000_clip.mp4").arg(s, 2, 10, QLatin1Char('0'));
+                QVERIFY(write(legacy.last(), true));
+            }
+        }
+        const QString profile = QFileInfo(legacy.first()).path();
+        const QString fresh = profile + "/2026-12-10_18-31-00-000_2_clip.mp4";
+        const QString unrelated = profile + "/holiday_clip.mp4";
+        const QString outside = temp.filePath("2026-12-10_18-31-00-000_clip.mp4");
+        QVERIFY(write(fresh, false));
+        QVERIFY(write(unrelated, true));
+        QVERIFY(write(outside, true));
+        QVERIFY(!cache.safeProfile(temp.filePath("Other/Preview/video-640x480-30fps")));
+        QVERIFY(!cache.safeProfile(root + "/Preview/Clips"));
+        cache.sweep();
+        for (const QString& path : legacy)
+            QVERIFY(!QFileInfo::exists(path));
+        qInfo() << "Legacy cache bytes" << legacy.size() * 4096 << "-> 0 across" << legacy.size() << "segments";
+        QVERIFY(QFileInfo::exists(fresh));
+        constexpr qint64 MiB = 1024 * 1024;
+        QVERIFY(cache.checkSpace([&] { return QFileInfo::exists(fresh) ? 14 * MiB : 600 * MiB; }));
+        QVERIFY(!QFileInfo::exists(fresh));
+        QVERIFY(!cache.checkSpace([] { return 14 * MiB; }));
+        QVERIFY(!cache.checkSpace([] { return 600 * MiB; }));
+        QVERIFY(cache.checkSpace([] { return 768 * MiB; }));
+        QCOMPARE(QFileInfo(unrelated).size(), 4096);
+        QCOMPARE(QFileInfo(outside).size(), 4096);
+    }
+
+    void replayCacheFollowsWindowRatherThanFocusOrProcessLifetime()
+    {
+        QTemporaryDir temp(QCoreApplication::applicationDirPath() + "/cache-XXXXXX");
+        QVERIFY(temp.isValid());
+        const QString root = temp.filePath("replay-cache");
+        ReplayCache cache(root);
+        quint64 started = 0;
+        QVERIFY(ProcessIdentity::creationTimeOf(GetCurrentProcess(), started));
+        HWND editor = CreateWindowW(L"STATIC", L"Editor", 0, 0, 0, 32, 32, HWND_MESSAGE, nullptr, nullptr, nullptr);
+        QVERIFY(editor);
+        const auto closeEditor = qScopeGuard([&] { DestroyWindow(editor); });
+        for (int i = 0; i < 5; ++i) {
+            HWND preview = CreateWindowW(L"STATIC", L"Preview", 0, 0, 0, 32, 32, HWND_MESSAGE, nullptr, nullptr, nullptr);
+            QVERIFY(preview);
+            const auto cleanup = qScopeGuard([&] { if (preview) DestroyWindow(preview); });
+            const ReplayCache::Window target{preview, GetCurrentProcessId(), started};
+            const QString profile = root + QStringLiteral("/Preview/video-1280x720-30fps-%1")
+                .arg(i, 24, 16, QLatin1Char('0'));
+            QVERIFY(QDir().mkpath(profile));
+            QVERIFY(!cache.activate(profile, target));
+            QStringList ring;
+            for (int s = 0; s < 12; ++s) {
+                ring << profile + QStringLiteral("/2026-12-10_18-31-%1-000_clip.mp4").arg(s, 2, 10, QLatin1Char('0'));
+                QFile f(ring.last());
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                QCOMPARE(f.write(QByteArray(4096, 'x')), 4096);
+                f.close();
+                SegmentLease::trim(ring, 30 / 5);
+            }
+            QCOMPARE(QDir(profile).entryList(QDir::Files).size(), 6);
+            cache.deactivate();
+            cache.sweep(true);
+            QVERIFY(cache.activate(profile, target));
+            QCOMPARE(QDir(profile).entryList(QDir::Files).size(), 6);
+            SegmentLease exportLease({ring.last()});
+            cache.deactivate();
+            QVERIFY(DestroyWindow(preview));
+            preview = nullptr;
+            cache.reapClosedWindows();
+            QVERIFY(IsWindow(editor));
+            QCOMPARE(QDir(profile).entryList(QDir::Files).size(), 1);
+            QVERIFY(exportLease.filesMatchFinalizedSizes());
+            exportLease = {};
+            QVERIFY(!QFileInfo::exists(ring.last()));
+            cache.sweep();
+            QVERIFY(!QFileInfo::exists(profile));
+        }
+    }
+
     void retiredReplaySegmentSurvivesUntilTheLastExportLeaseEnds()
     {
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/retired-XXXXXX");
@@ -1710,6 +1806,107 @@ private slots:
 
     // A static scene makes WGC stop delivering frames. A replay spanning that
     // gap must still export from the reused hardware encoder (#39).
+    void foregroundReplayRetiresAfterPreviewCloses()
+    {
+        if (!qEnvironmentVariableIsSet("GAMEHQ_TEST_WGC_NATIVE"))
+            QSKIP("Requires an interactive Windows desktop and a WGC-capable GPU");
+        QVERIFY(GameDetector::onInputDesktop());
+        QVERIFY(Paths::isPortable());
+        QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/wgc-preview-XXXXXX");
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::CaptureMode, QStringLiteral("whitelist"));
+        QVERIFY(config.setCaptureExecutableAllowed(QCoreApplication::applicationFilePath(), true));
+        config.setValue(ConfigKeys::CaptureBackground, false);
+        config.setValue(ConfigKeys::ReplayAuto, true);
+        config.setValue(ConfigKeys::ReplayLengthSeconds, 30);
+        config.setValue(ConfigKeys::ReplaySegmentSeconds, 5);
+        config.setValue(ConfigKeys::InternalCaptureExperimentalHdr, false);
+        config.setValue(ConfigKeys::AudioSource, QStringLiteral("off"));
+        CaptureLocations locations(&config);
+        QVERIFY(locations.setBaseRoot(CaptureLocations::Kind::Clips, dir.path()));
+        ForegroundGame target;
+        target.valid = true;
+        target.pid = GetCurrentProcessId();
+        QVERIFY(ProcessIdentity::creationTimeOf(GetCurrentProcess(), target.processStarted));
+        target.executablePath = QCoreApplication::applicationFilePath();
+        target.gameName = QDir(dir.path()).dirName();
+        target.w = 640;
+        target.h = 360;
+        const QString root = Paths::replayCacheDir() + "/" + target.gameName;
+        const auto files = [&] {
+            QStringList result;
+            QDirIterator it(root, {"*_clip.mp4"}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext())
+                result.append(it.next());
+            return result;
+        };
+        FramePumpService pump(&config, &locations);
+        pump.m_autoTimer->stop();
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            HWND preview = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
+                L"GameHQ preview fixture", WS_POPUP, 80, 80, target.w, target.h, nullptr, nullptr, nullptr, nullptr);
+            QVERIFY(preview);
+            const auto cleanup = qScopeGuard([&] { if (preview) DestroyWindow(preview); });
+            QVERIFY(SetWindowPos(preview, HWND_BOTTOM, 0, 0, 0, 0,
+                                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW));
+            UpdateWindow(preview);
+            QVERIFY(SUCCEEDED(DwmFlush()));
+            target.hwnd = preview;
+            QTimer paint;
+            int tick = 0;
+            connect(&paint, &QTimer::timeout, this, [&] {
+                const HDC dc = GetDC(preview);
+                RECT patch{12, 12, 100, 100};
+                FillRect(dc, &patch, GetSysColorBrush(++tick % 2 ? COLOR_WINDOW : COLOR_WINDOWTEXT));
+                ReleaseDC(preview, dc);
+            });
+            paint.start(30);
+            pump.updateAutoTarget(target);
+            QTRY_VERIFY_WITH_TIMEOUT(pump.m_buffer.canSave(), 10000);
+            QTest::qWait(cycle == 0 ? 36500 : 1500);
+            const auto recorded = files();
+            qint64 bytes = 0;
+            for (const auto& path : recorded)
+                bytes += QFileInfo(path).size();
+            qInfo() << "Preview" << cycle + 1 << "active files" << recorded.size() << "bytes" << bytes;
+            QVERIFY(!recorded.isEmpty());
+            if (cycle == 0) {
+                // Six closed segments, the current writer and at most one prepared writer.
+                QVERIFY(recorded.size() >= 6 && recorded.size() <= 8);
+            }
+            if (cycle == 1) {
+                pump.updateAutoTarget({});
+                pump.updateAutoTarget({});
+                QCOMPARE(pump.bufferState(), ReplayBufferState::Stopped);
+                QTest::qWait(2300);
+                const auto parked = files();
+                QVERIFY(!parked.isEmpty());
+                pump.updateAutoTarget(target);
+                QTRY_VERIFY_WITH_TIMEOUT(pump.m_buffer.canSave(), 10000);
+                QVERIFY(files().contains(parked.first()));
+            }
+            QSignalSpy saved(&pump, &FramePumpService::clipSaved);
+            QSignalSpy failed(&pump, &FramePumpService::clipFailed);
+            if (cycle == 2) {
+                QSignalSpy saving(&pump, &FramePumpService::clipSaving);
+                const auto token = pump.m_owners.acquireManual(pump.m_ownerClock.elapsed(), 90);
+                QVERIFY(pump.dispatchReplaySave(token, 123, "123").isEmpty());
+                QVERIFY(!saving.isEmpty() || saving.wait(10000));
+            }
+            paint.stop();
+            QVERIFY(DestroyWindow(preview));
+            preview = nullptr;
+            if (cycle == 2) {
+                QTRY_VERIFY_WITH_TIMEOUT(!saved.isEmpty() || !failed.isEmpty(), 15000);
+                QVERIFY(failed.isEmpty());
+                QVERIFY(ReplayExporter::hasReadableVideo(saved.first().first().toString()));
+            }
+            QTRY_VERIFY_WITH_TIMEOUT(files().isEmpty(), 8000);
+            qInfo() << "Preview" << cycle + 1 << "after close: 0 bytes";
+        }
+    }
+
     void aStaticSceneGapStillExportsTheReplay()
     {
         if (!qEnvironmentVariableIsSet("GAMEHQ_TEST_WGC_NATIVE"))

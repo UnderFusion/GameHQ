@@ -9,17 +9,25 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QFile>
+#include <QRegularExpression>
 #include <QString>
 
 namespace CaptureUtil {
 
 // Stale replay-cache age shared by SegmentRecorder::restoreRing() and the
-// worker-start sweepStaleReplayCache() in FramePumpPipeline.cpp. Must stay MUCH
+// periodic orphan sweep in ReplayCache. Must stay MUCH
 // wider than the configured replay length: the buffer disarms on every focus
 // loss and the ring's file mtimes are finalise times, so a tight threshold
 // would wipe a healthy ring on almost every re-arm (see the note in
 // SegmentRecorder::restoreRing).
 constexpr qint64 kStaleSegmentMaxAgeSecs = 600;
+
+inline bool isSegmentName(const QString& name)
+{
+    static const QRegularExpression segment(QStringLiteral(
+        "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{3}(_[0-9]+)?_clip\\.mp4$"));
+    return segment.match(name).hasMatch();
+}
 
 // Log an HRESULT failure with a subsystem prefix; returns true on success.
 inline bool ok(const char* subsystem, const char* what, HRESULT hr)
