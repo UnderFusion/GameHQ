@@ -103,7 +103,7 @@ SettingsApplyPolicy::Action SettingsApplyPolicy::actionFor(const QString& key)
 {
     if (key == ConfigKeys::StorageLogsRoot)
         return Action::RestartApplication;
-    return contains(restartKeys, key) ? Action::RestartReplayBuffer : Action::ApplyLive;
+    return (key.startsWith(QLatin1StringView("replay.profile.")) || contains(restartKeys, key)) ? Action::RestartReplayBuffer : Action::ApplyLive;
 }
 
 bool SettingsApplyPolicy::requiresReplayBufferRestart(const QString& key)

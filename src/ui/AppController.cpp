@@ -311,6 +311,8 @@ void AppController::updateReplayBufferState(ReplayBufferState::State state, cons
 {
     if (m_replayBufferState == state && m_replayBufferGame == gameName)
         return;
+    m_captureLibrary->thumbnails()->setRecording(ReplayBufferState::isRecording(state)
+                                                 || state == ReplayBufferState::Starting);
     m_replayBufferState = state;
     m_replayBufferGame = gameName;
     emit replayBufferStateChanged();
@@ -361,7 +363,10 @@ void AppController::onFoldersReconciled(const QStringList& roots,
 {
     if (delta.deferred)
         m_folderWatcher->recheckLater(roots, kFolderSettleMs + 500);
-    if (!delta.changed())
+    m_gallery->refreshThumbnails(delta.repaired);
+    if (m_overlayGallery)
+        m_overlayGallery->refreshThumbnails(delta.repaired);
+    if (!delta.added && !delta.hidden && !delta.restored)
         return;
     m_gallery->sync();
     if (m_overlayGallery)
@@ -377,6 +382,15 @@ void AppController::toggleFavorite(int row)
 void AppController::deleteCapture(int row) { deleteCaptureFrom(m_gallery, row); }
 void AppController::openCapture(int row) { openCaptureFrom(m_gallery, row); }
 void AppController::showInFolder(int row) { showInFolderFrom(m_gallery, row); }
+
+void AppController::deleteConfirmedCaptures(const QVariantList& targets)
+{
+    m_captureLibrary->deleteConfirmed(targets, [this](const CaptureDeletionResult& result) {
+        if (result.libraryChanged())
+            emit gamesChanged();
+        reportDeletionFailures(result);
+    });
+}
 
 void AppController::deleteCaptures(const QVariantList& rows)
 {

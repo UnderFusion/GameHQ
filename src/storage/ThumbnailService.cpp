@@ -8,7 +8,8 @@
 #include <QImage>
 #include <QImageReader>
 #include <QDir>
-#include <QThread>
+#include <QThreadPool>
+#include <QSemaphore>
 
 #ifdef Q_OS_WIN
 #include <objbase.h>
@@ -33,8 +34,7 @@ bool isCurrentThumbnail(const QString& thumbnailPath, const QString& filePath,
 {
     if (!isUsableThumbnail(thumbnailPath))
         return false;
-    if (type != QLatin1String("screenshot"))
-        return true;
+    Q_UNUSED(type)
     const QFileInfo source(filePath);
     return !source.exists()
         || QFileInfo(thumbnailPath).lastModified() >= source.lastModified();
@@ -57,7 +57,13 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
     QDir().mkpath(thumbnailsDir);
     if (type == QLatin1String("video")) {
         bool saved = false;
-        QThread* worker = QThread::create([&] {
+        // Media Foundation requires an MTA. Reuse a dedicated pool instead
+        // of creating and joining a Windows thread for every video.
+        static QThreadPool decoders;
+        static const bool configured = [] { decoders.setMaxThreadCount(2); return true; }();
+        Q_UNUSED(configured)
+        QSemaphore done;
+        decoders.start([&] {
 #ifdef Q_OS_WIN
             const HRESULT initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
@@ -68,10 +74,9 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
             if (SUCCEEDED(initialized))
                 CoUninitialize();
 #endif
+            done.release();
         });
-        worker->start();
-        worker->wait();
-        delete worker;
+        done.acquire();
         return saved ? thumbPath : QString();
     }
     if (type != QLatin1String("screenshot"))
@@ -81,8 +86,10 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
     reader.setAutoTransform(true);
     // Decode downscaled to keep the scan pass fast on 4K screenshots.
     const QSize original = reader.size();
-    if (original.isValid() && original.width() > 512)
-        reader.setScaledSize(QSize(512, qMax(1, original.height() * 512 / original.width())));
+    if (!original.isEmpty() && (original.width() > 512 || original.height() > 512)) {
+        auto scaled = original.scaled(512, 512, Qt::KeepAspectRatio);
+        reader.setScaledSize(scaled.expandedTo(QSize(1, 1)));
+    }
 
     const QImage image = reader.read();
     if (image.isNull())

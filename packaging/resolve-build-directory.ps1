@@ -126,7 +126,7 @@ function Invoke-CandidateNativeTests {
     param(
         [Parameter(Mandatory = $true)][string]$Root,
         [Parameter(Mandatory = $true)][string]$BuildDirectory,
-        [Parameter(Mandatory = $true)][string]$TestPattern,
+        [Parameter(Mandatory = $true)][string[]]$RequiredTests,
         [string]$CTestPath = ''
     )
     $ctest = if (-not [string]::IsNullOrWhiteSpace($CTestPath)) {
@@ -139,8 +139,35 @@ function Invoke-CandidateNativeTests {
             (Get-Command ctest.exe -ErrorAction Stop).Source
         }
     }
-    & $ctest --test-dir $BuildDirectory -R $TestPattern --output-on-failure
-    if ($LASTEXITCODE -ne 0) {
-        throw "Native candidate tests failed in the selected build directory: $BuildDirectory"
+    $pattern = '^(' + (($RequiredTests | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')$'
+    $raw = & $ctest --test-dir $BuildDirectory -R $pattern --show-only=json-v1
+    if ($LASTEXITCODE -ne 0) { throw 'Native candidate tests failed during discovery' }
+    $registered = @(($raw -join [Environment]::NewLine | ConvertFrom-Json).tests)
+    if ($registered.Count -ne $RequiredTests.Count) { throw 'Incomplete native test selection' }
+    foreach ($name in $RequiredTests) {
+        $test = @($registered | Where-Object { $_.name -ceq $name })
+        if ($test.Count -ne 1 -or !$test[0].command -or
+            !(Test-Path -LiteralPath $test[0].command[0] -PathType Leaf)) {
+            throw "Missing or unbuilt native test $name"
+        }
+    }
+    $report = Join-Path $BuildDirectory ("candidate-" + [guid]::NewGuid().ToString('N') + ".xml")
+    & $ctest --test-dir $BuildDirectory -R $pattern --no-tests=error --output-on-failure --output-junit $report
+    if ($LASTEXITCODE -ne 0) { throw "Native candidate tests failed in $BuildDirectory" }
+    [xml]$result = Get-Content -LiteralPath $report -Raw
+    $cases = @($result.SelectNodes('//testcase'))
+    if ($cases.Count -ne $RequiredTests.Count) { throw 'Incomplete native test evidence' }
+    foreach ($name in $RequiredTests) {
+        $case = @($cases | Where-Object { $_.name -ceq $name })
+        if ($case.Count -ne 1 -or $case[0].status -cne 'run' -or
+            $case[0].SelectSingleNode('skipped|failure|error')) {
+            throw "Native candidate tests failed or skipped $name"
+        }
+        $qt = Join-Path $BuildDirectory "Testing/GameHQ-Qt/$name.xml"
+        [xml]$details = Get-Content -LiteralPath $qt -Raw
+        $suite = $details.testsuite
+        if ([int]$suite.tests -le 0 -or [int]$suite.skipped -or [int]$suite.failures -or [int]$suite.errors) {
+            throw "Native candidate tests failed or skipped Qt cases in $name"
+        }
     }
 }

@@ -1,6 +1,7 @@
 #include "updates/UpdateDownloader.h"
 
 #include "core/Sha256.h"
+#include "updates/UpdateFileWork.h"
 #include "security/ReleaseManifest.h"
 #include "localization/NativeText.h"
 
@@ -123,6 +124,10 @@ void UpdateDownloader::cancel()
     if (!isActive())
         return;
     m_cancelRequested = true;
+    if (m_verifying) {
+        m_verifying->store(true);
+        m_verifying.reset();
+    }
     clearReply();
     removeAttemptFiles();
     m_transfer = Transfer::None;
@@ -291,9 +296,7 @@ void UpdateDownloader::finishTransfer()
         return;
     }
 
-    QString error;
     const QByteArray expectedDigest = QByteArray::fromHex(m_verified.artifactSha256.toLatin1());
-    QByteArray actualDigest;
     if (expectedDigest.size() != qsizetype(sha256::kDigestBytes)) {
         fail(NativeText::get(
             //: Signed update manifest validation failure.
@@ -302,10 +305,25 @@ void UpdateDownloader::finishTransfer()
             "The signed manifest artifact hash is malformed."));
         return;
     }
-    if (!verifyFile(m_packagePath, expectedDigest, actualDigest, error)) {
-        fail(error);
-        return;
-    }
+    struct Check { QByteArray digest; QString error; bool ok = false; };
+    const auto token = m_verifying = std::make_shared<std::atomic_bool>(false);
+    UpdateFileWork::run(this, token, [path = m_packagePath, expectedDigest, token] {
+        Check result;
+        result.ok = verifyFile(path, expectedDigest, result.digest, result.error, token.get());
+        return result;
+    }, [this, completedBytes, token](const Check& result) {
+        if (m_verifying != token)
+            return;
+        m_verifying.reset();
+        if (!result.ok)
+            fail(result.error);
+        else
+            finishVerification(completedBytes, result.digest);
+    });
+}
+
+void UpdateDownloader::finishVerification(qint64 completedBytes, const QByteArray& actualDigest)
+{
     if (completedBytes != m_verified.artifactSize) {
         fail(NativeText::get(
             //: Signed update package integrity failure.
@@ -504,7 +522,8 @@ bool UpdateDownloader::parseChecksum(const QByteArray &contents, const QString &
 }
 
 bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expectedDigest,
-                                  QByteArray &actualDigestOut, QString &errorOut)
+                                  QByteArray &actualDigestOut, QString &errorOut,
+                                  const std::atomic_bool* cancelled)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -520,6 +539,8 @@ bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expecte
     std::vector<char> buffer(1024 * 1024);
     bool hashed = hasher.ready();
     while (hashed) {
+        if (cancelled && cancelled->load())
+            return false;
         const qint64 count = file.read(buffer.data(), qint64(buffer.size()));
         if (count <= 0) {
             hashed = count == 0;

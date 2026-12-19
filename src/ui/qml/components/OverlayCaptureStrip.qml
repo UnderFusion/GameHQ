@@ -97,6 +97,7 @@ Rectangle {
 
     ListView {
         id: strip
+        cacheBuffer: 0
         anchors.top: parent.top
         anchors.topMargin: Theme.s16
         anchors.bottom: parent.bottom
@@ -118,6 +119,7 @@ Rectangle {
             height: strip.height
 
             CaptureTile {
+                fastScroll: Math.abs(strip.horizontalVelocity) > 900
                 anchors.fill: parent
                 anchors.leftMargin: Theme.s8
                 anchors.rightMargin: Theme.s8

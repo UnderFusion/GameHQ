@@ -162,7 +162,7 @@ private:
     ActiveJob m_active;
     QTimer* m_watchdog = nullptr;
 
-    // Outcome of the last job per (file identity, provider, target) in this
+    // Last possible delivery per (file identity, provider, target) in this
     // process; Sent/Unconfirmed there makes a resend need confirmation.
     QHash<QString, Outcome> m_history;
     QVector<Provider*> m_attached;

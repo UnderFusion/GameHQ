@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from collections import Counter
 from pathlib import Path
 
@@ -467,6 +468,22 @@ class ReleaseNotesGenerationTest(unittest.TestCase):
             manifest["releases"][1], manifest["releases"][0])
         self.assert_contract_error(lambda: GEN.validate_manifest(manifest, self.locales),
                                    "not deterministically newest-first")
+
+    def test_publish_failure_restores_old_set(self):
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root)
+            previous = {"a": b"old", "index": b"old index"}
+            GEN.publish_bundles(output, previous)
+            replace = Path.replace
+
+            def fail_index(path, dest):
+                if path.name == "index":
+                    raise OSError("injected replacement error")
+                return replace(path, dest)
+
+            with patch.object(Path, "replace", fail_index), self.assertRaises(OSError):
+                GEN.publish_bundles(output, {"a": b"new", "b": b"added", "index": b"new index"})
+            self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, previous)
 
     def test_generation_is_byte_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:

@@ -25,6 +25,9 @@ public:
     bool filesMatchFinalizedSizes() const;
 
     static bool removeIfUnleased(const QString& path);
+    static void retryRetired();
+    // Only a live lease may retain a file outside the restore window.
+    static bool pruneForRestore(const QString& path);
     static bool isRetired(const QString& path);
     static void removeWhenUnleased(const QString& path,
                                    std::function<bool(const QString&)> canRemove = {});

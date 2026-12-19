@@ -161,6 +161,12 @@ public:
     int insertCapture(const QString& filePath, const QString& type,
                       const QString& gameName, const QString& createdAt,
                       const QString& source, const QString& executablePath = QString());
+    // Only the publisher can supersede a deletion. Passive scans keep tombstones.
+    int publishCapture(const QString& path, const QString& type, const QString& game,
+                       const QString& executable, const QString& thumbnail);
+    bool isListed(const QString& path) const;
+    bool thumbnailUnused(const QString& path) const;
+    void rollbackWriteBatch() { m_db.rollback(); }
     bool setFavorite(int captureId, bool favorite);
     bool setThumbnail(int captureId, const QString& thumbnailPath);
     // Only while that row still exists for that file and is not deleted: a
@@ -331,6 +337,9 @@ public:
     QStringList watchedFolders() const;
     bool addWatchedFolder(const QString& path, const QString& source);
     bool removeWatchedFolder(const QString& path);
+
+signals:
+    void favoriteChanged(int captureId, bool favorite);
 
 private:
     bool migrate();

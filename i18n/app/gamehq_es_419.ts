@@ -4886,6 +4886,11 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <source>Restore all settings?</source>
       <translation>¿Restablecer toda la configuración?</translation>
     </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>No se pudo guardar la configuración</translation>
+    </message>
     <message id="gamehq.settings.restore_category.message">
       <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>

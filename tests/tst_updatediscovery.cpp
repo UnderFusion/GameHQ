@@ -291,6 +291,27 @@ private slots:
         QVERIFY(!s->busy());
     }
 
+    void laterPageOfferRequiresFreshCheck()
+    {
+        QJsonArray plugins;
+        for (int i = 0; i < 100; ++i)
+            plugins.append(release(QStringLiteral("plugin-v1.0.0")));
+        auto s = service(QStringLiteral("0.7.9"));
+        for (auto v : {QStringLiteral("0.8.1"), QStringLiteral("0.8.2")}) {
+            m_server->queue.append(releases(plugins, "unchanged"));
+            m_server->queue.append(releases(publishedWith(release(QStringLiteral("v") + v)), "later"));
+            if (m_server->requests.isEmpty())
+                s->checkNow();
+            else
+                again(*s);
+            QVERIFY(settle(*s));
+            QCOMPARE(s->latestVersion(), v);
+            QVERIFY(s->cachedEtag().isEmpty());
+        }
+        QCOMPARE(m_server->requests.size(), 4);
+        QVERIFY(!m_server->requests.at(2).toLower().contains("if-none-match"));
+    }
+
     void notModifiedKeepsTheOffer()
     {
         m_server->queue.append(releases(publishedWith(release(QStringLiteral("v0.8.1"))), "\"e1\""));

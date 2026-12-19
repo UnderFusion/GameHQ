@@ -30,6 +30,8 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <mferror.h>
+#include "support/ReplayTestWriter.h"
 #include <audioclient.h>
 #include <wrl/client.h>
 
@@ -181,24 +183,7 @@ class TestSegmentRecorder : public QObject
 private slots:
     void shutdownReleasesEncoderBeforeJoiningPreparation()
     {
-        struct ActiveWriter final : IMFSinkWriter {
-            QSemaphore slotReleased;
-            bool finalized = false;
-            HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void**) override { return E_NOINTERFACE; }
-            ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
-            ULONG STDMETHODCALLTYPE Release() override { slotReleased.release(); return 0; }
-            HRESULT STDMETHODCALLTYPE Finalize() override { finalized = true; return S_OK; }
-            HRESULT STDMETHODCALLTYPE AddStream(IMFMediaType*, DWORD*) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE SetInputMediaType(DWORD, IMFMediaType*, IMFAttributes*) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE BeginWriting() override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE WriteSample(DWORD, IMFSample*) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE SendStreamTick(DWORD, LONGLONG) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE PlaceMarker(DWORD, void*) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE NotifyEndOfSegment(DWORD) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE Flush(DWORD) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE GetServiceForStream(DWORD, REFGUID, REFIID, void**) override { return E_NOTIMPL; }
-            HRESULT STDMETHODCALLTYPE GetStatistics(DWORD, MF_SINK_WRITER_STATISTICS*) override { return E_NOTIMPL; }
-        } writer;
+        ReplayTestWriter writer;
         SegmentRecorder recorder;
         recorder.m_writer = &writer;
         bool acquired = false;
@@ -1892,6 +1877,46 @@ private slots:
 
     // The prune above must never delete a file an export still leases, even
     // when it sits far outside the window a restore can keep.
+    void deferredRemovalCannotDeleteReplacement()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = segment(dir.path(), 0);
+        SegmentLease lease({path});
+        SegmentLease::removeWhenUnleased(path);
+        QVERIFY(QFile::rename(path, path + ".old"));
+        QCOMPARE(segment(dir.path(), 0), path);
+        lease = {};
+        QVERIFY(QFile::exists(path));
+        QVERIFY(!SegmentLease::isRetired(path));
+    }
+
+    void refusedRemovalRemainsRetired()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto allow = std::make_shared<bool>(false);
+        for (int i = 0; i < 2; ++i) {
+            const QString path = segment(dir.path(), i);
+            SegmentLease lease;
+            if (i)
+                lease = SegmentLease({path});
+            *allow = false;
+            SegmentLease::removeWhenUnleased(path, [allow](const QString&) { return *allow; });
+            lease = {};
+            QVERIFY(SegmentLease::isRetired(path));
+            SegmentRecorder recorder;
+            recorder.m_cacheDir = dir.path();
+            recorder.m_segmentProbe = [](const QString&) { return true; };
+            recorder.restoreRing();
+            QVERIFY(recorder.m_segments.isEmpty());
+            *allow = true;
+            SegmentLease::retryRetired();
+            QVERIFY(!QFile::exists(path));
+            QVERIFY(!SegmentLease::isRetired(path));
+        }
+    }
+
     void restoreRingDoesNotReadoptRetiredExportFiles()
     {
         QTemporaryDir dir(QDir::currentPath() + "/retired-ring-XXXXXX");
@@ -2002,6 +2027,77 @@ private slots:
         // (FramePump reports "recorder not active"), never as a silent loop.
         QVERIFY(!recorder.isActive());
         QVERIFY(!recorder.hasClosedMedia());
+    }
+
+    void failedFinalizeRequiresFreshVideoAndPreservesEarlierExport()
+    {
+        QTemporaryDir dir(QDir::currentPath() + "/segment-finalize-XXXXXX");
+        QVERIFY(dir.isValid());
+        ReplayTestWriter writer;
+        SegmentRecorder recorder;
+        recorder.m_cacheDir = dir.path();
+        recorder.m_active = true;
+        const auto close = [&](int index, int frames, HRESULT result) {
+            recorder.m_curPath = segment(dir.path(), index);
+            const QString path = recorder.m_curPath;
+            recorder.m_writer = &writer;
+            recorder.m_segVideoFrames = frames;
+            writer.finalizeResult = result;
+            recorder.closeSegment();
+            return path;
+        };
+        const QString good = close(1, 10, S_OK);
+        QVERIFY(recorder.hasClosedMedia());
+        SegmentLease earlier(recorder.m_segments, recorder.m_finalizedSizes);
+        const QString idle = close(2, 0, MF_E_SINK_NO_SAMPLES_PROCESSED);
+        QVERIFY(!QFileInfo::exists(idle));
+        QVERIFY(recorder.hasClosedMedia());
+        const QString failed = close(3, 10, E_FAIL);
+        QVERIFY(!QFileInfo::exists(failed));
+        QVERIFY(!recorder.hasClosedMedia());
+        QVERIFY(recorder.isActive());
+        QCOMPARE(recorder.m_failedSegmentsInARow, 1);
+        close(4, 0, MF_E_SINK_NO_SAMPLES_PROCESSED);
+        close(5, 0, S_OK);
+        QCOMPARE(recorder.m_failedSegmentsInARow, 1);
+        QVERIFY(!recorder.hasClosedMedia());
+        QCOMPARE(recorder.m_segments, QStringList{good});
+        const QString fresh = close(6, 10, S_OK);
+        QVERIFY(recorder.hasClosedMedia());
+        QVERIFY(!recorder.hasSegmentFailure());
+        QCOMPARE(recorder.m_lastClosedMediaPath, fresh);
+        QVERIFY(earlier.filesMatchFinalizedSizes());
+        QFile file(good);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("1"));
+    }
+
+    void repeatedFinalizeFailuresRejectTheSnapshotAndStopRecording()
+    {
+        QTemporaryDir dir(QDir::currentPath() + "/segment-repeat-XXXXXX");
+        QVERIFY(dir.isValid());
+        ReplayTestWriter writer;
+        SegmentRecorder recorder;
+        recorder.m_active = true;
+        recorder.m_cacheDir = dir.path();
+        recorder.m_writer = &writer;
+        recorder.m_segVideoFrames = 5;
+        recorder.m_curPath = segment(dir.path(), 0);
+        recorder.closeSegment();
+        QVERIFY(recorder.hasClosedMedia());
+        for (int i = 1; i <= SegmentRecorder::kMaxFailedSegmentsInARow; ++i) {
+            recorder.m_curPath = segment(dir.path(), i);
+            recorder.m_writer = &writer;
+            // A no-samples error after accepting video is also a real failure.
+            writer.finalizeResult = i == 1 ? MF_E_SINK_NO_SAMPLES_PROCESSED : E_FAIL;
+            if (i == SegmentRecorder::kMaxFailedSegmentsInARow)
+                QVERIFY(recorder.snapshotForSave().isEmpty());
+            else
+                recorder.closeSegment();
+            QCOMPARE(recorder.m_failedSegmentsInARow, i);
+            QVERIFY(!recorder.hasClosedMedia());
+        }
+        QVERIFY(!recorder.isActive());
     }
 
     void readinessRequiresConfirmedMediaInTheNormalWindow()

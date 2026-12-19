@@ -468,6 +468,8 @@ private:
     // A weak or session-local identity is only ever presented as legacy_slot.
     QVector<MappingAssignmentResolver::IdentityCandidate> controllerIdentityChain(
         const QString& profile) const;
+    static bool changesMapping(const PlannedChain& plan, const MappingChainState* current,
+                               const QVector<BindingResolver::Binding>& inherited);
     PlannedChain planMappingChain(const QString& group, const QString& profile) const;
 
     QHash<QString, MappingChainState> m_mappingChains;

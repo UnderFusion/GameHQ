@@ -27,6 +27,14 @@ void InputEngine::attachGamepad(std::unique_ptr<Gamepad> pad, const QString& dis
     Gamepad* raw = pad.get();
     // cpo-o06e: a backend exists = a device the handoff may have to wait for.
     m_held.noteDevicePresent(legacyDeviceKey(raw));
+    connect(raw, &Gamepad::inputInterrupted, this, [this, raw] {
+        if (m_pending.source == raw)
+            clearPendingCandidate();
+        if (m_activeBackend == raw) {
+            cancelNavigationRepeat();
+            m_runtime->cancelForBackendSwitch();
+        }
+    });
     connect(raw, &Gamepad::controlPressed, this, &InputEngine::onControlPressed);
     connect(raw, &Gamepad::controlReleased, this, &InputEngine::onControlReleased);
     connect(raw, &Gamepad::connected, this, [this, raw, displayName](bool c) {

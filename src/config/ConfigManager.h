@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QJsonObject>
+#include <functional>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -26,6 +27,9 @@ public:
     // successful write; otherwise returns true without touching the disk.
     // A failed write keeps the changes pending, so the next save retries.
     bool save() const;
+    // UI edits become observable only after durable storage succeeds.
+    bool saveEdit(const std::function<void()>& edit, QStringList& effectiveChanges,
+                  const QString& resetPrefix = {});
     bool hasUnsavedChanges() const { return m_dirty; }
     // Diagnostics: successful writes of the file by this instance.
     int fileWrites() const { return m_fileWrites; }

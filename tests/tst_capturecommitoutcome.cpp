@@ -1,6 +1,7 @@
 #include "storage/CaptureDatabase.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
+#include "ui/CaptureFeedback.h"
 
 #include <QFile>
 #include <QSqlDatabase>
@@ -76,7 +77,58 @@ private:
     };
 
 private slots:
+    void feedbackPreferencesAndDuplicateDelivery()
+    {
+        CaptureFeedback::Outcomes seen;
+        QVERIFY(seen.complete(3));
+        QVERIFY(seen.complete(1));
+        QVERIFY(!seen.complete(3));
+        QVERIFY(seen.complete(0));
+        QVERIFY(seen.complete(0));
+        using Outcome = CaptureCommitOutcome;
+        QVERIFY(!CaptureFeedback::decide(Outcome::Indexed, true, false, false).notify);
+        QVERIFY(CaptureFeedback::decide(Outcome::Indexed, true, true, false).sound.isEmpty());
+        QVERIFY(CaptureFeedback::decide(Outcome::MediaOnly, true, false, true).notify);
+        QVERIFY(!CaptureFeedback::decide(Outcome::Failed, false, true, true).notify);
+        QCOMPARE(CaptureFeedback::decide(Outcome::Failed, true, false, true).sound, "error");
+    }
+
     // The ordinary path: file on disk, row in the library, nothing to explain.
+    void deletedPathGetsFreshIdentityAcrossRestart()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString path = lib.writeFile(QStringLiteral("again.mp4"));
+        int previous = 0;
+        {
+            CaptureLibraryService service(lib.db.get(), lib.model.get(), nullptr,
+                                          CaptureFileOps::systemOps());
+            QCOMPARE(service.commitClip(path, "Game", {}), CaptureCommitOutcome::Indexed);
+            previous = lib.model->record(0)->id;
+            QVERIFY(lib.db->setFavorite(previous, true));
+            QVERIFY(lib.db->deleteCapture(previous));
+            lib.model->refresh();
+            QCOMPARE(lib.db->setCapturesMissing({CaptureDatabase::storedPathKey(path)}, true), 1);
+            QVERIFY(!lib.db->isListed(path));
+            QCOMPARE(service.commitClip(path, "Game", {}), CaptureCommitOutcome::Indexed);
+            QCOMPARE(lib.model->rowCount(), 1);
+            QVERIFY(lib.model->record(0)->id != previous);
+            QVERIFY(!lib.model->record(0)->isFavorite);
+        }
+        lib.model.reset();
+        lib.db.reset();
+        QVERIFY(lib.open());
+        QCOMPARE(lib.model->rowCount(), 1);
+        QVERIFY(!lib.db->setFavorite(previous, true));
+        GalleryModel other(lib.db.get());
+        other.setFilter("favorites");
+        lib.model->toggleFavorite(0);
+        QCOMPARE(other.rowCount(), 1);
+        other.toggleFavorite(0);
+        QCOMPARE(other.rowCount(), 0);
+        QVERIFY(!lib.model->record(0)->isFavorite);
+    }
+
     void clipCommitReportsIndexed()
     {
         Library lib;

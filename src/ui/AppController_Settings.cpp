@@ -181,30 +181,35 @@ QVariant AppController::config(const QString& key, const QVariant& fallback) con
 
 void AppController::setConfig(const QString& key, const QVariant& value)
 {
-    if (!routeConfigChange(key, value))
-        return;
-    m_config->setValue(key, value);
-    m_config->save();   // a no-op when the value did not change
-    if (SettingsApplyPolicy::requiresReplayBufferRestart(key))
-        emit replaySettingsChanged();
+    setConfigValues({{key, value}});
+}
+
+void AppController::rejectSettings(const QStringList& keys)
+{
+    if (keys.contains(ConfigKeys::StartupEnabled))
+        m_startup->setEnabled(m_config->value(ConfigKeys::StartupEnabled).toBool());
+    for (const auto& key : keys)
+        emit configChanged(key, m_config->value(key));
+    emit settingsSaveFailed();
 }
 
 void AppController::setConfigValues(const QVariantMap& values)
 {
-    bool hasPlainSetting = false;
-    bool replayRestart = false;
-    for (auto it = values.cbegin(); it != values.cend(); ++it) {
-        if (!routeConfigChange(it.key(), it.value()))
-            continue;
-        hasPlainSetting = true;
-        const bool changed = m_config->setValue(it.key(), it.value());
-        if (changed && SettingsApplyPolicy::requiresReplayBufferRestart(it.key()))
-            replayRestart = true;
-    }
-    if (!hasPlainSetting)
+    QVariantMap plain;
+    for (auto it = values.cbegin(); it != values.cend(); ++it)
+        if (routeConfigChange(it.key(), it.value()))
+            plain.insert(it.key(), it.value());
+    if (plain.isEmpty())
         return;
-    m_config->save();
-    if (replayRestart)
+    QStringList changed;
+    if (!m_config->saveEdit([&] {
+            for (auto it = plain.cbegin(); it != plain.cend(); ++it)
+                m_config->setValue(it.key(), it.value());
+        }, changed)) {
+        rejectSettings(plain.keys());
+        return;
+    }
+    if (SettingsApplyPolicy::requiresReplayBufferRestart(changed))
         emit replaySettingsChanged();
 }
 
@@ -252,61 +257,72 @@ bool AppController::configIsDefault(const QString& key) const
     return m_config->isDefault(key);
 }
 
-void AppController::resetConfig(const QString& key)
+bool AppController::resetConfig(const QString& key)
 {
     if (importCleanupBusy() && changesProtectedCaptureRoots(key))
-        return;
+        return false;
     switch (m_settings->reset(key)) {
     case SettingsRouter::Outcome::Rejected:
-        emit configChanged(key, m_config->value(key, false));
-        return;
+    case SettingsRouter::Outcome::Consumed:
+        rejectSettings({key});
+        return false;
     case SettingsRouter::Outcome::Rescan:
         rescan();
-        return;
-    case SettingsRouter::Outcome::Consumed:
-        return;
+        return true;
     case SettingsRouter::Outcome::Plain:
         break;
     }
-    if (!m_config->resetValue(key))
-        return;
-    m_config->save();
-    if (SettingsApplyPolicy::requiresReplayBufferRestart(key))
+    QStringList changed;
+    if (!m_config->saveEdit([&] { m_config->resetValue(key); }, changed)) {
+        rejectSettings({key});
+        return false;
+    }
+    if (SettingsApplyPolicy::requiresReplayBufferRestart(changed))
         emit replaySettingsChanged();
+    return true;
 }
 
-void AppController::resetConfigGroup(const QString& prefix)
+bool AppController::resetConfigGroup(const QString& prefix)
 {
-    const QStringList changedKeys = m_config->overriddenKeys(prefix);
-    if (importCleanupBusy() && (prefix.isEmpty() ||
-        std::any_of(changedKeys.cbegin(), changedKeys.cend(), changesProtectedCaptureRoots)))
-        return;
-    if (prefix == QStringLiteral("startup") || prefix.isEmpty())
-        m_startup->setEnabled(false);
-    if (prefix == QStringLiteral("storage") || prefix.isEmpty())
-        m_locations->preserveCurrentRoots();
-    if (!m_config->resetGroup(prefix))
-        return;
-    m_config->save();
-    if (SettingsApplyPolicy::requiresReplayBufferRestart(changedKeys))
-        emit replaySettingsChanged();
-    if (prefix == QStringLiteral("storage") || prefix.isEmpty())
-        rescan();
+    return resetSettings(prefix, false);
 }
 
 bool AppController::resetAllConfig()
 {
-    if (importCleanupBusy())
+    return resetSettings(QStringLiteral(""), true);
+}
+
+bool AppController::resetSettings(const QString& prefix, bool all)
+{
+    auto keys = m_config->overriddenKeys(prefix);
+    if (importCleanupBusy() && (prefix.isEmpty() ||
+        std::any_of(keys.cbegin(), keys.cend(), changesProtectedCaptureRoots)))
         return false;
-    const QStringList changedKeys = m_config->overriddenKeys();
-    m_startup->setEnabled(false);
-    m_locations->preserveCurrentRoots();
-    if (!m_config->resetAll())
-        return true;
-    m_config->save();
-    if (SettingsApplyPolicy::requiresReplayBufferRestart(changedKeys))
+    const bool storage = all || prefix == QStringLiteral("storage");
+    if (all || prefix == QStringLiteral("startup")) {
+        if (!m_startup->setEnabled(false)) {
+            emit settingsSaveFailed();
+            return false;
+        }
+        if (!keys.contains(ConfigKeys::StartupEnabled))
+            keys.append(ConfigKeys::StartupEnabled);
+    }
+    if (storage)
+        m_locations->preserveCurrentRoots();
+    QStringList changed;
+    if (!m_config->saveEdit([&] {
+            if (all)
+                m_config->resetAll();
+            else
+                m_config->resetGroup(prefix);
+        }, changed, prefix)) {
+        rejectSettings(keys);
+        return false;
+    }
+    if (SettingsApplyPolicy::requiresReplayBufferRestart(changed))
         emit replaySettingsChanged();
-    rescan();
+    if (storage && !changed.isEmpty())
+        rescan();
     return true;
 }
 
@@ -327,9 +343,9 @@ bool AppController::resetCategory(const QString& category)
     if (importCleanupBusy() && category == QStringLiteral("Capture"))
         return false;
     for (const QString& prefix : SettingsCategories::groups().value(category))
-        resetConfigGroup(prefix);
+        if (!resetConfigGroup(prefix)) return false;
     for (const QString& key : SettingsCategories::keys().value(category))
-        resetConfig(key);
+        if (!resetConfig(key)) return false;
     return true;
 }
 

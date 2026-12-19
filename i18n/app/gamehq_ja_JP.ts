@@ -4864,6 +4864,11 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <source>Restore all settings?</source>
       <translation>すべての設定を復元しますか？</translation>
     </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>設定を保存できませんでした</translation>
+    </message>
     <message id="gamehq.settings.restore_category.message">
       <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>

@@ -27,6 +27,7 @@ bool SonyReportQueue::push(const QByteArray& report, quint64 edgeKey)
         if (m_pending.size() >= m_capacity) {
             m_pending.removeFirst();
             ++m_overflow;
+            m_lostEdges = true;
         }
         m_pending.append({report, edgeKey});
     }
@@ -37,10 +38,13 @@ bool SonyReportQueue::push(const QByteArray& report, quint64 edgeKey)
     return true;
 }
 
-QVector<QByteArray> SonyReportQueue::takeAll()
+QVector<QByteArray> SonyReportQueue::takeAll(bool* lostEdges)
 {
     QMutexLocker lock(&m_mutex);
     m_drainOutstanding = false;
+    if (lostEdges)
+        *lostEdges = m_lostEdges;
+    m_lostEdges = false;
     QVector<QByteArray> out;
     out.reserve(m_pending.size());
     for (Entry& e : m_pending)

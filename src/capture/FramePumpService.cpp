@@ -12,6 +12,14 @@
 #include "config/Paths.h"
 #include "games/GameDetector.h"
 
+#include "capture/ReplayPerformance.h"
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QStorageInfo>
+#include <QDir>
+#include <windows.h>
+#include <psapi.h>
 #include <QDebug>
 #include <QCryptographicHash>
 #include <QDataStream>
@@ -96,6 +104,9 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
             [this](ReplayBufferState::State state, const QString&) {
                 if (state == ReplayBufferState::Starting || state == ReplayBufferState::Stopped
                     || state == ReplayBufferState::Failed) {
+                    m_metrics.clear();
+                    m_capturePaused = false;
+                    emit metricsChanged();
                     m_borderState = CaptureBorder::Unknown;
                     m_borderDetail.clear();
                     emit captureBorderStateChanged();
@@ -135,6 +146,14 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
                 m_borderDetail = detail;
                 emit captureBorderStateChanged();
             });
+    connect(m_worker, &FramePumpWorker::metricsReady, this,
+            [this](quint64 generation, const QVariantMap& sample) {
+                if (generation != m_buffer.generation() || m_preparingForUpdate || m_exitRequested
+                    || !m_targetHasReplay || m_capturePaused || !m_buffer.canSave())
+                    return;
+                m_metrics = sample;
+                emit metricsChanged();
+            });
     connect(m_worker, &FramePumpWorker::restartRequested, this,
             [this](quint64 generation, const QString& reason) {
                 if (generation != m_buffer.generation() || m_preparingForUpdate)
@@ -148,6 +167,8 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
                 if (generation != m_buffer.generation())
                     return;
                 m_capturePaused = paused;
+                m_metrics.clear();
+                emit metricsChanged();
                 publishCaptureTarget();
             });
     connect(m_worker, &FramePumpWorker::replaySpaceChanged, this, [this](bool paused) {
@@ -478,6 +499,46 @@ void FramePumpService::cancelUpdatePreparation()
         m_autoTimer->start();
 }
 
+qint64 FramePumpService::estimatedReplayMiB(int rate, int seconds) const
+{
+    const int segment = m_config ? m_config->value(ConfigKeys::ReplaySegmentSeconds, 5).toInt() : 5;
+    return (ReplayPerformance::estimate(rate, seconds, segment) + ReplayPerformance::MiB - 1)
+        / ReplayPerformance::MiB;
+}
+
+QVariantMap FramePumpService::resourceSnapshot() const
+{
+    QVariantMap snapshot = m_metrics;
+    snapshot.insert(QStringLiteral("state"), int(bufferState()));
+    snapshot.insert(QStringLiteral("paused"), m_capturePaused);
+    const QStorageInfo disk(Paths::replayCacheDir());
+    if (disk.isValid() && disk.isReady()) {
+        snapshot.insert(QStringLiteral("freeMiB"), disk.bytesAvailable() / ReplayPerformance::MiB);
+        snapshot.insert(QStringLiteral("totalMiB"), disk.bytesTotal() / ReplayPerformance::MiB);
+    }
+    PROCESS_MEMORY_COUNTERS_EX counters{};
+    if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),
+                                sizeof(counters)))
+        snapshot.insert(QStringLiteral("privateMiB"), qint64(counters.PrivateUsage / ReplayPerformance::MiB));
+    DWORD handles = 0;
+    if (GetProcessHandleCount(GetCurrentProcess(), &handles))
+        snapshot.insert(QStringLiteral("handles"), int(handles));
+    return snapshot;
+}
+
+int FramePumpService::recoverClips(bool publishFiles) const
+{
+    return m_locations && !m_preparingForUpdate && !m_exitRequested
+        ? CapturePublisher::recoverFinalized(m_locations->clipsBaseRoot(), publishFiles) : 0;
+}
+
+void FramePumpService::copyReplayMetrics() const
+{
+    auto values = resourceSnapshot();
+    values.insert(QStringLiteral("version"), QCoreApplication::applicationVersion());
+    QGuiApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument::fromVariant(values).toJson()));
+}
+
 void FramePumpService::restartBuffer()
 {
     // Settings changed: resolution or encoder settings may now be accepted.
@@ -806,8 +867,20 @@ void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
     m_noGameTicks = 0;
     // Hand-edited config must not reach the encoder unchecked: bitrate is
     // multiplied by 1e6 into an unsigned, and segment/length drive the ring.
-    const int fps  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayFps, 30).toInt() : 30, 240);
-    const int mbps = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayBitrateMbps, 14).toInt() : 14, 500);
+    int fps  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayFps, 30).toInt() : 30, 240);
+    int mbps = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayBitrateMbps, 14).toInt() : 14, 500);
+    if (recordReplay && !g.executablePath.isEmpty()) {
+        const auto path = QDir::cleanPath(QDir::fromNativeSeparators(g.executablePath)).toCaseFolded();
+        m_profileKey = QStringLiteral("replay.profile.") + QString::fromLatin1(
+            QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha256).toHex());
+        m_profileName = gameName;
+        const int preset = m_config ? m_config->value(m_profileKey, 0).toInt() : 0;
+        if (preset == 1 || preset == 2) {
+            fps = preset == 1 ? 30 : 60;
+            mbps = preset == 1 ? 8 : 20;
+        }
+        emit metricsChanged();
+    }
     const int seg  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplaySegmentSeconds, 5).toInt() : 5, 60);
     const int len  = qBound(5, m_config ? m_config->value(ConfigKeys::ReplayLengthSeconds, 300).toInt() : 300, 7200);
     const QSize res = replayResolution();

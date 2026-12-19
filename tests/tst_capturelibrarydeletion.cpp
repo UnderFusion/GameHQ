@@ -154,6 +154,32 @@ private:
     }
 
 private slots:
+    void confirmedBatchesYieldAndProtectReplacements()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), lib.model.get(), nullptr, localOps(&trashed));
+        QVariantList rows;
+        QString file;
+        for (int i = 0; i < 20; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        const auto targets = lib.model->deletionTargets(rows);
+        QCOMPARE(targets.size(), 20);
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        QVERIFY(trashed.isEmpty());
+        QVERIFY(QFile::rename(file, file + ".old"));
+        QVERIFY(!lib.writeFile(QFileInfo(file).fileName()).isEmpty());
+        QTRY_COMPARE(outcome.requested, 20);
+        QCOMPARE(outcome.removed, 19);
+        QCOMPARE(outcome.failed, 1);
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(lib.model->rowCount(), 1);
+    }
+
     // Nothing exotic: file and row both go away, and the caller learns the
     // library changed.
     void removesFileAndRow()
@@ -171,14 +197,14 @@ private slots:
                                       localOps(&trashed));
         const CaptureDeletionResult r = service.deleteCapture(lib.model.get(), lib.rowOf(id));
 
-        QCOMPARE(trashed, QStringList{ media });   // media to the Recycle Bin, thumbnail removed
+        QCOMPARE(trashed, QStringList{ media });   // media to the Recycle Bin, unrelated file retained
         QCOMPARE(r.requested, 1);
         QCOMPARE(r.removed, 1);
         QCOMPARE(r.failed, 0);
         QCOMPARE(r.inconsistent, 0);
         QVERIFY(r.libraryChanged());
         QVERIFY(!QFile::exists(media));
-        QVERIFY(!QFile::exists(thumb));
+        QVERIFY(QFile::exists(thumb)); // unrelated path outside the owned cache
         RawConnection raw(lib.dbPath());
         QVERIFY(!stillInLibrary(raw.db, id));
     }

@@ -9,6 +9,7 @@
 #include "capture/AudioCapture.h"
 #include "capture/CaptureBorderState.h"
 #include "capture/SegmentRecorder.h"
+#include "capture/ReplayPerformance.h"
 #include "capture/hdr/GpuToneMapper.h"
 
 #include <QElapsedTimer>
@@ -64,6 +65,7 @@ struct FramePumpWorker::Pipeline
     bool                          hdrToneMapActive  = false;
     bool                          hdrToneMapWarned  = false;  // log a failed apply() once, not per-frame
 
+    ReplayPerformance::Health health;
     QElapsedTimer fpsClock;
     long long encStartQpc100ns = 0;   // shared QPC epoch for WGC and WASAPI
     int  frameCount = 0;

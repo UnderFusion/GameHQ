@@ -736,6 +736,48 @@ bool rewriteDatabase(const QString& databasePath, const QString& sourceRoot,
     return success;
 }
 
+// Own the recovery obligation from the first journal write to the published marker.
+struct ImportTransaction {
+    const QString& destinationRoot;
+    const QString& backupRoot;
+    const QString& stageRoot;
+    const QString& transactionPath;
+    QString& error;
+    bool destinationBackedUp = false;
+    bool published = false;
+    bool armed = true;
+
+    ~ImportTransaction()
+    {
+        if (!armed)
+            return;
+        QString rollbackError;
+        bool ok = true;
+        if (published && QFileInfo::exists(destinationRoot))
+            ok = removeTree(destinationRoot, rollbackError);
+        if (ok && destinationBackedUp && QFileInfo::exists(backupRoot)
+            && !QDir().rename(backupRoot, destinationRoot)) {
+            rollbackError = NativeText::get(
+                //: Portable-profile import rollback failure.
+                //% "The installed profile backup could not be restored."
+                QT_TRID_NOOP("gamehq.error.portable_import.rollback_restore_failed"),
+                "The installed profile backup could not be restored.");
+            ok = false;
+        }
+        if (ok)
+            ok = removeTree(stageRoot, rollbackError);
+        if (ok)
+            QFile::remove(transactionPath);
+        if (!ok)
+            error = NativeText::get(
+                        //: Portable-profile import compound failure; %1 is the original error and %2 is the unchanged rollback detail.
+                        //% "%1 Recovery required: %2"
+                        QT_TRID_NOOP("gamehq.error.portable_import.recovery_required"),
+                        "%1 Recovery required: %2")
+                        .arg(error, rollbackError);
+    }
+};
+
 bool failAt(PortableProfileImporter::FailurePoint actual,
             PortableProfileImporter::FailurePoint requested, QString& error)
 {
@@ -835,35 +877,7 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
         return false;
     }
 
-    bool destinationBackedUp = false;
-    bool published = false;
-    auto rollback = [&] {
-        QString rollbackError;
-        bool ok = true;
-        if (published && QFileInfo::exists(destinationRoot))
-            ok = removeTree(destinationRoot, rollbackError);
-        if (ok && destinationBackedUp && QFileInfo::exists(backupRoot)
-            && !QDir().rename(backupRoot, destinationRoot)) {
-            rollbackError = NativeText::get(
-                //: Portable-profile import rollback failure.
-                //% "The installed profile backup could not be restored."
-                QT_TRID_NOOP("gamehq.error.portable_import.rollback_restore_failed"),
-                "The installed profile backup could not be restored.");
-            ok = false;
-        }
-        if (ok)
-            ok = removeTree(stageRoot, rollbackError);
-        if (ok)
-            QFile::remove(transactionPath);
-        if (!ok)
-            error = NativeText::get(
-                        //: Portable-profile import compound failure; %1 is the original error and %2 is the unchanged rollback detail.
-                        //% "%1 Recovery required: %2"
-                        QT_TRID_NOOP("gamehq.error.portable_import.recovery_required"),
-                        "%1 Recovery required: %2")
-                        .arg(error, rollbackError);
-    };
-
+    ImportTransaction transaction{destinationRoot, backupRoot, stageRoot, transactionPath, error};
     QJsonObject config;
     if (!readConfig(sourceConfig, config, error)
         || !rewriteConfig(config, sourceRoot, error)
@@ -875,17 +889,14 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                 //% "The portable database cannot be staged."
                 QT_TRID_NOOP("gamehq.error.portable_import.database_stage_failed"),
                 "The portable database cannot be staged.");
-        rollback();
         return false;
     }
     if (failAt(FailurePoint::AfterStaging, options.failurePoint, error)) {
-        rollback();
         return false;
     }
     if (!rewriteDatabase(stageRoot + QStringLiteral("/gamehq.db"), sourceRoot,
                          stageRoot, destinationRoot, result, error)
         || failAt(FailurePoint::AfterDatabaseRewrite, options.failurePoint, error)) {
-        rollback();
         return false;
     }
 
@@ -900,13 +911,11 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                 //% "The portable source changed during import."
                 QT_TRID_NOOP("gamehq.error.portable_import.source_changed"),
                 "The portable source changed during import.");
-        rollback();
         return false;
     }
 
     if (!stageReleaseTrustState(destinationRoot, sourceRoot + QStringLiteral("/gamehq-data"),
                                 stageRoot, error)) {
-        rollback();
         return false;
     }
     for (const QString& name : keptDestinationFiles(destinationRoot)) {
@@ -917,7 +926,6 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                         QT_TRID_NOOP("gamehq.error.portable_import.stage_file_failed"),
                         "Cannot stage %1.")
                 .arg(name);
-            rollback();
             return false;
         }
     }
@@ -933,10 +941,14 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
     };
     if (!writeJson(stageRoot + QStringLiteral("/import-evidence.json"), evidence, error)
         || failAt(FailurePoint::BeforePublish, options.failurePoint, error)) {
-        rollback();
         return false;
     }
 
+    if (options.failurePoint == FailurePoint::InterruptBeforeDestinationBackup) {
+        transaction.armed = false;
+        error = QStringLiteral("Injected hard interruption before destination backup.");
+        return false;
+    }
     if (QFileInfo::exists(destinationRoot)) {
         if (!QDir().rename(destinationRoot, backupRoot)) {
             error = NativeText::get(
@@ -944,22 +956,20 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                 //% "The empty installed profile cannot be backed up for import."
                 QT_TRID_NOOP("gamehq.error.portable_import.destination_backup_failed"),
                 "The empty installed profile cannot be backed up for import.");
-            rollback();
             return false;
         }
-        destinationBackedUp = true;
+        transaction.destinationBackedUp = true;
         if (!writeTransaction(transactionPath, QStringLiteral("destination-backed-up"),
                               stageName, backupName, error)) {
-            rollback();
             return false;
         }
     }
     if (options.failurePoint == FailurePoint::InterruptAfterDestinationBackup) {
+        transaction.armed = false;
         error = QStringLiteral("Injected hard interruption after destination backup.");
         return false;
     }
     if (failAt(FailurePoint::AfterDestinationBackup, options.failurePoint, error)) {
-        rollback();
         return false;
     }
     if (!QDir().rename(stageRoot, destinationRoot)) {
@@ -968,29 +978,28 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
             //% "The staged profile cannot be published."
             QT_TRID_NOOP("gamehq.error.portable_import.publish_failed"),
             "The staged profile cannot be published.");
-        rollback();
         return false;
     }
-    published = true;
+    transaction.published = true;
     if (options.failurePoint == FailurePoint::InterruptAfterPublish) {
+        transaction.armed = false;
         error = QStringLiteral("Injected hard interruption after publish.");
         return false;
     }
     if (failAt(FailurePoint::AfterPublish, options.failurePoint, error)) {
-        rollback();
         return false;
     }
     if (!writeTransaction(transactionPath, QStringLiteral("published"),
                           stageName, backupName, error)) {
-        rollback();
         return false;
     }
+    transaction.armed = false;
     result.evidencePath = destinationRoot + QStringLiteral("/import-evidence.json");
     // The import is published and complete. A backup that cannot be removed
     // now is only clutter: the journal stays in its "published" phase, so the
     // next start's recovery removes it.
     QString cleanupError;
-    if (destinationBackedUp && !removeTree(backupRoot, cleanupError)) {
+    if (transaction.destinationBackedUp && !removeTree(backupRoot, cleanupError)) {
         result.warning = cleanupError;
         qWarning() << "Portable import: published, but the old profile backup could not be removed:"
                    << cleanupError;

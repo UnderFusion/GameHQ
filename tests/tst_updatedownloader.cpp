@@ -1,5 +1,6 @@
 #include "updates/UpdateDownloader.h"
 #include "updates/ReleaseInfo.h"
+#include "updates/UpdateFileWork.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -11,6 +12,18 @@ class UpdateDownloaderTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void cancelledWorkerCannotCompleteAnotherCheck()
+    {
+        bool stale = false, finished = false;
+        const auto cancelled = std::make_shared<std::atomic_bool>(false);
+        UpdateFileWork::run(this, cancelled, [] { return 1; }, [&](int) { stale = true; });
+        cancelled->store(true);
+        UpdateFileWork::run(this, std::make_shared<std::atomic_bool>(false),
+                            [] { return QThread::currentThread(); },
+                            [&](QThread* worker) { finished = worker != thread(); });
+        QTRY_VERIFY(finished);
+        QVERIFY(!stale);
+    }
     void parsesCommonChecksumFormats();
     void rejectsMalformedOrMismatchedChecksum();
     void rejectsCorruptedPackage();

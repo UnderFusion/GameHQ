@@ -282,7 +282,7 @@ bool App::init()
     m_scanner = std::make_unique<CaptureScanner>(m_db.get(), m_locations.get(),
                                                  Paths::thumbnailsDir());
     m_gallery = std::make_unique<GalleryModel>(m_db.get());
-    m_overlayGallery = std::make_unique<GalleryModel>(m_db.get());
+    m_overlayGallery = std::make_unique<GalleryModel>(m_db.get(), nullptr, GalleryModel::Load::OnFirstFilter);
     m_controller = std::make_unique<AppController>(m_db.get(), m_scanner.get(),
                                                    m_gallery.get(), m_overlayGallery.get(),
                                                    m_config.get(), m_locations.get(), m_startup.get(),

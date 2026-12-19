@@ -150,6 +150,7 @@ public:
     // Pins a game above the unpinned ones in both sidebars (ui.pinned_games).
     Q_INVOKABLE void setGamePinned(int gameId, bool pinned);
     Q_INVOKABLE void deleteCapture(int row);     // GameHQ capture to the Recycle Bin, tombstones DB row
+    Q_INVOKABLE void deleteConfirmedCaptures(const QVariantList& targets);
     Q_INVOKABLE void deleteCaptures(const QVariantList& rows);  // bulk: sorts desc, single refresh
     Q_INVOKABLE void openCapture(int row);       // default app (viewer/player)
     Q_INVOKABLE void showInFolder(int row);      // Explorer with file selected
@@ -223,8 +224,8 @@ public:
     Q_INVOKABLE void setConfigValues(const QVariantMap& values);
     Q_INVOKABLE QVariant configDefault(const QString& key, const QVariant& fallback = {}) const;
     Q_INVOKABLE bool configIsDefault(const QString& key) const;
-    Q_INVOKABLE void resetConfig(const QString& key);
-    Q_INVOKABLE void resetConfigGroup(const QString& prefix);
+    Q_INVOKABLE bool resetConfig(const QString& key);
+    Q_INVOKABLE bool resetConfigGroup(const QString& prefix);
     Q_INVOKABLE bool resetAllConfig();
     // Replay audio source: whether this Windows build can record one game's
     // audio, and the concrete game/desktop/off choice a stored value means.
@@ -250,6 +251,7 @@ signals:
     void importCleanupFinished(const QVariantMap& result);
     void captureLocationsChanged();
     void logsLocationChanged();
+    void settingsSaveFailed();
     void configChanged(const QString& key, const QVariant& value);
     void configGroupReset(const QString& prefix);
     // Any replay.* config key changed (fps, resolution, length, ...).
@@ -299,6 +301,8 @@ private:
     CaptureFolderWatcher* m_folderWatcher = nullptr;
     GalleryModel* m_gallery;
     GalleryModel* m_overlayGallery;
+    bool resetSettings(const QString& prefix, bool all);
+    void rejectSettings(const QStringList& keys);
     ConfigManager* m_config;
     CaptureLocations* m_locations;
     StartupManager* m_startup;

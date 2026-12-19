@@ -253,6 +253,22 @@ private slots:
         QCOMPARE(next.events.at(1).kind, GameInputEventKind::SystemButtonPressed);
     }
 
+    void repeatedControllerReconnects()
+    {
+        Fixture f;
+        for (int i = 0; i < 1000; ++i) {
+            f.queue->push(lifecycle(GameInputEventKind::DeviceAdded, QStringLiteral("pad")));
+            f.queue->push(lifecycle(GameInputEventKind::DeviceRemoved, QStringLiteral("pad")));
+            QCoreApplication::processEvents();
+            QTRY_VERIFY(!f.batches.isEmpty());
+            const auto batch = f.batches.takeFirst();
+            QVERIFY(!batch.forceResync);
+            QCOMPARE(batch.events.size(), 2);
+            QCOMPARE(batch.events.first().kind, GameInputEventKind::DeviceAdded);
+            QCOMPARE(batch.events.last().kind, GameInputEventKind::DeviceRemoved);
+        }
+    }
+
     void hotplugDuringAStallKeepsLifecycleOrder()
     {
         Fixture f;

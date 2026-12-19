@@ -2,6 +2,7 @@
 // teardown, and the per-frame poll. The replay save stages live in
 // ReplaySaveCoordinator.cpp; the GUI-thread front-end in FramePumpService.cpp.
 #include "capture/FramePumpPipeline.h"
+#include "capture/FramePollPolicy.h"
 
 #include "capture/wgc_shims.h"
 #include "capture/AudioCapture.h"
@@ -96,7 +97,9 @@ int requestBorderlessAccess()
                 return CaptureBorder::AccessNotRequested;
             if (asyncStatus != WgcAsyncStatus_Started)
                 break;
-            Sleep(20);
+            if (QThread::currentThread()->isInterruptionRequested())
+            return CaptureBorder::AccessNotRequested;
+        Sleep(20);
         }
         if (asyncStatus != WgcAsyncStatus_Completed)
             return CaptureBorder::AccessNotRequested;
@@ -228,7 +231,7 @@ void FramePumpWorker::teardown()
 
 namespace
 {
-constexpr qint64 kFreshFrameMs = 2000;
+constexpr qint64 kFreshFrameMs = FramePollPolicy::freshMs;
 
 QRect clientCrop(HWND hwnd, const QSize& content)
 {
@@ -497,8 +500,12 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
                                         .arg(game ? QStringLiteral("game audio")
                                                   : QStringLiteral("desktop audio"))
                                         .arg(attempt).arg(kAudioStartAttempts);
-            if (attempt < kAudioStartAttempts)
-                QThread::msleep(250);   // endpoint switches settle within a few hundred ms
+            if (attempt < kAudioStartAttempts) {
+                for (int i = 0; i < 10 && !thread()->isInterruptionRequested(); ++i)
+                    QThread::msleep(25);
+                if (thread()->isInterruptionRequested())
+                    break;
+            }
         }
         if (!pipe->audio) {
             qWarning().noquote() << QStringLiteral(
@@ -932,6 +939,8 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
         return;
     }
 
+    if (recordReplay)
+        m_cache.setSpaceReserve(ReplayPerformance::reserve(bitrateMbps, lengthSeconds, segmentSeconds));
     if (recordReplay && !checkReplaySpace()) {
         reportBufferState(ReplayBufferState::Failed, ReplayCache::lowSpaceReason());
         return;
@@ -1100,7 +1109,7 @@ bool FramePumpWorker::pollAudio()
             const bool invalidated = m_pipe->audio->deviceInvalidated();
             // A stream that dies again right after every re-arm would loop
             // forever; past the budget, fail explicitly.
-            if (!invalidated && !m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
+            if (!m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
                 qWarning() << "FramePump: audio capture keeps failing — replay buffer stopped";
                 reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
                 return false;
@@ -1164,6 +1173,8 @@ void FramePumpWorker::poll()
     if (m_pipe->validationClock.elapsed() >= 250)
         m_pipe->validationClock.restart();
     if (!GameDetector::captureWindowAvailable(m_pipe->hwnd)) {
+        if (!m_screenshotPending && !m_pipe->still && m_pipe->timer->interval() != 100)
+            m_pipe->timer->setInterval(100);
         m_pipe->resumeAfterQpc = qpcNow100ns();
         if (!m_pipe->paused) {
             m_pipe->paused = true;
@@ -1174,6 +1185,8 @@ void FramePumpWorker::poll()
         }
         return;
     }
+    if (m_pipe->timer->interval() != 16)
+        m_pipe->timer->setInterval(16);
     if (!m_pipe->paused && m_pipe->frameClock.isValid()
         && m_pipe->frameClock.elapsed() >= kFreshFrameMs) {
         m_pipe->paused = true;
@@ -1182,6 +1195,21 @@ void FramePumpWorker::poll()
         emit capturePausedChanged(m_pumpGeneration, true);
     }
 
+    // A suspended machine or a removed GPU can leave a pool that succeeds
+    // but never supplies another frame. Re-enter through GUI target policy.
+    const auto elapsed = m_pipe->fpsClock.elapsed();
+    const bool removed = elapsed >= 1000 && m_pipe->d3dDevice
+        && FAILED(m_pipe->d3dDevice->GetDeviceRemovedReason());
+    if (ReplayPerformance::interrupted(elapsed, removed)) {
+        const auto action = ReplayPerformance::deviceRecovery(elapsed, removed, m_captureRearmBudget,
+                                                               qpcNow100ns() / 10000);
+        m_pipe->timer->stop();
+        if (action == ReplayPerformance::Recovery::Rebuild)
+            emit restartRequested(m_pumpGeneration, QStringLiteral("Capture device interrupted"));
+        else
+            reportBufferState(ReplayBufferState::Failed, QStringLiteral("Windows capture stopped delivering frames"));
+        return;
+    }
     if (!pollAudio())
         return;
 
@@ -1225,12 +1253,13 @@ void FramePumpWorker::poll()
                 continue;
             // A window being dragged changes size every frame; wait for the
             // new size to hold before paying for a re-arm.
-            constexpr qint64 kContentSizeSettleMs = 500;
-            if (frameSize != m_pipe->pendingContentSize || crop.size() != m_pipe->pendingClientSize) {
+            const bool sameSize = frameSize == m_pipe->pendingContentSize
+                && crop.size() == m_pipe->pendingClientSize;
+            if (!sameSize) {
                 m_pipe->pendingContentSize = frameSize;
                 m_pipe->pendingClientSize = crop.size();
                 m_pipe->pendingContentClock.start();
-            } else if (m_pipe->pendingContentClock.elapsed() >= kContentSizeSettleMs) {
+            } else if (FramePollPolicy::resizeSettled(sameSize, m_pipe->pendingContentClock.elapsed())) {
                 if (m_pipe->timer)
                     m_pipe->timer->stop();
                 qInfo().noquote() << QStringLiteral(
@@ -1314,18 +1343,17 @@ void FramePumpWorker::poll()
     // A static window (an idle browser, the desktop, a paused game) presents
     // no new frame, and none after a pointer-setting change either. A fresh
     // session delivers the current content once, with the current setting (#37).
-    const bool sessionStale = m_pipe->paused || !m_pipe->frameClock.isValid()
-        || m_pipe->frameClock.elapsed() >= kFreshFrameMs;
-    if (m_screenshotPending && !m_pipe->still && m_screenshotPendingClock.elapsed() >= 300
-        && (sessionStale || m_pipe->lastFrameQpc100ns < m_pipe->cursorPolicyQpc100ns)) {
+    const auto decision = FramePollPolicy::screenshot(m_screenshotPending, bool(m_pipe->still),
+        m_screenshotPending ? m_screenshotPendingClock.elapsed() : 0, m_pipe->paused,
+        m_pipe->frameClock.isValid() ? m_pipe->frameClock.elapsed() : -1,
+        m_pipe->lastFrameQpc100ns >= m_pipe->cursorPolicyQpc100ns);
+    if (decision == FramePollPolicy::Screenshot::StillSession) {
         m_screenshotPending = false;
         QString reason;
         if (!startStillCapture(m_screenshotRequestId, &reason))
             emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId, reason);
     }
-    if (m_screenshotPending && !m_pipe->paused && m_pipe->frameClock.isValid()
-        && m_pipe->frameClock.elapsed() < kFreshFrameMs && m_screenshotPendingClock.elapsed() >= 200
-        && m_pipe->lastFrameQpc100ns >= m_pipe->cursorPolicyQpc100ns
+    if (decision == FramePollPolicy::Screenshot::CachedFrame
         && !m_pipe->lastClientCrop.isEmpty()
         && m_pipe->lastClientCrop == clientCrop(m_pipe->hwnd, QSize(m_pipe->poolW, m_pipe->poolH)))
         completeScreenshot();
@@ -1333,6 +1361,18 @@ void FramePumpWorker::poll()
         qInfo().noquote() << QStringLiteral("FramePump: %1x%2 DXGI_FORMAT=%3 fps=%4")
                                  .arg(m_pipe->lastW).arg(m_pipe->lastH)
                                  .arg(m_pipe->lastFmt).arg(m_pipe->frameCount);
+        if (auto* recorder = m_pipe->recorder; recorder && !m_pipe->paused) {
+            const bool impaired = m_pipe->health.observe(m_pipe->frameCount, recorder->framesWritten(),
+                                                         recorder->hasAudio(), recorder->audioDriftMs());
+            emit metricsReady(m_pumpGeneration, {
+                {QStringLiteral("sourceFps"), qRound(m_pipe->frameCount * 1000.0 / m_pipe->fpsClock.elapsed())},
+                {QStringLiteral("written"), recorder->framesWritten()},
+                {QStringLiteral("dropped"), recorder->framesDropped()},
+                {QStringLiteral("audio"), recorder->hasAudio()},
+                {QStringLiteral("driftMs"), recorder->audioDriftMs()},
+                {QStringLiteral("impaired"), impaired}
+            });
+        }
         m_pipe->frameCount = 0;
         m_pipe->fpsClock.restart();
     }

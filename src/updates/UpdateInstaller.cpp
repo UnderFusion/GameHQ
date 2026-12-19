@@ -23,7 +23,7 @@ namespace UpdateInstaller
 {
 bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
                         const VerifiedUpdate &verified, QString &transactionPath,
-                        QString &error)
+                        QString &error, const std::atomic_bool* cancelled)
 {
     error.clear();
     if (!verified.isValid()) {
@@ -79,7 +79,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
     }
     QByteArray actual;
     QString verifyError;
-    if (!UpdateDownloader::verifyFile(package, sha256, actual, verifyError)) {
+    if (!UpdateDownloader::verifyFile(package, sha256, actual, verifyError, cancelled)) {
         error = NativeText::get(
             //: Update installer handoff integrity failure; %1 is the unchanged verification detail.
             //% "The update package changed before installation: %1"
@@ -148,6 +148,8 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
         { QStringLiteral("artifactSha256"), verified.artifactSha256 },
         { QStringLiteral("phase"), QStringLiteral("download_verified") }
     };
+    if (cancelled && cancelled->load())
+        return false;
     QSaveFile output(transactionPath);
     const QByteArray json = QJsonDocument(object).toJson(QJsonDocument::Compact);
     if (!output.open(QIODevice::WriteOnly) || output.write(json) != json.size() || !output.commit()) {

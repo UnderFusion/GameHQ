@@ -460,6 +460,7 @@ private slots:
     {
         QTest::addColumn<int>("failure");
         using F = PortableProfileImporter::FailurePoint;
+        QTest::newRow("before destination backup") << int(F::InterruptBeforeDestinationBackup);
         QTest::newRow("destination backed up") << int(F::InterruptAfterDestinationBackup);
         QTest::newRow("staged profile published") << int(F::InterruptAfterPublish);
     }

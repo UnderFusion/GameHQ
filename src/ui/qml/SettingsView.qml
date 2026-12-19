@@ -7,6 +7,14 @@ import "helpers/PadNav.js" as PadNav
 Item {
     id: root
     signal closeRequested()
+    Connections {
+        target: app
+        ignoreUnknownSignals: true
+        function onSettingsSaveFailed() {
+            //% "Could not save settings"
+            notifications.post(qsTrId("gamehq.settings.save_failed"), "", "", "error")
+        }
+    }
 
     property var categories: [
         //% "General"

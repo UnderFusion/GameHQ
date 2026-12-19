@@ -1,4 +1,5 @@
 #include "capture/CapturePublisher.h"
+#include "core/MediaIdentity.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -21,6 +22,13 @@ class TestCapturePublisher : public QObject
     Q_OBJECT
 
 private slots:
+    void missingFolderStopsReservation()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Capture: reservation failed in")));
+        QVERIFY(!CapturePublisher::reserve(dir.filePath("missing"), "yyyy", ".png").isValid());
+    }
     void parallelReservationsNeverShareAName()
     {
         QTemporaryDir dir;
@@ -222,6 +230,31 @@ private slots:
 
     // A capture root can be Videos or Downloads, where a browser leaves its own
     // .part files. Only a .part the journal shows GameHQ reserved may go.
+    void recoverFinalizedClipsOnly()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto journal = dir.filePath(QStringLiteral("pending.journal"));
+        CapturePublisher::setOwnershipJournal(journal);
+        const auto pending = dir.filePath(QStringLiteral("test.mp4.part"));
+        const auto other = dir.filePath(QStringLiteral("replacement.mp4.part"));
+        QFile log(journal);
+        QVERIFY(log.open(QIODevice::WriteOnly | QIODevice::Text));
+        for (const auto& file : {pending, other}) {
+            writeAged(file, "finalized");
+            log.write(file.toUtf8() + '|' + MediaIdentity::snapshot(file).toUtf8() + '\n');
+        }
+        log.close();
+        writeAged(other, "unrelated replacement");
+        QCOMPARE(CapturePublisher::sweepStale(dir.path(), 600), 0);
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), false), 1);
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 1);
+        QVERIFY(QFileInfo::exists(pending.chopped(5)));
+        QVERIFY(QFileInfo::exists(other));
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 0);
+        CapturePublisher::setOwnershipJournal({});
+    }
+
     void sweepRemovesOnlyAbandonedFilesGameHQOwns()
     {
         QTemporaryDir dir;

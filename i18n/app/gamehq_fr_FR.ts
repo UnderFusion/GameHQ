@@ -4871,6 +4871,11 @@ Pour utiliser également %1 pour %3, GameHQ doit remplacer l’« Appui » de 
       <source>Restore all settings?</source>
       <translation>Restaurer tous les paramètres ?</translation>
     </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>Impossible d’enregistrer les paramètres</translation>
+    </message>
     <message id="gamehq.settings.restore_category.message">
       <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>

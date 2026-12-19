@@ -192,8 +192,10 @@ Window {
             function rowCount() { return boundary.paths.length }
             function get(row) { return { filePath: boundary.paths[row] } }
             function rowOf(path) { return boundary.paths.indexOf(path) }
+                function deletionTargets(rows) { return rows.map(i => boundary.paths[i]) }
+                function confirmedRows(paths) { return paths.map(p => rowOf(p)).filter(i => i >= 0) }
         }
-        function deleteCaptures(rows) { boundary.deleteRows(rows) }
+        function deleteConfirmedCaptures(paths) { boundary.deleteRows(gallery.confirmedRows(paths)) }
         function toggleFavorite(row) { boundary.sideEffect() }
     }
     BulkSelection { id: bulkSelection; galleryModel: app.gallery }
@@ -362,6 +364,38 @@ Window {
     // A gallery refresh behind the dialog shifts rows and drops a listed file,
     // and the selection widens past the gates: confirm still deletes only the
     // listed files that remain, found by path.
+    void viewerResetTracksIdentity()
+    {
+        for (auto file : {QStringLiteral("Lightbox"), QStringLiteral("OverlayViewer")}) {
+            QFile source(QStringLiteral(GAMEHQ_SOURCE_DIR "/src/ui/qml/components/") + file + ".qml");
+            QVERIFY(source.open(QIODevice::ReadOnly));
+            const auto code = QString::fromUtf8(source.readAll());
+            const auto functions = productionFunction(code, "onModelAboutToBeReset")
+                + "\n" + productionFunction(code, "onModelReset");
+            QVERIFY(functions.contains("rowForCapture"));
+            QQmlComponent component(&m_engine);
+            component.setData((QStringLiteral(R"qml(
+                import QtQuick
+                Item {
+                    id: root
+                    property int index: 1
+                    property int _modelRevision: 0
+                    property int _beforeReset: -1
+                    property var current: ({captureId: 7})
+                    property QtObject galleryModel: QtObject {
+                        function rowForCapture(id) { return id === 7 ? 3 : -1 }
+                    }
+                    function _clampIndex() {}
+            )qml") + functions + "\n}").toUtf8(), QUrl());
+            QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+            std::unique_ptr<QObject> view(component.create());
+            QVERIFY(view);
+            QVERIFY(QMetaObject::invokeMethod(view.get(), "onModelAboutToBeReset"));
+            QVERIFY(QMetaObject::invokeMethod(view.get(), "onModelReset"));
+            QCOMPARE(view->property("index").toInt(), 3);
+        }
+    }
+
     void galleryRefreshKeepsFrozenTargets()
     {
         const auto extra = addCapture(QStringLiteral("capture-2.jpg"));

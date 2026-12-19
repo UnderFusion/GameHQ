@@ -549,7 +549,8 @@ void Service::finishActive(Result result)
         result.detail.clear();
     // The detail is shown to the user and may echo server text.
     result.detail = redactSecrets(result.detail);
-    m_history.insert(m_active.dedupeKey, result.outcome);
+    if (result.outcome == Outcome::Sent || result.outcome == Outcome::Unconfirmed)
+        m_history.insert(m_active.dedupeKey, result.outcome);
     m_active.job.state = JobState::Finished;
     m_lastResult = resultToVariant(result);
     qInfo() << "Share: job" << result.jobId << "ended" << outcomeName(result.outcome)

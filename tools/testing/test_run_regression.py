@@ -37,6 +37,13 @@ class ReceiptTests(unittest.TestCase):
     def test_failed_native_exit_wins_over_pass_report(self):
         self.assertEqual(result_status(8, {"suite": {"status": "passed"}}, []), ("failed", 8))
 
+    def test_empty_or_contradictory_evidence_fails(self):
+        self.assertEqual(result_status(0, {}, []), ("incomplete", 1))
+        self.assertEqual(result_status(0, {"q": {"status": "passed", "qt": {"failures": 1}}}, []),
+                         ("incomplete", 1))
+        cases = load_ctest_cases(self.xml('<testsuite><testcase name="skip"><skipped message="fixture"/></testcase></testsuite>'))
+        self.assertEqual(cases["skip"]["reason"], "fixture")
+
     def test_zero_exit_cannot_make_missing_evidence_green(self):
         self.assertEqual(result_status(0, {}, ["No report"]), ("incomplete", 1))
         self.assertEqual(result_status(0, {"suite": {"status": "not_run"}}, []), ("incomplete", 1))

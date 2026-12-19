@@ -66,6 +66,7 @@ Item {
 
     GridView {
         id: galleryGrid
+        cacheBuffer: 0
         anchors.fill: parent
         anchors.leftMargin: -Theme.s8
         anchors.rightMargin: Theme.s12
@@ -107,6 +108,7 @@ Item {
             }
 
             CaptureTile {
+                fastScroll: Math.abs(galleryGrid.verticalVelocity) > 900
                 anchors.fill: parent
                 anchors.margins: Theme.s8
                 thumbnail: model.thumbnail

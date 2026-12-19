@@ -1,6 +1,10 @@
 #include "ui/CaptureLibraryService.h"
+#include <QElapsedTimer>
+#include <QTimer>
 
 #include "config/Paths.h"
+#include "core/ThumbnailCachePath.h"
+#include <QFileInfo>
 #include "storage/CaptureDatabase.h"
 #include "storage/ThumbnailScheduler.h"
 #include "ui/GalleryModel.h"
@@ -86,7 +90,10 @@ CaptureLibraryService::ItemOutcome CaptureLibraryService::deleteItem(int id, con
         return ItemOutcome::DbFailed;
     }
 
-    if (!thumb.isEmpty() && m_fileOps.exists(thumb) && !m_fileOps.remove(thumb))
+    if (!thumb.isEmpty() && thumb == ThumbnailCachePath::forSource(file, Paths::thumbnailsDir())
+        && m_fileOps.exists(thumb) && !QFileInfo(thumb).isSymLink()
+        && QFileInfo(thumb).canonicalFilePath().compare(thumb, Qt::CaseInsensitive) == 0
+        && m_db->thumbnailUnused(thumb) && !m_fileOps.remove(thumb))
         qWarning() << "Delete: could not remove thumbnail (regenerated on demand)" << thumb;
     return ItemOutcome::Removed;
 }
@@ -170,6 +177,49 @@ CaptureDeletionResult CaptureLibraryService::deleteCaptures(GalleryModel* model,
     return result;
 }
 
+void CaptureLibraryService::deleteConfirmed(QVariantList targets,
+                                            std::function<void(CaptureDeletionResult)> finished)
+{
+    auto* timer = new QTimer(&m_deleteJobs);
+    timer->setInterval(1);
+    QObject::connect(timer, &QTimer::timeout, timer,
+        [this, timer, targets = std::move(targets), finished = std::move(finished),
+         cursor = qsizetype(0), result = CaptureDeletionResult{}, removed = QSet<qint64>{}]() mutable {
+        QElapsedTimer slice;
+        slice.start();
+        const auto limit = qMin(cursor + 16, targets.size());
+        while (cursor < limit) {
+            const auto target = targets.at(cursor++);
+            ++result.requested;
+            // Resolve just before this shell operation. Earlier slices may
+            // have yielded to a scan, a filter change or another deletion.
+            const auto rows = m_gallery->confirmedRows({target});
+            if (rows.isEmpty()) {
+                ++result.failed;
+            } else {
+                const auto row = *m_gallery->record(rows.first().toInt());
+                const auto outcome = deleteItem(row.id, row.filePath, row.thumbnailPath, row.source);
+                count(outcome, result);
+                if (outcome == ItemOutcome::Removed)
+                    removed.insert(row.id);
+            }
+            if (slice.elapsed() >= 8)
+                break;
+        }
+        if (cursor < targets.size())
+            return;
+        timer->stop();
+        timer->deleteLater();
+        if (!removed.isEmpty()) {
+            m_gallery->removeLibraryRecords(removed);
+            if (m_overlayGallery)
+                m_overlayGallery->removeLibraryRecords(removed);
+        }
+        finished(result);
+    });
+    timer->start();
+}
+
 void CaptureLibraryService::openCapture(GalleryModel* model, int row) const
 {
     if (!model)
@@ -221,15 +271,7 @@ int CaptureLibraryService::insertCommitted(const QString& filePath, const QStrin
                                            const QString& gameName, const QString& executablePath,
                                            const QString& thumbnailPath)
 {
-    const bool batched = m_db->beginWriteBatch();
-    int id = m_db->insertCapture(filePath, type, gameName,
-                                 QDateTime::currentDateTime().toString(Qt::ISODate),
-                                 QStringLiteral("GameHQ"), executablePath);
-    if (id > 0 && !thumbnailPath.isEmpty())
-        m_db->setThumbnail(id, thumbnailPath);
-    if (batched && !m_db->commitWriteBatch())
-        id = -1;
-    return id;
+    return m_db->publishCapture(filePath, type, gameName, executablePath, thumbnailPath);
 }
 
 // A rejected insert is not automatically a lost capture: the encoder may have
@@ -243,7 +285,7 @@ CaptureCommitOutcome CaptureLibraryService::commitOutcome(int insertedId,
     // A refused insert is not always a missing row: the scanner may have
     // indexed the same file first, and insertCapture refuses duplicates. Ask
     // the library before telling the user it is not there.
-    if (m_db->hasCapture(filePath))
+    if (m_db->isListed(filePath))
         return CaptureCommitOutcome::Indexed;
     const bool onDisk = m_fileOps.exists && m_fileOps.exists(filePath);
     qWarning() << "Capture commit: no library row for" << filePath

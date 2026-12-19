@@ -156,7 +156,8 @@ namespace GameHQ.Playnite.Protocol
                     return;
                 }
             }
-            Logger.Warn("GameHQ integration outgoing queue full, dropping " + message.Type);
+            Logger.Warn("GameHQ integration queue full, reconnecting for a fresh snapshot");
+            TriggerReconnect();
         }
 
         private async Task RunLoop(Worker worker)
@@ -197,7 +198,14 @@ namespace GameHQ.Playnite.Protocol
                                 if (connected)
                                 {
                                     attempt.Token.ThrowIfCancellationRequested();
-                                    SetState(IntegrationConnectionState.Connected);
+                                    // Pump awaits both halves before another handshake. Retire the
+                        // old session's messages and matching semaphore permits together.
+                        lock (_gate)
+                        {
+                            worker.Outgoing.Clear();
+                            while (worker.Messages.Wait(0)) { }
+                            SetState(IntegrationConnectionState.Connected);
+                        }
                                     await Pump(worker, pipe, attempt.Token);
                                 }
                             }

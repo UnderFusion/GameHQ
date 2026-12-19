@@ -12,6 +12,7 @@ public:
         BeforePublish,
         AfterDestinationBackup,
         AfterPublish,
+        InterruptBeforeDestinationBackup,
         InterruptAfterDestinationBackup,
         InterruptAfterPublish
     };

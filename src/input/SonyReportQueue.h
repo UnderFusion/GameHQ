@@ -39,7 +39,7 @@ public:
     // Consumer, from the posted drain call. Takes every pending report in
     // arrival order and clears the outstanding mark under the same lock, so a
     // report pushed afterwards always asks for a new drain (no lost wakeup).
-    QVector<QByteArray> takeAll();
+    QVector<QByteArray> takeAll(bool* lostEdges = nullptr);
 
     int pendingCount() const;
     quint64 overflowCount() const;
@@ -65,5 +65,6 @@ private:
     quint64 m_lastKey = 0;
     bool m_haveLastKey = false;
     bool m_drainOutstanding = false;
+    bool m_lostEdges = false;
     quint64 m_overflow = 0;
 };

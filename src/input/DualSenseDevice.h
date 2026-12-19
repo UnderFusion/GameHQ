@@ -111,6 +111,7 @@ public:
     // GUI-thread delivery (the production factory queues into these). A
     // report or failure from a reader that has since been replaced or stopped
     // is dropped by its readerId.
+    void onHidOverflow(quint64 readerId);
     void onHidReport(quint64 readerId, const QByteArray& report);
     void onHidReaderFailed(quint64 readerId, const QString& reason);
     // Called by the rate sampler when a tracked pad's Raw Input stream stops
@@ -152,6 +153,7 @@ private:
         quint32 vendorId = 0;
         quint32 productId = 0;
         QString path;               // RIDI_DEVICENAME — stable device identity
+        bool waitForNeutral = false;
         quint32 buttons = 0;        // last parsed button+stick bitmask
         quint32 stick = 0;          // stick-derived direction bits (hysteresis)
         qint64 lastReportMs = 0;    // m_clock timestamp of the last report

@@ -47,6 +47,11 @@ public:
     // is full; the next library scan repairs thumbnails that never arrived.
     bool request(int captureId, const QString& filePath, const QString& type);
 
+    void setRecording(bool active);
+    static constexpr int workerLimit(bool recording, quint64 availableMiB)
+    {
+        return recording || availableMiB < 1024 ? 1 : kMaxWorkers;
+    }
     int queuedJobs() const { return int(m_queue.size()); }
     int activeJobs() const { return m_active; }
     int peakActiveJobs() const { return m_peakActive; }
@@ -81,6 +86,7 @@ private:
     QString m_thumbnailsDir;
     Decoder m_decoder;
     QThreadPool m_pool;
+    bool m_recording = false;
     QHash<QString, Job> m_jobs;        // waiting or running, by source key
     QVector<QString> m_queue;          // waiting keys, oldest first
     QSet<QString> m_failed;            // unchanged sources that failed once

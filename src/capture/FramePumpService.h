@@ -16,6 +16,7 @@
 #include <QSet>
 #include <QString>
 #include <QThread>
+#include <QVariantMap>
 #include <memory>
 
 class ConfigManager;
@@ -73,6 +74,7 @@ signals:
     // Honest capture-border verdict for the session just built (CaptureBorder::State),
     // with the diagnostic detail behind it. Never derived from the setter HRESULT alone.
     void borderStateChanged(quint64 generation, int state, const QString& detail);
+    void metricsReady(quint64 generation, const QVariantMap& metrics);
     void restartRequested(quint64 generation, const QString& reason);
     void capturePausedChanged(quint64 generation, bool paused);
     void captureTargetLost(quint64 generation);
@@ -169,6 +171,10 @@ private:
 class FramePumpService : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QVariantMap metrics READ metrics NOTIFY metricsChanged)
+    Q_PROPERTY(bool capturePaused READ capturePaused NOTIFY metricsChanged)
+    Q_PROPERTY(QString profileKey READ profileKey NOTIFY metricsChanged)
+    Q_PROPERTY(QString profileName READ profileName NOTIFY metricsChanged)
     Q_PROPERTY(bool exportBusy READ exportBusy NOTIFY exportBusyChanged)
     Q_PROPERTY(bool preparingForUpdate READ preparingForUpdate NOTIFY preparingForUpdateChanged)
     Q_PROPERTY(ReplayBufferState::State bufferState READ bufferState NOTIFY bufferStatusChanged)
@@ -179,6 +185,14 @@ public:
     explicit FramePumpService(ConfigManager* config, CaptureLocations* locations,
                               QObject* parent = nullptr);
     ~FramePumpService() override;
+    QVariantMap metrics() const { return m_metrics; }
+    bool capturePaused() const { return m_capturePaused; }
+    QString profileKey() const { return m_profileKey; }
+    QString profileName() const { return m_profileName; }
+    Q_INVOKABLE qint64 estimatedReplayMiB(int rate, int seconds) const;
+    Q_INVOKABLE QVariantMap resourceSnapshot() const;
+    Q_INVOKABLE void copyReplayMetrics() const;
+    Q_INVOKABLE int recoverClips(bool publishFiles) const;
     bool exportBusy() const { return m_exportBusy; }
     bool preparingForUpdate() const { return m_preparingForUpdate; }
     ReplayBufferState::State bufferState() const { return m_buffer.state(); }
@@ -229,6 +243,7 @@ signals:
     // Rolling buffer armed/disarmed — drives the Settings "buffer state" row.
     void recordingStateChanged(bool active, const QString& gameName);
     void bufferStateChanged(ReplayBufferState::State state, const QString& gameName);
+    void metricsChanged();
     void bufferStatusChanged();
     void captureBorderStateChanged();
     void exportBusyChanged(bool busy);
@@ -292,6 +307,9 @@ private:
     bool m_capturePaused = false;
     bool m_exportBusy = false;
     bool m_preparingForUpdate = false;
+    QVariantMap m_metrics;
+    QString m_profileKey;
+    QString m_profileName;
     bool m_exitRequested = false;
     CaptureBorder::State m_borderState = CaptureBorder::Unknown;
     QString m_borderDetail;

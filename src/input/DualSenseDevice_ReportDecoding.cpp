@@ -135,6 +135,10 @@ void DualSenseDevice::parseReport(void* handle, DeviceState& st,
     quint32 s = decodeButtons(d, layout.buttons);
     st.stick = decodeStickNav(st, d, layout.axes, len);
     s |= st.stick;
+    if (st.waitForNeutral) {
+        st.waitForNeutral = s != 0;
+        return;
+    }
 
     const bool changed = (s != st.buttons);
     if (changed && m_probing)

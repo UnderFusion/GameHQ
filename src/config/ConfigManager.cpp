@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QSaveFile>
+#include <QSignalBlocker>
 #include <QDebug>
 
 ConfigManager::ConfigManager(QString filePath, QObject* parent)
@@ -189,6 +190,36 @@ ConfigManager::LoadResult ConfigManager::loadOrQuarantine()
     qWarning() << "Config: preserved the unreadable settings file as" << target
                << "and started with defaults";
     return LoadResult::Quarantined;
+}
+
+bool ConfigManager::saveEdit(const std::function<void()>& edit, QStringList& effectiveChanges,
+                             const QString& resetPrefix)
+{
+    effectiveChanges.clear();
+    const auto previous = m_overrides;
+    const bool dirty = m_dirty;
+    QSignalBlocker blocker(this);
+    edit();
+    if (!save()) {
+        m_overrides = previous;
+        m_dirty = dirty;
+        return false;
+    }
+    const auto builtIns = defaults();
+    QStringList keys = previous.keys() + m_overrides.keys();
+    keys.removeDuplicates();
+    blocker.unblock();
+    for (const auto& key : keys) {
+        if (previous.value(key) == m_overrides.value(key))
+            continue;
+        const auto old = previous.contains(key) ? previous.value(key) : builtIns.value(key);
+        if (old.toVariant() != value(key))
+            effectiveChanges.append(key);
+        emit valueChanged(key, value(key));
+    }
+    if (!resetPrefix.isNull() && previous != m_overrides)
+        emit groupReset(resetPrefix);
+    return true;
 }
 
 bool ConfigManager::save() const

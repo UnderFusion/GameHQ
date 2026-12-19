@@ -97,6 +97,53 @@ private:
     }
 
 private slots:
+    void replacementWhileConfirmingIsSkipped()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const auto file = lib.writeShot(QStringLiteral("target.png"));
+        QCOMPARE(lib.scanner->scanAll(), 1);
+        GalleryModel model(lib.db.get());
+        const auto frozen = model.deletionTargets({0});
+        QCOMPARE(frozen.size(), 1);
+        QCOMPARE(model.confirmedRows(frozen).size(), 1);
+        QVERIFY(QFile::rename(file, file + QStringLiteral(".old")));
+        QCOMPARE(lib.writeShot(QStringLiteral("target.png")), file);
+        QVERIFY(model.confirmedRows(frozen).isEmpty());
+    }
+
+    void favoriteReachesSecondGallery()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVERIFY(!lib.writeShot(QStringLiteral("favorite.png")).isEmpty());
+        QCOMPARE(lib.scanner->scanAll(), 1);
+        GalleryModel all(lib.db.get()), favorites(lib.db.get());
+        favorites.setFilter(QStringLiteral("favorites"));
+        QSignalSpy writes(lib.db.get(), &CaptureDatabase::favoriteChanged);
+        all.toggleFavorite(0);
+        QCOMPARE(favorites.rowCount(), 1);
+        favorites.toggleFavorite(0);
+        QCOMPARE(favorites.rowCount(), 0);
+        QCOMPARE(all.rowCount(), 1);
+        QVERIFY(!lib.db->setFavorite(-1, true));
+        QCOMPARE(writes.count(), 2);
+    }
+
+    void timestampsAcrossRepeatedLocalHour()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        auto insert = [&](QString name, QString date) {
+            return lib.db->insertCapture(lib.writeShot(name), QStringLiteral("screenshot"),
+                                         QStringLiteral("Game"), date, QStringLiteral("Imported"));
+        };
+        QVERIFY(insert(QStringLiteral("a.png"), QStringLiteral("2025-10-26T02:55:00+02:00")) > 0);
+        const int later = insert(QStringLiteral("b.png"), QStringLiteral("2025-10-26T02:15:00+01:00"));
+        QVERIFY(later > 0);
+        QCOMPARE(lib.db->listCaptures(QStringLiteral("recent")).first().id, later);
+    }
+
     // aud-b3: the full scan used to run on the GUI thread, thumbnail decoding
     // included. The background scan returns at once, indexes the same files,
     // and folds a second request into one follow-up pass.
@@ -373,6 +420,8 @@ private slots:
         record(lib.scanner.get(), passes);
         lib.scanner->reconcileAsync({ lib.root }, 0);
         QTRY_COMPARE(passes.deltas.size(), 1);
+        QVERIFY(passes.deltas.first().changed());
+        QCOMPARE(passes.deltas.first().repaired, QStringList{shot});
         const QString thumb = lib.db->thumbnailForCapture(shot);
         QVERIFY(!thumb.isEmpty());
         QVERIFY(QFile::exists(thumb));

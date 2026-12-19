@@ -67,7 +67,7 @@ Window {
             // land on a dialog asking about a capture the user left behind.
             if (deleteDialog.visible) {
                 deleteDialog.close()
-                overlayWindow.pendingDeletePath = ""
+                overlayWindow.pendingDeletePath = []
             }
             viewer.close()
             content.stopVideoFocus()
@@ -97,7 +97,7 @@ Window {
     // Row queued by the mouse delete path until the confirm dialog answers.
     // Keyed by file path, not row: the gallery follows the disk live, so rows
     // can shift while the confirmation is open.
-    property string pendingDeletePath: ""
+    property var pendingDeletePath: []
 
     readonly property bool galleryActive: !panelHost.item
         || panelHost.item.activePanelId === panelHost.item.galleryPanel.id
@@ -944,7 +944,7 @@ Window {
                 videoFocused: content.videoFocused
                 thumbScale: layoutPrefs.thumbScale / 100
                 onDeleteRequested: function(index) {
-                    overlayWindow.pendingDeletePath = overlayGallery.get(index).filePath || ""
+                    overlayWindow.pendingDeletePath = overlayGallery.deletionTargets([index])
                     deleteDialog.open()
                 }
                 onShareRequested: function(index) {
@@ -1143,11 +1143,11 @@ Window {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: {
             sounds.play("confirm")
-            const row = overlayGallery.rowOf(overlayWindow.pendingDeletePath)
+            const row = overlayGallery.confirmedRows(overlayWindow.pendingDeletePath)[0]
             if (row >= 0)
                 app.deleteCaptureFrom(overlayGallery, row)
-            overlayWindow.pendingDeletePath = ""
+            overlayWindow.pendingDeletePath = []
         }
-        onCanceled: overlayWindow.pendingDeletePath = ""
+        onCanceled: overlayWindow.pendingDeletePath = []
     }
 }

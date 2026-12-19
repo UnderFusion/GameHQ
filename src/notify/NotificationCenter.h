@@ -4,6 +4,7 @@
 #include <QPoint>
 #include <QRectF>
 #include <QTimer>
+#include <optional>
 #include <QString>
 #include "notify/ToastModel.h"
 
@@ -32,6 +33,14 @@ class NotificationCenter : public QObject
     Q_PROPERTY(bool pointerInside READ pointerInside NOTIFY pointerInsideChanged)
     Q_PROPERTY(QRectF stackRect READ stackRect WRITE setStackRect NOTIFY stackRectChanged)
 public:
+    static std::optional<QPoint> stackOrigin(const QRect& available, const QSize& stack)
+    {
+        if (!available.isValid())
+            return std::nullopt;
+        return QPoint(available.x() + available.width() - stack.width(),
+                      available.y() + available.height() - stack.height());
+    }
+
     explicit NotificationCenter(QQmlApplicationEngine* engine, QObject* parent = nullptr);
 
     // kind: "success" | "info" | "warning" | "error" (tints the accent bar;

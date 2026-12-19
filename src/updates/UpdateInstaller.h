@@ -1,6 +1,7 @@
 #pragma once
 #include "updates/ReleaseInfo.h"
 
+#include <atomic>
 #include <QByteArray>
 #include <QString>
 
@@ -10,7 +11,7 @@ namespace UpdateInstaller
 // helper re-checks before it touches the archive.
 bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
                         const VerifiedUpdate &verified, QString &transactionPathOut,
-                        QString &errorOut);
+                        QString &errorOut, const std::atomic_bool* cancelled = nullptr);
 bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
                     QString &errorOut);
 }

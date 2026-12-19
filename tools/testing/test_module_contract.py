@@ -143,6 +143,16 @@ class ProductionDependencyTest(unittest.TestCase):
         loop = chain | {("c/C.cpp", "a/A.h")}
         self.assertEqual(cyclic_includes(loop), loop)
 
+    def test_background_modules_do_not_import_ui_or_bootstrap(self):
+        def forbidden(pairs):
+            return sorted((a, b) for a, b in pairs
+                          if module(a) in {"input", "capture", "storage", "core", "gameinput"}
+                          and module(b) in {"ui", "app"})
+
+        example = ("capture/Recorder.cpp", "ui/Window.h")
+        self.assertEqual(forbidden([example]), [example])
+        self.assertEqual(forbidden(source_includes(SRC)), [])
+
     def test_capture_does_not_depend_on_storage(self):
         # Storage can consume the replay decoder, not the other way around.
         self.assertEqual(sorted(pair for pair in source_includes(SRC)

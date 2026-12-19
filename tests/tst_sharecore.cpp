@@ -227,7 +227,11 @@ private slots:
         QCOMPARE(s.share("prov", "friend"), QString());
         QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
         QCOMPARE(p.starts, 1);
+        p.finishWith = Outcome::Failed;
         QVERIFY(!s.share("prov", "friend", true).isEmpty());
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("failed"));
+        QCOMPARE(s.share("prov", "friend"), QString());
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
         QCOMPARE(p.starts, 2);
     }
 

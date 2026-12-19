@@ -79,22 +79,51 @@ try {
     $stub = Join-Path $testRoot 'stub-ctest.ps1'
     [System.IO.File]::WriteAllText($stub, @'
 [System.IO.File]::WriteAllText($env:STUB_CTEST_LOG, ($args -join ' '))
+$names = @('tst_releasenotes','tst_updatertransaction')
+$base = $args[1]
+if ($args -contains '--show-only=json-v1') {
+    $bin = $PSCommandPath
+    if ($env:STUB_MODE -eq 'unbuilt') { $bin = Join-Path $base 'missing.exe' }
+    if ($env:STUB_MODE -eq 'zero') { $names = @() }
+    if ($env:STUB_MODE -eq 'subset') { $names = @($names[0]) }
+    if ($env:STUB_MODE -eq 'extra') { $names += 'tst_releasenotes_extra' }
+    @{tests=@(foreach ($n in $names) { @{name=$n;command=@($bin)} })} | ConvertTo-Json -Depth 6
+    exit 0
+}
+$report = $args[-1]
+$xml = '<testsuite>'
+foreach ($name in $names) {
+    $xml += '<testcase name="' + $name + '" status="run">'
+    if ($env:STUB_MODE -eq 'skip') { $xml += '<skipped/>' }
+    $xml += '</testcase>'
+    $qt = New-Item -ItemType Directory -Force -Path (Join-Path $base 'Testing/GameHQ-Qt')
+    [IO.File]::WriteAllText((Join-Path $qt.FullName "$name.xml"), '<testsuite tests="3" failures="0" errors="0" skipped="0"/>')
+}
+[IO.File]::WriteAllText($report, $xml + '</testsuite>')
 exit [int]$env:STUB_CTEST_EXIT
 '@)
     $env:STUB_CTEST_LOG = $log
     $env:STUB_CTEST_EXIT = '0'
     Invoke-CandidateNativeTests -Root $fakeRoot -BuildDirectory $resolved `
-        -TestPattern 'tst_(releasenotes|updatertransaction)' -CTestPath $stub
+        -RequiredTests @('tst_releasenotes','tst_updatertransaction') -CTestPath $stub
     $recorded = (Get-Content -LiteralPath $log -Raw).Trim()
     Assert-True ($recorded -like "*--test-dir $selected*") `
         "ctest ran with '$recorded' instead of the selected build directory"
     Assert-True ($recorded -notlike "*$fakeRoot\out *") 'ctest must never be pointed at the default out tree'
     Assert-True ($recorded -like '*--output-on-failure*') 'failing candidate tests must print their output'
 
+    foreach ($mode in @('zero','subset','extra','unbuilt','skip')) {
+        $env:STUB_MODE = $mode
+        Assert-Throws {
+            Invoke-CandidateNativeTests -Root $fakeRoot -BuildDirectory $resolved `
+                -RequiredTests @('tst_releasenotes','tst_updatertransaction') -CTestPath $stub
+        } 'native' "reject $mode"
+    }
+    Remove-Item Env:STUB_MODE
     $env:STUB_CTEST_EXIT = '3'
     Assert-Throws {
         Invoke-CandidateNativeTests -Root $fakeRoot -BuildDirectory $resolved `
-            -TestPattern 'tst_releasenotes' -CTestPath $stub
+            -RequiredTests @('tst_releasenotes','tst_updatertransaction') -CTestPath $stub
     } 'Native candidate tests failed' 'a failing candidate test run must fail validation'
     $env:STUB_CTEST_EXIT = '0'
 

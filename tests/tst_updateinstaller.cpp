@@ -82,6 +82,21 @@ class UpdateInstallerTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void cancelledPreparationLeavesNoTransaction()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto staged = stageRelease(dir.path(), QStringLiteral("1.2.3"), QByteArray(2 * 1024 * 1024, 'x'));
+        QVERIFY(!staged.root.isEmpty());
+        std::atomic_bool cancelled{true};
+        QString transactionPath, error;
+        QVERIFY(!UpdateInstaller::prepareTransaction(dir.path(), staged.data, staged.verified,
+                                                     transactionPath, error, &cancelled));
+        QVERIFY(!QFile::exists(dir.filePath(".update/transaction.json")));
+        cancelled.store(false);
+        QVERIFY2(UpdateInstaller::prepareTransaction(dir.path(), staged.data, staged.verified,
+                                                     transactionPath, error, &cancelled), qPrintable(error));
+    }
     void writesHelperValidatedTransaction();
     void rejectsExternalOrChangedPackage();
     void rejectsUnsignedOrMismatchedManifest();

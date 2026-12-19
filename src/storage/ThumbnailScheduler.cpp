@@ -1,4 +1,7 @@
 #include "storage/ThumbnailScheduler.h"
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 #include "core/ShutdownWait.h"
 #include "storage/ThumbnailService.h"
 
@@ -67,9 +70,25 @@ bool ThumbnailScheduler::request(int captureId, const QString& filePath, const Q
     return true;
 }
 
+void ThumbnailScheduler::setRecording(bool active)
+{
+    m_recording = active;
+    startNext();
+}
+
 void ThumbnailScheduler::startNext()
 {
-    while (m_active < kMaxWorkers && !m_queue.isEmpty()) {
+    if (m_queue.isEmpty() || m_active >= kMaxWorkers)
+        return;
+    quint64 available = 1024;
+#ifdef Q_OS_WIN
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory))
+        available = memory.ullAvailPhys >> 20;
+#endif
+    const int limit = workerLimit(m_recording, available);
+    while (!m_queue.isEmpty() && m_active < limit) {
         const QString key = m_queue.takeFirst();
         const auto it = m_jobs.constFind(key);
         if (it == m_jobs.constEnd())

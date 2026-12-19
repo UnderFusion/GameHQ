@@ -43,6 +43,7 @@ Window {
     // ←/→ for keyboard/mouse). Set from padStep() and Keys handlers.
     property bool usingGamepad: false
     property int _modelRevision: 0
+    property int _beforeReset: -1
     readonly property var current: {
         root._modelRevision
         return root.index >= 0 && root.galleryModel && root.index < root.galleryModel.rowCount()
@@ -65,12 +66,16 @@ Window {
                 root.index -= last - first + 1
             root._clampIndex()
         }
-        // A reset (new capture committed, filter refresh) re-finds the shown
-        // capture by path; `current` still holds it until the revision bumps.
+        function onModelAboutToBeReset() {
+            root._beforeReset = root.current.captureId || -1
+        }
         function onModelReset() {
-            const row = root.galleryModel.rowOf(root.current.filePath || "")
-            if (row >= 0)
-                root.index = row
+            if (root.index >= 0) {
+                const row = root.galleryModel.rowForCapture(root._beforeReset)
+                if (row >= 0)
+                    root.index = row
+            }
+            root._modelRevision += 1
             root._clampIndex()
         }
         function onDataChanged() { root._modelRevision += 1 }

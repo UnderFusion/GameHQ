@@ -8,6 +8,7 @@
 #include "notify/NotificationCenter.h"
 #include "sound/SoundEngine.h"
 #include "ui/AppController.h"
+#include "ui/CaptureFeedback.h"
 
 #include <QDateTime>
 
@@ -80,6 +81,40 @@ QString localizedReplayReason(const QString& reason)
             "Replay buffer is empty");
     return reason;
 }
+
+// "The encoder finished" and "the library has it" are two different claims.
+// A rejected insert leaves a real file on disk that no gallery will ever
+// show, so the toast names which of the two happened instead of saying
+// "saved" and sending the user after a thumbnail that does not exist.
+QString commitOutcomeTitle(CaptureCommitOutcome outcome, const QString& savedTitle,
+                                   const QString& failedTitle) {
+    if (outcome == CaptureCommitOutcome::Indexed)
+        return savedTitle;
+    if (outcome == CaptureCommitOutcome::Failed)
+        return failedTitle;
+    return NativeText::get(
+        //: Shown when a capture file was written but could not be added to the library.
+        //% "Saved to disk, not in library"
+        QT_TRID_NOOP("gamehq.notification.capture_media_only.title"),
+        "Saved to disk, not in library");
+}
+QString commitOutcomeBody(CaptureCommitOutcome outcome, const QString& savedBody) {
+    if (outcome == CaptureCommitOutcome::Indexed)
+        return savedBody;
+    if (outcome == CaptureCommitOutcome::MediaOnly) {
+        return NativeText::get(
+            //: Body shown when a capture file exists on disk but has no library entry.
+            //% "The file is in your captures folder, but it could not be added to the library."
+            QT_TRID_NOOP("gamehq.notification.capture_media_only.body"),
+            "The file is in your captures folder, but it could not be added to the library.");
+    }
+    return NativeText::get(
+        //: Body shown when a capture is neither in the library nor on disk.
+        //% "It was not added to the library and the file is not on disk."
+        QT_TRID_NOOP("gamehq.notification.capture_lost.body"),
+        "It was not added to the library and the file is not on disk.");
+}
+
 
 } // namespace
 
@@ -166,6 +201,7 @@ void App::wireCaptureFeedback()
     // card of its own. update() fails when the receipt is already gone -
     // dismissed by the user, or pushed out of the visible stack - and an
     // outcome nobody sees is the bug this whole path exists to prevent.
+    const auto outcomes = std::make_shared<CaptureFeedback::Outcomes>();
     const auto postCaptureOutcome = [this](quint64 operationId, const QString& title,
             const QString& body, const QString& image, const QString& kind,
             const QDateTime& when, bool video) {
@@ -173,38 +209,7 @@ void App::wireCaptureFeedback()
             return;
         m_notify->post(title, body, image, kind, when, video);
     };
-    // "The encoder finished" and "the library has it" are two different claims.
-    // A rejected insert leaves a real file on disk that no gallery will ever
-    // show, so the toast names which of the two happened instead of saying
-    // "saved" and sending the user after a thumbnail that does not exist.
-    const auto commitOutcomeTitle = [](CaptureCommitOutcome outcome, const QString& savedTitle,
-                                       const QString& failedTitle) {
-        if (outcome == CaptureCommitOutcome::Indexed)
-            return savedTitle;
-        if (outcome == CaptureCommitOutcome::Failed)
-            return failedTitle;
-        return NativeText::get(
-            //: Shown when a capture file was written but could not be added to the library.
-            //% "Saved to disk, not in library"
-            QT_TRID_NOOP("gamehq.notification.capture_media_only.title"),
-            "Saved to disk, not in library");
-    };
-    const auto commitOutcomeBody = [](CaptureCommitOutcome outcome, const QString& savedBody) {
-        if (outcome == CaptureCommitOutcome::Indexed)
-            return savedBody;
-        if (outcome == CaptureCommitOutcome::MediaOnly) {
-            return NativeText::get(
-                //: Body shown when a capture file exists on disk but has no library entry.
-                //% "The file is in your captures folder, but it could not be added to the library."
-                QT_TRID_NOOP("gamehq.notification.capture_media_only.body"),
-                "The file is in your captures folder, but it could not be added to the library.");
-        }
-        return NativeText::get(
-            //: Body shown when a capture is neither in the library nor on disk.
-            //% "It was not added to the library and the file is not on disk."
-            QT_TRID_NOOP("gamehq.notification.capture_lost.body"),
-            "It was not added to the library and the file is not on disk.");
-    };
+
     // One title for every screenshot dead end: a refused request, a failed grab
     // and a capture that never reached the library all read the same way.
     const auto screenshotFailedTitle = [] {
@@ -235,21 +240,21 @@ void App::wireCaptureFeedback()
                     m_sounds->play(QStringLiteral("screenshot"));
             });
     connect(m_screenshots.get(), &ScreenshotService::captured, this,
-            [this, postCaptureOutcome, commitOutcomeTitle, commitOutcomeBody,
+            [this, outcomes, postCaptureOutcome,
              screenshotFailedTitle](const QString& path, const QString& game,
                                     const QString& exePath, quint64 operationId) {
+                if (!outcomes->complete(operationId)) return;
+                if (!outcomes->complete(operationId)) return;
                 const CaptureCommitOutcome outcome =
                     m_controller->commitCapture(path, QStringLiteral("screenshot"), game, exePath);
-                const bool indexed = outcome == CaptureCommitOutcome::Indexed;
-                if (!indexed)
-                    m_sounds->play(QStringLiteral("error"));
-                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
+                const auto feedback = CaptureFeedback::decide(outcome,
+                    m_config->value(ConfigKeys::NotificationsEnabled, true).toBool(),
+                    m_config->value(ConfigKeys::CaptureScreenshotNotify, true).toBool(), false);
+                if (!feedback.sound.isEmpty())
+                    m_sounds->play(feedback.sound);
+                if (!feedback.notify)
                     return;
-                // A commit that failed is reported even when screenshot toasts
-                // are off: that switch mutes successes, it does not agree to
-                // leave a capture invisible.
-                if (indexed && !m_config->value(ConfigKeys::CaptureScreenshotNotify, true).toBool())
-                    return;
+                const bool indexed = feedback.indexed;
                 const QString savedTitle = NativeText::get(
                     //: Title of the notification shown after a screenshot is saved.
                     //% "Screenshot saved"
@@ -265,8 +270,9 @@ void App::wireCaptureFeedback()
     // Skipped and failed are one story for the user: the press produced no
     // screenshot, and the reason belongs on screen. Neither is gated on the
     // screenshot toast toggle, which mutes successes, not dead ends.
-    const auto reportScreenshotFailure = [this, postCaptureOutcome, screenshotFailedTitle](
+    const auto reportScreenshotFailure = [this, outcomes, postCaptureOutcome, screenshotFailedTitle](
             const QString& why, quint64 operationId) {
+        if (!outcomes->complete(operationId)) return;
         m_sounds->play(QStringLiteral("error"));
         if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
             return;
@@ -350,20 +356,19 @@ void App::wireCaptureFeedback()
             });
     // Remux finished: file + thumbnail ready → add it to the gallery and notify.
     connect(m_framePump.get(), &FramePumpService::clipSaved, this,
-            [this, postCaptureOutcome, commitOutcomeTitle, commitOutcomeBody, replayFailedTitle](
+            [this, outcomes, postCaptureOutcome, replayFailedTitle](
                    const QString& path, const QString& game, const QString& thumb,
                    const QString& exePath, quint64 operationId) {
                 const CaptureCommitOutcome outcome =
                     m_controller->commitClip(path, game, thumb, exePath);
-                const bool indexed = outcome == CaptureCommitOutcome::Indexed;
-                if (!indexed)
-                    m_sounds->play(QStringLiteral("error"));
-                else if (m_config->value(ConfigKeys::ReplayClipSound, true).toBool())
-                    m_sounds->play(QStringLiteral("replay_saved"));
-                if (!m_config->value(ConfigKeys::NotificationsEnabled, true).toBool())
+                const auto feedback = CaptureFeedback::decide(outcome,
+                    m_config->value(ConfigKeys::NotificationsEnabled, true).toBool(),
+                    m_config->value(ConfigKeys::ReplayClipNotify, true).toBool(), m_config->value(ConfigKeys::ReplayClipSound, true).toBool());
+                if (!feedback.sound.isEmpty())
+                    m_sounds->play(feedback.sound);
+                if (!feedback.notify)
                     return;
-                if (indexed && !m_config->value(ConfigKeys::ReplayClipNotify, true).toBool())
-                    return;
+                const bool indexed = feedback.indexed;
                 const QString savedTitle = NativeText::get(
                     //: Title of the notification shown after a replay clip is saved.
                     //% "Replay saved"
@@ -377,8 +382,9 @@ void App::wireCaptureFeedback()
                     QDateTime::currentDateTime(), indexed);
             });
     connect(m_framePump.get(), &FramePumpService::clipFailed, this,
-            [this, postCaptureOutcome, replayFailedTitle](
+            [this, outcomes, postCaptureOutcome, replayFailedTitle](
                     const QString& game, const QString& reason, quint64 operationId) {
+                if (!outcomes->complete(operationId)) return;
                 m_sounds->play(QStringLiteral("error"));
                 if (m_config->value(ConfigKeys::NotificationsEnabled, true).toBool()) {
                     const QString body = reason.isEmpty()

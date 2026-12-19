@@ -1141,6 +1141,35 @@ private slots:
         QCOMPARE(api->payloadReads, 1);
     }
 
+    void lostHidEdgesRequireNeutralBeforeAnotherPress()
+    {
+        FakeHidReaders readers;
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        pad.setHidReaderFactory(readers.factory());
+        QSignalSpy pressed(&pad, &Gamepad::controlPressed);
+
+        void* usb = handle(0x8211);
+        api->devices.insert(usb, FakeRawInputApi::hidDevice(kSonyVid, kDualSensePid,
+                                                            kUsageGamepad, kUsbPath));
+        pad.onDeviceChange(true, usb);
+        const quint64 usbReader = readers.idFor(kUsbPath);
+        QVERIFY(usbReader != 0);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08));
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));   // Create
+        QCOMPARE(controlIds(pressed), QStringList{ControlId::Capture});
+        QSignalSpy released(&pad, &Gamepad::controlReleased);
+        QSignalSpy interrupted(&pad, &Gamepad::inputInterrupted);
+        pad.onHidOverflow(usbReader);
+        QCOMPARE(interrupted.size(), 1);
+        QCOMPARE(released.size(), 1);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));
+        QCOMPARE(pressed.size(), 1);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08));
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));
+        QCOMPARE(pressed.size(), 2);
+    }
+
     // Test 1: USB endpoint removed, Bluetooth endpoint arrives in the same
     // process. The USB reader is closed, a new reader serves the Bluetooth
     // path, and a late report from the old reader is fenced off.

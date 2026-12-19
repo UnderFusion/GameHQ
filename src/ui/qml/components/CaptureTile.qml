@@ -8,6 +8,7 @@ import GameHQ
 // times. Caption (game · date) below.
 Item {
     id: root
+    property bool fastScroll: false
     property string thumbnail
     property string captureType: "screenshot"
     property string gameName
@@ -60,11 +61,14 @@ Item {
 
             Image {
                 anchors.fill: parent
-                source: root.thumbnail !== "" ? "file:///" + root.thumbnail : ""
+                source: root.visible && root.Window.window && root.Window.window.visible && root.thumbnail !== "" ? "file:///" + root.thumbnail : ""
                 fillMode: Image.PreserveAspectCrop
                 // A fixed bound, not the tile width: re-decoding on every
                 // zoom step would flash the placeholder.
-                sourceSize.width: Theme.thumbnailDecodeWidth
+                sourceSize: root.fastScroll ? Qt.size(256, 256)
+                                            : Qt.size(Theme.thumbnailDecodeWidth, Theme.thumbnailDecodeWidth)
+                cache: false
+                retainWhileLoading: true
                 asynchronous: true
                 visible: status === Image.Ready
             }

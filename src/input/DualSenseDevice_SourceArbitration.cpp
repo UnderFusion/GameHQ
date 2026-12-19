@@ -280,6 +280,23 @@ void DualSenseDevice::demoteHidSource(void* handle, DeviceState& st, const char*
         emitEdges(0);
 }
 
+void DualSenseDevice::onHidOverflow(quint64 readerId)
+{
+    if (!readerId)
+        return;
+    for (auto it = m_devices.begin(); it != m_devices.end(); ++it) {
+        if (it->hidReaderId != readerId)
+            continue;
+        it->buttons = it->stick = 0;
+        it->waitForNeutral = true;
+        if (it.key() == m_activeHandle) {
+            emit inputInterrupted();
+            emitEdges(0);
+        }
+        break;
+    }
+}
+
 void DualSenseDevice::onHidReport(quint64 readerId, const QByteArray& report)
 {
     if (!readerId || report.isEmpty())

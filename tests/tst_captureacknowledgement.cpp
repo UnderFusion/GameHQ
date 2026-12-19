@@ -34,6 +34,7 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include "support/ReplayTestWriter.h"
 #include <algorithm>
 #include <atomic>
 #include <utility>
@@ -325,6 +326,52 @@ class CaptureAcknowledgementTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void failedFinalizeReportsOneFailureAndNeverExportsOlderFootage()
+    {
+        QTemporaryDir dir(QDir::currentPath() + "/save-finalize-XXXXXX");
+        QVERIFY(dir.isValid());
+        const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
+            L"replay fixture", WS_POPUP | WS_VISIBLE, -32000, -32000, 128, 128,
+            nullptr, nullptr, nullptr, nullptr);
+        QVERIFY(window);
+        const auto cleanup = qScopeGuard([&] { DestroyWindow(window); });
+        ReplayTestWriter writer;
+        FramePumpWorker worker;
+        auto* pipe = worker.m_pipe = new FramePumpWorker::Pipeline;
+        pipe->hwnd = window;
+        pipe->pid = GetCurrentProcessId();
+        pipe->gameName = QStringLiteral("Replay fixture");
+        pipe->recordReplay = true;
+        auto* recorder = pipe->recorder = new SegmentRecorder;
+        recorder->m_active = true;
+        recorder->m_cacheDir = dir.path();
+        recorder->m_lastClosedMediaPath = dir.filePath("previous.mp4");
+        recorder->m_segments.append(recorder->m_lastClosedMediaPath);
+        worker.setBufferState(ReplayBufferState::Ready);
+        writer.finalizeResult = E_FAIL;
+        recorder->m_segVideoFrames = 5;
+        for (int i = 1; i < SegmentRecorder::kMaxFailedSegmentsInARow; ++i) {
+            recorder->m_writer = &writer;
+            recorder->closeSegment();
+            worker.checkReplayReadiness();
+            QCOMPARE(worker.m_bufferState, ReplayBufferState::Recording);
+        }
+        recorder->m_writer = &writer;
+        QSignalSpy failure(&worker, &FramePumpWorker::clipFailed);
+        QSignalSpy saving(&worker, &FramePumpWorker::clipSaving);
+        QSignalSpy saved(&worker, &FramePumpWorker::clipSaved);
+        QSignalSpy finished(&worker, &FramePumpWorker::saveRequestFinished);
+        worker.saveReplayOnWorker(dir.path(), worker.m_pumpGeneration, 12, 13);
+        QCOMPARE(worker.m_bufferState, ReplayBufferState::Failed);
+        QCOMPARE(failure.size(), 1);
+        QCOMPARE(failure.first().at(1).toString(), ReplayBufferState::saveRejection(ReplayBufferState::Failed));
+        QCOMPARE(saving.size(), 0);
+        QCOMPARE(saved.size(), 0);
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(finished.first().at(0).toULongLong(), 12ULL);
+        QVERIFY(!worker.m_exportBusy);
+    }
+
     void staleWorkerCommandsCannotReadOrStopTheCurrentTarget()
     {
         FramePumpWorker worker;
@@ -1315,7 +1362,10 @@ private slots:
         QVERIFY(write(outside, true));
         QVERIFY(!cache.safeProfile(temp.filePath("Other/Preview/video-640x480-30fps")));
         QVERIFY(!cache.safeProfile(root + "/Preview/Clips"));
+        QElapsedTimer sweepTimer;
+        sweepTimer.start();
         cache.sweep();
+        qInfo() << "Stale cache sweep ms" << sweepTimer.elapsed();
         for (const QString& path : legacy)
             QVERIFY(!QFileInfo::exists(path));
         qInfo() << "Legacy cache bytes" << legacy.size() * 4096 << "-> 0 across" << legacy.size() << "segments";
@@ -1436,6 +1486,17 @@ private slots:
         } else {
             qInfo() << "Directory symbolic link unavailable, Windows error" << GetLastError();
         }
+    }
+
+    void customReserveProtectsHighBitrateRecording()
+    {
+        QTemporaryDir fixture;
+        QVERIFY(fixture.isValid());
+        ReplayCache cache(fixture.filePath(QStringLiteral("replay-cache")));
+        cache.setSpaceReserve(1024LL << 20);
+        QVERIFY(!cache.checkSpace([] { return 900LL << 20; }));
+        QVERIFY(!cache.checkSpace([] { return 1200LL << 20; }));
+        QVERIFY(cache.checkSpace([] { return 1280LL << 20; }));
     }
 
     void lowReplaySpaceReportsOnlyTransitions()

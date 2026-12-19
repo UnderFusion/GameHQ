@@ -556,18 +556,14 @@ ApplicationWindow {
         return bulkSelection.rows()
     }
 
-    // The files the open bulk confirmation listed, frozen by path when it
-    // opened. Confirm deletes exactly these, re-resolved to current rows, so a
-    // selection change or gallery refresh behind the dialog cannot widen it.
+    // Freeze database and file identities before displaying the confirmation.
     property var pendingBulkDeletePaths: []
 
     function bulkAskDelete() {
         if (window.confirmDialogOpen())
             return
         var rows = window.bulkRows()
-        var paths = []
-        for (var i = 0; i < rows.length; ++i)
-            paths.push(app.gallery.get(rows[i]).filePath)
+        var paths = app.gallery.deletionTargets(rows)
         var n = paths.length
         if (n === 0)
             return
@@ -580,18 +576,12 @@ ApplicationWindow {
     function bulkConfirmDelete() {
         var paths = window.pendingBulkDeletePaths
         window.pendingBulkDeletePaths = []
-        var rows = []
-        for (var i = 0; i < paths.length; ++i) {
-            var row = app.gallery.rowOf(paths[i])
-            if (row >= 0)
-                rows.push(row)
-        }
-        if (rows.length === 0) {
+        if (paths.length === 0) {
             window.bulkExit()
             return
         }
         sounds.play("confirm")
-        app.deleteCaptures(rows)
+        app.deleteConfirmedCaptures(paths)
         window.bulkExit()
     }
 
@@ -1308,12 +1298,11 @@ ApplicationWindow {
     }
 
     // ───────────────────────── Delete confirmation ─────────────────────────
-    // Keyed by file path, not row: the gallery follows the disk live, so rows
-    // can shift while the confirmation is open.
-    property string pendingDeletePath: ""
+    property var pendingDeletePath: []
 
     function askDelete(row, name, date) {
-        window.pendingDeletePath = app.gallery.get(row).filePath || ""
+        window.pendingDeletePath = app.gallery.deletionTargets([row])
+        if (!window.pendingDeletePath.length) return
         //% "%1 · %2\nThe file will be moved to the Recycle Bin. Files in watched folders are left untouched."
         deleteDialog.message = qsTrId("gamehq.gallery.delete_capture.message").arg(name).arg(date)
         deleteDialog.open()
@@ -1330,12 +1319,12 @@ ApplicationWindow {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: {
             sounds.play("confirm")
-            const row = app.gallery.rowOf(window.pendingDeletePath)
+            const row = app.gallery.confirmedRows(window.pendingDeletePath)[0]
             if (row >= 0)
                 app.deleteCapture(row)
-            window.pendingDeletePath = ""
+            window.pendingDeletePath = []
         }
-        onCanceled: window.pendingDeletePath = ""
+        onCanceled: window.pendingDeletePath = []
     }
 
     ConfirmDialog {

@@ -3,6 +3,43 @@ import GameHQ
 import "../components"
 
 SettingsPage {
+    id: replayPage
+    property var sample: ({})
+    property int recoverable: 0
+    property int lengthSeconds: 300
+    property int bitrate: 14
+    property int preset: 0
+    readonly property var stats: framePump.metrics || ({})
+    readonly property bool failed: framePump.bufferState === ReplayBufferState.Failed
+    readonly property bool paused: framePump.capturePaused === true
+
+    function readSettings() {
+        lengthSeconds = app.config("replay.length_seconds", 300)
+        bitrate = app.config("replay.bitrate_mbps", 14)
+        preset = framePump.profileKey ? app.config(framePump.profileKey, 0) : 0
+    }
+    function refresh() {
+        if (!visible) return
+        readSettings()
+        sample = framePump.resourceSnapshot()
+        recoverable = framePump.recoverClips(false)
+    }
+    Component.onCompleted: refresh()
+    onVisibleChanged: refresh()
+    Connections {
+        target: app
+        function onConfigChanged(key, value) {
+            if (key.startsWith("replay.")) replayPage.readSettings()
+        }
+        function onConfigGroupReset(prefix) { replayPage.readSettings() }
+    }
+    Timer {
+        interval: 3000
+        running: replayPage.visible && replayPage.Window.window && replayPage.Window.window.visible
+        repeat: true
+        onTriggered: replayPage.sample = framePump.resourceSnapshot()
+    }
+
     //% "Replay"
     pageTitle: qsTrId("gamehq.settings.replay.title")
     //% "Manage the rolling buffer used for instant replay clips."
@@ -14,15 +51,32 @@ SettingsPage {
         //% "Replay buffer"
         title: qsTrId("gamehq.settings.replay.status.title")
         variant: "status"
+        statusColor: replayPage.failed ? Theme.danger
+                   : replayPage.paused || replayPage.stats.impaired ? Theme.warning
+                   : app.replayBufferActive ? Theme.success : Theme.accent
         status: {
+            if (replayPage.failed)
+                //% "Replay failed"
+                return qsTrId("gamehq.notification.replay_failed.title")
+            if (replayPage.paused)
+                //% "Paused"
+                return qsTrId("gamehq.tray.status.capture.paused")
+            if (framePump.bufferState === ReplayBufferState.Starting)
+                //% "Starting"
+                return qsTrId("gamehq.tray.status.capture.starting")
+            if (framePump.bufferState === ReplayBufferState.Ready && !replayPage.stats.impaired)
+                //% "Ready"
+                return qsTrId("gamehq.tray.status.capture.ready")
             if (app.replayBufferActive) {
                 //% "Recording"
-                return qsTrId("gamehq.settings.replay.status.recording")
+                return (replayPage.stats.impaired ? "\u26a0 " : "") + qsTrId("gamehq.settings.replay.status.recording")
             }
             //% "Idle"
             return qsTrId("gamehq.settings.replay.status.idle")
         }
         description: {
+            if (replayPage.failed || replayPage.paused || framePump.bufferState === ReplayBufferState.Starting)
+                return app.replayBufferGame || ""
             if (app.replayBufferActive) {
                 //% "Recording %1; the temporary ring is written only when you save a replay."
                 return qsTrId("gamehq.settings.replay.status.active_description").arg(app.replayBufferGame)
@@ -183,6 +237,82 @@ SettingsPage {
                     function onConfigGroupReset(prefix) {
                         audioSourceRow.selection = app.audioSourceSelection()
                     }
+                }
+            }
+        }
+    }
+
+    SettingsSection {
+        //% "Diagnostics"
+        eyebrow: qsTrId("gamehq.settings.advanced.diagnostics.eyebrow")
+        //% "Replay buffer"
+        title: qsTrId("gamehq.settings.replay.status.title")
+        description: {
+            const m = replayPage.stats
+            const s = replayPage.sample
+            const fps = m.sourceFps ?? "—"
+            const drift = m.audio ? m.driftMs + " ms" : "—"
+            return "RAM " + (s.privateMiB ?? "—") + " MiB   ·   " + fps + " fps   ·   A/V Δ " + drift
+                 + "   ·   " + (m.written ?? "—") + " ✓   " + (m.dropped ?? "—") + " ×"
+        }
+        SettingsRow {
+            //% "Storage"
+            label: qsTrId("gamehq.settings.advanced.overview.storage")
+            description: {
+                const s = replayPage.sample
+                const rate = replayPage.preset === 1 ? 8 : replayPage.preset === 2 ? 20 : replayPage.bitrate
+                const ring = framePump.estimatedReplayMiB(rate, replayPage.lengthSeconds)
+                const used = s.totalMiB ? ((s.totalMiB - s.freeMiB) / 1024).toFixed(1) : "—"
+                const total = s.totalMiB ? (s.totalMiB / 1024).toFixed(1) : "—"
+                return "≈ " + ring + " MiB   ·   " + used + " / " + total + " GiB"
+            }
+            AccentButton {
+                //% "Copy diagnostic summary"
+                label: qsTrId("gamehq.settings.advanced.diagnostics.copy.title")
+                quiet: true
+                onClicked: { framePump.copyReplayMetrics(); sounds.play("confirm") }
+            }
+        }
+        SettingsRow {
+            visible: !!framePump.profileKey
+            //% "Recording quality"
+            label: qsTrId("gamehq.settings.replay.encoding.title")
+            description: framePump.profileName || ""
+            SettingsCombo {
+                configKey: framePump.profileKey || ""
+                defaultValue: 0
+                onConfigKeyChanged: {
+                    if (options.length) refresh()
+                    replayPage.readSettings()
+                }
+                options: [
+                    //% "Use default"
+                    { label: qsTrId("gamehq.common.action.use_default"), value: 0 },
+                    //% "%1 fps"
+                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(30)) + " · "
+                          //% "%1 Mbps"
+                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(8)), value: 1 },
+                    //% "%1 fps"
+                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(60)) + " · "
+                          //% "%1 Mbps"
+                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(20)), value: 2 }
+                ]
+            }
+        }
+        SettingsRow {
+            visible: replayPage.recoverable > 0
+            //% "Recovery"
+            label: qsTrId("gamehq.settings.advanced.recovery.eyebrow")
+            //% "Replay clips"
+            description: qsTrId("gamehq.settings.library.storage.replay_clips") + " (" + replayPage.recoverable + ")"
+            AccentButton {
+                //% "Restore"
+                label: qsTrId("gamehq.action.restore")
+                onClicked: {
+                    const restored = framePump.recoverClips(true)
+                    if (restored > 0) app.rescan()
+                    sounds.play(restored === replayPage.recoverable ? "confirm" : "error")
+                    replayPage.refresh()
                 }
             }
         }

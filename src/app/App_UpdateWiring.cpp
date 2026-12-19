@@ -11,6 +11,7 @@
 #include "updates/UpdateSchedule.h"
 #include "updates/UpdateService.h"
 #include "updates/UpdateInstaller.h"
+#include "updates/UpdateFileWork.h"
 
 #include <QDateTime>
 #include <QGuiApplication>
@@ -66,6 +67,7 @@ void App::armUpdateChecks()
 
 void App::wireUpdatePreparation()
 {
+    auto check = std::make_shared<UpdateFileWork::Cancellation>();
     m_updatePreparationTimer = new QTimer(this);
     m_updatePreparationTimer->setSingleShot(true);
     m_updatePreparationTimer->setInterval(30000);
@@ -73,7 +75,10 @@ void App::wireUpdatePreparation()
         if (!m_updateScreenshotsReady || !m_updateReplayReady)
             return;
         m_updatePreparationTimer->stop();
-        m_config->save();
+        if (!m_config->save()) {
+            m_updates->cancelPreparation(qtTrId("gamehq.settings.save_failed"));
+            return;
+        }
         qInfo() << "Update preparation: capture services are quiescent and config is flushed";
         m_updates->markQuiescent();
     };
@@ -98,51 +103,66 @@ void App::wireUpdatePreparation()
     // A revalidation failure or a changed release ends the preparation inside
     // UpdateService; without this the replay pump stayed stopped until restart.
     // Both cancellations are idempotent with the explicit calls below.
-    connect(m_updates.get(), &UpdateService::preparationCancelled, this, [this] {
+    connect(m_updates.get(), &UpdateService::preparationCancelled, this, [this, check] {
+        if (*check)
+            (*check)->store(true);
         m_updatePreparationTimer->stop();
         m_screenshots->cancelUpdatePreparation();
         m_framePump->cancelUpdatePreparation();
         qInfo() << "Update preparation ended without installing; capture work resumed";
     });
     connect(m_updates.get(), &UpdateService::installApproved, this,
-            [this](const VerifiedUpdate &verified) {
-        QString transactionPath;
-        QString error;
-        if (!UpdateInstaller::prepareTransaction(Paths::packageRoot(), Paths::dataDir(),
-                                                  verified, transactionPath, error)) {
-            m_screenshots->cancelUpdatePreparation();
-            m_framePump->cancelUpdatePreparation();
-            m_updates->cancelPreparation(error);
-            qWarning() << "Update installer handoff failed:" << error;
-            return;
-        }
-        std::string maintenanceError;
-        if (!maintenance::begin(Paths::packageRoot().toStdWString(), maintenanceError)) {
-            error = QString::fromStdString(maintenanceError);
-            m_screenshots->cancelUpdatePreparation();
-            m_framePump->cancelUpdatePreparation();
-            m_updates->cancelPreparation(
-                NativeText::get(
-                    //: Update failure detail; %1 is the unchanged maintenance subsystem reason.
-                    //% "GameHQ could not begin update maintenance: %1"
-                    QT_TRID_NOOP("gamehq.error.update.maintenance_handoff_failed"),
-                    "GameHQ could not begin update maintenance: %1").arg(error));
-            qWarning() << "Update maintenance handoff failed:" << error;
-            return;
-        }
-        m_integration->broadcastMaintenance(300);
-        if (!UpdateInstaller::launchPrepared(Paths::packageRoot(), transactionPath, error)) {
-            maintenance::finish(Paths::packageRoot().toStdWString());
-            m_integration->cancelMaintenance();
-            m_screenshots->cancelUpdatePreparation();
-            m_framePump->cancelUpdatePreparation();
-            m_updates->cancelPreparation(error);
-            qWarning() << "Update installer handoff failed:" << error;
-            return;
-        }
-        m_updates->markInstalling();
-        qInfo() << "Updater helper launched for" << verified.version << "; exiting application";
-        QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+            [this, check](const VerifiedUpdate &verified) {
+        struct Preparation { QString path; QString error; bool ok = false; };
+        const auto token = *check = std::make_shared<std::atomic_bool>(false);
+        m_updatePreparationTimer->start();
+        UpdateFileWork::run(this, token, [root = Paths::packageRoot(), data = Paths::dataDir(),
+                                          verified, token] {
+            Preparation result;
+            result.ok = UpdateInstaller::prepareTransaction(root, data, verified, result.path,
+                                                            result.error, token.get());
+            return result;
+        }, [this, check, token, verified](const Preparation& result) {
+            if (*check != token || m_updates->state() != UpdateService::State::Quiescent)
+                return;
+            m_updatePreparationTimer->stop();
+            const auto& transactionPath = result.path;
+            QString error = result.error;
+            if (!result.ok) {
+                m_screenshots->cancelUpdatePreparation();
+                m_framePump->cancelUpdatePreparation();
+                m_updates->cancelPreparation(error);
+                qWarning() << "Update installer handoff failed:" << error;
+                return;
+            }
+            std::string maintenanceError;
+            if (!maintenance::begin(Paths::packageRoot().toStdWString(), maintenanceError)) {
+                error = QString::fromStdString(maintenanceError);
+                m_screenshots->cancelUpdatePreparation();
+                m_framePump->cancelUpdatePreparation();
+                m_updates->cancelPreparation(
+                    NativeText::get(
+                        //: Update failure detail; %1 is the unchanged maintenance subsystem reason.
+                        //% "GameHQ could not begin update maintenance: %1"
+                        QT_TRID_NOOP("gamehq.error.update.maintenance_handoff_failed"),
+                        "GameHQ could not begin update maintenance: %1").arg(error));
+                qWarning() << "Update maintenance handoff failed:" << error;
+                return;
+            }
+            m_integration->broadcastMaintenance(300);
+            if (!UpdateInstaller::launchPrepared(Paths::packageRoot(), transactionPath, error)) {
+                maintenance::finish(Paths::packageRoot().toStdWString());
+                m_integration->cancelMaintenance();
+                m_screenshots->cancelUpdatePreparation();
+                m_framePump->cancelUpdatePreparation();
+                m_updates->cancelPreparation(error);
+                qWarning() << "Update installer handoff failed:" << error;
+                return;
+            }
+            m_updates->markInstalling();
+            qInfo() << "Updater helper launched for" << verified.version << "; exiting application";
+            QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+        });
     });
     connect(m_updatePreparationTimer, &QTimer::timeout, this, [this] {
         m_screenshots->cancelUpdatePreparation();

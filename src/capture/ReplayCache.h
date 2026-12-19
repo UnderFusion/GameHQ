@@ -24,6 +24,7 @@ public:
     void retireParked();
     void sweep(bool urgent = false);
     bool checkSpace(const std::function<qint64()>& available);
+    void setSpaceReserve(qint64 bytes) { m_reserve = qMax<qint64>(512LL << 20, bytes); }
     bool paused() const { return m_paused; }
 
     static QString lowSpaceReason()
@@ -41,5 +42,6 @@ private:
     };
     std::optional<Ring> m_recording;
     QList<Ring> m_parked;
+    qint64 m_reserve = 512LL << 20;
     bool m_paused = false;
 };

@@ -13,6 +13,15 @@ class TestNotificationCenter : public QObject
         return model->data(model->index(row, 0), role);
     }
 private slots:
+    void placementRecoversAfterDisplayLoss()
+    {
+        const QSize stack(300, 240);
+        QVERIFY(!NotificationCenter::stackOrigin({}, stack));
+        QCOMPARE(*NotificationCenter::stackOrigin(QRect(-1920, -100, 1920, 1080), stack),
+                 QPoint(-300, 740));
+        QCOMPARE(*NotificationCenter::stackOrigin(QRect(0, 0, 1280, 720), stack),
+                 QPoint(980, 480));
+    }
     void replayFailureWiringDoesNotUseSuccessNotificationPreference()
     {
         // Guard the actual App connection without duplicating its policy in a mock.

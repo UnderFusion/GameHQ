@@ -160,6 +160,28 @@ private slots:
         QVERIFY(!QFileInfo::exists(rejected.pendingPath));
     }
 
+    void coldAndWarmVideoPreviews()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QStringList paths;
+        for (int i = 0; i < 8; ++i) {
+            const QString file = dir.filePath(QString::number(i) + ".mp4");
+            QVERIFY(QFile::copy(QStringLiteral(REPLAY_CLIENT_FIXTURE), file));
+            paths.append(file);
+        }
+        for (int pass = 0; pass < 2; ++pass) {
+            QElapsedTimer timer;
+            timer.start();
+            for (const auto& file : paths) {
+                const auto preview = ThumbnailService::ensureThumbnail(file, "video", dir.path());
+                QVERIFY(!preview.isEmpty());
+                QVERIFY(ThumbnailService::isCurrentThumbnail(preview, file, "video"));
+            }
+            qInfo() << "Eight previews, pass" << pass << "ms" << timer.elapsed();
+        }
+    }
+
     void replacedScreenshotRegeneratesItsThumbnail()
     {
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/thumbnail-XXXXXX");

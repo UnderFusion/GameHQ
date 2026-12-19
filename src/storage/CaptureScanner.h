@@ -44,7 +44,9 @@ public:
         // A brand-new file was too fresh to index (GameHQ may still be
         // committing it with richer metadata); rescan these roots later.
         bool deferred = false;
-        bool changed() const { return added > 0 || hidden > 0 || restored > 0; }
+        bool failed = false;
+        QStringList repaired;
+        bool changed() const { return !repaired.isEmpty() || added > 0 || hidden > 0 || restored > 0; }
     };
 
     // Managed roots first, then watched folders, de-duplicated.
@@ -110,15 +112,13 @@ private:
     static WalkResult walk(const QVector<Root>& roots, const QHash<QString, CaptureIndexEntry>& index,
                            qint64 settleMs, const QString& thumbnailsDir,
                            const QStringList& scope = {}, const std::atomic_bool* cancel = nullptr);
-    // The database half, on this thread. Re-reads the index so a capture
-    // another pass inserted in the meantime is not inserted twice.
+    // Each insert rechecks the live database for intervening publications.
     int apply(const WalkResult& result, const QStringList& scope, Delta& delta);
     // A walk result being written to the database, possibly over several
     // event-loop turns.
     struct ApplyJob
     {
         WalkResult result;
-        QHash<QString, CaptureIndexEntry> index;   // re-read when the pass lands
         QStringList scope;
         QVector<Root> walkedRoots;
         Delta delta;
@@ -136,10 +136,7 @@ private:
                     const WalkResult& result);
     void startQueuedPass();
     void startImportCleanup();
-    // Syncs the missing list for live rows; scope limits it to rows under
-    // those roots (empty = every row).
-    void refreshMissing(const QHash<QString, CaptureIndexEntry>& index,
-                        const WalkResult& result, const QStringList& scope, Delta& delta);
+    void refreshMissing(const WalkResult& result, Delta& delta);
 
     CaptureDatabase* m_db;
     CaptureLocations* m_locations;

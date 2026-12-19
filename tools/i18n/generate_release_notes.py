@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -561,9 +562,38 @@ def build_bundle(
     return current
 
 
+def publish_bundles(output: Path, files: dict[str, bytes]) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    # Stage on the destination volume. Publish the index last, so it remains
+    # a checksum witness if the process is interrupted between replacements.
+    with tempfile.TemporaryDirectory(dir=output, prefix=".notes-") as directory:
+        stage = Path(directory)
+        previous = stage / "previous"
+        previous.mkdir()
+        for name, data in files.items():
+            (stage / name).write_bytes(data)
+            destination = output / name
+            if destination.exists():
+                (previous / name).write_bytes(destination.read_bytes())
+        installed = []
+        try:
+            for name in files:
+                (stage / name).replace(output / name)
+                installed.append(name)
+        except BaseException:
+            for name in reversed(installed):
+                backup = previous / name
+                if backup.exists():
+                    backup.replace(output / name)
+                else:
+                    (output / name).unlink(missing_ok=True)
+            raise
+
+
 def generate_all(source_root: Path, output_root: Path, check: bool = False) -> None:
     _, locales, releases = load_contract(source_root)
     strict_validate_locales(source_root, locales, releases)
+    pending: dict[str, bytes] = {}
     bundle_records: list[dict[str, Any]] = []
     for locale in locales:
         filename = f"release-notes.{locale}.json"
@@ -579,8 +609,7 @@ def generate_all(source_root: Path, output_root: Path, check: bool = False) -> N
             if not path.is_file() or path.read_bytes() != expected:
                 fail(f"{path}: generated release-note bundle is stale")
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(expected)
+            pending[filename] = expected
     index = {
         "schema_version": SCHEMA_VERSION,
         "source_locale": "en-US",
@@ -602,8 +631,8 @@ def generate_all(source_root: Path, output_root: Path, check: bool = False) -> N
         if not index_path.is_file() or index_path.read_bytes() != expected_index:
             fail(f"{index_path}: generated release-note index is stale")
     else:
-        index_path.parent.mkdir(parents=True, exist_ok=True)
-        index_path.write_bytes(expected_index)
+        pending[index_path.name] = expected_index
+        publish_bundles(output_root, pending)
 
 
 def slug(value: str) -> str:

@@ -22,7 +22,8 @@ public:
         SourceRole,
     };
 
-    explicit GalleryModel(CaptureDatabase* db, QObject* parent = nullptr);
+    enum class Load { Immediate, OnFirstFilter };
+    explicit GalleryModel(CaptureDatabase* db, QObject* parent = nullptr, Load load = Load::Immediate);
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -39,6 +40,7 @@ public:
     // selection, scroll position and the overlay's current capture survive.
     // Falls back to refresh() when the surviving rows changed order.
     void sync();
+    void refreshThumbnails(const QStringList& paths);
     void removeLibraryRecords(const QSet<qint64>& ids);
     Q_INVOKABLE void retranslate();
     Q_INVOKABLE void toggleFavorite(int row);
@@ -55,6 +57,9 @@ public:
     // by role id directly.
     Q_INVOKABLE QVariantMap get(int row) const;
     // Row of the capture at filePath in the current filter, or -1.
+    Q_INVOKABLE int rowForCapture(int id) const;
+    Q_INVOKABLE QVariantList deletionTargets(const QVariantList& rows) const;
+    Q_INVOKABLE QVariantList confirmedRows(const QVariantList& targets) const;
     Q_INVOKABLE int rowOf(const QString& filePath) const;
 
     QString category() const { return m_category; }
@@ -66,7 +71,11 @@ signals:
 private:
     static QString formattedDate(const QString& isoDate);
     CaptureDatabase* m_db;
+    bool m_deferred = false;
     QString m_category = QStringLiteral("all");
     int m_gameId = -1;
+    mutable QHash<int, int> m_rowsById;
+    QHash<int, quint64> m_thumbnailRevision;
+    quint64 m_revision = 0;
     QVector<CaptureRecord> m_items;
 };

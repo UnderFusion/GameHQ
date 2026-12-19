@@ -243,6 +243,31 @@ namespace GameHQ.Playnite.Tests
         }
 
         [Fact]
+        public async Task FullQueueCannotPrecedeNextSnapshot()
+        {
+            using var first = new Peer();
+            using var next = new Peer(first.Name);
+            using var client = new IntegrationClient("test", first.Name);
+            var generation = 0;
+            client.StateChanged += state =>
+            {
+                if (state != IntegrationConnectionState.Connected) return;
+                if (++generation == 1)
+                {
+                    for (var i = 0; i < 65; ++i)
+                        client.Send(new IntegrationMessage("expired"));
+                }
+                else client.Send(new IntegrationMessage("playnite.state.sync"));
+            };
+            client.Start();
+            await first.AcceptHello();
+            first.Reply(Ack);
+            await next.AcceptHello();
+            next.Reply(Ack);
+            Assert.Equal("playnite.state.sync", IntegrationMessage.FromUtf8Json(await next.ReadFrame()).Type);
+        }
+
+        [Fact]
         public async Task StopInterruptsSendToAPeerThatStopsReading()
         {
             using var peer = new Peer();

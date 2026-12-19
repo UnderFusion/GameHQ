@@ -178,8 +178,8 @@ private slots:
 
         QCOMPARE(scanner->scanAll(), 4);
         const QHash<QString, QString> rows = library();
-        QCOMPARE(rows.value(QStringLiteral("one.png")), QStringLiteral("screenshot|Game One|GameHQ"));
-        QCOMPARE(rows.value(QStringLiteral("two.mp4")), QStringLiteral("video|Game Two|GameHQ"));
+        QCOMPARE(rows.value(QStringLiteral("one.png")), QStringLiteral("screenshot|Game One|Imported"));
+        QCOMPARE(rows.value(QStringLiteral("two.mp4")), QStringLiteral("video|Game Two|Imported"));
         QCOMPARE(rows.value(QStringLiteral("three.png")), QStringLiteral("screenshot|Loose Game|Imported"));
         // Directly in a root: no game folder to read, the shared fallback name.
         QCOMPARE(rows.value(QStringLiteral("four.png")),
@@ -222,9 +222,28 @@ private slots:
         const QHash<QString, QString> rows = library();
         QCOMPARE(rows.size(), 1);
         // The managed root is walked first, so it names the game and source.
-        QCOMPARE(rows.value(QStringLiteral("one.png")), QStringLiteral("screenshot|Game One|GameHQ"));
+        QCOMPARE(rows.value(QStringLiteral("one.png")), QStringLiteral("screenshot|Game One|Imported"));
         QCOMPARE(scanner->scanAll(), 0);
         QCOMPARE(db->listCaptures(QStringLiteral("all")).size(), 1);
+    }
+
+    void failedSliceIsRetriedOnceOnNextPass()
+    {
+        const QString root = path(QStringLiteral("Retry"));
+        QVERIFY(db->addWatchedFolder(root, QStringLiteral("Imported")));
+        QVERIFY(writeImage(root + QStringLiteral("/a.png")));
+        QVERIFY(writeImage(root + QStringLiteral("/b.png")));
+        QSqlQuery q(QSqlDatabase::database(QStringLiteral("gamehq")));
+        QVERIFY(q.exec(QStringLiteral("CREATE TRIGGER reject_second BEFORE INSERT ON captures "
+                                      "WHEN (SELECT count(*) FROM captures)=1 "
+                                      "BEGIN SELECT RAISE(ABORT,'fail'); END")));
+        auto result = scanner->reconcile({root}, 0);
+        QVERIFY(result.failed);
+        QCOMPARE(result.added, 0);
+        QVERIFY(db->listCaptures(QStringLiteral("all")).isEmpty());
+        QVERIFY(q.exec(QStringLiteral("DROP TRIGGER reject_second")));
+        QCOMPARE(scanner->scanAll(), 2);
+        QCOMPARE(scanner->scanAll(), 0);
     }
 
     void aCaptureDeletedInGameHqIsNotResurrected()

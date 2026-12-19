@@ -116,6 +116,7 @@ void ReplayCache::cleanProfile(const QString& path, bool all)
 
 void ReplayCache::sweep(bool urgent)
 {
+    SegmentLease::retryRetired();
     if (!ordinaryDirectory(m_root))
         return;
     const auto dirs = QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks;
@@ -140,14 +141,14 @@ bool ReplayCache::checkSpace(const std::function<qint64()>& available)
     constexpr qint64 MiB = 1024 * 1024;
     const qint64 free = available();
     if (m_paused) {
-        if (free >= 768 * MiB)
+        if (free >= m_reserve + 256 * MiB)
             m_paused = false;
-    } else if (free >= 0 && free < 512 * MiB) {
+    } else if (free >= 0 && free < m_reserve) {
         reapClosedWindows();
         sweep(true);
-        if (available() < 512 * MiB) {
+        if (available() < m_reserve) {
             retireParked();
-            m_paused = available() < 512 * MiB;
+            m_paused = available() < m_reserve;
         }
     }
     return !m_paused;

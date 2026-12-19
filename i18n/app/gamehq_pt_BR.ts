@@ -4886,6 +4886,11 @@ Para usar %1 também com %3, o GameHQ precisa alterar %2 de Pressionar para Pres
       <source>Restore all settings?</source>
       <translation>Restaurar todas as configurações?</translation>
     </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>Não foi possível salvar as configurações</translation>
+    </message>
     <message id="gamehq.settings.restore_category.message">
       <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>

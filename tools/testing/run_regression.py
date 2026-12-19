@@ -158,6 +158,7 @@ def load_ctest_cases(path: Path) -> dict[str, dict]:
         reason = None
         if entry.find("skipped") is not None:
             status = "skipped"
+            reason = entry.find("skipped").get("message") or entry.findtext("skipped") or "No reason recorded"
         elif failure is not None:
             reason = failure.get("message", "test failed")
             status = "timeout" if reason.casefold().startswith("timeout") else "failed"
@@ -188,6 +189,9 @@ def result_status(code: int, cases: dict, issues: list[str]) -> tuple[str, int]:
         return "timeout", code or 1
     if code:
         return "failed", code
+    if not cases or any(case.get("qt", {}).get(key) for case in cases.values()
+                        for key in ("failures", "errors")):
+        return "incomplete", 1
     if issues or statuses & {"not_run", "failed"}:
         return "incomplete", 1
     if "skipped" in statuses or any(case.get("qt", {}).get("skipped") for case in cases.values()):

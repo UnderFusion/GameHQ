@@ -4886,6 +4886,11 @@ Um %1 auch für %3 zu verwenden, muss GameHQ %2 von Drücken auf Kurz drücken �
       <source>Restore all settings?</source>
       <translation>Alle Einstellungen wiederherstellen?</translation>
     </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>Die Einstellungen konnten nicht gespeichert werden</translation>
+    </message>
     <message id="gamehq.settings.restore_category.message">
       <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>

@@ -152,6 +152,7 @@ bool SegmentRecorder::begin(int sourceWidth, int sourceHeight, int encodeWidth, 
     m_cacheDir = cacheDir;
     m_cacheHistory = history;
     m_segIndex = 0;
+    m_framesWritten = m_framesDropped = 0;
     m_originTime = -1;
     m_segStartPts = 0;
     m_lastSegPts  = -1;
@@ -227,11 +228,11 @@ void SegmentRecorder::restoreRing()
                 continue;
             // A segment an in-flight export still leases is never deleted and
             // keeps its place in the ring like any restored segment.
-            if (index < firstProbe && SegmentLease::removeIfUnleased(full))
+            if (index < firstProbe && SegmentLease::pruneForRestore(full))
                 continue;
             const qint64 ageSecs = nowSecs - QFileInfo(full).lastModified().toSecsSinceEpoch();
             if (m_cacheHistory != CacheHistory::ResumeLiveWindow
-                && ageSecs > staleSecs && SegmentLease::removeIfUnleased(full))
+                && ageSecs > staleSecs && SegmentLease::pruneForRestore(full))
                 continue;
             // A crash can leave an empty or truncated segment (the prepared
             // writer's file, a segment cut mid-write). The exporter refuses
@@ -761,13 +762,15 @@ void SegmentRecorder::closeSegment()
     m_writer->Release();
     m_writer = nullptr;
 
-    // A segment with no encoded samples (e.g. a near-static source starved this
-    // 5 s window of frames) fails with MF_E_SINK_NO_SAMPLES_PROCESSED and yields a
-    // junk file. Discard it so it can't poison a later concat.
-    if (FAILED(hrFin)) {
-        qWarning().nospace() << "SegmentRecorder: dropping empty segment "
-            << QDir(m_cacheDir).relativeFilePath(m_curPath)
-            << " (Finalize hr=0x" << Qt::hex << quint32(hrFin) << ")";
+    // A static scene may deliver no video. That neither loses footage nor
+    // proves recovery from a previous failure. Never append an audio-only file.
+    if (FAILED(hrFin) || !m_segVideoFrames) {
+        if (FAILED(hrFin) && (m_segVideoFrames || hrFin != MF_E_SINK_NO_SAMPLES_PROCESSED)) {
+            ++m_failedSegmentsInARow;
+            qWarning().nospace() << "SegmentRecorder: failed to finalize "
+                                 << QDir(m_cacheDir).relativeFilePath(m_curPath)
+                                 << " (hr=0x" << Qt::hex << quint32(hrFin) << ")";
+        }
         if (!m_curPath.isEmpty())
             QFile::remove(m_curPath);
         m_curPath.clear();
@@ -778,8 +781,7 @@ void SegmentRecorder::closeSegment()
     if (!m_curPath.isEmpty()) {
         m_segments.append(m_curPath);
         m_finalizedSizes.insert(m_curPath, QFileInfo(m_curPath).size());
-        if (m_segVideoFrames > 0)
-            m_lastClosedMediaPath = m_curPath;
+        m_lastClosedMediaPath = m_curPath;
     }
     // Keep the normal window plus leased snapshots; unrelated old files go.
     trimRing();
@@ -814,7 +816,9 @@ SegmentLease SegmentRecorder::snapshotForSave()
     closeSegment();
     // Older leased files can remain in m_segments, but are not part of a new
     // save. Acquire before reopening/returning to the worker event loop.
-    SegmentLease clip(m_segments.last(qMin(qsizetype(m_keepSegments), m_segments.size())), m_finalizedSizes);
+    SegmentLease clip;
+    if (!hasSegmentFailure())
+        clip = SegmentLease(m_segments.last(qMin(qsizetype(m_keepSegments), m_segments.size())), m_finalizedSizes);
     if (m_failedSegmentsInARow >= kMaxFailedSegmentsInARow) {
         m_active = false;
         return clip;
@@ -844,7 +848,7 @@ void SegmentRecorder::rollIfDue()
     closeSegment();
     if (m_failedSegmentsInARow >= kMaxFailedSegmentsInARow) {
         qCritical().noquote() << QStringLiteral(
-            "SegmentRecorder: %1 segments in a row failed to write - stopping the replay buffer")
+            "SegmentRecorder: %1 segments in a row failed to write or finalize - stopping the replay buffer")
             .arg(m_failedSegmentsInARow);
         m_active = false;
         return;
@@ -987,6 +991,7 @@ void SegmentRecorder::writeFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
         if (ok("WriteSample(video)", writeSample(DWORD(m_videoStream), sample))) {
             m_lastSegPts = segPts;
             ++m_segVideoFrames;
+            ++m_framesWritten;
             // Schedule-anchored cadence: advance by exactly one interval so
             // acceptance stays locked to the fps grid. After a source stall
             // (loading screen, static scene — WGC stops delivering frames),
@@ -1066,7 +1071,9 @@ void SegmentRecorder::writeEncodedFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
         stopEncoderReuse(m_encoder->failure());
         return;
     }
-    m_segDroppedFrames += m_encoder->droppedFrames() - droppedBefore;
+    const auto dropped = m_encoder->droppedFrames() - droppedBefore;
+    m_segDroppedFrames += dropped;
+    m_framesDropped += dropped;
     m_segInFlightPeak = std::max(m_segInFlightPeak, m_encoder->framesInFlight());
     m_lastSegPts = gpts - m_segStartPts;
     m_nextDuePts += m_frameInterval;
@@ -1113,10 +1120,12 @@ void SegmentRecorder::writeHeldVideo(long long nextSegPts)
     const long long gap = nextSegPts - m_heldVideoPts;
     m_heldVideo->SetSampleDuration(gap > 0 ? gap : m_frameInterval);
     if (m_writer && !m_segmentWriteFailed) {
-        if (ok("WriteSample(video passthrough)", writeSample(DWORD(m_videoStream), m_heldVideo)))
+        if (ok("WriteSample(video passthrough)", writeSample(DWORD(m_videoStream), m_heldVideo))) {
             ++m_segVideoFrames;
-        else
+            ++m_framesWritten;
+        } else {
             noteWriteFailure("video");
+        }
     }
     releaseHeldVideo();
 }
@@ -1330,6 +1339,8 @@ void SegmentRecorder::trimRing()
 
 bool SegmentRecorder::hasClosedMedia() const
 {
+    if (hasSegmentFailure())
+        return false;
     // A leased file older than the normal replay window is not in a new save.
     const qsizetype index = m_segments.lastIndexOf(m_lastClosedMediaPath);
     return index >= qMax(qsizetype(0), m_segments.size() - m_keepSegments);

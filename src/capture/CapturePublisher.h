@@ -46,6 +46,10 @@ QString companionPath(const QString& finalPath, const QString& dir, const QStrin
 // Where reservations are recorded (one path per line). Set once at startup,
 // before any capture service runs. Without a journal the sweep deletes nothing.
 void setOwnershipJournal(const QString& journalPath);
+// A finalized export can be recovered after interruption before the rename.
+// The journal records its identity, never just the destination name.
+void markFinalized(const Reservation& reservation);
+int recoverFinalized(const QString& root, bool publishFiles);
 // Removes .part files under `root` older than `maxAgeSecs` — what a crash or a
 // power cut leaves behind. Only files the ownership journal shows GameHQ
 // reserved are candidates, never one this process is still writing; any other

@@ -16,6 +16,7 @@ Item {
     readonly property bool open: root.index >= 0
     property int index: -1
     property int _modelRevision: 0
+    property int _beforeReset: -1
 
     readonly property var current: {
         root._modelRevision
@@ -98,7 +99,18 @@ Item {
 
     Connections {
         target: root.galleryModel
-        function onModelReset() { root._modelRevision += 1; root._clampIndex() }
+        function onModelAboutToBeReset() {
+            root._beforeReset = root.current.captureId || -1
+        }
+        function onModelReset() {
+            if (root.index >= 0) {
+                const row = root.galleryModel.rowForCapture(root._beforeReset)
+                if (row >= 0)
+                    root.index = row
+            }
+            root._modelRevision += 1
+            root._clampIndex()
+        }
         // Live disk sync inserts/removes rows around the open capture; shift
         // the index so the viewer keeps showing the same one.
         function onRowsInserted(parent, first, last) {

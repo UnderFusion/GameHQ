@@ -4,6 +4,15 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+## [0.8.3 Beta 2] - 2026-12-19
+
+- Replay settings show capture health, estimated disk usage and per-game recording presets.
+- Failed recordings no longer silently export older footage. Finished exports interrupted before publication can be recovered.
+- The gallery handles reused filenames, sorting and large selections more reliably and limits preview work while recording.
+- Settings, controller reconnects, Playnite synchronization and update verification have additional safeguards.
+
+[Beta 2 release notes](docs/releases/0.8.3-beta2.md)
+
 ## [0.8.3 Beta 1] - 2026-12-16
 
 - Replay cleanup retires closed sessions, limits retained history across windows, and removes abandoned segments from earlier runs.

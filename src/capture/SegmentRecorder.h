@@ -78,7 +78,7 @@ public:
     // Freeze the buffer for a save (Step 6): finalize the in-flight segment,
     // lease the newest chronological window covering ~lengthSeconds, and
     // immediately reopen a new segment so recording continues uninterrupted.
-    // Empty if inactive; the lease outlives this recorder if necessary.
+    // Empty if inactive or the latest footage was lost. Existing leases survive.
     SegmentLease snapshotForSave();
 
     // Feed one captured video frame. sampleTime100ns is a monotonic capture
@@ -121,14 +121,22 @@ public:
     // Restored files are not trusted as finalized media until this recording
     // has successfully closed a segment containing video samples.
     bool hasClosedMedia() const;
+    bool hasSegmentFailure() const { return m_failedSegmentsInARow != 0; }
     unsigned segmentCount() const { return m_segIndex + (m_writer ? 1 : 0); }
     bool hasAudio() const { return m_audioStream > 0; }
     // Audio was requested but the encoder rejected it, so segments are now
     // video-only. Callers that require audio must treat this as a failure.
+    quint64 framesWritten() const { return m_framesWritten; }
+    quint64 framesDropped() const { return m_framesDropped; }
+    qint64 audioDriftMs() const
+    {
+        return m_audioClockPts < 0 ? 0 : (m_audioClockPts - m_lastGlobalPts) / 10000;
+    }
     bool audioLost() const { return m_audioLost; }
 
 private:
     friend class TestSegmentRecorder;
+    friend class CaptureAcknowledgementTest;
     // Forward audio gaps longer than this are real silence and get zero-filled.
     static constexpr long long kAudioGapFill100ns = 1000000;   // 100 ms
     // Past this a gap is not silence to fill but a stall (sleep, a frozen
@@ -212,8 +220,8 @@ private:
     // A failed sample write leaves a hole the segment can never recover from
     // (missing video, or audio that drifts out of sync). The segment is
     // poisoned: the next roll comes at once and discards it, so it never
-    // reaches a clip. Consecutive poisoned segments stop the recorder, which
-    // the replay buffer state reports as failed.
+    // reaches a clip. Write and finalization failures share a retry budget.
+    // Only successfully closing new video restores readiness.
     static constexpr int kMaxFailedSegmentsInARow = 3;
     bool        m_segmentWriteFailed = false;
     int         m_failedSegmentsInARow = 0;
@@ -278,6 +286,8 @@ private:
     IMFSample*    m_heldVideo = nullptr;
     long long     m_heldVideoPts = 0;
     ID3D11Device* m_dev = nullptr;           // borrowed (pipeline owns)
+    quint64 m_framesWritten = 0;
+    quint64 m_framesDropped = 0;
     unsigned m_segDroppedFrames = 0;
     unsigned m_segInFlightPeak = 0;          // reused encoder: buffering peak, frames
     static std::atomic<bool> s_encoderReuse;

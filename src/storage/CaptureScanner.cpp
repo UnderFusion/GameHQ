@@ -184,7 +184,6 @@ void CaptureScanner::finishPass(bool full, const QVector<Root>& walkedRoots,
     job->scope = scope;
     job->result = result;
     job->delta.deferred = result.deferred;
-    job->index = m_db->captureIndex();
     continueApply(job);
 }
 
@@ -206,7 +205,7 @@ void CaptureScanner::continueApply(const std::shared_ptr<ApplyJob>& job)
         return;
     }
     Delta& delta = job->delta;
-    refreshMissing(m_db->captureIndex(), job->result, job->scope, delta);
+    refreshMissing(job->result, delta);
     m_asyncRunning = false;
     if (job->full) {
         qInfo() << "Scan: finished in the background," << delta.added << "new capture(s),"
@@ -308,31 +307,19 @@ CaptureScanner::Delta CaptureScanner::reconcile(const QStringList& rootPaths, qi
     return delta;
 }
 
-void CaptureScanner::refreshMissing(const QHash<QString, CaptureIndexEntry>& index,
-                                    const WalkResult& result, const QStringList& scope,
-                                    Delta& delta)
+void CaptureScanner::refreshMissing(const WalkResult& result, Delta& delta)
 {
+    // Only the worker's scoped observations carry evidence. A row inserted
+    // while the walk was running must not be hidden by that older snapshot.
     const QSet<QString> wasMissing = m_db->missingCaptureKeys();
     QStringList nowMissing;
     QStringList nowPresent;
-    for (auto it = index.cbegin(); it != index.cend(); ++it) {
-        if (it->deleted)
-            continue;
-        const QString& key = it.key();
-        if (!underAnyRoot(key, scope))
-            continue;
-        // A file the walk just saw is present; anything else (outside every
-        // root, moved portable package, offline drive) gets one stat, made on
-        // the worker for rows it knew about and here only for rows inserted
-        // since its snapshot.
-        const bool present = result.seen.contains(key) || result.presentElsewhere.contains(key)
-            || (!result.statted.contains(key) && QFileInfo::exists(Paths::repairMovedPath(key)));
-        const bool missing = wasMissing.contains(key);
-        if (!present && !missing)
+    for (const auto& key : result.statted)
+        if (!result.presentElsewhere.contains(key) && !wasMissing.contains(key))
             nowMissing.append(key);
-        else if (present && missing)
+    for (const auto& key : wasMissing)
+        if (result.seen.contains(key) || result.presentElsewhere.contains(key))
             nowPresent.append(key);
-    }
     delta.hidden += m_db->setCapturesMissing(nowMissing, true);
     delta.restored += m_db->setCapturesMissing(nowPresent, false);
 }
@@ -393,7 +380,8 @@ CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Root>& roots,
             capture.createdAt =
                 info.birthTime().isValid() ? info.birthTime().toUTC().toString(Qt::ISODate)
                                            : info.lastModified().toUTC().toString(Qt::ISODate);
-            capture.source = root.source;
+            // Location alone is not evidence that GameHQ produced this file.
+            capture.source = QStringLiteral("Imported");
             capture.thumbnail = ThumbnailService::ensureThumbnail(path, type, thumbnailsDir);
             foundKeys.insert(key);
             result.found.append(capture);
@@ -421,33 +409,44 @@ bool CaptureScanner::applySlice(ApplyJob& job, qint64 budgetMs)
         return true;
     QElapsedTimer timer;
     timer.start();
-    const bool batched = m_db->beginWriteBatch();
-    while (job.next < total) {
-        const qsizetype i = job.next++;
-        if (i < fixes) {
-            const auto& fix = job.result.thumbnailFixes.at(i);
-            m_db->setThumbnailForCapture(fix.first, fix.second);
-        } else {
-            const FoundCapture& capture = job.result.found.at(i - fixes);
-            // Committed by its own service or another pass meanwhile?
-            // insertCapture() also re-checks, for rows newer than the index.
-            if (job.index.contains(capture.key))
-                continue;
-            const int id = m_db->insertCapture(capture.path, capture.type, capture.game,
-                                               capture.createdAt, capture.source);
-            if (id < 0)
-                continue;
-            if (!capture.thumbnail.isEmpty())
-                m_db->setThumbnail(id, capture.thumbnail);
-            job.index.insert(capture.key, { capture.thumbnail, false });
-            ++job.delta.added;
+    qsizetype next = job.next;
+    int added = 0;
+    bool ok = m_db->beginWriteBatch();
+    if (ok) {
+        while (ok && next < total) {
+            const qsizetype i = next++;
+            if (i < fixes) {
+                const auto& fix = job.result.thumbnailFixes.at(i);
+                ok = m_db->setThumbnailForCapture(fix.first, fix.second);
+            } else {
+                const FoundCapture& capture = job.result.found.at(i - fixes);
+                const int id = m_db->insertCapture(capture.path, capture.type, capture.game,
+                                                   capture.createdAt, capture.source);
+                if (id < 0)
+                    ok = m_db->hasCapture(capture.path); // simultaneous publish or tombstone
+                else {
+                    ok = capture.thumbnail.isEmpty() || m_db->setThumbnail(id, capture.thumbnail);
+                    ++added;
+                }
+            }
+            if (budgetMs >= 0 && timer.elapsed() >= budgetMs)
+                break;
         }
-        if (budgetMs >= 0 && timer.elapsed() >= budgetMs)
-            break;
+        if (ok)
+            ok = m_db->commitWriteBatch();
+        else
+            m_db->rollbackWriteBatch();
     }
-    if (batched)
-        m_db->commitWriteBatch();
-    return job.next >= total;
+    if (!ok) {
+        qWarning() << "Scan: batch failed, leaving uncommitted files for the next scan";
+        job.delta.failed = true;
+        return true;
+    }
+    for (qsizetype i = job.next; i < qMin(next, fixes); ++i)
+        job.delta.repaired.append(job.result.thumbnailFixes.at(i).first);
+    job.next = next;
+    job.delta.added += added;
+    return next >= total;
 }
 
 int CaptureScanner::apply(const WalkResult& result, const QStringList& scope, Delta& delta)
@@ -455,9 +454,10 @@ int CaptureScanner::apply(const WalkResult& result, const QStringList& scope, De
     ApplyJob job;
     job.result = result;
     job.scope = scope;
-    job.index = m_db->captureIndex();
     applySlice(job, -1);
     delta.added += job.delta.added;
-    refreshMissing(job.index, result, scope, delta);
+    delta.failed = job.delta.failed;
+    delta.repaired = job.delta.repaired;
+    refreshMissing(result, delta);
     return job.delta.added;
 }

@@ -428,7 +428,7 @@ void UpdateService::onSucceeded(const ReleaseInfo &release, const QString &etag)
     if (!incomplete) {
         m_lastChecked = QDateTime::currentDateTimeUtc();
         Q_EMIT lastCheckedChanged();
-        if (!etag.isEmpty() && etag != m_etag) {
+        if (etag != m_etag) {
             m_etag = etag;
             Q_EMIT etagUpdated(etag);
         }

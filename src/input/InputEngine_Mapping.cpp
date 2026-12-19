@@ -205,6 +205,15 @@ QStringList InputEngine::steamAdvisedBoundControls() const
         m_runtime->effectiveBindings(QStringLiteral("controller"), m_lastControllerRoute));
 }
 
+bool InputEngine::changesMapping(const PlannedChain& plan, const MappingChainState* current,
+                                 const QVector<BindingResolver::Binding>& inherited)
+{
+    if (!current)
+        return !BindingResolver::chainTablesEqual(inherited, plan.table);
+    return current->owned != plan.install || current->source != plan.source
+        || current->presetId != plan.presetId || current->fingerprint != plan.fingerprint;
+}
+
 void InputEngine::refreshResolvedPreset()
 {
     if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
@@ -271,21 +280,14 @@ void InputEngine::refreshResolvedPreset()
     for (const PlannedChain& plan : plans) {
         const QString key = mappingChainKey(plan.group, plan.profile);
         const auto previousIt = m_mappingChains.constFind(key);
-        if (previousIt == m_mappingChains.cend()) {
+        const auto* current = previousIt == m_mappingChains.cend() ? nullptr : &previousIt.value();
+        QVector<BindingResolver::Binding> inherited;
+        if (!current) {
             firstPlans.append(plan);
             firstPlanKeys.insert(key);
-            const QVector<BindingResolver::Binding> served =
-                m_runtime->resolver().inheritedTable(plan.group, plan.profile);
-            if (!BindingResolver::chainTablesEqual(served, plan.table)) {
-                switches.append(plan);
-                switchKeys.insert(key);
-            }
-            continue;
+            inherited = m_runtime->resolver().inheritedTable(plan.group, plan.profile);
         }
-        if (previousIt->owned != plan.install
-            || previousIt->source != plan.source
-            || previousIt->presetId != plan.presetId
-            || previousIt->fingerprint != plan.fingerprint) {
+        if (changesMapping(plan, current, inherited)) {
             switches.append(plan);
             switchKeys.insert(key);
         }

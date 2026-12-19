@@ -118,8 +118,11 @@ void GitHubReleaseSource::handleReply(QNetworkReply *reply, const QString &ifNon
         return;
     }
 
+    // A later result cannot be revalidated with page one's token.
     if (page == 1)
         m_firstPageEtag = QString::fromUtf8(reply->rawHeader("ETag"));
+    else
+        m_firstPageEtag.clear();
 
     const QJsonArray releases = doc.array();
     const auto candidate = ReleaseCatalog::selectBest(releases, m_requestIncludeBetas);

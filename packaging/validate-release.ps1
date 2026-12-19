@@ -289,7 +289,7 @@ if (-not $SkipTests) {
     try {
         $env:PATH = "$($qt.CompilerBin);$($qt.Bin);$previousPath"
         Invoke-CandidateNativeTests -Root $root -BuildDirectory $buildRoot `
-            -TestPattern 'tst_(releasenotes|updatedownloader|updatepreflight|updateinstaller|updatertransaction)'
+            -RequiredTests @('tst_releasenotes','tst_updatedownloader','tst_updatepreflight','tst_updateinstaller','tst_updatertransaction')
         & (Join-Path $PSScriptRoot 'test-installer-language-acceptance.ps1') -SetupPath $setup
         if ($LASTEXITCODE -ne 0) { throw 'Installer localization acceptance failed.' }
     } finally { $env:PATH = $previousPath }

@@ -67,6 +67,7 @@ public:
 
     CaptureDeletionResult deleteCapture(GalleryModel* model, int row);
     CaptureDeletionResult deleteCaptures(GalleryModel* model, const QVariantList& rows);
+    void deleteConfirmed(QVariantList targets, std::function<void(CaptureDeletionResult)> finished);
     void openCapture(GalleryModel* model, int row) const;
     void showInFolder(GalleryModel* model, int row) const;
 
@@ -100,4 +101,5 @@ private:
     GalleryModel* m_overlayGallery;
     CaptureFileOps m_fileOps;
     std::unique_ptr<ThumbnailScheduler> m_thumbnails;
+    QObject m_deleteJobs;
 };

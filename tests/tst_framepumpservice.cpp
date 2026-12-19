@@ -1,4 +1,6 @@
 #include "capture/ReplayBufferState.h"
+#include "capture/FramePollPolicy.h"
+#include "capture/ReplayPerformance.h"
 #include "capture/ReplayBufferOwners.h"
 #include "capture/AudioSourcePolicy.h"
 
@@ -13,6 +15,98 @@ class TestFramePumpService : public QObject
 {
     Q_OBJECT
 private slots:
+    void repeatedGameSessions()
+    {
+        ReplayBufferState state;
+        for (int i = 0; i < 2000; ++i) {
+            const auto generation = state.requestStart(QString::number(i));
+            QVERIFY(state.confirm(generation, ReplayBufferState::Recording));
+            QVERIFY(state.confirm(generation, ReplayBufferState::Ready));
+            state.requestStop();
+            QVERIFY(!state.confirm(generation, ReplayBufferState::Recording));
+            QVERIFY(!state.canSave());
+        }
+    }
+
+    void interruptedCapture()
+    {
+        using namespace ReplayPerformance;
+        ReplayBufferState::AudioRearmBudget budget;
+        QCOMPARE(deviceRecovery(16, false, budget, 0), Recovery::Continue);
+        QCOMPARE(deviceRecovery(20000, false, budget, 20000), Recovery::Rebuild);
+        QCOMPARE(deviceRecovery(1000, true, budget, 21000), Recovery::Rebuild);
+        QCOMPARE(deviceRecovery(40000, false, budget, 61000), Recovery::Rebuild);
+        QCOMPARE(deviceRecovery(1000, true, budget, 62000), Recovery::Stop);
+        QCOMPARE(deviceRecovery(3600000, false, budget, 3662000), Recovery::Rebuild);
+        QVERIFY(FramePollPolicy::resizeSettled(true, 550));
+    }
+
+    void monitorRecording()
+    {
+        using namespace ReplayPerformance;
+        Health h;
+        for (int i = 0; i < 20; ++i)
+            QVERIFY(!h.observe(0, 0, true, 600));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!h.observe(30, 0, false, 600));
+        QVERIFY(h.observe(30, 0, false, 600));
+        QVERIFY(!h.observe(30, 1, true, 20));
+        for (int i = 2; i < 6; ++i)
+            QVERIFY(!h.observe(30, i, true, -300));
+        QVERIFY(h.observe(30, 6, true, -300));
+        QVERIFY(!h.observe(30, 7, true, -5));
+        QCOMPARE(reserve(14, 300, 5), 512 * MiB);
+        QVERIFY(reserve(500, 7200, 60) > 512 * MiB);
+        QVERIFY(estimate(20, 900, 5) > estimate(14, 900, 5));
+    }
+
+    void pollDeadlines()
+    {
+        using namespace FramePollPolicy;
+        QCOMPARE(screenshot(true, false, 299, false, -1, true), Screenshot::Wait);
+        QCOMPARE(screenshot(true, false, 300, false, -1, true), Screenshot::StillSession);
+        QCOMPARE(screenshot(true, false, 300, false, freshMs, true), Screenshot::StillSession);
+        QCOMPARE(screenshot(true, false, 200, false, 1999, true), Screenshot::CachedFrame);
+        QCOMPARE(screenshot(true, true, 300, true, 0, true), Screenshot::Wait);
+        QCOMPARE(screenshot(true, false, 300, false, 1, false), Screenshot::StillSession);
+        QCOMPARE(screenshot(false, false, 300, true, 0, false), Screenshot::Wait);
+        QVERIFY(!resizeSettled(false, 600));
+        QVERIFY(!resizeSettled(true, 499));
+        QVERIFY(resizeSettled(true, 500));
+    }
+    void queuedWorkerDelay_data()
+    {
+        QTest::addColumn<int>("steps");
+        QTest::addColumn<int>("delay");
+        QTest::newRow("access broker timeout") << 100 << 20;
+        QTest::newRow("audio endpoint retries") << 2 << 250;
+        QTest::newRow("idle worker") << 0 << 0;
+    }
+
+    void queuedWorkerDelay()
+    {
+        QFETCH(int, steps);
+        QFETCH(int, delay);
+        QThread thread;
+        auto* worker = new QObject;
+        worker->moveToThread(&thread);
+        connect(&thread, &QThread::finished, worker, &QObject::deleteLater);
+        QElapsedTimer clock;
+        qint64 screenshot = -1, stop = -1;
+        clock.start();
+        QMetaObject::invokeMethod(worker, [=] {
+            for (int i = 0; i < steps; ++i)
+                QThread::msleep(delay);
+        }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(worker, [&] { screenshot = clock.elapsed(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(worker, [&] { stop = clock.elapsed(); thread.quit(); }, Qt::QueuedConnection);
+        thread.start();
+        thread.wait();
+        qInfo() << "Simulated queued screenshot / stop (ms)" << screenshot << stop;
+        QVERIFY(screenshot >= steps * delay - 20);
+        QVERIFY(stop >= screenshot);
+    }
+
     void audioRearmsAreBoundedForCaptureAndEncoderFailures()
     {
         // One budget serves both failure kinds: a repeating AAC encoder drop

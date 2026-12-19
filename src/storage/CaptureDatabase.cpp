@@ -125,13 +125,74 @@ int CaptureDatabase::insertCapture(const QString& filePath, const QString& type,
     return q.lastInsertId().toInt();
 }
 
+bool CaptureDatabase::isListed(const QString& path) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT 1 FROM captures WHERE file_path=:p AND deleted_at IS NULL "
+                             "AND file_path NOT IN (SELECT file_path FROM temp.missing_captures)"));
+    q.bindValue(QStringLiteral(":p"), storedPathKey(path));
+    return q.exec() && q.next();
+}
+
+bool CaptureDatabase::thumbnailUnused(const QString& path) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT 1 FROM captures WHERE deleted_at IS NULL AND "
+                             "(thumbnail_path=:p COLLATE NOCASE OR file_path=:p COLLATE NOCASE "
+                             "OR thumbnail_path=:raw COLLATE NOCASE OR file_path=:raw COLLATE NOCASE) LIMIT 1"));
+    q.bindValue(QStringLiteral(":p"), storedPathKey(path));
+    q.bindValue(QStringLiteral(":raw"), path);
+    return q.exec() && !q.next() && !q.lastError().isValid();
+}
+
+int CaptureDatabase::publishCapture(const QString& path, const QString& type, const QString& game,
+                                    const QString& executable, const QString& thumbnail)
+{
+    SqlTransaction transaction(m_db);
+    if (!transaction.beginImmediate())
+        return -1;
+    const QString key = storedPathKey(path);
+    QSqlQuery q(m_db);
+    // Retire only a deleted identity. Rollback restores it if insertion fails.
+    for (const QString& sql : {
+             QStringLiteral("DELETE FROM captures WHERE file_path=:p AND deleted_at IS NOT NULL"),
+             QStringLiteral("DELETE FROM temp.missing_captures WHERE file_path=:p")}) {
+        q.prepare(sql);
+        q.bindValue(QStringLiteral(":p"), key);
+        if (!q.exec())
+            return -1;
+    }
+    q.prepare(QStringLiteral("SELECT id FROM captures WHERE file_path=:p AND deleted_at IS NULL"));
+    q.bindValue(QStringLiteral(":p"), key);
+    if (!q.exec())
+        return -1;
+    int id = q.next() ? q.value(0).toInt() : -1;
+    q.finish();
+    if (id < 0) {
+        id = insertCapture(path, type, game, QDateTime::currentDateTimeUtc().toString(Qt::ISODate),
+                           QStringLiteral("GameHQ"), executable);
+    } else {
+        // A scanner can reach the newly published file before the queued callback.
+        q.prepare(QStringLiteral("UPDATE captures SET source='GameHQ' WHERE id=:id"));
+        q.bindValue(QStringLiteral(":id"), id);
+        if (!q.exec())
+            return -1;
+    }
+    if (id <= 0 || (!thumbnail.isEmpty() && !setThumbnail(id, thumbnail)))
+        return -1;
+    return transaction.commit() ? id : -1;
+}
+
 bool CaptureDatabase::setFavorite(int captureId, bool favorite)
 {
     QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("UPDATE captures SET is_favorite = :f WHERE id = :id"));
+    q.prepare(QStringLiteral("UPDATE captures SET is_favorite = :f WHERE id = :id AND deleted_at IS NULL"));
     q.bindValue(QStringLiteral(":f"), favorite ? 1 : 0);
     q.bindValue(QStringLiteral(":id"), captureId);
-    return q.exec();
+    if (!q.exec() || q.numRowsAffected() != 1)
+        return false;
+    emit favoriteChanged(captureId, favorite);
+    return true;
 }
 
 bool CaptureDatabase::beginWriteBatch()

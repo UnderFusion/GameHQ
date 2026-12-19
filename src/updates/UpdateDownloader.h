@@ -2,6 +2,8 @@
 
 #include "updates/ReleaseInfo.h"
 
+#include <atomic>
+#include <memory>
 #include <QByteArray>
 #include <QFile>
 #include <QObject>
@@ -29,12 +31,13 @@ public:
 
     void start(const ReleaseInfo &release);
     void cancel();
-    bool isActive() const { return m_reply != nullptr; }
+    bool isActive() const { return m_reply != nullptr || bool(m_verifying); }
 
     static bool parseChecksum(const QByteArray &contents, const QString &expectedFileName,
                               QByteArray &digestOut, QString &errorOut);
     static bool verifyFile(const QString &path, const QByteArray &expectedDigest,
-                           QByteArray &actualDigestOut, QString &errorOut);
+                           QByteArray &actualDigestOut, QString &errorOut,
+                           const std::atomic_bool* cancelled = nullptr);
 
 Q_SIGNALS:
     void progressChanged(int percent);
@@ -74,5 +77,7 @@ private:
     qint64 m_maximumBytes = 0;
     qint64 m_expectedBytes = 0;
     int m_lastProgress = -1;
+    std::shared_ptr<std::atomic_bool> m_verifying;
+    void finishVerification(qint64 completedBytes, const QByteArray& actualDigest);
     bool m_cancelRequested = false;
 };

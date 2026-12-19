@@ -135,6 +135,29 @@ class TestGalleryScale : public QObject
     Q_OBJECT
 
 private slots:
+    void largeLibraryCommitStages()
+    {
+        Library lib;
+        QVERIFY(lib.open(50000));
+        QList<qint64> files, writes, mainUpdates, overlayUpdates;
+        QElapsedTimer timer;
+        for (int i = 0; i < 10; ++i) {
+            timer.start();
+            const auto path = lib.writeShot(QStringLiteral("stage%1.png").arg(i));
+            files.append(timer.restart());
+            const int id = lib.db->publishCapture(path, "screenshot", "Bench", {}, {});
+            QVERIFY(id > 0);
+            writes.append(timer.restart());
+            lib.desktop->addCapture(id);
+            mainUpdates.append(timer.restart());
+            lib.overlay->addCapture(id);
+            overlayUpdates.append(timer.elapsed());
+        }
+        QCOMPARE(lib.desktop->rowCount(), 50010);
+        qInfo() << "50k stages (ms) file" << files << "database" << writes
+                << "main" << mainUpdates << "overlay" << overlayUpdates;
+    }
+
     void commitCost_data()
     {
         QTest::addColumn<int>("rows");
@@ -155,6 +178,24 @@ private slots:
         const QVector<CaptureRecord> all = lib.db->listCaptures(QStringLiteral("all"));
         const qint64 listMs = t.elapsed();
         QCOMPARE(all.size(), rows);
+
+        QList<int> paths;
+        for (int i = 0; i < qMin(rows, 10000); ++i)
+            paths.append(all.at(i).id);
+        t.restart();
+        int resolved = 0;
+        for (int id : paths)
+            resolved += lib.desktop->rowForCapture(id) >= 0;
+        const qint64 lookupUs = t.nsecsElapsed() / 1000;
+        QCOMPARE(resolved, paths.size());
+        QList<qint64> indexUs;
+        for (int i = 0; i < 5; ++i) {
+            t.restart();
+            const auto snapshot = lib.db->captureIndex();
+            indexUs.append(t.nsecsElapsed() / 1000);
+            QCOMPARE(snapshot.size(), rows);
+        }
+        qInfo() << "Rows" << rows << "index us" << indexUs << "lookup us" << lookupUs;
 
         const qint64 before = privateBytes();
         t.restart();

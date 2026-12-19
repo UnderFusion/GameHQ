@@ -142,7 +142,11 @@ private slots:
         // A stick-only report after the edge still merges into it.
         push(q, dsReport(135, 128, 0));
         QCOMPARE(q.pendingCount(), kCap);
-        const auto out = q.takeAll();
+        bool lost = false;
+        const auto out = q.takeAll(&lost);
+        QVERIFY(lost);
+        q.takeAll(&lost);
+        QVERIFY(!lost);
         QCOMPARE(out.size(), kCap);
         // The newest entries survive, still alternating and in order; the
         // last one is the final release with the latest stick sample.

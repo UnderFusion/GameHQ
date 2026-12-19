@@ -8,6 +8,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include "core/MediaIdentity.h"
 
 QString GalleryModel::formattedDate(const QString& isoDate)
 {
@@ -15,11 +16,34 @@ QString GalleryModel::formattedDate(const QString& isoDate)
     return dateTime.isValid() ? QLocale().toString(dateTime, QLocale::ShortFormat) : isoDate;
 }
 
-GalleryModel::GalleryModel(CaptureDatabase* db, QObject* parent)
+GalleryModel::GalleryModel(CaptureDatabase* db, QObject* parent, Load load)
     : QAbstractListModel(parent)
     , m_db(db)
 {
-    refresh();
+    const auto invalidateRows = [this] { m_rowsById.clear(); };
+    connect(this, &GalleryModel::rowsInserted, this, invalidateRows);
+    connect(this, &GalleryModel::rowsRemoved, this, invalidateRows);
+    connect(this, &GalleryModel::modelReset, this, invalidateRows);
+    connect(m_db, &CaptureDatabase::favoriteChanged, this, [this](int id, bool favorite) {
+        for (int row = 0; row < m_items.size(); ++row) {
+            if (m_items.at(row).id != id)
+                continue;
+            if (m_category == QLatin1String("favorites") && !favorite) {
+                beginRemoveRows({}, row, row);
+                m_items.removeAt(row);
+                endRemoveRows();
+            } else {
+                m_items[row].isFavorite = favorite;
+                emit dataChanged(index(row), index(row), { FavoriteRole });
+            }
+            return;
+        }
+        if (favorite && m_category == QLatin1String("favorites"))
+            addCapture(id);
+    });
+    m_deferred = load == Load::OnFirstFilter;
+    if (!m_deferred)
+        refresh();
 }
 
 int GalleryModel::rowCount(const QModelIndex& parent) const
@@ -39,7 +63,11 @@ QVariant GalleryModel::data(const QModelIndex& index, int role) const
     case GameNameRole:  return r.gameName;
     case DateTextRole:  return formattedDate(r.createdAt);
     case FavoriteRole:  return r.isFavorite;
-    case ThumbnailRole: return r.thumbnailPath;
+    case ThumbnailRole: {
+        const auto revision = m_thumbnailRevision.value(r.id);
+        return revision && !r.thumbnailPath.isEmpty()
+            ? r.thumbnailPath + QStringLiteral("?v=%1").arg(revision) : r.thumbnailPath;
+    }
     case SourceRole:    return r.source;
     }
     return {};
@@ -69,6 +97,7 @@ void GalleryModel::setFilter(const QString& category, int gameId)
 
 void GalleryModel::refresh()
 {
+    m_deferred = false;
     beginResetModel();
     m_items = m_db->listCaptures(m_category, m_gameId);
     endResetModel();
@@ -76,6 +105,8 @@ void GalleryModel::refresh()
 
 void GalleryModel::sync()
 {
+    if (m_deferred)
+        return;
     const QVector<CaptureRecord> next = m_db->listCaptures(m_category, m_gameId);
     QSet<int> nextIds;
     for (const CaptureRecord& r : next)
@@ -149,6 +180,8 @@ void GalleryModel::retranslate()
 
 void GalleryModel::addCapture(int captureId)
 {
+    if (m_deferred)
+        return;
     for (const CaptureRecord& r : m_items) {
         if (r.id == captureId)
             return;
@@ -176,6 +209,21 @@ void GalleryModel::addCapture(int captureId)
     }
 }
 
+void GalleryModel::refreshThumbnails(const QStringList& paths)
+{
+    if (paths.isEmpty())
+        return;
+    const QSet<QString> repaired(paths.cbegin(), paths.cend());
+    for (int i = 0; i < m_items.size(); ++i) {
+        auto& row = m_items[i];
+        if (!repaired.contains(row.filePath))
+            continue;
+        row.thumbnailPath = m_db->thumbnailForCapture(row.filePath);
+        m_thumbnailRevision.insert(row.id, ++m_revision);
+        emit dataChanged(index(i), index(i), {ThumbnailRole});
+    }
+}
+
 void GalleryModel::setThumbnail(int captureId, const QString& thumbnailPath)
 {
     for (int row = 0; row < m_items.size(); ++row) {
@@ -195,15 +243,8 @@ void GalleryModel::toggleFavorite(int row)
 {
     if (row < 0 || row >= m_items.size())
         return;
-    CaptureRecord& r = m_items[row];
-    if (!m_db->setFavorite(r.id, !r.isFavorite))
-        return;
-    r.isFavorite = !r.isFavorite;
-    const QModelIndex idx = index(row);
-    emit dataChanged(idx, idx, { FavoriteRole });
-    // A favorites view must drop unfavorited rows immediately.
-    if (m_category == QLatin1String("favorites") && !r.isFavorite)
-        refresh();
+    const auto& item = m_items.at(row);
+    m_db->setFavorite(item.id, !item.isFavorite);
 }
 
 const CaptureRecord* GalleryModel::record(int row) const
@@ -211,6 +252,49 @@ const CaptureRecord* GalleryModel::record(int row) const
     if (row < 0 || row >= m_items.size())
         return nullptr;
     return &m_items.at(row);
+}
+
+int GalleryModel::rowForCapture(int id) const
+{
+    if (m_rowsById.isEmpty()) {
+        m_rowsById.reserve(m_items.size());
+        for (int i = 0; i < m_items.size(); ++i)
+            m_rowsById.insert(m_items.at(i).id, i);
+    }
+    return m_rowsById.value(id, -1);
+}
+
+QVariantList GalleryModel::deletionTargets(const QVariantList& rows) const
+{
+    QVariantList targets;
+    for (const auto& value : rows) {
+        bool ok;
+        const auto* r = record(value.toInt(&ok));
+        if (!ok || !r)
+            continue;
+        const auto identity = MediaIdentity::snapshot(r->filePath);
+        if (!identity.isEmpty())
+            targets.append(QVariantMap{{"id", r->id}, {"file", r->filePath}, {"identity", identity}});
+    }
+    return targets;
+}
+
+QVariantList GalleryModel::confirmedRows(const QVariantList& targets) const
+{
+    QSet<int> seen;
+    QVariantList confirmed;
+    for (const auto& target : targets) {
+        const auto map = target.toMap();
+        const int row = rowForCapture(map.value("id").toInt());
+        const auto* r = record(row);
+        const auto expected = map.value("identity").toString();
+        if (r && !seen.contains(r->id) && r->filePath == map.value("file").toString() && !expected.isEmpty()
+            && expected == MediaIdentity::snapshot(r->filePath)) {
+            confirmed.append(row);
+            seen.insert(r->id);
+        }
+    }
+    return confirmed;
 }
 
 int GalleryModel::rowOf(const QString& filePath) const
@@ -230,12 +314,13 @@ QVariantMap GalleryModel::get(int row) const
     if (!r)
         return {};
     return {
+        { QStringLiteral("captureId"),   r->id },
         { QStringLiteral("filePath"),    r->filePath },
         { QStringLiteral("fileUrl"),     QUrl::fromLocalFile(r->filePath) },
         { QStringLiteral("captureType"), r->type },
         { QStringLiteral("gameName"),    r->gameName },
         { QStringLiteral("dateText"),    formattedDate(r->createdAt) },
         { QStringLiteral("favorite"),    r->isFavorite },
-        { QStringLiteral("thumbnail"),   r->thumbnailPath },
+        { QStringLiteral("thumbnail"),   data(index(row), ThumbnailRole) },
     };
 }

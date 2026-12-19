@@ -478,6 +478,24 @@ private slots:
         QVERIFY(!readFile().contains(key));
     }
 
+    void rejectedEditCannotLeakIntoNextSave()
+    {
+        const auto path = m_dir.filePath(QStringLiteral("edit.json"));
+        ConfigManager cfg(path);
+        const auto key = QStringLiteral("ui.window_width");
+        cfg.setValue(key, 777);
+        QVERIFY(QDir().mkpath(path));
+        QStringList changed;
+        QVERIFY(!cfg.saveEdit([&] { cfg.resetAll(); }, changed));
+        QCOMPARE(cfg.value(key).toInt(), 777);
+        QVERIFY(QDir().rmdir(path));
+        QVERIFY(cfg.saveEdit([&] { cfg.setValue(key, 777); }, changed));
+        QVERIFY(changed.isEmpty());
+        ConfigManager reopened(path);
+        QVERIFY(reopened.load());
+        QCOMPARE(reopened.value(key).toInt(), 777);
+    }
+
     void aFailedSaveKeepsTheChangePending()
     {
         // The target path is a directory: every write fails.

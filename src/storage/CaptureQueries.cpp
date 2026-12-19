@@ -26,16 +26,26 @@ CaptureRecord recordFromQuery(const QSqlQuery& q, const Paths::MovedPathRepairer
 }
 } // namespace
 
+// Legacy local timestamps have no zone. Interpret them using this machine's
+// local rules. Explicit offsets identify the instant even across DST folds.
+static QString captureInstant()
+{
+    return QStringLiteral(
+        "COALESCE(CASE WHEN length(c.created_at)=19 THEN "
+        "strftime('%Y-%m-%dT%H:%M:%fZ',c.created_at,'utc') ELSE "
+        "strftime('%Y-%m-%dT%H:%M:%fZ',c.created_at) END,c.created_at)");
+}
+
 QVector<CaptureRecord> CaptureQueries::listCaptures(const QSqlDatabase& db,
                                                     const QString& category,
                                                     int gameId, int onlyId)
 {
     QString sql = QStringLiteral(
         "SELECT c.id, c.file_path, c.type, c.game_id, g.display_name, "
-        "       c.created_at, c.is_favorite, c.thumbnail_path, c.source "
+        "       %1 AS instant, c.is_favorite, c.thumbnail_path, c.source "
         "FROM captures c LEFT JOIN games g ON g.id = c.game_id "
         "WHERE c.deleted_at IS NULL "
-        "AND c.file_path NOT IN (SELECT file_path FROM temp.missing_captures)");
+        "AND c.file_path NOT IN (SELECT file_path FROM temp.missing_captures)").arg(captureInstant());
     if (category == QLatin1String("favorites"))
         sql += QStringLiteral(" AND c.is_favorite = 1");
     else if (category == QLatin1String("screenshots"))
@@ -46,9 +56,7 @@ QVector<CaptureRecord> CaptureQueries::listCaptures(const QSqlDatabase& db,
         sql += QStringLiteral(" AND c.game_id = :game");
     if (onlyId >= 0)
         sql += QStringLiteral(" AND c.id = :id");
-    // id breaks timestamp ties so the order is the same on every query;
-    // idx_captures_created carries the rowid, so no extra sort is needed.
-    sql += QStringLiteral(" ORDER BY c.created_at DESC, c.id DESC");
+    sql += QStringLiteral(" ORDER BY instant DESC, c.id DESC");
     if (category == QLatin1String("recent") && onlyId < 0)
         sql += QStringLiteral(" LIMIT %1").arg(kRecentLimit);
 
@@ -128,11 +136,11 @@ QVector<GameEntry> CaptureQueries::listGames(const QSqlDatabase& db)
     QVector<GameEntry> out;
     QSqlQuery q(QStringLiteral(
         "SELECT g.id, g.display_name, g.icon_path, g.executable_path, "
-        "MAX(c.created_at) AS last_used FROM games g "
+        "MAX(%1) AS last_used FROM games g "
         "JOIN captures c ON c.game_id = g.id AND c.deleted_at IS NULL "
         "AND c.file_path NOT IN (SELECT file_path FROM temp.missing_captures) "
         "GROUP BY g.id, g.display_name, g.icon_path, g.executable_path "
-        "ORDER BY last_used DESC"), db);
+        "ORDER BY last_used DESC, g.id DESC").arg(captureInstant()), db);
     const Paths::MovedPathRepairer paths;
     while (q.next())
         out.append({ q.value(0).toInt(), q.value(1).toString(), paths.repair(q.value(2).toString()),

@@ -59,7 +59,15 @@ DualSenseDevice::DualSenseDevice(QObject* parent)
             if (!queue->push(report, key))
                 return;   // a drain is already queued and will take this one
             QMetaObject::invokeMethod(this, [this, readerId, queue] {
-                const QVector<QByteArray> reports = queue->takeAll();
+                bool lost = false;
+                const auto reports = queue->takeAll(&lost);
+                if (lost) {
+                    onHidOverflow(readerId);
+                    // Intermediate reports may include half a gesture.
+                    if (!reports.isEmpty())
+                        onHidReport(readerId, reports.last());
+                    return;
+                }
                 for (const QByteArray& r : reports)
                     onHidReport(readerId, r);
             }, Qt::QueuedConnection);

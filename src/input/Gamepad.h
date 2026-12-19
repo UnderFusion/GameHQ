@@ -117,6 +117,7 @@ public:
     }
 
 signals:
+    void inputInterrupted();
     // Canonical backend events consumed by the binding runtime.
     void controlPressed(const QString& controlId, int family,
                         const QString& backend, const QString& fingerprint,

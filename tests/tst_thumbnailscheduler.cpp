@@ -173,6 +173,31 @@ private slots:
         QVERIFY(QFile::exists(junk));   // the original is never touched
     }
 
+    void recordingBudgetAndDeferredGallery()
+    {
+        QCOMPARE(ThumbnailScheduler::workerLimit(false, 200), 1);
+        QCOMPARE(ThumbnailScheduler::workerLimit(true, 4096), 1);
+        QCOMPARE(ThumbnailScheduler::workerLimit(false, 4096), 2);
+        CaptureDatabase db(file("gallery.db"));
+        QVERIFY(db.open());
+        GalleryModel gallery(&db);
+        GalleryModel overlay(&db, nullptr, GalleryModel::Load::OnFirstFilter);
+        CaptureLibraryService service(&db, &gallery, &overlay, CaptureFileOps::systemOps());
+        service.thumbnails()->setRecording(true);
+        for (int i = 0; i < 3; ++i) {
+            const auto shot = writeImage(file(QStringLiteral("shot%1.png").arg(i)), 32, 800, Qt::blue);
+            QCOMPARE(service.commitCapture(shot, QStringLiteral("screenshot"), QStringLiteral("Game")),
+                     CaptureCommitOutcome::Indexed);
+        }
+        QCOMPARE(service.thumbnails()->peakActiveJobs(), 1);
+        overlay.sync();
+        QCOMPARE(overlay.rowCount(), 0);
+        overlay.setFilter(QStringLiteral("all"));
+        QCOMPARE(overlay.rowCount(), 3);
+        service.thumbnails()->setRecording(false);
+        QTRY_COMPARE(service.thumbnails()->activeJobs(), 0);
+    }
+
     void workersAndQueueStayBounded()
     {
         ControlledDecoder dec;

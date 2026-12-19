@@ -1,3 +1,20 @@
+# Only these fixtures use the same storage sources and production definitions.
+add_library(gamehq_library_storage OBJECT
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
+    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+target_include_directories(gamehq_library_storage PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated")
+target_link_libraries(gamehq_library_storage PRIVATE gamehq_input_values gamehq_paths Qt6::Sql Qt6::Widgets)
+gamehq_enable_warnings(gamehq_library_storage)
+
 gamehq_add_test(tst_gamerowrepair
     tst_gamerowrepair.cpp
     "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp")
@@ -22,17 +39,7 @@ set_tests_properties(tst_gameiconcache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=w
 
 gamehq_add_test(tst_captureiconrefresh
     tst_captureiconrefresh.cpp
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_captureiconrefresh PRIVATE
     gamehq_input_values gamehq_paths Qt6::Sql Qt6::Gui Qt6::Widgets)
 
@@ -47,17 +54,7 @@ gamehq_add_test(tst_capturelibrarydeletion
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_capturelibrarydeletion PRIVATE gamehq_input_values gamehq_paths)
 # ThumbnailService pulls ReplayExporter in for video thumbnails, which needs
 # the Media Foundation import libraries even though no test decodes a clip.
@@ -75,17 +72,7 @@ gamehq_add_test(tst_capturecommitoutcome
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_capturecommitoutcome PRIVATE
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
@@ -101,17 +88,7 @@ gamehq_add_test(tst_thumbnailscheduler
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_thumbnailscheduler PRIVATE
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
@@ -127,17 +104,7 @@ gamehq_add_test(tst_galleryscale
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_galleryscale PRIVATE
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 psapi mfplat mfreadwrite mfuuid mf)
@@ -152,17 +119,7 @@ gamehq_add_test(tst_capturefilesync
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_capturefilesync PRIVATE
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
@@ -182,17 +139,7 @@ gamehq_add_test(tst_capturescanner
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayExporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/Fmp4Index.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_capturescanner PRIVATE
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets ole32 mfplat mfreadwrite mfuuid mf)
@@ -205,16 +152,6 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/capturescanner/portable.flag" CO
 
 gamehq_add_test(tst_capturedatabaserepair
     tst_capturedatabaserepair.cpp
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    $<TARGET_OBJECTS:gamehq_library_storage>)
 target_link_libraries(tst_capturedatabaserepair PRIVATE
     gamehq_input_values gamehq_paths Qt6::Sql Qt6::Gui Qt6::Widgets)

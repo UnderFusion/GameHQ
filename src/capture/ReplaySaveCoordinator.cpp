@@ -79,6 +79,10 @@ SegmentLease FramePumpWorker::freezeRing(const QString& saveId)
     snapshotTimer.start();
     SegmentLease lease = m_pipe->recorder->snapshotForSave();
     checkReplayReadiness();
+    if (m_pipe->recorder->hasSegmentFailure()) {
+        emit clipFailed(m_pipe->gameName, ReplayBufferState::saveRejection(ReplayBufferState::Failed));
+        return {};
+    }
     const QStringList& segs = lease.paths();
     qInfo().noquote() << QStringLiteral("ReplaySave[%1]: frozen segments=%2 elapsedMs=%3")
                              .arg(saveId).arg(segs.size()).arg(snapshotTimer.elapsed());
@@ -176,6 +180,7 @@ void FramePumpWorker::runExport(SegmentLease lease,
                     qWarning() << "ReplaySave: finalized segment changed during export" << saveId;
                     return;
                 }
+                CapturePublisher::markFinalized(reservation);
                 QString publishError;
                 result->ok = CapturePublisher::publish(reservation, &publishError);
                 if (!result->ok)
