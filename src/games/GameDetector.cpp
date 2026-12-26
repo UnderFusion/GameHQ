@@ -17,13 +17,17 @@
 #include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThreadPool>
 
 #include <windows.h>
 #include <tlhelp32.h>
 #include <winver.h>
 
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <iterator>
+#include <mutex>
 #include <unordered_map>
 
 namespace
@@ -580,17 +584,9 @@ integration::ReportedProcess lookupReportedProcess(quint32 pid)
     return facts;
 }
 
-// Every running process with its parent and, where readable, its executable,
-// for the folder-only launch match (#43 hardening). current() asks on every
-// capture tick, so one listing serves all callers for a second.
-QList<integration::RunningProcess> listRunningProcesses()
+// Opens every process on the PC, so never on the GUI thread.
+QList<integration::RunningProcess> readRunningProcesses()
 {
-    static QMutex cacheLock;
-    static QElapsedTimer age;
-    static QList<integration::RunningProcess> cached;
-    QMutexLocker locker(&cacheLock);
-    if (age.isValid() && age.elapsed() < 1000)
-        return cached;
     QList<integration::RunningProcess> processes;
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot != INVALID_HANDLE_VALUE) {
@@ -611,9 +607,58 @@ QList<integration::RunningProcess> listRunningProcesses()
         }
         CloseHandle(snapshot);
     }
-    cached = processes;
-    age.start();
-    return cached;
+    return processes;
+}
+
+struct ProcessListCache
+{
+    ProcessListCache() { pool.setObjectName(QStringLiteral("GameHQ process list")); }
+    std::mutex mutex;
+    std::condition_variable updated;
+    QList<integration::RunningProcess> processes;
+    QElapsedTimer age;
+    bool updating = false;
+    QThreadPool pool;
+};
+
+// Every running process with its parent and, where readable, its executable,
+// for the folder-only launch match (#43 hardening). current() asks on every
+// capture tick, so one listing serves all callers for a second and is then
+// renewed on a worker thread while the callers keep using it. Only a listing
+// too old to trust is waited for, and briefly; without one there is no match,
+// and the next tick asks again.
+QList<integration::RunningProcess> listRunningProcesses()
+{
+    constexpr qint64 kRenewAfterMs = 1000;
+    constexpr qint64 kTooOldMs = 5000;
+    constexpr auto kWait = std::chrono::milliseconds(100);
+    // Heap-allocated and never freed, like the Steam index: a listing may still
+    // be running while static destructors run at exit.
+    static ProcessListCache& cache = *new ProcessListCache;
+
+    std::unique_lock<std::mutex> lock(cache.mutex);
+    const auto olderThan = [](qint64 ms) {
+        return !cache.age.isValid() || cache.age.elapsed() >= ms;
+    };
+    if (olderThan(kRenewAfterMs) && !cache.updating) {
+        cache.updating = true;
+        cache.pool.start([] {
+            QList<integration::RunningProcess> processes = readRunningProcesses();
+            {
+                std::lock_guard<std::mutex> guard(cache.mutex);
+                cache.processes = std::move(processes);
+                cache.age.start();
+                cache.updating = false;
+            }
+            cache.updated.notify_all();
+        });
+    }
+    if (olderThan(kTooOldMs)) {
+        cache.updated.wait_for(lock, kWait, [] { return !cache.updating; });
+        if (olderThan(kTooOldMs))
+            return {};
+    }
+    return cache.processes;
 }
 
 // current() runs on every capture tick; log only when the outcome changes.
@@ -863,6 +908,11 @@ bool GameDetector::canRetainBehindPauseMenu(const ForegroundGame& menu,
                                            const ConfigManager* config)
 {
     return menu.isPlaynitePauseMenu && canRetainCaptureTarget(target, config);
+}
+
+bool GameDetector::isConfirmedGame(const ForegroundGame& g)
+{
+    return g.valid && g.hasExternalIdentity;
 }
 
 bool GameDetector::shouldCapture(const ForegroundGame& g, const ConfigManager* config)

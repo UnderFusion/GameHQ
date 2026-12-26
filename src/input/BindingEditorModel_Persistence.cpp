@@ -342,7 +342,7 @@ void BindingEditorModel::reloadAndRefresh()
 {
     if (m_reloadRuntime)
         m_reloadRuntime();
-    rebuildRows();
+    invalidateRows();
 }
 
 void BindingEditorModel::refreshAfterWrite()
@@ -351,7 +351,7 @@ void BindingEditorModel::refreshAfterWrite()
         // The sink's transaction published the change and asked the engine for
         // the route-scoped cpo-p05 switch. Nothing here reads binding_overrides,
         // so the editor only rebuilds its view (review blocker 3).
-        rebuildRows();
+        invalidateRows();
         return;
     }
     reloadAndRefresh();

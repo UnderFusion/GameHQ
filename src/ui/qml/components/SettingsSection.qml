@@ -26,6 +26,7 @@ Rectangle {
     readonly property var focusedItem: Window.window ? Window.window.activeFocusItem : null
     readonly property bool controllerFocused: Window.window
                                               && Window.window.usingGamepad
+                                              && Theme.focusVisible(Window.window)
                                               && containsItem(focusedItem)
 
     function containsItem(item) {

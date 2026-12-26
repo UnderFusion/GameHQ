@@ -4,6 +4,41 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+- Mouse, keyboard and controller share one position in the gallery window. A click selects without the blue frame, and the next key or controller move continues from the last click. Hovering a capture no longer moves the selection.
+- The sidebar cursor stays on its row when a game starts or quits instead of jumping to another entry.
+- Themes show their own window background again, such as the purple fade and fine lines of Synthwave.
+- Repeated replay saves keep more of the requested history. Resizing a window that then stands still no longer freezes the previous picture into the recording.
+- Interrupted imports preserve a newly created profile. A failed update backup leaves the live library untouched.
+- Disconnecting a controller leaves gestures on other controllers alone. Late Telegram replies cannot complete a different share.
+
+### Fixed
+
+- Screenshots are added to the gallery and confirmed on screen again. 0.8.3 Beta 2 saved the file but did neither. Beta 2 screenshots listed as imported can be deleted in GameHQ again when its log proves it took them.
+- Replay keeps recording, and keeps its footage, while the picture stands still. Repeated recording failures wait longer between tries. Desktop sound follows a change of the Windows output, and windows with an odd size no longer risk a slanted picture.
+- Importing a portable profile works again for profiles opened by recent versions, including controller presets.
+- Rolling back a failed update cannot leave a database journal beside the restored library. An interrupted update is recovered even without its download, and another update can be installed right after updating.
+- Disconnecting a controller while holding a button no longer triggers that button. Switching between two PlayStation controllers, changing focus and using several controllers no longer lose, repeat or invent presses.
+- Extra controller buttons and mouse shortcuts in a preset work after setup, after a restart and when presets change.
+- Clicks in About, other dialogs and the update banner no longer reach the settings behind them. Tab stays inside a dialog and focus returns when it closes.
+- The overlay game list scrolls and always highlights the game being shown. Alt+F4 in the overlay or viewer cleans up like the normal close.
+- Advanced settings show the real folder, capture and HDR state, and Help shows your current shortcuts.
+- Captures return when a disconnected drive comes back, failed thumbnails are not retried until the file changes, renaming a folder by letter case keeps one entry per capture, and a large delete finishes after changing the filter.
+- Unfinished Telegram sign-ins close by themselves, a cancelled one no longer ends the next, and share destinations that cannot be loaded show why and can be retried.
+
+### Performance
+
+- GameHQ backs up the library and removes thousands of unused game entries left by browser titles, and no longer adds new ones.
+- Without a game in front, GameHQ no longer inspects every running program every 1.5 seconds. While you play, it no longer writes to its database on every check.
+- Large libraries open without rewriting every entry, and filtering no longer checks every file on disk.
+- Recording copies only the frames it needs, does not wait for the graphics card on every frame, and resumes without reopening stored footage.
+- The hidden overlay releases its large images, and unneeded controller polling slows down.
+
+### Accessibility and diagnostics
+
+- Buttons, tiles and settings announce their name, role and state to screen readers. Enter opens the sidebar language list.
+- Freeze warnings in the log name the work that was running, and repeated short ones are summarised.
+- Release checks fail when a critical test is skipped or the source has uncommitted changes.
+
 ## [0.8.3 Beta 2] - 2026-12-19
 
 - Replay settings show capture health, estimated disk usage and per-game recording presets.

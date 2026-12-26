@@ -313,8 +313,13 @@ bool BindingRuntime::release(const QString& group, const QString& profile,
     }
     const auto it = m_pressContexts.constFind(group + QChar(0x1f) + profile
                                               + QChar(0x1f) + trigger);
-    if (it == m_pressContexts.cend())
+    if (it == m_pressContexts.cend()) {
+        // The route was invalidated since the press. No pattern is left to end,
+        // but the button is up: still counting it as down would make the next
+        // mapping switch gate it and swallow the user's next press.
+        m_recognizer.notePhysicalRelease(group, profile, trigger);
         return false;
+    }
     return m_recognizer.release(*it, trigger);
 }
 
@@ -462,6 +467,16 @@ void BindingRuntime::invalidateGestureStateFor(const QString& deviceGroup,
             ++it;
     }
     m_relations.remove(deviceGroup + QLatin1Char('\x1f') + deviceProfile);
+}
+
+void BindingRuntime::cancelLostRoute(const QString& deviceGroup, const QString& deviceProfile)
+{
+    const QStringList down = downControls(deviceGroup, deviceProfile);
+    invalidateGestureStateFor(deviceGroup, deviceProfile);
+    for (const QString& control : down)
+        m_recognizer.notePhysicalRelease(deviceGroup, deviceProfile, control);
+    const QString prefix = deviceGroup + QChar(0x1f) + deviceProfile + QChar(0x1f);
+    m_releaseGates.removeIf([&prefix](const QString& gate) { return gate.startsWith(prefix); });
 }
 
 void BindingRuntime::notePhysicalRelease(const QString& deviceGroup, const QString& deviceProfile,

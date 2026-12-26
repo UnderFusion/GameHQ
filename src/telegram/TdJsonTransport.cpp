@@ -120,6 +120,7 @@ bool TdJsonTransport::start()
             }, Qt::QueuedConnection);
         }
     });
+    m_thread->setObjectName(QStringLiteral("GameHQ Telegram"));
     m_thread->start();
     return true;
 }

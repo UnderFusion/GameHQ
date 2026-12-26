@@ -1,6 +1,7 @@
 #include "input/XInputDevice.h"
 
 #include <QSignalSpy>
+#include <QTimer>
 #include <QtTest>
 
 class TestXInputDevice final : public XInputDevice
@@ -52,6 +53,62 @@ private slots:
         QCOMPARE(pressed.at(1).at(3).toString(), QStringLiteral("xinput.slot1"));
         QCOMPARE(pad.profileForSlot(0).endpointId, QStringLiteral("hid.endpoint.pad-a"));
         QCOMPARE(pad.profileForSlot(1).endpointId, QStringLiteral("hid.endpoint.pad-b"));
+    }
+
+    void anUnplugIsAnnouncedBeforeItsReleases()
+    {
+        TestXInputDevice pad;
+        pad.setSlotState(0, 1u << Gamepad::PS, true);
+        QStringList order;
+        connect(&pad, &Gamepad::inputInterrupted, &pad,
+                [&](const QString& id) { order << QStringLiteral("lost ") + id; });
+        connect(&pad, &Gamepad::controlReleased, &pad,
+                [&](const QString& control) { order << control; });
+        connect(&pad, &Gamepad::connected, &pad, [&] { order << QStringLiteral("disconnected"); });
+        pad.setSlotState(0, 0, false);
+        QCOMPARE(order, (QStringList{QStringLiteral("lost xinput.slot0"), ControlId::Guide,
+                                     QStringLiteral("disconnected")}));
+    }
+
+    void emptySlotScansSlowDownUntilAPadMayArrive()
+    {
+        QTimer timer;
+        RescanCadence cadence(&timer, 2000);
+        const auto quietDown = [&] {
+            for (int i = 0; i < RescanCadence::kQuickScans; ++i) {
+                QCOMPARE(timer.interval(), 2000);
+                cadence.scanned();
+            }
+            QCOMPARE(timer.interval(), RescanCadence::kIdleIntervalMs);
+            cadence.scanned();
+            QCOMPARE(timer.interval(), RescanCadence::kIdleIntervalMs);
+        };
+        quietDown();
+        cadence.expectArrival();
+        quietDown();
+
+        // The backend itself: slow after unanswered ticks, quick again on a
+        // topology hint and after a disconnect.
+        TestXInputDevice pad;
+        QTimer* rescan = nullptr;
+        for (QTimer* t : pad.findChildren<QTimer*>()) {
+            if (t->interval() >= 1000)
+                rescan = t;
+        }
+        QVERIFY(rescan);
+        const int quick = rescan->interval();
+        const auto idle = [&] {
+            for (int i = 0; i < RescanCadence::kQuickScans; ++i)
+                QVERIFY(QMetaObject::invokeMethod(rescan, "timeout"));
+            QCOMPARE(rescan->interval(), RescanCadence::kIdleIntervalMs);
+        };
+        idle();
+        pad.rescan();
+        QCOMPARE(rescan->interval(), quick);
+        idle();
+        pad.setSlotState(0, 0, true);
+        pad.setSlotState(0, 0, false);
+        QCOMPARE(rescan->interval(), quick);
     }
 };
 

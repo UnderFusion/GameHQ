@@ -3,6 +3,7 @@
 #include <windows.h>
 #endif
 #include "core/ShutdownWait.h"
+#include "storage/ThumbnailGate.h"
 #include "storage/ThumbnailService.h"
 
 #include <QDebug>
@@ -12,8 +13,7 @@
 
 QString ThumbnailScheduler::Source::key() const
 {
-    return type + QLatin1Char('|') + QString::number(size) + QLatin1Char('|')
-        + QString::number(modified.toMSecsSinceEpoch()) + QLatin1Char('|') + path;
+    return ThumbnailGate::key(path, type, size, modified);
 }
 
 ThumbnailScheduler::Source ThumbnailScheduler::Source::stat(const QString& path,
@@ -34,8 +34,10 @@ ThumbnailScheduler::ThumbnailScheduler(QString thumbnailsDir, Decoder decoder, Q
     : QObject(parent)
     , m_thumbnailsDir(std::move(thumbnailsDir))
     , m_decoder(decoder ? std::move(decoder) : Decoder(&ThumbnailService::ensureThumbnail))
+    , m_gate(std::make_shared<ThumbnailGate>())
 {
     m_pool.setMaxThreadCount(kMaxWorkers);
+    m_pool.setObjectName(QStringLiteral("GameHQ thumbnails"));
 }
 
 ThumbnailScheduler::~ThumbnailScheduler()
@@ -53,7 +55,7 @@ bool ThumbnailScheduler::request(int captureId, const QString& filePath, const Q
     if (!source.exists())
         return false;
     const QString key = source.key();
-    if (m_failed.contains(key))
+    if (m_gate->failed(key))
         return false;
     if (auto it = m_jobs.find(key); it != m_jobs.end()) {
         if (!it->captureIds.contains(captureId))
@@ -73,6 +75,7 @@ bool ThumbnailScheduler::request(int captureId, const QString& filePath, const Q
 void ThumbnailScheduler::setRecording(bool active)
 {
     m_recording = active;
+    m_gate->setRecording(active);
     startNext();
 }
 
@@ -99,10 +102,12 @@ void ThumbnailScheduler::startNext()
         const Decoder decoder = m_decoder;
         const QString dir = m_thumbnailsDir;
         const auto closing = m_closing;
-        m_pool.start([this, key, source, decoder, dir, closing] {
+        const auto gate = m_gate;
+        m_pool.start([this, key, source, decoder, dir, closing, gate] {
             if (closing->load())
                 return;
-            const QString thumb = decoder(source.path, source.type, dir);
+            const QString thumb =
+                gate->run([&] { return decoder(source.path, source.type, dir); });
             // Queued to this object's thread; dropped if it is gone by then.
             QMetaObject::invokeMethod(this, [this, key, thumb] { finished(key, thumb); },
                                       Qt::QueuedConnection);
@@ -150,7 +155,7 @@ void ThumbnailScheduler::finished(const QString& key, const QString& thumbnailPa
 
     if (thumbnailPath.isEmpty() || !now.exists()) {
         if (now.exists())
-            rememberFailure(key);
+            m_gate->rememberFailure(key);
         qInfo() << "Thumbnails: no preview for" << job.source.path
                 << (now.exists() ? "(undecodable; not retried until it changes)" : "(file gone)");
         for (int id : job.captureIds)
@@ -160,11 +165,4 @@ void ThumbnailScheduler::finished(const QString& key, const QString& thumbnailPa
             emit thumbnailReady(id, job.source.path, thumbnailPath);
     }
     startNext();
-}
-
-void ThumbnailScheduler::rememberFailure(const QString& key)
-{
-    if (m_failed.size() >= kMaxRememberedFailures)
-        m_failed.clear();   // bounded; a forgotten failure costs one more try
-    m_failed.insert(key);
 }

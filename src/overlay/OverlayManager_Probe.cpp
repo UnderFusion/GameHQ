@@ -1,6 +1,7 @@
 // OverlayManager: post-show diagnostic probe and the game-context watch.
 #include "overlay/OverlayManager.h"
 #include "overlay/OverlayManagerInternal.h"
+#include "core/MainThreadScope.h"
 
 using namespace OverlayManagerInternal;
 
@@ -120,6 +121,7 @@ void OverlayManager::startShowProbe()
 
 void OverlayManager::probeTick()
 {
+    const MainThreadScope scope("overlay probe");
     if (!isVisible()) {
         m_probeTimer->stop();
         return;

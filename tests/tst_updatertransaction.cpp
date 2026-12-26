@@ -26,6 +26,14 @@
 #include <windows.h>
 #include <fstream>
 
+// The token is written just before exit. Windows may still lock the copied
+// executable when QTemporaryDir tries to remove the test installation.
+static bool removeRestartedFixture(const QDir& root)
+{
+    const QString path = root.filePath(QStringLiteral("GameHQ.exe"));
+    return QTest::qWaitFor([&path] { return QFile::remove(path) || !QFile::exists(path); }, 10000);
+}
+
 class UpdaterTransactionTest : public QObject
 {
     Q_OBJECT
@@ -38,6 +46,8 @@ private Q_SLOTS:
     void rejectsPackageChangedAfterVerification();
     void snapshotsAndRestoresDataWithoutTouchingCaptures();
     void restoresARealSqliteDatabaseAfterFailedMigration();
+    void failedSnapshotLeavesLiveDataAlone();
+    void restoreIgnoresTheJournalOfAKilledMigration();
     void failedRestoreKeepsUntouchedDataFiles();
     void swapsOnlyOwnedProgramFiles();
     void lockedFileAbortsAndRollsBack();
@@ -52,6 +62,9 @@ private Q_SLOTS:
     void failedHealthRollbackRestoresProgramAndData();
     void interruptedMixedSwapRecoversPreviousProgram();
     void clockRollbackLaunchRecoversMixedInstall();
+    void recoversWithoutTheDownloadedPackage();
+    void confirmsHealthWithoutTheDownloadedPackage();
+    void restoreModesStillRefuseForeignPaths();
     void uncertainRecoveryPreservesEvidence();
     void validatingWithoutRollbackCanOnlyConfirmHealth();
     void rejectsPackageRequiringNewerUpdater();
@@ -401,6 +414,7 @@ void UpdaterTransactionTest::snapshotsAndRestoresDataWithoutTouchingCaptures()
     QVERIFY(write(QDir(data).filePath(QStringLiteral("config.json")), "old config"));
     QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db")), "old database"));
     QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db-wal")), "old wal"));
+    QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db-journal")), "old journal"));
     const QString capture = QDir(captures).filePath(QStringLiteral("clip.mp4"));
     QVERIFY(write(capture, "user media"));
     std::string error;
@@ -410,13 +424,43 @@ void UpdaterTransactionTest::snapshotsAndRestoresDataWithoutTouchingCaptures()
     QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db")), "migrated database"));
     QFile::remove(QDir(data).filePath(QStringLiteral("gamehq.db-wal")));
     QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db-shm")), "new shm"));
+    QVERIFY(write(QDir(data).filePath(QStringLiteral("gamehq.db-journal")), "new journal"));
     QVERIFY2(updater::restoreDataSnapshot(data.toStdWString(), snapshot.toStdWString(), error), error.c_str());
     auto read = [](const QString &path) { QFile file(path); file.open(QIODevice::ReadOnly); return file.readAll(); };
     QCOMPARE(read(QDir(data).filePath(QStringLiteral("config.json"))), QByteArray("old config"));
     QCOMPARE(read(QDir(data).filePath(QStringLiteral("gamehq.db"))), QByteArray("old database"));
     QCOMPARE(read(QDir(data).filePath(QStringLiteral("gamehq.db-wal"))), QByteArray("old wal"));
+    QCOMPARE(read(QDir(data).filePath(QStringLiteral("gamehq.db-journal"))), QByteArray("old journal"));
     QVERIFY(!QFileInfo::exists(QDir(data).filePath(QStringLiteral("gamehq.db-shm"))));
     QCOMPARE(read(capture), QByteArray("user media"));
+}
+
+void UpdaterTransactionTest::failedSnapshotLeavesLiveDataAlone()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-snapshot-failure-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QDir root(dir.path());
+    const QString json = writeFixture(dir.path(), root.filePath(".update/backup"));
+    QVERIFY(stageHealthyRelease(json));
+    updater::Transaction tx;
+    std::string error;
+    QVERIFY2(updater::loadAndValidateTransaction(json.toStdWString(), tx, error), error.c_str());
+    tx.restartExecutable = QStringLiteral(HEALTH_FIXTURE_EXE).toStdWString();
+    std::ofstream(tx.dataDir / L"config.json") << "settings";
+    std::ofstream(tx.dataDir / L"gamehq.db") << "live database";
+    // Deny copying the first file but allow renaming it during rollback.
+    HANDLE locked = CreateFileW((tx.dataDir / L"config.json").c_str(), GENERIC_READ,
+                                FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    QVERIFY(locked != INVALID_HANDLE_VALUE);
+    const bool applied = updater::applyUpdate(tx, 5000, error);
+    CloseHandle(locked);
+    QVERIFY(!applied);
+    QVERIFY2(error.find("could not copy") != std::string::npos, error.c_str());
+    QVERIFY(!std::filesystem::exists(tx.dataSnapshotDir));
+    QFile database(root.filePath("gamehq-data/gamehq.db"));
+    QVERIFY(database.open(QIODevice::ReadOnly));
+    QCOMPARE(database.readAll(), QByteArray("live database"));
+    QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 5000);
 }
 
 void UpdaterTransactionTest::restoresARealSqliteDatabaseAfterFailedMigration()
@@ -491,6 +535,90 @@ void UpdaterTransactionTest::restoresARealSqliteDatabaseAfterFailedMigration()
         while (columns.next())
             ++columnCount;
         return columnCount == 2;
+    }));
+}
+
+// The updated version commits one migration and is killed inside the next. What
+// it leaves is a hot rollback journal for ITS pages; next to the restored
+// library SQLite would play those pages back into it.
+void UpdaterTransactionTest::restoreIgnoresTheJournalOfAKilledMigration()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-updater-journal-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QString data = dir.filePath(QStringLiteral("gamehq-data"));
+    const QString databasePath = QDir(data).filePath(QStringLiteral("gamehq.db"));
+    const QString journalPath = databasePath + QStringLiteral("-journal");
+    const QString killedPath = dir.filePath(QStringLiteral("killed.db"));
+    const QString snapshot = dir.filePath(QStringLiteral(".update/data-snapshot"));
+    QVERIFY(QDir().mkpath(data));
+
+    const auto withDatabase = [&](const auto &operation) {
+        const QString connectionName = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        bool result = false;
+        {
+            QSqlDatabase database = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                               connectionName);
+            database.setDatabaseName(databasePath);
+            if (database.open())
+                result = operation(database);
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+        return result;
+    };
+    const auto run = [](QSqlDatabase &database, const QStringList &statements) {
+        QSqlQuery query(database);
+        for (const QString &statement : statements) {
+            if (!query.exec(statement)) {
+                qWarning() << statement << query.lastError().text();
+                return false;
+            }
+        }
+        return true;
+    };
+
+    QVERIFY(withDatabase([&](QSqlDatabase &database) {
+        return run(database, {
+            QStringLiteral("CREATE TABLE captures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, pad BLOB)"),
+            QStringLiteral("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000) "
+                           "INSERT INTO captures SELECT i, 'original', zeroblob(400) FROM n"),
+            QStringLiteral("PRAGMA user_version = 8") });
+    }));
+    std::string error;
+    QVERIFY2(updater::createDataSnapshot(data.toStdWString(), snapshot.toStdWString(), error), error.c_str());
+
+    QVERIFY(withDatabase([&](QSqlDatabase &database) {
+        // A small page cache spills the open transaction to disk, as a real
+        // library-sized migration does. The files are copied at that moment:
+        // exactly what stays behind when the process is killed.
+        return run(database, {
+                   QStringLiteral("UPDATE captures SET name = 'migrated', pad = randomblob(400)"),
+                   QStringLiteral("CREATE TABLE migration_only AS SELECT * FROM captures"),
+                   QStringLiteral("PRAGMA user_version = 9"),
+                   QStringLiteral("PRAGMA cache_size = 5"),
+                   QStringLiteral("BEGIN"),
+                   QStringLiteral("UPDATE captures SET name = 'interrupted', pad = randomblob(400)") })
+            && QFile::copy(databasePath, killedPath)
+            && QFile::copy(journalPath, killedPath + QStringLiteral("-journal"))
+            && run(database, { QStringLiteral("ROLLBACK") });
+    }));
+    QVERIFY(QFile::remove(databasePath));
+    QVERIFY(QFile::rename(killedPath, databasePath));
+    QVERIFY(QFile::rename(killedPath + QStringLiteral("-journal"), journalPath));
+    QVERIFY(QFileInfo(journalPath).size() > 4096);
+
+    QVERIFY2(updater::restoreDataSnapshot(data.toStdWString(), snapshot.toStdWString(), error), error.c_str());
+
+    QVERIFY(!QFileInfo::exists(journalPath));
+    QVERIFY(!QFileInfo::exists(journalPath + QStringLiteral(".failed-update.backup")));
+    QVERIFY(withDatabase([](QSqlDatabase &database) {
+        const auto value = [&database](const QString &sql) {
+            QSqlQuery query(database);
+            return query.exec(sql) && query.next() ? query.value(0) : QVariant();
+        };
+        return value(QStringLiteral("PRAGMA integrity_check")).toString() == QStringLiteral("ok")
+            && value(QStringLiteral("PRAGMA user_version")).toInt() == 8
+            && value(QStringLiteral("SELECT COUNT(*) FROM captures WHERE name = 'original'")).toInt() == 2000
+            && value(QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE name = 'migration_only'")) == 0;
     }));
 }
 
@@ -951,6 +1079,107 @@ void UpdaterTransactionTest::clockRollbackLaunchRecoversMixedInstall()
     QVERIFY(root.exists("app/sentinel"));
     QVERIFY(!std::filesystem::exists(marker));
     QCOMPARE(maintenance::assessRecovery(tx.packageRoot).action, maintenance::RecoveryAction::None);
+    QVERIFY(removeRestartedFixture(root));
+}
+
+// Recovery only puts back what is on disk. A scanner that quarantined the
+// download must not leave GameHQ unable to start.
+void UpdaterTransactionTest::recoversWithoutTheDownloadedPackage()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-recover-nozip-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QDir root(dir.path());
+    const auto json = writeFixture(dir.path(), root.filePath(".update/backup"));
+    updater::Transaction tx;
+    std::string error;
+    QVERIFY2(updater::loadAndValidateTransaction(json.toStdWString(), tx, error), error.c_str());
+    QVERIFY(root.mkpath(".update/staging/app"));
+    QVERIFY(root.mkpath("app"));
+    QVERIFY(QFile::copy(QStringLiteral(HEALTH_FIXTURE_EXE), root.filePath("GameHQ.exe")));
+    std::ofstream(tx.stagingDir / L"GameHQ.exe") << "new launcher";
+    std::ofstream(tx.packageRoot / L"app" / L"sentinel") << "previous app";
+    std::ofstream(tx.stagingDir / L"app" / L"sentinel") << "new app";
+    std::ofstream(tx.dataDir / L"config.json") << "previous data";
+    QVERIFY2(updater::createDataSnapshot(tx.dataDir, tx.dataSnapshotDir, error), error.c_str());
+    std::ofstream(tx.dataDir / L"config.json") << "new data";
+    QVERIFY2(updater::swapProgramFiles(tx, error), error.c_str());
+    QVERIFY2(updater::writeTransactionPhase(tx, "validating", error), error.c_str());
+    QVERIFY(QDir(root.filePath(".update/downloads")).removeRecursively());
+
+    // Every mode that reads the package keeps its full verification.
+    for (const auto &mode : {QStringLiteral("--dry-run"), QStringLiteral("--stage")}) {
+        QScopedPointer<QProcess> installing(runHelper(mode, json, this));
+        QVERIFY(installing->waitForFinished(10000));
+        QCOMPARE(installing->exitCode(), 2);
+        QVERIFY(installing->readAllStandardError().contains("verified update package is missing"));
+    }
+    QProcess applying;
+    applying.start(QStringLiteral(UPDATER_EXE), { QStringLiteral("--apply"), json,
+                                                  QUuid::createUuid().toString(QUuid::Id128) });
+    QVERIFY(applying.waitForFinished(10000));
+    QCOMPARE(applying.exitCode(), 2);
+    QVERIFY(!root.exists("previous-started.token"));
+
+    QScopedPointer<QProcess> helper(runHelper(QStringLiteral("--recover"), json, this));
+    QVERIFY(helper->waitForFinished(10000));
+    QVERIFY2(helper->exitCode() == 0, helper->readAllStandardError().constData());
+    QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 10000);
+    const auto read = [&root](const QString &path) {
+        QFile file(root.filePath(path));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    QCOMPARE(read("app/sentinel"), QByteArray("previous app"));
+    QCOMPARE(read("gamehq-data/config.json"), QByteArray("previous data"));
+    QCOMPARE(maintenance::assessRecovery(tx.packageRoot).phase, std::string("rolled_back"));
+    QVERIFY(removeRestartedFixture(root));
+}
+
+void UpdaterTransactionTest::confirmsHealthWithoutTheDownloadedPackage()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-confirm-nozip-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QDir root(dir.path());
+    const auto json = writeFixture(dir.path(), root.filePath(".update/backup"));
+    QVERIFY(!json.isEmpty());
+    QVERIFY(QFile::copy(QStringLiteral(HEALTH_FIXTURE_EXE), root.filePath("GameHQ.exe")));
+    const std::filesystem::path update = root.filePath(".update").toStdWString();
+    std::ofstream(update / L"transaction.phase") << "validating\n";
+    std::ofstream(update / L"healthy.token") << "9.8.7\n";
+    QVERIFY(QDir(root.filePath(".update/downloads")).removeRecursively());
+    QScopedPointer<QProcess> helper(runHelper(QStringLiteral("--confirm-health"), json, this));
+    QVERIFY(helper->waitForFinished(10000));
+    QVERIFY2(helper->exitCode() == 0, helper->readAllStandardError().constData());
+    QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 10000);
+    QCOMPARE(maintenance::assessRecovery(update.parent_path()).phase, std::string("healthy"));
+    QVERIFY(removeRestartedFixture(root));
+}
+
+void UpdaterTransactionTest::restoreModesStillRefuseForeignPaths()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-recover-escape-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const QString json = writeFixture(dir.path(), QDir(dir.path()).filePath(QStringLiteral(".update/backup")));
+    QVERIFY(!json.isEmpty());
+    QFile file(json);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonObject original = QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+    const QString outside = QDir::toNativeSeparators(
+        QDir(dir.path()).absoluteFilePath(QStringLiteral("../elsewhere")));
+    for (const QString &field : { QStringLiteral("stagingDir"), QStringLiteral("backupDir"),
+                                  QStringLiteral("restartExecutable"), QStringLiteral("healthTokenPath"),
+                                  QStringLiteral("dataDir"), QStringLiteral("dataSnapshotDir") }) {
+        QJsonObject changed = original;
+        changed.insert(field, outside);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(QJsonDocument(changed).toJson(QJsonDocument::Compact));
+        file.close();
+        for (const auto &mode : {QStringLiteral("--recover"), QStringLiteral("--confirm-health")}) {
+            QScopedPointer<QProcess> helper(runHelper(mode, json, this));
+            QVERIFY(helper->waitForFinished(10000));
+            QVERIFY2(helper->exitCode() == 2, qPrintable(field));
+        }
+    }
 }
 
 void UpdaterTransactionTest::uncertainRecoveryPreservesEvidence()
@@ -971,6 +1200,10 @@ void UpdaterTransactionTest::uncertainRecoveryPreservesEvidence()
         QVERIFY(!updater::recoverInterruptedUpdate(tx, error));
         QVERIFY(std::filesystem::exists(tx.backupDir / L"sentinel"));
     }
+    QVERIFY(!updater::applyUpdate(tx, 5000, error));
+    QVERIFY(error.find("unfinished update") != std::string::npos);
+    QVERIFY(!std::filesystem::exists(update / L"transaction.phase"));
+    QVERIFY(std::filesystem::exists(tx.backupDir / L"sentinel"));
     std::ofstream(update / L"swap.manifest") << "truncated";
     QVERIFY(!updater::recoverInterruptedUpdate(tx, error));
     QVERIFY(std::filesystem::exists(update / L"swap.manifest"));
@@ -1015,6 +1248,7 @@ void UpdaterTransactionTest::validatingWithoutRollbackCanOnlyConfirmHealth()
     QCOMPARE(launcher.exitCode(), 0);
     QTRY_VERIFY_WITH_TIMEOUT(root.exists("previous-started.token"), 10000);
     QCOMPARE(maintenance::assessRecovery(package).phase, std::string("healthy"));
+    QVERIFY(removeRestartedFixture(root));
 }
 
 void UpdaterTransactionTest::rejectsPackageRequiringNewerUpdater()

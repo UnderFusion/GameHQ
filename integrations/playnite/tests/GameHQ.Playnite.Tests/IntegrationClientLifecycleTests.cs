@@ -14,6 +14,9 @@ namespace GameHQ.Playnite.Tests
         private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(4);
         private const string Ack = "{\"type\":\"hello.ack\",\"appVersion\":\"test-server\",\"protocolSelected\":1}";
 
+        private const string StatusAck = "{\"type\":\"hello.ack\",\"appVersion\":\"test-server\",\"protocolSelected\":1," +
+            "\"capabilities\":[\"app.activate\",\"status.v1\"]}";
+
         private sealed class Peer : IDisposable
         {
             public readonly string Name;
@@ -205,14 +208,78 @@ namespace GameHQ.Playnite.Tests
         }
 
         [Fact]
-        public async Task OutgoingQueuePreservesOrderAndDropsTheSixtyFifthMessage()
+        public async Task ConnectedPeerThatStopsAnsweringIsReplaced()
+        {
+            using var first = new Peer();
+            using var client = new IntegrationClient("test", first.Name, 100, 300);
+            var connected = WhenState(client, IntegrationConnectionState.Connected);
+            var disconnected = WhenState(client, IntegrationConnectionState.Disconnected);
+            client.Start();
+            await first.AcceptHello();
+            first.Reply(StatusAck);
+            await connected.WaitAsync(Deadline);
+            // Answered probes keep the connection.
+            for (int i = 0; i < 3; ++i)
+            {
+                Assert.Equal("status.request", IntegrationMessage.FromUtf8Json(await first.ReadFrame()).Type);
+                Assert.False(disconnected.IsCompleted);
+                first.Reply("{\"type\":\"status.response\"}");
+            }
+            Assert.Equal("status.request", IntegrationMessage.FromUtf8Json(await first.ReadFrame()).Type);
+            await disconnected.WaitAsync(Deadline);   // the pipe is still open on this side
+            Assert.Equal("GameHQ stopped responding", client.LastError);
+            Assert.Null(await first.ReadFrame());
+
+            using var next = new Peer(first.Name);
+            var reconnected = WhenState(client, IntegrationConnectionState.Connected);
+            await next.AcceptHello();
+            next.Reply(StatusAck);
+            await reconnected.WaitAsync(Deadline);
+            Assert.Null(client.LastError);
+        }
+
+        [Fact]
+        public async Task PeerThatStopsReadingIsNoticedToo()
+        {
+            using var peer = new Peer();
+            using var client = new IntegrationClient("test", peer.Name, 100, 300);
+            var connected = WhenState(client, IntegrationConnectionState.Connected);
+            var disconnected = WhenState(client, IntegrationConnectionState.Disconnected);
+            client.Start();
+            await peer.AcceptHello();
+            peer.Reply(StatusAck);
+            await connected.WaitAsync(Deadline);
+            client.Send(new IntegrationMessage("large").Set("body", new string('x', 60 * 1024)));
+            await disconnected.WaitAsync(Deadline);
+            Assert.Equal("GameHQ stopped responding", client.LastError);
+        }
+
+        [Fact]
+        public async Task PeerWithoutTheStatusCapabilityIsNeverProbed()
+        {
+            using var peer = new Peer();
+            using var client = new IntegrationClient("test", peer.Name, 50, 50);
+            var connected = WhenState(client, IntegrationConnectionState.Connected);
+            client.Start();
+            await peer.AcceptHello();
+            peer.Reply(Ack);
+            await connected.WaitAsync(Deadline);
+            await Task.Delay(600);
+            Assert.Equal(IntegrationConnectionState.Connected, client.State);
+            client.Send(new IntegrationMessage("end"));
+            Assert.Equal("end", IntegrationMessage.FromUtf8Json(await peer.ReadFrame()).Type);
+        }
+
+        [Fact]
+        public async Task OutgoingQueuePreservesOrderAtCapacity()
         {
             using var peer = new Peer();
             using var client = new IntegrationClient("test", peer.Name);
             client.StateChanged += state =>
             {
                 if (state == IntegrationConnectionState.Connected)
-                    for (int i = 0; i < 65; ++i)
+                    // Overflow intentionally reconnects, tested separately below.
+                    for (int i = 0; i < 64; ++i)
                         client.Send(new IntegrationMessage("queued").Set("index", i));
             };
             client.Start();
@@ -243,7 +310,7 @@ namespace GameHQ.Playnite.Tests
         }
 
         [Fact]
-        public async Task FullQueueCannotPrecedeNextSnapshot()
+        public async Task SixtyFifthMessageReconnectsAndOldQueueCannotPrecedeNextSnapshot()
         {
             using var first = new Peer();
             using var next = new Peer(first.Name);

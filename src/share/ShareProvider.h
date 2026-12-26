@@ -88,6 +88,9 @@ public:
     // How long a started job may stay silent before the service ends it as
     // Unconfirmed. Hand-offs are quick; uploads get longer.
     virtual int jobTimeoutMs() const { return 120000; }
+    // How long requestTargets() may stay unanswered before the service ends
+    // the query with the "timeout" error.
+    virtual int targetsTimeoutMs() const { return 15000; }
 
     // Lists targets for a request. Must answer with targetsReady(queryId, ...)
     // exactly once, synchronously or later. `query` is empty for "default

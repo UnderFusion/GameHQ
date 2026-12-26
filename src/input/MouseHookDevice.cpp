@@ -1,4 +1,5 @@
 #include "input/MouseHookDevice.h"
+#include "core/ThreadName.h"
 
 #include <QDebug>
 
@@ -79,6 +80,7 @@ void MouseHookDevice::stop()
 
 void MouseHookDevice::hookThreadMain(std::promise<bool>& installed)
 {
+    nameCurrentThread(L"GameHQ mouse hook");
     // Touch the (lazily created) message queue before reporting readiness, so
     // stop()'s PostThreadMessage cannot race a queue that does not exist yet.
     MSG msg;

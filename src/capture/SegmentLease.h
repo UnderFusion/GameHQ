@@ -1,9 +1,21 @@
 #pragma once
 
 #include <QHash>
+#include <QList>
 #include <QStringList>
 #include <memory>
 #include <functional>
+
+// A segment this process finalized. Size and write time are enough to tell the
+// same untouched file again without opening it.
+struct FinalizedSegment
+{
+    QString path;
+    qint64 size = 0;
+    qint64 modifiedMs = 0;
+    qint64 duration100ns = 0;  // 0 for older files of unknown duration
+};
+using FinalizedRing = QList<FinalizedSegment>;   // oldest first
 
 // A snapshot owns its files independently of any recorder or worker. Registry
 // access and deletion share a lock, so overlapping exports cannot unpin one

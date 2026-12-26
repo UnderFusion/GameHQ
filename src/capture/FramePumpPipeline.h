@@ -8,6 +8,7 @@
 #include "capture/wgc_shims.h"
 #include "capture/AudioCapture.h"
 #include "capture/CaptureBorderState.h"
+#include "capture/CaptureSessionState.h"
 #include "capture/SegmentRecorder.h"
 #include "capture/ReplayPerformance.h"
 #include "capture/hdr/GpuToneMapper.h"
@@ -44,12 +45,21 @@ struct FramePumpWorker::Pipeline
     QSize                         clientSize;
     QRect                         lastClientCrop;
     ID3D11Texture2D*              clientTexture = nullptr;
+    // Newest frame Windows delivered, not copied yet. Only a frame that will be
+    // recorded, or one a screenshot waits for, is worth its copy; the rest is
+    // replaced here by the next one. Takes one of the pool's buffers.
+    IDirect3D11CaptureFrame*      latestFrame = nullptr;
+    QRect                         latestCrop;
+    bool                          hasPicture = false;   // clientTexture (tone-mapped: hdrToneMapper) is valid
+    quint64                       framesCopied = 0;
     QElapsedTimer                 validationClock;
     QElapsedTimer                 frameClock;
-    qint64                        resumeAfterQpc = 0;
-    bool                          paused = false;
+    qint64                        resumeAfterQpc = 0;       // last moment the window was unavailable
+    CaptureSession::State         state = CaptureSession::State::Live;
     bool                          recordReplay = false;
     QString                       replayCacheKey;
+    QString                       cacheDir;
+    int                           recordFps = 0;
 
     // What actually happened to the Windows capture border for this session (p4-2).
     // Never assumed — derived from the OS build, the access request and the read-back.
@@ -76,9 +86,7 @@ struct FramePumpWorker::Pipeline
     // changes resolution keeps delivering frames at the old pool size, so a
     // content size that differs (and has settled) re-arms the pipeline.
     INT32 poolW = 0, poolH = 0;
-    QSize pendingContentSize;
-    QSize pendingClientSize;
-    QElapsedTimer pendingContentClock;
+    FramePollPolicy::PendingResize pendingResize;
     DirectXPixelFormat poolFormat = DirectXPixelFormat_B8G8R8A8UIntNormalized;
     float hdrSdrWhiteNits = 0.0f;
 
@@ -114,6 +122,16 @@ struct FramePumpWorker::Pipeline
     };
     StillCapture*                 still = nullptr;
 
+    void dropLatestFrame()
+    {
+        if (latestFrame) { latestFrame->Release(); latestFrame = nullptr; }
+    }
+    // The last copied picture as the recorder takes it, or null.
+    ID3D11Texture2D* picture() const
+    {
+        return !hasPicture ? nullptr : hdrToneMapActive ? hdrToneMapper->lastOutput() : clientTexture;
+    }
+
     ~Pipeline()
     {
         // Borrows item, devices and context: always released first.
@@ -128,6 +146,7 @@ struct FramePumpWorker::Pipeline
         // created from them.
         if (hdrToneMapper) { delete hdrToneMapper; hdrToneMapper = nullptr; }
         if (clientTexture) clientTexture->Release();
+        dropLatestFrame();
         // Close (WinRT dispose) the session first - that stops capture - then
         // the pool, which frees its buffers and its hold on winrtDevice.
         // Release() alone left every switched-away pool alive (#39).

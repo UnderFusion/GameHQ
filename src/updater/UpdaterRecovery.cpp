@@ -18,15 +18,6 @@ std::filesystem::path phasePath(const updater::Transaction &tx)
     return tx.healthTokenPath.parent_path() / L"transaction.phase";
 }
 
-std::string readPhase(const updater::Transaction &tx)
-{
-    std::ifstream input(phasePath(tx), std::ios::binary);
-    std::string phase;
-    std::getline(input, phase);
-    if (!phase.empty() && phase.back() == '\r') phase.pop_back();
-    return phase;
-}
-
 std::wstring quoteArgument(const std::wstring &value)
 {
     std::wstring quoted = L"\"";
@@ -132,9 +123,12 @@ bool writeTransactionPhase(const Transaction &tx, const std::string &phase,
 
 bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
 {
-    const std::string existing = readPhase(tx);
-    if (hasProgramSwapJournal(tx) || std::filesystem::is_directory(tx.dataSnapshotDir)
-        || (!existing.empty() && existing != "rolled_back")) {
+    const auto existing = maintenance::assessRecovery(phasePath(tx).parent_path(),
+                                                       tx.backupDir, tx.dataSnapshotDir);
+    if (existing.action != maintenance::RecoveryAction::None
+        || (!existing.phase.empty() && existing.phase != "rolled_back")
+        || hasProgramSwapJournal(tx) || std::filesystem::exists(tx.dataSnapshotDir)
+        || std::filesystem::exists(tx.backupDir)) {
         error = "an unfinished update requires recovery before another apply";
         return false;
     }
@@ -150,9 +144,12 @@ bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
     // With no journal/snapshot there is no live mutation to recover. A staging
     // directory is therefore only an abandoned extraction and is safe to purge.
     std::filesystem::remove_all(tx.stagingDir, ec);
+    bool swapAttempted = false;
     auto failAndRollback = [&](const std::string &cause) {
         std::string rollbackError;
-        if (!rollbackAll(tx, rollbackError)) {
+        // Until the swap starts, live data is authoritative. A failed
+        // snapshot can leave a partial manifest that must never be restored.
+        if (swapAttempted && !rollbackAll(tx, rollbackError)) {
             error = cause + "; rollback incomplete: " + rollbackError;
             return false;
         }
@@ -178,6 +175,7 @@ bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
         return failAndRollback(error);
     if (!writeTransactionPhase(tx, "data_snapshotted", error))
         return failAndRollback(error);
+    swapAttempted = true;
     if (!swapProgramFiles(tx, error))
         return failAndRollback(error);
     if (!writeTransactionPhase(tx, "swapped", error)

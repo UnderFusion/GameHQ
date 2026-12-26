@@ -31,8 +31,16 @@ Item {
     // The view is inset from this Item, so the host cannot derive the column
     // count from root.width — it needs the width the cells actually divide.
     property alias viewWidth: galleryGrid.width
-    property alias _navLockUntil: galleryGrid._navLockUntil
+    // The item that owns the gallery's key handlers.
+    readonly property Item keyItem: galleryGrid
+    // The cursor is in the grid (not in the sidebar), and whether its ring is
+    // shown. Hovering never moves it: it stays on the last clicked or
+    // navigated tile, so keys and the pad always continue from there.
+    property bool ownsCursor: true
+    property bool cursorVisible: true
 
+    // A tile or one of its buttons was clicked.
+    signal tileClicked(int index)
     signal captureActivated(int index)
     signal deleteRequested(int index, string gameName, string dateText)
     signal shareRequested(int index)
@@ -41,6 +49,12 @@ Item {
     signal bulkToggleRequested(int index, bool extendRange)
     signal bulkDeleteRequested()
     signal bulkSelectAllRequested()
+
+    function selectClicked(index) {
+        galleryGrid.currentIndex = index
+        galleryGrid.forceActiveFocus()
+        root.tileClicked(index)
+    }
 
     function forceActiveFocus() { galleryGrid.forceActiveFocus() }
     function moveCurrentIndexLeft() { galleryGrid.moveCurrentIndexLeft() }
@@ -73,11 +87,6 @@ Item {
         clip: true
         model: app.gallery
 
-        property point _lastHoverPos: Qt.point(-9999, -9999)
-        property real _navLockUntil: 0
-
-        HoverHandler { id: gridHover; enabled: !root.inputBlocked }
-
         cellWidth: galleryGrid.width > 0
             ? galleryGrid.width / root.columns
             : root.zoomLevel
@@ -93,20 +102,6 @@ Item {
             width: galleryGrid.cellWidth
             height: galleryGrid.cellHeight
 
-            HoverHandler {
-                enabled: !root.inputBlocked
-                onHoveredChanged: {
-                    if (!hovered) return
-                    if (Date.now() < galleryGrid._navLockUntil) return
-                    const p = gridHover.point.position
-                    const px = Math.round(p.x), py = Math.round(p.y)
-                    if (px !== galleryGrid._lastHoverPos.x || py !== galleryGrid._lastHoverPos.y) {
-                        galleryGrid._lastHoverPos = Qt.point(px, py)
-                        galleryGrid.currentIndex = index
-                    }
-                }
-            }
-
             CaptureTile {
                 fastScroll: Math.abs(galleryGrid.verticalVelocity) > 900
                 anchors.fill: parent
@@ -116,30 +111,39 @@ Item {
                 gameName: model.gameName
                 dateText: model.dateText
                 favorite: model.favorite
-                selected: galleryGrid.currentIndex === index
+                selected: root.ownsCursor && galleryGrid.currentIndex === index
+                cursorVisible: root.cursorVisible
                 bulkMode: root.bulkMode
                 checked: root.bulkIsChecked(model.filePath)
                 onActivated: {
-                    galleryGrid.currentIndex = index
-                    galleryGrid.forceActiveFocus()
+                    root.selectClicked(index)
                     root.captureActivated(index)
                 }
                 onCheckToggled: function(extendRange) {
-                    galleryGrid.currentIndex = index
-                    galleryGrid.forceActiveFocus()
+                    root.selectClicked(index)
                     root.bulkToggleRequested(index, extendRange)
                 }
                 onOpenRequested: {
                     sounds.play("confirm")
                     app.openCapture(index)
                 }
-                onRequestOpenFolder: app.showInFolder(index)
+                onRequestOpenFolder: {
+                    root.selectClicked(index)
+                    app.showInFolder(index)
+                }
                 onToggleFavoriteRequested: {
+                    root.selectClicked(index)
                     sounds.play("favorite")
                     app.toggleFavorite(index)
                 }
-                onRequestDelete: root.deleteRequested(index, model.gameName, model.dateText)
-                onRequestShare: root.shareRequested(index)
+                onRequestDelete: {
+                    root.selectClicked(index)
+                    root.deleteRequested(index, model.gameName, model.dateText)
+                }
+                onRequestShare: {
+                    root.selectClicked(index)
+                    root.shareRequested(index)
+                }
             }
         }
 

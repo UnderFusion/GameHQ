@@ -9,8 +9,9 @@ Share Platform: sending a saved capture to a destination.
   implements; `ShareProviderRegistry` — ordered list, owns nothing.
 - `ShareTypes` — provider-neutral value types. Secret storage and temporary
   sessions are shared with Telegram through `security/ShareSecurity`.
-- `providers/` — Clipboard, Discord Desktop, Discord webhook, Telegram
-  Desktop, Telegram Integrated (gated by `TelegramWiring`).
+- `providers/` — Clipboard, Discord Desktop and Telegram Desktop (both on
+  `DesktopHandoffProvider`), Discord webhook, Telegram Integrated (gated by
+  `TelegramWiring`).
 - `external/` — `ExternalProviderHost` on the `GameHQ.Share.Provider.v1`
   pipe, `ExternalProvider`, `ExternalProviderProtocol`.
 

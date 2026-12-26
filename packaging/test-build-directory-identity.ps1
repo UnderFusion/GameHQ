@@ -97,7 +97,9 @@ foreach ($name in $names) {
     if ($env:STUB_MODE -eq 'skip') { $xml += '<skipped/>' }
     $xml += '</testcase>'
     $qt = New-Item -ItemType Directory -Force -Path (Join-Path $base 'Testing/GameHQ-Qt')
-    [IO.File]::WriteAllText((Join-Path $qt.FullName "$name.xml"), '<testsuite tests="3" failures="0" errors="0" skipped="0"/>')
+    $qtSkips = [int]($env:STUB_MODE -eq 'qtskip')
+    $skipCount = if ($env:STUB_MODE -eq 'missing-count') { '' } else { " skipped=`"$qtSkips`"" }
+    [IO.File]::WriteAllText((Join-Path $qt.FullName "$name.xml"), "<testsuite tests=`"3`" failures=`"0`" errors=`"0`"$skipCount/>")
 }
 [IO.File]::WriteAllText($report, $xml + '</testsuite>')
 exit [int]$env:STUB_CTEST_EXIT
@@ -112,7 +114,7 @@ exit [int]$env:STUB_CTEST_EXIT
     Assert-True ($recorded -notlike "*$fakeRoot\out *") 'ctest must never be pointed at the default out tree'
     Assert-True ($recorded -like '*--output-on-failure*') 'failing candidate tests must print their output'
 
-    foreach ($mode in @('zero','subset','extra','unbuilt','skip')) {
+    foreach ($mode in @('zero','subset','extra','unbuilt','skip','qtskip','missing-count')) {
         $env:STUB_MODE = $mode
         Assert-Throws {
             Invoke-CandidateNativeTests -Root $fakeRoot -BuildDirectory $resolved `
@@ -162,6 +164,10 @@ exit [int]$env:STUB_CTEST_EXIT
         'validate-release.ps1 must not rebuild a fixed out path'
     Assert-True ($validate -notmatch '--test-dir') `
         'validate-release.ps1 must run candidate tests through the shared resolver'
+    foreach ($name in @('tst_applicationmutex','tst_portableprofileimporter','tst_segmentrecorder_synthetic')) {
+        Assert-True ($validate -match "(?s)if \(\`$ManifestMode -eq 'production'\) \{\s*\`$requiredTests \+= [^}]*'$name'") `
+            "a published build must not be validated without $name"
+    }
     $skipTestsIndex = $validate.IndexOf('if (-not $SkipTests)')
     $resolveIndex = $validate.IndexOf('$buildRoot = Resolve-BuildDirectory')
     Assert-True ($resolveIndex -ge 0 -and $resolveIndex -lt $skipTestsIndex) `

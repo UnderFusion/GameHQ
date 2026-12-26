@@ -89,7 +89,8 @@ std::wstring mutexNameFor(const std::filesystem::path &transactionPath)
 //   --recover,
 //   --confirm-health   driven only by the on-disk phase marker, swap journal
 //                      and snapshot; they restore or confirm what an interrupted
-//                      --apply left behind and never install new content.
+//                      --apply left behind and never install new content, so the
+//                      downloaded package and its signature are not needed.
 // The former step modes (--snapshot-data, --restore-data, --swap and
 // --wait-health) had no production caller and bypassed the caller proof, the
 // phase marker and staged-content validation, so they are not accepted.
@@ -110,12 +111,13 @@ int runTransaction(const std::filesystem::path &transactionPath, const std::wstr
 
     updater::Transaction transaction;
     std::string error;
-    if (!updater::loadAndValidateTransaction(transactionPath, transaction, error))
+    const bool recoveryMode = mode == L"--recover" || mode == L"--confirm-health";
+    if (!(recoveryMode ? updater::loadTransactionForRestore(transactionPath, transaction, error)
+                       : updater::loadAndValidateTransaction(transactionPath, transaction, error)))
         return failWith(error, 2);
     // Schema 1 identified the caller by process id alone. Recovery only
     // restores what is already on disk and needs no caller identity, but every
     // mode that installs or moves files does.
-    const bool recoveryMode = mode == L"--recover" || mode == L"--confirm-health";
     if (transaction.schemaVersion < 2 && mode != L"--dry-run" && !recoveryMode)
         return failWith("this update was prepared by an older GameHQ; run the update again", 2);
     // Refuse before the --apply handshake signals READY, so the app keeps

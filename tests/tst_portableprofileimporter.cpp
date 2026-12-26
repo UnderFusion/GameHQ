@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "config/PortableProfileImporter.h"
+#include "storage/CaptureDatabase.h"
 #include "support/FixtureFile.h"
 
 #include <QCryptographicHash>
@@ -11,6 +12,7 @@
 #include <QJsonObject>
 #include <QSqlDatabase>
 #include <QSqlQuery>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUuid>
 
@@ -135,6 +137,8 @@ class TestPortableProfileImporter : public QObject
 {
     Q_OBJECT
 private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
     void importsAndRewritesAuditedState()
     {
         Fixture fixture;
@@ -185,6 +189,95 @@ private slots:
         QCOMPARE(importedConfig.value(QStringLiteral("storage.screenshots_root")).toString(),
                  QDir::cleanPath(fixture.source + QStringLiteral("/Captures")));
         QCOMPARE(importedConfig.value(QStringLiteral("internal.capture_root_history")).toArray().size(), 1);
+    }
+
+    // The database the running version writes, not a hand-made table set: the
+    // importer once stopped at schema 3 while the app had moved on, and refused
+    // every profile a current GameHQ had opened.
+    void importsAProfileWrittenByTheCurrentVersion()
+    {
+        Fixture fixture;
+        const QString source = fixture.source + QStringLiteral("/gamehq-data/gamehq.db");
+        const QString external = QDir::cleanPath(fixture.root.filePath(QStringLiteral("External/Game.exe")));
+        QVERIFY(QFile::remove(source));
+        QString presetId;
+        {
+            CaptureDatabase database(source);
+            QVERIFY(database.open());
+            QCOMPARE(database.schemaVersion(), CaptureDatabase::kCurrentSchemaVersion);
+            const MappingPresetRow row{QStringLiteral("global.screenshot"), 1,
+                                       QStringLiteral("gamepad.south"), QStringLiteral("tap"), 0, false, 2};
+            presetId = database.createMappingPreset(QStringLiteral("controller"),
+                                                    QStringLiteral("Racing"), {row});
+            QVERIFY(!presetId.isEmpty());
+            QVERIFY(database.setMappingAssignment(QStringLiteral("controller"), QStringLiteral("game"),
+                                                  external, presetId));
+        }
+        QVERIFY(execDatabase(source, {
+            QStringLiteral("INSERT INTO games (id, display_name, process_name, executable_path, icon_path, created_at) "
+                           "VALUES (1, 'Game A', 'game.exe', '%1', 'portable:/gamehq-data/game-icons/a.png', "
+                           "'2026-01-01T00:00:00Z')").arg(external),
+            QStringLiteral("INSERT INTO captures (id, file_path, type, game_id, created_at, is_favorite, thumbnail_path) "
+                           "VALUES (1, 'portable:/Captures/Game A/shot.png', 'screenshot', 1, "
+                           "'2026-01-01T00:00:00Z', 1, 'portable:/gamehq-data/thumbnails/a.jpg')"),
+            QStringLiteral("INSERT INTO folders (path) VALUES ('portable:/Captures')"),
+            QStringLiteral("INSERT INTO controller_layouts (logical_id, layout_signature) VALUES ('controller-a1', 'sig')")
+        }));
+        QVERIFY(writeFile(fixture.source + QStringLiteral("/gamehq-data/config.json"),
+                          R"({"theme.active_skin":"obsidian","storage.clips_root":"portable:/Captures"})"));
+        // The installed profile was opened once by the same version.
+        QVERIFY(QDir().mkpath(fixture.destination));
+        {
+            CaptureDatabase database(fixture.destination + QStringLiteral("/gamehq.db"));
+            QVERIFY(database.open());
+        }
+
+        const QByteArray sourceBefore = treeDigest(fixture.source);
+        PortableProfileImporter::Result result;
+        QString error;
+        QVERIFY2(PortableProfileImporter::importProfile(fixture.options(), result, error), qPrintable(error));
+        QCOMPARE(treeDigest(fixture.source), sourceBefore);
+        QCOMPARE(result.captures, 1);
+
+        const QString captures = QDir::cleanPath(fixture.source + QStringLiteral("/Captures"));
+        const QJsonObject config = QJsonDocument::fromJson(
+            readFile(fixture.destination + QStringLiteral("/config.json"))).object();
+        QCOMPARE(config.value(QStringLiteral("theme.active_skin")).toString(), QStringLiteral("obsidian"));
+        QCOMPARE(config.value(QStringLiteral("storage.clips_root")).toString(), captures);
+
+        CaptureDatabase imported(fixture.destination + QStringLiteral("/gamehq.db"));
+        QVERIFY(imported.open());
+        const QVector<CaptureRecord> rows = imported.listCaptures(QStringLiteral("all"));
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows.first().filePath, captures + QStringLiteral("/Game A/shot.png"));
+        QVERIFY(rows.first().isFavorite);
+        const MappingAssignment assignment = imported.mappingAssignment(
+            QStringLiteral("controller"), QStringLiteral("game"), external);
+        QCOMPARE(assignment.presetId, presetId);
+        const QVector<MappingPresetRow> preset = imported.mappingPresetRows(presetId);
+        QCOMPARE(preset.size(), 1);
+        QCOMPARE(preset.first().triggerCode, QStringLiteral("gamepad.south"));
+        QCOMPARE(preset.first().tapCount, 2);
+        QCOMPARE(imported.controllerLayout(QStringLiteral("controller-a1")).layoutSignature,
+                 QStringLiteral("sig"));
+
+        // No column of the current schema may keep a path only the portable
+        // copy can resolve; a table added later has to be covered here too.
+        const QString importedPath = fixture.destination + QStringLiteral("/gamehq.db");
+        const QString columns = QStringLiteral(
+            "FROM sqlite_master m JOIN pragma_table_info(m.name) c "
+            "WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, c.cid");
+        const int count = scalar(importedPath, QStringLiteral("SELECT COUNT(*) ") + columns).toInt();
+        QVERIFY(count > 0);
+        for (int i = 0; i < count; ++i) {
+            const QString name = scalar(importedPath, QStringLiteral(
+                "SELECT '\"' || m.name || '\" WHERE \"' || c.name || '\"' %1 LIMIT 1 OFFSET %2")
+                .arg(columns).arg(i)).toString();
+            QVERIFY(!name.isEmpty());
+            const QVariant left = scalar(importedPath, QStringLiteral(
+                "SELECT COUNT(*) FROM %1 LIKE 'portable:%'").arg(name));
+            QVERIFY2(left.isValid() && left.toInt() == 0, qPrintable(name));
+        }
     }
 
     void rejectsUnknownPortablePathsAndEscapes()
@@ -240,7 +333,8 @@ private slots:
         {
             Fixture fixture;
             QVERIFY(execDatabase(fixture.source + QStringLiteral("/gamehq-data/gamehq.db"),
-                                 { QStringLiteral("PRAGMA user_version = 99") }));
+                                 { QStringLiteral("PRAGMA user_version = %1")
+                                       .arg(CaptureDatabase::kCurrentSchemaVersion + 1) }));
             PortableProfileImporter::Result result;
             QString error;
             QVERIFY(!PortableProfileImporter::importProfile(fixture.options(), result, error));
@@ -491,6 +585,22 @@ private slots:
         const QString prefix = QStringLiteral(".%1.import-").arg(QFileInfo(fixture.destination).fileName());
         for (const QFileInfo& entry : QDir(parent).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries))
             QVERIFY2(!entry.fileName().startsWith(prefix), qPrintable(entry.fileName()));
+    }
+
+    void recoveryPreservesARecreatedProfile()
+    {
+        Fixture fixture;
+        QVERIFY(QDir().mkpath(fixture.destination));
+        QVERIFY(writeFile(fixture.destination + QStringLiteral("/config.json"), "{}"));
+        PortableProfileImporter::Result result;
+        QString error;
+        QVERIFY(!PortableProfileImporter::importProfile(fixture.options(
+            PortableProfileImporter::FailurePoint::InterruptAfterDestinationBackup), result, error));
+        QVERIFY(error.contains(QStringLiteral("hard interruption")));
+        QVERIFY(writeFile(fixture.destination + QStringLiteral("/new-file.txt"), "keep me"));
+        const auto recreated = treeDigest(fixture.destination);
+        QVERIFY(!PortableProfileImporter::importProfile(fixture.options(), result, error));
+        QCOMPARE(treeDigest(fixture.destination), recreated);
     }
 
     void rejectsMalformedInputs()

@@ -15,6 +15,7 @@
 #include <memory>
 
 class CaptureLocations;
+class ThumbnailGate;
 
 // Scans the managed captures root + watched folders for media files and
 // registers new ones in the database (with thumbnails for images). Rows whose
@@ -54,6 +55,10 @@ public:
 
     ~CaptureScanner() override;
 
+    // Shares failure memory and recording throttle with the live thumbnail
+    // scheduler. Without it the scanner only remembers its own failures.
+    void setThumbnailGate(std::shared_ptr<ThumbnailGate> gate) { m_thumbnailGate = std::move(gate); }
+
     // Synchronous full scan; returns number of newly added captures.
     int scanAll();
     // The same full scan without blocking the caller: the directory walk and
@@ -63,16 +68,18 @@ public:
     void scanAllAsync();
     bool scanInProgress() const { return m_asyncRunning; }
 
-    // Rescans only the given roots (as reported by CaptureFolderWatcher).
+    // Rescans only the given files and folders below the capture roots, or a
+    // whole root (as reported by CaptureFolderWatcher). Captures of a touched
+    // root that still have no thumbnail are tried again if they changed.
     // Files modified less than settleMs ago are left for a later pass so a
     // capture GameHQ is still committing is never indexed with less metadata.
-    Delta reconcile(const QStringList& rootPaths, qint64 settleMs);
+    Delta reconcile(const QStringList& paths, qint64 settleMs);
     // reconcile() without blocking the caller, on the same single worker as
-    // scanAllAsync(). While a pass runs, requests coalesce: roots are merged
+    // scanAllAsync(). While a pass runs, requests coalesce: paths are merged
     // into one follow-up pass, and a queued full scan absorbs them. A result
     // walked under a root set that has since changed is dropped and replaced
     // by a full scan. Emits foldersReconciled().
-    void reconcileAsync(const QStringList& rootPaths, qint64 settleMs);
+    void reconcileAsync(const QStringList& paths, qint64 settleMs);
     bool reconcileQueued() const { return !m_reconcileQueued.isEmpty(); }
 
     // Let the current pass land first, then hold new scans until the cleanup
@@ -82,9 +89,15 @@ public:
 
 signals:
     void scanFinished(int added);
-    void foldersReconciled(const QStringList& roots, const CaptureScanner::Delta& delta);
+    void foldersReconciled(const QStringList& paths, const CaptureScanner::Delta& delta);
 
 private:
+    // What a pass looks at: a root, or one file or folder inside it.
+    struct Target
+    {
+        QString root;
+        QString path;
+    };
     struct FoundCapture
     {
         QString path;
@@ -105,13 +118,17 @@ private:
         bool deferred = false;                    // a file was too fresh to index
         bool cancelled = false;                   // shutdown stopped the walk
     };
-    // The filesystem half of a scan: walks the roots against an index
+    // The filesystem half of a scan: walks the targets against an index
     // snapshot and decodes thumbnails. Touches no database, so it is safe on
     // a worker thread.
     // scope as in refreshMissing(); cancel, when set, stops the walk early.
-    static WalkResult walk(const QVector<Root>& roots, const QHash<QString, CaptureIndexEntry>& index,
-                           qint64 settleMs, const QString& thumbnailsDir,
+    static WalkResult walk(const QVector<Target>& targets,
+                           const QHash<QString, CaptureIndexEntry>& index,
+                           qint64 settleMs, const QString& thumbnailsDir, ThumbnailGate& gate,
                            const QStringList& scope = {}, const std::atomic_bool* cancel = nullptr);
+    static QVector<Target> wholeRoots(const QVector<Root>& roots);
+    // The given paths that lie in a capture root, with that root.
+    static QVector<Target> targetsFor(const QStringList& paths, const QVector<Root>& roots);
     // Each insert rechecks the live database for intervening publications.
     int apply(const WalkResult& result, const QStringList& scope, Delta& delta);
     // A walk result being written to the database, possibly over several
@@ -131,7 +148,7 @@ private:
     void continueApply(const std::shared_ptr<ApplyJob>& job);
     static constexpr qint64 kApplySliceMs = 25;
     // One background pass: a full scan (scope empty) or a reconcile of scope.
-    void startPass(bool full, const QStringList& rootPaths, qint64 settleMs);
+    void startPass(bool full, const QStringList& paths, qint64 settleMs);
     void finishPass(bool full, const QVector<Root>& walkedRoots, const QStringList& scope,
                     const WalkResult& result);
     void startQueuedPass();
@@ -141,12 +158,13 @@ private:
     CaptureDatabase* m_db;
     CaptureLocations* m_locations;
     QString m_thumbnailsDir;
+    std::shared_ptr<ThumbnailGate> m_thumbnailGate;
     QThreadPool m_pool;   // one worker; the destructor waits for it
     bool m_asyncRunning = false;
     bool m_importCleanupRunning = false;
     std::function<void()> m_pendingImportCleanup;
     bool m_asyncQueued = false;               // a full scan follows the current pass
-    QStringList m_reconcileQueued;            // roots for a follow-up reconcile
+    QStringList m_reconcileQueued;            // paths for a follow-up reconcile
     qint64 m_reconcileQueuedSettleMs = 0;
     // Set by the destructor; the worker stops at the next file instead of
     // holding shutdown for a whole library walk.

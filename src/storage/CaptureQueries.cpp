@@ -8,17 +8,19 @@
 
 namespace
 {
-CaptureRecord recordFromQuery(const QSqlQuery& q, const Paths::MovedPathRepairer& paths)
+// The stored paths are only resolved here. Startup already repaired the ones a
+// moved data folder left behind, so a listing never touches the disk.
+CaptureRecord recordFromQuery(const QSqlQuery& q)
 {
     CaptureRecord r;
     r.id            = q.value(0).toInt();
-    r.filePath      = paths.repair(q.value(1).toString());
+    r.filePath      = Paths::fromStoredPath(q.value(1).toString());
     r.type          = q.value(2).toString();
     r.gameId        = q.value(3).isNull() ? -1 : q.value(3).toInt();
     r.gameName      = q.value(4).toString();
     r.createdAt     = q.value(5).toString();
     r.isFavorite    = q.value(6).toInt() != 0;
-    r.thumbnailPath = paths.repair(q.value(7).toString());
+    r.thumbnailPath = Paths::fromStoredPath(q.value(7).toString());
     r.source        = q.value(8).toString();
     if (r.gameName.isEmpty())
         r.gameName = QStringLiteral("Unknown Game");
@@ -72,9 +74,8 @@ QVector<CaptureRecord> CaptureQueries::listCaptures(const QSqlDatabase& db,
         qWarning() << "DB: listCaptures failed:" << q.lastError().text();
         return out;
     }
-    const Paths::MovedPathRepairer paths;
     while (q.next())
-        out.append(recordFromQuery(q, paths));
+        out.append(recordFromQuery(q));
     return out;
 }
 
@@ -100,14 +101,13 @@ QHash<QString, CaptureIndexEntry> CaptureQueries::captureIndex(const QSqlDatabas
         qWarning() << "DB: captureIndex failed:" << q.lastError().text();
         return out;
     }
-    const Paths::MovedPathRepairer paths;
     while (q.next()) {
         CaptureIndexEntry e;
         e.deleted = !q.value(2).isNull();
         // Keys stay exactly as stored: hasCapture() compares the raw column
         // against toStoredPath(path), so repairing here would break lookups.
         if (!e.deleted)
-            e.thumbnailPath = paths.repair(q.value(1).toString());
+            e.thumbnailPath = Paths::fromStoredPath(q.value(1).toString());
         out.insert(q.value(0).toString(), e);
     }
     return out;
@@ -141,9 +141,9 @@ QVector<GameEntry> CaptureQueries::listGames(const QSqlDatabase& db)
         "AND c.file_path NOT IN (SELECT file_path FROM temp.missing_captures) "
         "GROUP BY g.id, g.display_name, g.icon_path, g.executable_path "
         "ORDER BY last_used DESC, g.id DESC").arg(captureInstant()), db);
-    const Paths::MovedPathRepairer paths;
     while (q.next())
-        out.append({ q.value(0).toInt(), q.value(1).toString(), paths.repair(q.value(2).toString()),
+        out.append({ q.value(0).toInt(), q.value(1).toString(),
+                     Paths::fromStoredPath(q.value(2).toString()),
                      q.value(3).toString() });
     return out;
 }

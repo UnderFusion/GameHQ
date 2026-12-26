@@ -1,5 +1,7 @@
 #include "capture/ReplayBufferState.h"
 #include "capture/FramePollPolicy.h"
+#include "capture/CaptureSessionState.h"
+#include "capture/ReplayRetryPolicy.h"
 #include "capture/ReplayPerformance.h"
 #include "capture/ReplayBufferOwners.h"
 #include "capture/AudioSourcePolicy.h"
@@ -31,14 +33,24 @@ private slots:
     void interruptedCapture()
     {
         using namespace ReplayPerformance;
-        ReplayBufferState::AudioRearmBudget budget;
-        QCOMPARE(deviceRecovery(16, false, budget, 0), Recovery::Continue);
-        QCOMPARE(deviceRecovery(20000, false, budget, 20000), Recovery::Rebuild);
-        QCOMPARE(deviceRecovery(1000, true, budget, 21000), Recovery::Rebuild);
-        QCOMPARE(deviceRecovery(40000, false, budget, 61000), Recovery::Rebuild);
-        QCOMPARE(deviceRecovery(1000, true, budget, 62000), Recovery::Stop);
-        QCOMPARE(deviceRecovery(3600000, false, budget, 3662000), Recovery::Rebuild);
-        QVERIFY(FramePollPolicy::resizeSettled(true, 550));
+        QVERIFY(!interrupted(16, false));
+        QVERIFY(interrupted(20000, false));   // slept, or a pool that went quiet
+        QVERIFY(interrupted(1000, true));
+    }
+
+    void staticResizeNeedsNoSecondFrame()
+    {
+        FramePollPolicy::PendingResize resize;
+        QVERIFY(!resize.due(5000));
+        resize.observe({1280, 720}, {1280, 700}, 1000);
+        QVERIFY(!resize.due(1499));
+        QVERIFY(resize.due(1500));
+        resize.observe({1280, 720}, {1280, 680}, 1600);
+        resize.observe({1280, 720}, {1280, 680}, 1800);
+        QVERIFY(!resize.due(2099));
+        QVERIFY(resize.due(2100));
+        resize = {}; // a matching frame arrived after all
+        QVERIFY(!resize.due(3000));
     }
 
     void monitorRecording()
@@ -70,10 +82,126 @@ private slots:
         QCOMPARE(screenshot(true, true, 300, true, 0, true), Screenshot::Wait);
         QCOMPARE(screenshot(true, false, 300, false, 1, false), Screenshot::StillSession);
         QCOMPARE(screenshot(false, false, 300, true, 0, false), Screenshot::Wait);
-        QVERIFY(!resizeSettled(false, 600));
-        QVERIFY(!resizeSettled(true, 499));
-        QVERIFY(resizeSettled(true, 500));
+        QVERIFY(!holdDue(stillMs - 1, 5000, true, true));      // frames still arrive
+        QVERIFY(holdDue(stillMs, 10, true, false));            // the last change was skipped
+        QVERIFY(holdDue(stillMs, 10, false, true));            // a segment without video
+        QVERIFY(!holdDue(5000, holdMs - 1, false, false));
+        QVERIFY(holdDue(5000, holdMs, false, false));
     }
+
+    void sessionStates_data()
+    {
+        using namespace CaptureSession;
+        QTest::addColumn<State>("now");
+        QTest::addColumn<Facts>("facts");
+        QTest::addColumn<State>("next");
+        const Facts moving;
+        const auto with = [&](auto change) { Facts f = moving; change(f); return f; };
+        const Facts still = with([](Facts& f) { f.pictureAgeMs = 60000; });
+        const Facts hidden = with([](Facts& f) { f.windowAvailable = false; f.pictureAgeMs = 60000; });
+        const Facts gone = with([](Facts& f) { f.targetAlive = f.windowAvailable = false; });
+        const Facts back = with([](Facts& f) { f.newFrame = true; });
+        const Facts backStill = with([](Facts& f) { f.backForMs = 2000; });
+        QTest::newRow("moving") << State::Live << moving << State::Live;
+        QTest::newRow("stands still") << State::Live << still << State::Still;
+        QTest::newRow("moves again") << State::Still << moving << State::Live;
+        QTest::newRow("still for long") << State::Still << still << State::Still;
+        QTest::newRow("minimised") << State::Live << hidden << State::Hidden;
+        QTest::newRow("minimised while still") << State::Still << hidden << State::Hidden;
+        QTest::newRow("closed") << State::Still << gone << State::TargetLost;
+        QTest::newRow("closed while minimised") << State::Hidden << gone << State::TargetLost;
+        QTest::newRow("just back") << State::Hidden << moving << State::Hidden;
+        QTest::newRow("back and moving") << State::Hidden << back << State::Rebuilding;
+        QTest::newRow("back without a change") << State::Hidden << backStill << State::Rebuilding;
+        QTest::newRow("back, screenshot in flight") << State::Hidden
+            << with([](Facts& f) { f.newFrame = f.oneShotBusy = true; }) << State::Hidden;
+        QTest::newRow("back, screenshots only") << State::Hidden
+            << with([](Facts& f) { f.newFrame = true; f.recording = false; }) << State::Live;
+        for (const State end : {State::Rebuilding, State::Failed, State::TargetLost}) {
+            QTest::addRow("ended %d stays ended", int(end)) << end << back << end;
+            QTest::addRow("ended %d, closed", int(end)) << end << gone << end;
+        }
+    }
+
+    void sessionStates()
+    {
+        using namespace CaptureSession;
+        QFETCH(State, now);
+        QFETCH(Facts, facts);
+        QFETCH(State, next);
+        QCOMPARE(int(CaptureSession::next(now, facts)), int(next));
+        QCOMPARE(polls(next), next <= State::Hidden);
+        QCOMPARE(records(next), next == State::Live || next == State::Still);
+    }
+
+    void everyFaultWaitsLongerEachTime_data()
+    {
+        QTest::addColumn<ReplayFault>("fault");
+        QTest::addColumn<qint64>("first");
+        QTest::newRow("too small") << ReplayFault::WindowTooSmall << qint64(30000);
+        QTest::newRow("recorder") << ReplayFault::RecorderFailed << qint64(30000);
+        QTest::newRow("audio") << ReplayFault::AudioFailed << qint64(5000);
+        QTest::newRow("capture") << ReplayFault::CaptureFailed << qint64(5000);
+    }
+
+    void everyFaultWaitsLongerEachTime()
+    {
+        QFETCH(ReplayFault, fault);
+        QFETCH(qint64, first);
+        using Action = ReplayRetryPolicy::Action;
+        const QString key = QStringLiteral("window");
+        ReplayRetryPolicy policy;
+        qint64 now = 1000, wait = first;
+        for (int attempt = 0; attempt < 10; ++attempt) {
+            QVERIFY(policy.failed(key, fault, false, now) == Action::Wait);
+            QVERIFY(policy.blocked(key, now + wait - 1));
+            QVERIFY(!policy.blocked(key, now + wait));
+            QVERIFY(!policy.blocked(QStringLiteral("other window"), now));
+            now += wait;
+            wait = qMin(wait * 2, qint64(300000));
+        }
+        QVERIFY(policy.failed(key, fault, false, now) == Action::Wait);
+        policy.clear();                          // changed device or setting
+        QVERIFY(!policy.blocked(key, now));
+    }
+
+    void aRecordingThatKeepsBreakingStopsRebuilding()
+    {
+        using Action = ReplayRetryPolicy::Action;
+        const QString key = QStringLiteral("window");
+        ReplayRetryPolicy policy;
+        qint64 now = 1000;
+        for (int i = 0; i < 3; ++i, now += 4000) {
+            policy.recording(key, now);
+            QVERIFY(policy.failed(key, ReplayFault::AudioFailed, true, now + 2000) == Action::RebuildNow);
+            QVERIFY(!policy.blocked(key, now + 2000));
+        }
+        // Then it waits, and starting for two seconds does not reset the wait.
+        qint64 last = 0;
+        for (int i = 0; i < 5; ++i) {
+            QVERIFY(policy.failed(key, ReplayFault::AudioFailed, true, now) == Action::Wait);
+            qint64 wait = 0;
+            while (policy.blocked(key, now + wait))
+                wait += 1000;
+            QVERIFY2(wait > last, qPrintable(QString::number(wait)));
+            last = wait;
+            now += wait;
+            policy.recording(key, now);
+            QVERIFY(!policy.blocked(key, now));
+            now += 2000;
+        }
+        // A minute of recording is a recovery.
+        policy.recording(key, now);
+        now += 200000;
+        QVERIFY(policy.failed(key, ReplayFault::AudioFailed, true, now) == Action::RebuildNow);
+        // Conditions that end on their own never delay a start.
+        policy.clear();
+        QVERIFY(policy.failed(key, ReplayFault::LowSpace, false, now) == Action::Wait);
+        QVERIFY(policy.failed(key, ReplayFault::UpdatePending, false, now) == Action::Wait);
+        QVERIFY(policy.failed(key, ReplayFault::WindowUnavailable, false, now) == Action::Wait);
+        QVERIFY(!policy.blocked(key, now));
+    }
+
     void queuedWorkerDelay_data()
     {
         QTest::addColumn<int>("steps");

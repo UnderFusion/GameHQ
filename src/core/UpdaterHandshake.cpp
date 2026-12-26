@@ -1,5 +1,7 @@
 #include "core/UpdaterHandshake.h"
 
+#include <algorithm>
+
 namespace handshake
 {
 namespace
@@ -42,12 +44,22 @@ bool Attempt::openForHelper(const std::wstring &id)
     return m_ready && m_commit && m_cancel;
 }
 
-Decision Attempt::waitAndDecide(HANDLE helperProcess, DWORD timeoutMs)
+Decision Attempt::waitAndDecide(HANDLE helperProcess, DWORD timeoutMs,
+                                const std::atomic_bool *cancelled)
 {
     HANDLE handles[] = {helperProcess, m_ready.get()};
-    const DWORD result = helperProcess ? WaitForMultipleObjects(2, handles, FALSE, timeoutMs)
-                                       : WAIT_FAILED;
-    if (result == WAIT_OBJECT_0 + 1 && SetEvent(m_commit.get()))
+    const auto abandoned = [cancelled] { return cancelled && cancelled->load(); };
+    const ULONGLONG deadline = GetTickCount64() + timeoutMs;
+    DWORD result = WAIT_FAILED;
+    for (DWORD remaining = timeoutMs; helperProcess;) {
+        result = WaitForMultipleObjects(2, handles, FALSE,
+                                        cancelled ? std::min<DWORD>(remaining, 100) : remaining);
+        const ULONGLONG now = GetTickCount64();
+        if (result != WAIT_TIMEOUT || abandoned() || now >= deadline)
+            break;
+        remaining = static_cast<DWORD>(deadline - now);
+    }
+    if (!abandoned() && result == WAIT_OBJECT_0 + 1 && SetEvent(m_commit.get()))
         return Decision::Committed;
     SetEvent(m_cancel.get());
     if (result == WAIT_TIMEOUT)

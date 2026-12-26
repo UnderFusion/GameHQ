@@ -1,5 +1,6 @@
 #include "updates/UpdateService.h"
 #include "updates/ReleaseCatalog.h"
+#include "updates/UpdateFileWork.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -7,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -204,6 +206,15 @@ class TestUpdateDiscovery : public QObject
         v.artifactSize = 1024;
         v.artifactSha256 = QString(64, QLatin1Char('b'));
         return v;
+    }
+
+    // The installation check runs on a worker; the app hears about the
+    // preparation only once it passed.
+    static bool beginInstall(UpdateService &s)
+    {
+        QSignalSpy prepare(&s, &UpdateService::prepareForUpdateRequested);
+        s.installAndRestart();
+        return !prepare.isEmpty() || prepare.wait(10000);
     }
 
     // Every discovery-side command a user, the channel setting or the cooldown
@@ -553,7 +564,7 @@ private slots:
         QSignalSpy prepare(s.get(), &UpdateService::prepareForUpdateRequested);
         s->installAndRestart();
         QCOMPARE(s->stateName(), QStringLiteral("PreparingForUpdate"));
-        QCOMPARE(prepare.size(), 1);
+        QTRY_COMPARE(prepare.size(), 1);
     }
 
     void discoveryCannotInterruptPreparationOrInstallation()
@@ -563,7 +574,7 @@ private slots:
         QVERIFY(s);
         QSignalSpy approved(s.get(), &UpdateService::installApproved);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         QCOMPARE(s->stateName(), QStringLiteral("PreparingForUpdate"));
         probeDiscoveryCommands(*s, UpdateService::State::PreparingForUpdate);
         if (QTest::currentTestFailed())
@@ -612,7 +623,7 @@ private slots:
         QCOMPARE(s->latestVersion(), QStringLiteral("0.8.1-beta1"));
         QSignalSpy approved(s.get(), &UpdateService::installApproved);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         Response fresh = releases({beta, release(QStringLiteral("v0.7.9"))}, "\"fresh\"");
         fresh.delayMs = 300;
         m_server->queue.append(fresh);
@@ -631,7 +642,7 @@ private slots:
         QVERIFY(s);
         QSignalSpy approved(s.get(), &UpdateService::installApproved);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         Response fresh = releases({release(QStringLiteral("v0.8.1"))}, "\"fresh\"");
         fresh.delayMs = 300;
         m_server->queue.append(fresh);
@@ -646,10 +657,109 @@ private slots:
         QCOMPARE(m_server->requests.size(), 1);
         // A fresh attempt runs its own revalidation.
         m_server->queue.append(releases({release(QStringLiteral("v0.8.1"))}, "\"again\""));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         s->markQuiescent();
         QTRY_COMPARE_WITH_TIMEOUT(approved.size(), 1, 5000);
         QCOMPARE(m_server->requests.size(), 2);
+    }
+
+    // The first session after an update still has the previous transaction on
+    // disk; it is completed, so it must not block the next one.
+    void aNewDownloadFollowsACompletedUpdate_data()
+    {
+        QTest::addColumn<QByteArray>("phase");
+        QTest::addColumn<bool>("accepted");
+        QTest::newRow("healthy") << QByteArray("healthy") << true;
+        QTest::newRow("rolled-back") << QByteArray("rolled_back") << true;
+        QTest::newRow("still-validating") << QByteArray("validating") << false;
+    }
+
+    void aNewDownloadFollowsACompletedUpdate()
+    {
+        QFETCH(QByteArray, phase);
+        QFETCH(bool, accepted);
+        QVERIFY(fakePackagedInstall());
+        const QDir update(m_dir->filePath(QStringLiteral("app/.update")));
+        const auto write = [&update](const QString &name, const QByteArray &bytes) {
+            QDir().mkpath(QFileInfo(update.filePath(name)).absolutePath());
+            QFile file(update.filePath(name));
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        const QStringList leftovers = {
+            QStringLiteral("swap.manifest"), QStringLiteral("transaction.json"),
+            QStringLiteral("healthy.token"), QStringLiteral("backup/GameHQ.exe"),
+            QStringLiteral("data-snapshot/snapshot.manifest") };
+        for (const QString &name : leftovers)
+            QVERIFY(write(name, "previous update"));
+        QVERIFY(write(QStringLiteral("transaction.phase"), phase + '\n'));
+
+        auto s = offering(release(QStringLiteral("v0.8.1"), false, silentHttpsBase()));
+        QVERIFY(s);
+        s->downloadUpdate();
+        const QString partial = update.filePath(QStringLiteral("staging/gamehq-release.json.partial"));
+        if (!accepted) {
+            QTRY_COMPARE(s->stateName(), QStringLiteral("Failed"));
+            QVERIFY(!QFileInfo::exists(partial));
+            for (const QString &name : leftovers)
+                QVERIFY2(update.exists(name), qPrintable(name));
+            return;
+        }
+        QTRY_VERIFY2(QFileInfo::exists(partial), qPrintable(s->errorText()));
+        QCOMPARE(s->stateName(), QStringLiteral("Downloading"));
+        // Exactly what the helper refuses to install over.
+        for (const QString &name : leftovers)
+            QVERIFY2(!update.exists(name), qPrintable(name));
+        QVERIFY(!update.exists(QStringLiteral("transaction.phase")));
+        QVERIFY(!update.exists(QStringLiteral("data-snapshot")));
+        s->cancelDownload();
+        // The next step of the same session passes the check too.
+        s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
+        QVERIFY(beginInstall(*s));
+        QCOMPARE(s->stateName(), QStringLiteral("PreparingForUpdate"));
+    }
+
+    // A slow or sleeping disk must not freeze the window: with the worker held
+    // up, both commands return at once and events keep flowing.
+    void installationChecksDoNotBlockTheWindow()
+    {
+        QVERIFY(fakePackagedInstall());
+        auto s = offering(release(QStringLiteral("v0.8.1"), false, silentHttpsBase()));
+        QVERIFY(s);
+        QSemaphore started, resume;
+        const auto holdWorker = [&] {
+            UpdateFileWork::pool().start([&] { started.release(); resume.acquire(); });
+            started.acquire();
+        };
+        const auto releaseWorker = qScopeGuard([&] {
+            resume.release();
+            UpdateFileWork::pool().waitForDone();
+        });
+
+        holdWorker();
+        s->downloadUpdate();
+        QCOMPARE(s->stateName(), QStringLiteral("Downloading"));
+        QTest::qWait(50);
+        QCOMPARE(s->stateName(), QStringLiteral("Downloading"));
+        s->cancelDownload();
+        QCOMPARE(s->stateName(), QStringLiteral("UpdateAvailable"));
+        resume.release();
+        UpdateFileWork::pool().waitForDone();
+        QTest::qWait(50);
+        QCOMPARE(s->stateName(), QStringLiteral("UpdateAvailable"));   // the late answer is dropped
+        QVERIFY(!QFileInfo::exists(m_dir->filePath(
+            QStringLiteral("app/.update/staging/gamehq-release.json.partial"))));
+
+        s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
+        QSignalSpy prepare(s.get(), &UpdateService::prepareForUpdateRequested);
+        holdWorker();
+        s->installAndRestart();
+        QCOMPARE(s->stateName(), QStringLiteral("PreparingForUpdate"));
+        s->markQuiescent();   // cannot overtake the unanswered check
+        QCOMPARE(s->stateName(), QStringLiteral("PreparingForUpdate"));
+        QTest::qWait(50);
+        QCOMPARE(prepare.size(), 0);
+        resume.release();
+        QTRY_COMPARE(prepare.size(), 1);
     }
 
     void idleStatesStillAcceptDiscoveryAndRetry()
@@ -660,10 +770,10 @@ private slots:
         auto s = offering(release(QStringLiteral("v0.8.1")));
         QVERIFY(s);
         s->downloadUpdate();   // http asset URLs fail validation at once
-        QCOMPARE(s->stateName(), QStringLiteral("Failed"));
+        QTRY_COMPARE(s->stateName(), QStringLiteral("Failed"));
         QVERIFY(!s->failedDuringCheck());
         s->downloadUpdate();
-        QCOMPARE(s->stateName(), QStringLiteral("Failed"));
+        QTRY_COMPARE(s->stateName(), QStringLiteral("Failed"));
         m_server->queue.append(releases({release(QStringLiteral("v0.8.1"))}, "\"e\""));
         s->checkNow();
         QVERIFY(settle(*s));
@@ -697,7 +807,7 @@ private slots:
         QSignalSpy cancelled(s.get(), &UpdateService::preparationCancelled);
         QSignalSpy approved(s.get(), &UpdateService::installApproved);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         if (answer == 0) {
             s->cancelPreparation(QStringLiteral("capture timed out"));
         } else {
@@ -721,7 +831,7 @@ private slots:
         QSignalSpy cancelled(s.get(), &UpdateService::preparationCancelled);
         QSignalSpy approved(s.get(), &UpdateService::installApproved);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         m_server->queue.append(releases({release(QStringLiteral("v0.8.1"))}, "\"same\""));
         s->markQuiescent();
         QTRY_COMPARE_WITH_TIMEOUT(approved.size(), 1, 5000);
@@ -882,7 +992,7 @@ private slots:
         auto s = offering(release(QStringLiteral("v0.8.1")));
         QVERIFY(s);
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
-        s->installAndRestart();
+        QVERIFY(beginInstall(*s));
         const QByteArray reset = QByteArray::number(QDateTime::currentSecsSinceEpoch() + 600);
         m_server->queue.append({403, "Forbidden",
                                 {{"x-ratelimit-remaining", "0"}, {"x-ratelimit-reset", reset}}, {}});

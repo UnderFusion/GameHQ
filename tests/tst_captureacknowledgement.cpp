@@ -1,6 +1,8 @@
 #include "capture/FramePumpService.h"
 #include "capture/FramePumpPipeline.h"
 #include "capture/ReplayExporter.h"
+#include "capture/AudioSourcePolicy.h"
+#include "capture/CaptureUtil.h"
 #include "capture/HwH264Encoder.h"
 #include "capture/ScreenshotService.h"
 #include "capture/WindowCaptureGeometry.h"
@@ -313,6 +315,78 @@ int threadCount()
     return count;
 }
 
+// What Windows hands the capture worker, without Windows: solid-colour frames
+// of one D3D device, delivered when the test says so.
+struct FakeSurface final : IDirect3DSurface, IDirect3DDxgiInterfaceAccess
+{
+    ID3D11Texture2D* texture = nullptr;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override
+    {
+        if (!IsEqualGUID(id, IID_IDirect3DDxgiInterfaceAccess))
+            return E_NOINTERFACE;
+        *out = static_cast<IDirect3DDxgiInterfaceAccess*>(this);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetInterface(REFIID id, void** out) override
+    {
+        return texture->QueryInterface(id, out);
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE GetIids(ULONG*, IID**) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetRuntimeClassName(HSTRING*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetTrustLevel(TrustLevel*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE get_Description(Direct3DSurfaceDescription*) override { return E_NOTIMPL; }
+};
+
+struct FakeFrame final : IDirect3D11CaptureFrame
+{
+    FakeSurface surface;
+    long long time = 0;
+    WgcSizeInt32 size{};
+    int* alive = nullptr;
+    ULONG refs = 1;
+    ~FakeFrame() { surface.texture->Release(); --*alive; }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void**) override { return E_NOINTERFACE; }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++refs; }
+    ULONG STDMETHODCALLTYPE Release() override
+    {
+        const ULONG left = --refs;
+        if (!left)
+            delete this;
+        return left;
+    }
+    HRESULT STDMETHODCALLTYPE GetIids(ULONG*, IID**) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetRuntimeClassName(HSTRING*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetTrustLevel(TrustLevel*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE get_Surface(IDirect3DSurface** out) override { *out = &surface; return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_SystemRelativeTime(WgcTimeSpan* out) override { out->Duration = time; return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_ContentSize(WgcSizeInt32* out) override { *out = size; return S_OK; }
+};
+
+struct FakePool final : IDirect3D11CaptureFramePool
+{
+    QList<FakeFrame*> queue;
+    HRESULT result = S_OK;
+    ~FakePool() { for (FakeFrame* frame : std::as_const(queue)) frame->Release(); }
+    HRESULT STDMETHODCALLTYPE TryGetNextFrame(IDirect3D11CaptureFrame** frame) override
+    {
+        *frame = queue.isEmpty() ? nullptr : queue.takeFirst();
+        return result;
+    }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void**) override { return E_NOINTERFACE; }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE GetIids(ULONG*, IID**) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetRuntimeClassName(HSTRING*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE GetTrustLevel(TrustLevel*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE Recreate(IDirect3DDevice*, INT32, INT32, WgcSizeInt32) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE add_FrameArrived(IUnknown*, EventRegistrationToken*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE remove_FrameArrived(EventRegistrationToken) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE CreateCaptureSession(IGraphicsCaptureItem*, IGraphicsCaptureSession**) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE get_DispatcherQueue(IDispatcherQueue**) override { return E_NOTIMPL; }
+};
+
 struct ReuseStopCounter
 {
     ReuseStopCounter() { g_reuseStops = 0; g_previousHandler = qInstallMessageHandler(countReuseStops); }
@@ -325,7 +399,310 @@ struct ReuseStopCounter
 class CaptureAcknowledgementTest : public QObject
 {
     Q_OBJECT
+
+    // A running replay session over the fake pool: real worker, real recorder,
+    // an off-screen window that only supplies a handle and a size.
+    struct FakeSession
+    {
+        static constexpr int kW = 640, kH = 360;
+        DPI_AWARENESS_CONTEXT dpi = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        HWND window = nullptr;
+        int framesAlive = 0;
+        int delivered = 0;
+        FakePool pool;
+        FramePumpWorker worker;
+        FramePumpWorker::Pipeline* pipe = nullptr;
+        int screenshots = 0;
+        QImage screenshot;
+
+        ~FakeSession()
+        {
+            worker.stopPump();
+            if (window) DestroyWindow(window);
+            if (SUCCEEDED(com)) CoUninitialize();
+            SetThreadDpiAwarenessContext(dpi);
+        }
+        FramePumpWorker::Pipeline* newPipe(bool device = true)
+        {
+            auto* p = new FramePumpWorker::Pipeline;
+            p->hwnd = window;
+            p->pid = GetCurrentProcessId();
+            ProcessIdentity::creationTimeOf(GetCurrentProcess(), p->processStarted);
+            p->gameName = QStringLiteral("Fake session");
+            p->recordReplay = true;
+            p->clientSize = QSize(kW, kH);
+            p->poolW = kW;
+            p->poolH = kH;
+            p->validationClock.start();
+            if (device && FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+                    D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &p->d3dDevice,
+                    nullptr, &p->d3dCtx))) {
+                delete p;
+                return nullptr;
+            }
+            return p;
+        }
+        // Everything startPump() does after the Windows capture session exists.
+        void attach(FramePumpWorker::Pipeline* p, int fps = 30)
+        {
+            pipe = p;
+            worker.setBufferState(ReplayBufferState::Starting);
+            worker.attachRecorder(p, p->pid, kW, kH, kW, kH, fps, 4, 1, 30,
+                                  int(AudioSourcePolicy::Source::Off));
+            p->framePool = &pool;
+            p->timer = new QTimer;
+            p->timer->setInterval(16);
+            p->timer->start();
+            p->fpsClock.start();
+            p->frameClock.start();
+            worker.m_pipe = p;
+        }
+        QString start(int fps = 30)
+        {
+            window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", L"fake session",
+                WS_POPUP | WS_VISIBLE, -32000, -32000, kW, kH, nullptr, nullptr, nullptr, nullptr);
+            if (!window)
+                return QStringLiteral("no window");
+            QObject::connect(&worker, &FramePumpWorker::windowScreenshotReady, &worker,
+                [this](quint64, quint64, const QImage& image) { ++screenshots; screenshot = image; });
+            auto* p = newPipe();
+            if (!p)
+                return QStringLiteral("No hardware D3D11 device");
+            attach(p, fps);
+            return p->recorder ? QString() : QStringLiteral("No recorder");
+        }
+        void deliver(int shade)
+        {
+            const QByteArray pixels(kW * kH * 4, char(shade));
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = kW;
+            desc.Height = kH;
+            desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+            desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+            D3D11_SUBRESOURCE_DATA data{pixels.constData(), kW * 4, 0};
+            auto* frame = new FakeFrame;
+            pipe->d3dDevice->CreateTexture2D(&desc, &data, &frame->surface.texture);
+            frame->time = CaptureUtil::qpcNow100ns();
+            frame->size = {kW, kH};
+            frame->alive = &framesAlive;
+            ++framesAlive;
+            ++delivered;
+            pool.queue.append(frame);
+        }
+        // Real time, one worker tick every 16 ms or so.
+        void run(int ms, bool moving)
+        {
+            QElapsedTimer clock;
+            clock.start();
+            for (qint64 next = 0; clock.elapsed() < ms; next += 16) {
+                if (moving)
+                    deliver(40 + delivered % 160);
+                if (worker.m_pipe && worker.m_pipe->timer->isActive())
+                    worker.poll();
+                while (clock.elapsed() < next + 16)
+                    QThread::msleep(1);
+            }
+        }
+        int shadeOfPicture()
+        {
+            D3D11_TEXTURE2D_DESC desc{};
+            pipe->clientTexture->GetDesc(&desc);
+            desc.Usage = D3D11_USAGE_STAGING;
+            desc.BindFlags = 0;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+            ID3D11Texture2D* staging = nullptr;
+            pipe->d3dDevice->CreateTexture2D(&desc, nullptr, &staging);
+            pipe->d3dCtx->CopyResource(staging, pipe->clientTexture);
+            D3D11_MAPPED_SUBRESOURCE mapped{};
+            pipe->d3dCtx->Map(staging, 0, D3D11_MAP_READ, 0, &mapped);
+            const int shade = *static_cast<const uchar*>(mapped.pData);
+            pipe->d3dCtx->Unmap(staging, 0);
+            staging->Release();
+            return shade;
+        }
+    };
+
 private slots:
+    // A menu or an idle window sends no frames. It used to lose its footage and
+    // restart recording after two seconds.
+    void aStillWindowKeepsRecordingWithoutARestart()
+    {
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        QSignalSpy paused(&s.worker, &FramePumpWorker::capturePausedChanged);
+        QSignalSpy restart(&s.worker, &FramePumpWorker::restartRequested);
+        s.run(700, true);
+        QCOMPARE(s.worker.m_bufferState, ReplayBufferState::Recording);
+        SegmentRecorder* const recorder = s.pipe->recorder;
+        const qint64 before = recorder->lastFrameTime();
+        s.run(3500, false);
+        QCOMPARE(paused.size(), 0);
+        QCOMPARE(restart.size(), 0);
+        QCOMPARE(s.worker.m_pipe, s.pipe);
+        QCOMPARE(s.pipe->recorder, recorder);
+        // Recorded up to now, in segments that kept rolling.
+        QVERIFY(recorder->lastFrameTime() - before > 32000000);
+        QVERIFY(recorder->m_ring.m_segments.size() >= 3);
+        QVERIFY(s.worker.saveGuard(QStringLiteral("still")));
+        const SegmentLease clip = s.worker.freezeRing(QStringLiteral("still"));
+        QVERIFY(clip.paths().size() >= 4);
+        const QString out = Paths::replayCacheDir() + "/still.mp4";
+        QVERIFY(ReplayExporter::concat(clip.paths(), out, QStringLiteral("still"), ReplayExporter::Audio::Any));
+        QFile::remove(out);
+        s.run(300, true);
+        QCOMPARE(restart.size(), 0);
+        QVERIFY(recorder->isActive());
+    }
+
+    void aWindowThatNeverMovedIsRecorded()
+    {
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        // Its only frame was drawn before the recorder was ready.
+        s.deliver(90);
+        s.pool.queue.first()->time = s.pipe->encStartQpc100ns - 30000000;
+        s.run(1500, false);
+        QCOMPARE(s.worker.m_bufferState, ReplayBufferState::Recording);
+        QVERIFY(s.pipe->recorder->lastFrameTime() > 10000000);
+        QCOMPARE(s.shadeOfPicture(), 90);
+    }
+
+    void hiddenWindowsStillPauseAndComeBack()
+    {
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        QSignalSpy paused(&s.worker, &FramePumpWorker::capturePausedChanged);
+        QSignalSpy restart(&s.worker, &FramePumpWorker::restartRequested);
+        s.run(400, true);
+        ShowWindow(s.window, SW_HIDE);
+        s.run(300, false);
+        QCOMPARE(paused.size(), 1);
+        QCOMPARE(paused.first().at(1).toBool(), true);
+        const qint64 frozen = s.pipe->recorder->lastFrameTime();
+        s.run(400, false);
+        QCOMPARE(s.pipe->recorder->lastFrameTime(), frozen);
+        QCOMPARE(restart.size(), 0);
+        // Shown again without a single new frame: a fresh session brings the
+        // current content instead of waiting for the window to change.
+        ShowWindow(s.window, SW_SHOWNOACTIVATE);
+        s.run(1000, false);
+        QCOMPARE(restart.size(), 0);
+        s.run(1500, false);
+        QCOMPARE(restart.size(), 1);
+        QCOMPARE(paused.size(), 2);
+    }
+
+    void onlyFramesThatAreRecordedAreCopied()
+    {
+        FakeSession s;
+        if (const QString why = s.start(15); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        quint64 copied = 0;
+        s.run(900, true);              // 60 frames a second, 15 of them recorded
+        copied = s.pipe->framesCopied;
+        qInfo() << "delivered" << s.delivered << "copied" << copied;
+        QVERIFY(s.delivered >= 45);
+        QVERIFY(copied >= 10 && copied <= quint64(s.delivered) / 3);
+        QVERIFY(s.framesAlive <= 1);    // skipped frames go straight back to Windows
+        // The change right before the picture stands still is never lost, even
+        // when its frame came between two recorded ones.
+        s.deliver(200);
+        s.run(30, false);
+        s.deliver(210);
+        s.run(250, false);
+        QCOMPARE(s.framesAlive, 0);
+        QCOMPARE(s.shadeOfPicture(), 210);
+        // Nor when Windows delivers it so late that a held picture is newer.
+        s.run(400, false);
+        const qint64 held = s.pipe->recorder->lastFrameTime();
+        s.deliver(220);
+        s.pool.queue.last()->time -= 2500000;
+        s.run(250, false);
+        QCOMPARE(s.shadeOfPicture(), 220);
+        QCOMPARE(s.framesAlive, 0);
+        QVERIFY(s.pipe->recorder->lastFrameTime() > held);
+        // A waiting screenshot gets the very next frame, due or not.
+        s.run(100, true);
+        s.worker.captureScreenshotOnWorker(s.worker.m_pumpGeneration, 5);
+        s.worker.m_screenshotCursor = s.worker.m_replayCursor;
+        s.deliver(133);
+        s.worker.poll();
+        QCOMPARE(s.screenshots, 1);
+        QCOMPARE(qBlue(s.screenshot.pixel(5, 5)), 133);
+    }
+
+    // Background and pinned sessions keep no footage between windows, but a
+    // rebuild for the same window is not another window.
+    void aRebuildKeepsSessionFootageOnlyForTheSameWindow()
+    {
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        s.run(2300, true);
+        QVERIFY(s.pipe->recorder->m_ring.m_segments.size() >= 2);
+        s.worker.stopPump(true);
+        const FinalizedRing kept = s.worker.m_sessionRing.segments;
+        QVERIFY(kept.size() >= 3);               // with the segment that was open
+        for (const FinalizedSegment& segment : kept)
+            QVERIFY(QFileInfo::exists(segment.path));
+        auto* next = s.newPipe();
+        QVERIFY(next);
+        s.attach(next);
+        QVERIFY(next->recorder);
+        QCOMPARE(next->recorder->m_ring.m_segments.size(), kept.size());
+        QVERIFY(s.worker.m_sessionRing.segments.isEmpty());
+        s.run(1300, true);
+        SegmentLease clip = s.worker.freezeRing(QStringLiteral("rebuilt"));
+        QVERIFY(clip.paths().contains(kept.first().path));
+        const QString out = Paths::replayCacheDir() + "/rebuilt.mp4";
+        QVERIFY(ReplayExporter::concat(clip.paths(), out, QStringLiteral("rebuilt"), ReplayExporter::Audio::Any));
+        QFile::remove(out);
+        // Any other end of the session drops it.
+        clip = SegmentLease();
+        s.worker.stopPump();
+        for (const FinalizedSegment& segment : kept)
+            QVERIFY(!QFileInfo::exists(segment.path));
+    }
+
+    void changingTheWindowsOutputMovesDesktopAudioOnce()
+    {
+        AudioEndpointWatcher watcher;
+        QVERIFY(!watcher.takeChange(0));
+        watcher.noteDefault(QStringLiteral("headphones"), 1000);
+        watcher.noteDefault(QStringLiteral("speakers"), 1400);
+        QVERIFY(!watcher.takeChange(2300));              // not settled yet
+        QCOMPARE(watcher.takeChange(2400), QStringLiteral("speakers"));
+        QVERIFY(!watcher.takeChange(9000));              // once
+
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        auto audio = std::make_unique<AudioCapture>();
+        if (!audio->start())
+            QSKIP("No default render endpoint is available on this machine");
+        AudioCapture* const before = s.pipe->audio = audio.release();
+        QVERIFY(!before->endpointId().isEmpty());
+        s.pipe->audioBuf.resize(int(before->bufferFrames() * before->channels()));
+        QSignalSpy restart(&s.worker, &FramePumpWorker::restartRequested);
+        QSignalSpy changed(&s.worker, &FramePumpWorker::audioOutputChanged);
+        SegmentRecorder* const recorder = s.pipe->recorder;
+        s.worker.followAudioOutput(before->endpointId());
+        QCOMPARE(s.pipe->audio, before);                 // already recording it
+        const long long epoch = before->startQpc100ns();
+        s.worker.followAudioOutput(QStringLiteral("another output"));
+        QVERIFY(s.pipe->audio && s.pipe->audio->isActive());
+        QVERIFY(s.pipe->audio->startQpc100ns() > epoch); // a new stream
+        QCOMPARE(s.pipe->recorder, recorder);            // the recording went on
+        QVERIFY(recorder->isActive());
+        QCOMPARE(restart.size(), 0);
+        QCOMPARE(changed.size(), 2);
+    }
+
     void failedFinalizeReportsOneFailureAndNeverExportsOlderFootage()
     {
         QTemporaryDir dir(QDir::currentPath() + "/save-finalize-XXXXXX");
@@ -344,9 +721,9 @@ private slots:
         pipe->recordReplay = true;
         auto* recorder = pipe->recorder = new SegmentRecorder;
         recorder->m_active = true;
-        recorder->m_cacheDir = dir.path();
-        recorder->m_lastClosedMediaPath = dir.filePath("previous.mp4");
-        recorder->m_segments.append(recorder->m_lastClosedMediaPath);
+        recorder->m_ring.m_cacheDir = dir.path();
+        recorder->m_ring.m_lastClosedMediaPath = dir.filePath("previous.mp4");
+        recorder->m_ring.m_segments.append(recorder->m_ring.m_lastClosedMediaPath);
         worker.setBufferState(ReplayBufferState::Ready);
         writer.finalizeResult = E_FAIL;
         recorder->m_segVideoFrames = 5;
@@ -457,41 +834,73 @@ private slots:
 
     void framesResumingDuringAOneShotScreenshotKeepItsPollTimer()
     {
-        FramePumpWorker worker;
-        worker.m_pumpGeneration = 5;
-        worker.m_pipe = new FramePumpWorker::Pipeline;
-        auto* pipe = worker.m_pipe;
-        pipe->timer = new QTimer;
-        pipe->timer->start(1000);
-        pipe->recorder = new SegmentRecorder;
-        pipe->paused = true;
+        FakePool stillPool;
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        auto* pipe = s.pipe;
+        s.worker.m_pumpGeneration = 5;
+        ShowWindow(s.window, SW_HIDE);
+        s.run(50, false);
+        QVERIFY(pipe->state == CaptureSession::State::Hidden);
         pipe->still = new FramePumpWorker::Pipeline::StillCapture;
         pipe->still->requestId = 21;
-        QSignalSpy pausedChanged(&worker, &FramePumpWorker::capturePausedChanged);
-        QSignalSpy restart(&worker, &FramePumpWorker::restartRequested);
+        pipe->still->framePool = &stillPool;
+        ShowWindow(s.window, SW_SHOWNOACTIVATE);
+        QSignalSpy pausedChanged(&s.worker, &FramePumpWorker::capturePausedChanged);
+        QSignalSpy restart(&s.worker, &FramePumpWorker::restartRequested);
 
-        worker.resumeAfterPause();
-        QVERIFY(pipe->paused);
+        s.run(100, true);
+        QVERIFY(pipe->state == CaptureSession::State::Hidden);
         QVERIFY(pipe->timer->isActive());
+        QCOMPARE(pipe->timer->interval(), 16);
         QVERIFY(pausedChanged.isEmpty());
         QVERIFY(restart.isEmpty());
 
         // A stale cancel leaves the screenshot in flight.
-        worker.cancelScreenshotOnWorker(20);
+        s.worker.cancelScreenshotOnWorker(20);
         QVERIFY(pipe->still);
-        worker.resumeAfterPause();
+        s.run(50, true);
         QVERIFY(restart.isEmpty());
 
-        worker.cancelScreenshotOnWorker(21);
+        s.worker.cancelScreenshotOnWorker(21);
         QVERIFY(!pipe->still);
-        worker.resumeAfterPause();
-        QVERIFY(!pipe->paused);
+        s.run(50, true);
+        QVERIFY(pipe->state == CaptureSession::State::Rebuilding);
         QVERIFY(!pipe->timer->isActive());
         QCOMPARE(pausedChanged.size(), 1);
         QCOMPARE(pausedChanged.constFirst().at(0).toULongLong(), 5ULL);
         QCOMPARE(pausedChanged.constFirst().at(1).toBool(), false);
         QCOMPARE(restart.size(), 1);
         QCOMPARE(restart.constFirst().at(0).toULongLong(), 5ULL);
+    }
+
+    // The worker names the fault and stops; it never restarts itself. While the
+    // service waits, the session is released and its footage stays.
+    void aBrokenCaptureReportsItsFaultAndKeepsItsFootage()
+    {
+        FakeSession s;
+        if (const QString why = s.start(); !why.isEmpty())
+            QSKIP(qPrintable(why));
+        s.run(1300, true);
+        QSignalSpy state(&s.worker, &FramePumpWorker::bufferStateChanged);
+        QSignalSpy restart(&s.worker, &FramePumpWorker::restartRequested);
+        s.pool.result = E_FAIL;
+        s.run(100, false);
+        QVERIFY(s.pipe->state == CaptureSession::State::Failed);
+        QVERIFY(!s.pipe->timer->isActive());
+        QCOMPARE(restart.size(), 0);
+        QCOMPARE(state.size(), 1);
+        QCOMPARE(state.first().at(1).value<ReplayBufferState::State>(), ReplayBufferState::Failed);
+        QVERIFY(state.first().at(3).value<ReplayFault>() == ReplayFault::CaptureFailed);
+        s.worker.releaseFailedSession(s.worker.m_pumpGeneration + 1);   // stale
+        QVERIFY(s.worker.m_pipe);
+        s.worker.releaseFailedSession(s.worker.m_pumpGeneration);
+        QVERIFY(!s.worker.m_pipe);
+        QCOMPARE(s.worker.m_bufferState, ReplayBufferState::Failed);
+        QVERIFY(!s.worker.m_sessionRing.segments.isEmpty());
+        for (const FinalizedSegment& segment : std::as_const(s.worker.m_sessionRing.segments))
+            QVERIFY(QFileInfo::exists(segment.path));
     }
 
     void busyFramePoolYieldsToQueuedCaptureControls()
@@ -532,6 +941,7 @@ private slots:
         worker.m_pipe->pid = GetCurrentProcessId();
         worker.m_pipe->validationClock.start();
         worker.m_pipe->framePool = &pool;
+        worker.m_pipe->timer = new QTimer;
         worker.m_pipe->fpsClock.start();
         int remainingAtControl = -1;
         QMetaObject::invokeMethod(&worker, &FramePumpWorker::poll, Qt::QueuedConnection);
@@ -678,6 +1088,8 @@ private slots:
 
         FramePumpService pump(&config, nullptr);
         pump.m_autoTimer->stop();
+        // A changed setting would look at the window in front of this desktop.
+        QObject::disconnect(&config, nullptr, &pump, nullptr);
         // #37: a desktop app in Always mode is captured although it is never kept.
         QCOMPARE(pump.selectTarget(app).hwnd, app.hwnd);
         QVERIFY(!pump.selectTarget({}).valid);
@@ -759,6 +1171,8 @@ private slots:
 
         FramePumpService pump(&config, nullptr);
         pump.m_autoTimer->stop();
+        // A changed setting would look at the window in front of this desktop.
+        QObject::disconnect(&config, nullptr, &pump, nullptr);
         config.setValue(ConfigKeys::CaptureMode, QStringLiteral("only_in_games"));
         QVERIFY(GameDetector::shouldCapture(game, &config));
         QVERIFY(GameDetector::canRetainCaptureTarget(game, &config));
@@ -840,7 +1254,7 @@ private slots:
         pump.m_autoTimer->stop();
         QVERIFY(GameDetector::canRetainCaptureTarget(game, &config));
         QCOMPARE(pump.selectTarget(game).hwnd, window); // kept for background capture
-        pump.m_pinnedTarget = game;
+        pump.m_targets.m_pinned = game;
         QCOMPARE(pump.selectTarget(ForegroundGame{}).hwnd, window);
 
         // A second launch now holds the same folder: the match is ambiguous and
@@ -852,7 +1266,7 @@ private slots:
         QVERIFY(!GameDetector::canRetainCaptureTarget(game, &config));
         QVERIFY(!pump.selectTarget(ForegroundGame{}).valid);
         QVERIFY(!pump.hasPinnedTarget());
-        QVERIFY(!pump.m_lastFocusedTarget.valid);
+        QVERIFY(!pump.m_targets.m_lastFocused.valid);
         // What GameDetector::current() now reports for the same window in front.
         ForegroundGame inFront = game;
         inFront.isGame = inFront.externallyAuthorized = inFront.hasExternalIdentity = false;
@@ -876,7 +1290,7 @@ private slots:
         // capture: withdrawing the authorization stops it, although the stored
         // target still says "game" and the manual owner still holds it.
         config.setValue(ConfigKeys::CaptureBackground, false);
-        pump.m_lastFocusedTarget = {};
+        pump.m_targets.m_lastFocused = {};
         pump.m_targetGame = game;
         pump.m_targetHasReplay = true;
         QVERIFY(pump.m_owners.acquireManual(0, 90));
@@ -946,7 +1360,7 @@ private slots:
         config.setValue(ConfigKeys::CaptureBackground, true);
         QCOMPARE(pump.selectTarget(gameA).hwnd, gameA.hwnd);
         QCOMPARE(pump.selectTarget(desktopApp).hwnd, gameA.hwnd);
-        pump.m_pinnedTarget = gameA;
+        pump.m_targets.m_pinned = gameA;
         QCOMPARE(pump.selectTarget(gameB).hwnd, gameA.hwnd);
         auto wrongProcessInstance = gameA;
         ++wrongProcessInstance.processStarted;
@@ -1071,9 +1485,6 @@ private slots:
         QVERIFY(encodable(QSize(1920, 1080), hd));       // desktop
         QVERIFY(encodable(QSize(1920, 1032), hd));       // maximized Paint.NET
         QVERIFY(encodable(QSize(120, 120), hd));
-        QVERIFY(isDeterministicStartFailure(recorderStartFailure()));
-        QVERIFY(isDeterministicStartFailure(tooSmallFailure()));
-        QVERIFY(!isDeterministicStartFailure(ReplayBufferState::audioFailure()));
 
         QTemporaryDir dir(QCoreApplication::applicationDirPath() + "/shell-XXXXXX");
         QVERIFY(dir.isValid());
@@ -1164,7 +1575,7 @@ private slots:
         QVERIFY(pump.m_buffer.confirm(generation, ReplayBufferState::Ready));
         // Background capture off, no pin: a brief taskbar click keeps the
         // editor's replay for the usual foreground grace only.
-        QVERIFY(!pump.backgroundEnabled());
+        QVERIFY(!pump.m_targets.backgroundEnabled());
         QVERIFY(pump.keepsReplayBehind(taskbar));
         pump.updateAutoTarget(taskbar);
         QCOMPARE(pump.m_buffer.generation(), generation);
@@ -1195,9 +1606,9 @@ private slots:
         QVERIFY(pump.m_buffer.confirm(again, ReplayBufferState::Recording));
 
         // A pin wins over the kept replay, as before.
-        pump.m_pinnedTarget = taskbar;
+        pump.m_targets.m_pinned = taskbar;
         QVERIFY(!pump.keepsReplayBehind(taskbar));
-        pump.m_pinnedTarget = {};
+        pump.m_targets.m_pinned = {};
         // A window the encoder can take is never kept behind: it wins.
         ForegroundGame other = app;
         other.hwnd = barWindow;
@@ -1300,7 +1711,8 @@ private slots:
         pump.m_owners.setAuto(true);
         const auto generation = pump.m_buffer.requestStart("Tool");
         emit pump.m_worker->bufferStateChanged(generation, ReplayBufferState::Failed,
-                                               ReplayEncodeLimits::recorderStartFailure());
+                                               ReplayEncodeLimits::recorderStartFailure(),
+                                               ReplayFault::RecorderFailed);
         QCOMPARE(pump.m_buffer.state(), ReplayBufferState::Failed);
         QVERIFY(!pump.replayStartAllowed(app));
         for (int tick = 0; tick < 5; ++tick)
@@ -1313,16 +1725,26 @@ private slots:
         ForegroundGame resized = app;
         resized.h = 720;
         QVERIFY(pump.replayStartAllowed(resized));
-        // An audio failure is not deterministic for the window: not delayed.
-        pump.m_replayBackoff.clear();
-        const auto audio = pump.m_buffer.requestStart("Tool");
-        emit pump.m_worker->bufferStateChanged(audio, ReplayBufferState::Failed,
-                                               ReplayBufferState::audioFailure());
+        // Every kind of failure waits, whatever its text says.
+        for (const ReplayFault fault : {ReplayFault::AudioFailed, ReplayFault::CaptureFailed}) {
+            pump.m_retry.clear();
+            QVERIFY(pump.replayStartAllowed(app));
+            const auto next = pump.m_buffer.requestStart("Tool");
+            emit pump.m_worker->bufferStateChanged(next, ReplayBufferState::Failed,
+                                                   QStringLiteral("some reason"), fault);
+            QCOMPARE(pump.m_buffer.state(), ReplayBufferState::Failed);
+            QVERIFY(!pump.replayStartAllowed(app));
+            pump.updateAutoTarget(app);
+            QCOMPARE(pump.m_buffer.generation(), next);
+        }
+        // Another sound output retries at once.
+        emit pump.m_worker->audioOutputChanged();
         QVERIFY(pump.replayStartAllowed(app));
         // Changed settings retry a blocked window immediately.
         const auto again = pump.m_buffer.requestStart("Tool");
         emit pump.m_worker->bufferStateChanged(again, ReplayBufferState::Failed,
-                                               ReplayEncodeLimits::recorderStartFailure());
+                                               ReplayEncodeLimits::recorderStartFailure(),
+                                               ReplayFault::RecorderFailed);
         QVERIFY(!pump.replayStartAllowed(app));
         // restartBuffer() reads the real foreground window: keep it ineligible
         // so this test never starts a capture on the desktop it runs on.
@@ -2329,10 +2751,11 @@ private slots:
             ReleaseDC(app, dc);
         }
         QVERIFY(SUCCEEDED(DwmFlush()));
-        // Frame starvation as the worker sees it: no WGC frame for
-        // kFreshFrameMs pauses the session, not merely elapsed time.
+        // No WGC frame for longer than kFreshFrameMs. The replay keeps
+        // recording the still window; only the screenshot needs new pixels.
+        QTest::qWait(2500);
         QVERIFY(!pump.m_capturePaused);
-        QTRY_VERIFY_WITH_TIMEOUT(pump.m_capturePaused, 5000);
+        QVERIFY(pump.m_buffer.canSave());
         const bool pointerControl = !pointerLog.take().join(u'|')
             .contains(QLatin1String("cannot change mouse pointer capture"));
 

@@ -24,10 +24,14 @@ The GUI thread owns `App`, `AppController`, the QML engine, every model, `Captur
 | Segment prep thread (`std::thread`) | `SegmentRecorder::startPrep` (`src/capture/SegmentRecorder.cpp`) | Builds the next segment's MF writer ahead of time | Atomic state flag; joined by `joinPrep()` |
 | Replay export (`ReplayExportTask : QThread`) | `FramePumpWorker::runExport` | Remux-concat of leased segments, thumbnail, `.part` publish | `QThread::finished` queued to the worker, which emits `clipSaved` / `clipFailed` |
 | Game-audio drain (`std::thread`) | `AudioCapture::startDrainThread` (`src/capture/AudioCapture.cpp`) | Game (per-process) loopback only: drains WASAPI packets into a FIFO that `poll()` reads | FIFO; joined in `stop()` |
+| Windows audio notifications (COM thread) | `AudioEndpointWatcher` (`src/capture/AudioEndpointWatcher.cpp`) | Notes a new default output under a mutex, nothing else | The frame pump worker reads the settled result twice a second and moves desktop audio over |
 | Screenshot encode pool (`QThreadPool`, max 2) | `ScreenshotService` (`src/capture/ScreenshotService.cpp`) | PNG/JPG encode into a reserved `.part`, then publish | `captured` / `failed` emitted from the pool thread; the receivers live on the GUI thread, so delivery is queued |
-| HDR probe pool (`QThreadPool`, one worker) | `AppController` (`m_hdrPool`, `src/ui/AppController_Hdr.cpp`) | Full HDR + encoder probe (`HdrCapabilities::query`, activates an encoder MFT) at startup and on the Settings button; display-only refreshes. A request during a running probe is coalesced into one follow-up | `invokeMethod` on the application object, guarded by `QPointer`; a stale generation is dropped |
+| HDR probe pool (`QThreadPool`, one worker) | `HdrStatusMonitor` (`m_pool`, `src/ui/HdrStatusMonitor.cpp`) | Full HDR + encoder probe (`HdrCapabilities::query`, activates an encoder MFT) at startup and on the Settings button; display-only refreshes. A request during a running probe is coalesced into one follow-up | `invokeMethod` on the application object, guarded by `QPointer`; a stale generation is dropped |
 | Capture scan pool (`QThreadPool`, one worker) | `CaptureScanner::scanAllAsync` (`src/storage/CaptureScanner.cpp`) | Directory walk and image thumbnail decoding against an index snapshot. It makes no DB calls | `invokeMethod(this, finishAsyncScan, Qt::QueuedConnection)`; DB writes happen in `apply()` on the GUI thread |
+| Folder watch pool (`QThreadPool`, up to four workers that stay) | `CaptureFolderWatcher` (`src/storage/CaptureFolderWatcher.cpp`) | Opens each capture root and starts its change notification, since an offline share can stall; retries missing roots | `invokeMethod(this, opened, Qt::QueuedConnection)`; later notifications arrive on the GUI thread |
 | Live thumbnail pool (`QThreadPool`, two workers) | `ThumbnailScheduler` (`src/storage/ThumbnailScheduler.cpp`) | Bounded decode jobs for committed captures | The library service validates the row before updating the galleries |
+| Running-game check (`QThreadPool`, one worker) | `CurrentGameService` (`src/ui/CurrentGameService.cpp`) | One process snapshot, matched against the library games' executables | `invokeMethod(this, finishProbe, Qt::QueuedConnection)`; an answer from before the library or the front game changed is dropped |
+| Process listing pool (`QThreadPool`, one worker) | `listRunningProcesses` (`src/games/GameDetector.cpp`) | Every process with its path, for the Playnite folder match | Mutex-guarded copy, renewed after 1 s of age; the GUI thread waits at most 100 ms, and only without a listing from the last 5 s. Never destroyed, so exit does not wait for it |
 | Video thumbnail thread (`QThread::create`) | `ThumbnailService::ensureThumbnail` (`src/storage/ThumbnailService.cpp`) | MTA COM thread for the MF first-frame grab | Synchronous: the caller does `start()`, `wait()`, `delete` |
 | Mouse hook thread (`std::thread`) | `MouseHookDevice::start` (`src/input/MouseHookDevice.cpp`) | `SetWindowsHookExW(WH_MOUSE_LL)` plus its own message loop; observes only and always calls `CallNextHookEx`. Installed lazily, only while a binding needs an extra mouse button (`MouseMonitorPolicy`) | Signals queued to the GUI thread, stamped with a hook generation |
 | Sony HID readers (`std::thread` per pad) | `SonyHidReader::open` (`src/input/SonyHidReader.cpp`) | Overlapped HID reads | Per-reader `SonyReportQueue`: one queued drain outstanding at a time; reports with unchanged buttons and stick zones collapse, every edge is kept |
@@ -41,7 +45,8 @@ Rules the code follows:
 - Worker lambdas capture values or shared results, never the owning QObject's members by reference. `ReplayExportTask` explicitly holds only its `SegmentLease` and value captures.
 - Segment files used by an export are pinned through `SegmentLease`. Ring trimming and sweeps go through `SegmentLease::removeIfUnleased`.
 - `CapturePublisher`'s reservation state and journal are guarded by a single `QMutex`, so encode and export threads can reserve names concurrently.
-- `EventLoopStallMonitor` (`src/input/EventLoopStallMonitor.h`) logs GUI-thread stalls of 50 ms or more with a `Perf:` prefix.
+- `EventLoopStallMonitor` (`src/input/EventLoopStallMonitor.h`) logs GUI-thread stalls with a `Perf:` prefix: each one of 250 ms or more with the work that was running, shorter ones (50 ms or more) as one summary every five minutes. Periodic main-thread work names itself with `MainThreadScope` (`src/core/MainThreadScope.h`).
+- GameHQ's own worker threads carry a `GameHQ ...` name: `setObjectName()` on a `QThread` or `QThreadPool`, `nameCurrentThread()` (`src/core/ThreadName.h`) in a native thread.
 
 ## 2. Startup order
 
@@ -95,9 +100,11 @@ Worker threads are always joined before the objects they post to or read from ar
 | Hardware encoder (MFT) | Capture worker thread | `close()` / `ShutdownObject` | Call returns | Driver-bound; not interruptible |
 | Audio drain | `AudioCapture::m_drainThread` | `m_stopDrain` + `SetEvent` | `join()` | Loop wakes every 20 ms |
 | Screenshot encodes | `ScreenshotService::m_encodePool` (2 threads) | None: a started write always completes | `waitForDone` via `ShutdownWait` | One encode per thread |
-| HDR probe | `AppController::m_hdrPool` (1 thread) | Waiting probes cleared | `waitForDone(5000)`, then `~QThreadPool` | One encoder activation |
+| HDR probe | `HdrStatusMonitor::m_pool` (1 thread) | Waiting probes cleared | `waitForDone(5000)`, then `~QThreadPool` | One encoder activation |
 | Library scan | `CaptureScanner::m_pool` (1 thread) | `m_cancel` checked per file | `waitForDone` via `ShutdownWait` | One file (video: one MF decode) |
+| Folder watch | `CaptureFolderWatcher::m_pool` (up to 4 threads) | Waiting attempts dropped | `waitForDone` via `ShutdownWait` | One folder open per thread; an offline share can take its network timeout |
 | Thumbnails | `ThumbnailScheduler::m_pool` (2 threads) | Waiting jobs dropped, `m_closing` | `waitForDone` via `ShutdownWait` | Two decodes |
+| Running-game check | `CurrentGameService::m_pool` (1 thread) | None | `waitForDone` via `ShutdownWait` | One process snapshot |
 | Sony HID reader | `SonyHidReader` worker | `stopEvent` → `CancelIoEx` | `doneEvent`, 500 ms | Abandonment handshake (below) |
 | Sony PnP scan | `DualSenseDevice::m_pnpScanPool` | None | `waitForDone` via `ShutdownWait` | One CfgMgr scan |
 | WinMM sampler | `WinMMDevice::m_worker` (`std::thread`) | `m_quit` + condition variable | `join()` | One `joyGetPosEx` call plus a scan |
@@ -147,7 +154,7 @@ abandon it in-process.
 |---|---|---|---|
 | Stale capture `.part` | Screenshot and clip base roots | Only paths listed in `pending-captures.journal`, under that root, not active in this process, a regular file (not a symlink), and older than 600 s. With no journal set, nothing is deleted. Any other `.part` (for example a browser download) is left alone | `CapturePublisher::sweepStale` |
 | Failed reservation | Its own `.part` | `CapturePublisher::discard` after a failed encode or remux | `src/capture/CapturePublisher.cpp` |
-| Replay segments `*_clip.mp4` | `<data>/replay-cache` | Ring trim; segments older than 600 s, or unreadable on restore, unless leased; empty per-game cache folders are removed | `SegmentRecorder::restoreRing`, `sweepStaleReplayCache` (`FramePumpPipeline.cpp`) |
+| Replay segments `*_clip.mp4` | `<data>/replay-cache` | Ring trim; segments older than 600 s, or unreadable on restore, unless leased; empty per-game cache folders are removed | `SegmentRing::restore`, `sweepStaleReplayCache` (`FramePumpPipeline.cpp`) |
 | User-confirmed capture delete | A GameHQ-made capture's file, then its thumbnail | Only rows with `source = GameHQ`. The file is moved to the Recycle Bin (`QFile::moveToTrash`); a failed move keeps the file and the row, with no fallback to a permanent delete. Then the row is soft-deleted (`deleted_at`) and the thumbnail removed. Imported or watched captures keep both file and row | `CaptureLibraryService::deleteItem` |
 | Unusable thumbnails, rotated logs, `.update/*` artifacts, Share temp session folders | App data / package `.update` | GameHQ-owned locations only | `ThumbnailService.cpp`, `Logger.cpp`, `main.cpp`, `ShareSecurity.cpp` |
 
@@ -160,7 +167,7 @@ What it never does:
 ## 5. After a crash
 
 - **Detection:** `session.marker` still exists at the next start. App logs `previous session ended unexpectedly`, and the input diagnostics export reports it. No dialog is shown.
-- **Replay ring:** when the buffer is re-armed, `SegmentRecorder::restoreRing` re-adopts `*_clip.mp4` segments left on disk that are under 10 min old and pass `ReplayExporter::hasReadableVideo`. Empty or truncated segments are removed. On worker start, `sweepStaleReplayCache` removes segments older than 10 min.
+- **Replay ring:** when the buffer is re-armed, `SegmentRing::restore` re-adopts `*_clip.mp4` segments left on disk that are under 10 min old and pass `ReplayExporter::hasReadableVideo`. Segments this process finalized itself and nothing changed since are taken back without opening them. Empty or truncated segments are removed. On worker start, `sweepStaleReplayCache` removes segments older than 10 min.
 - **Unfinished captures:** an encode or remux interrupted mid-way leaves only a `.part`, which the scanner ignores. It is removed by the journal sweep on a later start once it is 600 s old.
 - **Database:** default SQLite journaling (no WAL pragma is set). `PRAGMA foreign_keys = ON`. Schema migrations run inside transactions with `PRAGMA user_version`. No integrity check runs at startup. See [database.md](database.md).
 - **Config:** an unreadable `config.json` is renamed to `config.json.corrupt-<stamp>.json`, and GameHQ starts on defaults with a one-time warning notification. If the rename fails, startup is refused.

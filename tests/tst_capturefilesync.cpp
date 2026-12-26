@@ -1,6 +1,8 @@
 #include "storage/CaptureDatabase.h"
 #include "storage/CaptureFolderWatcher.h"
 #include "storage/CaptureScanner.h"
+#include "storage/ThumbnailGate.h"
+#include "storage/ThumbnailService.h"
 #include "config/CaptureLocations.h"
 #include "ui/GalleryModel.h"
 
@@ -15,7 +17,10 @@
 #include <QTest>
 #include <QTimer>
 
+#include <atomic>
 #include <memory>
+
+#include <windows.h>
 
 // Only watched folders are scanned here, so the managed-root lookup the
 // scanner makes is stubbed instead of linking config/ConfigManager.
@@ -261,6 +266,22 @@ private slots:
         QCOMPARE(resets.size(), 0);
     }
 
+    void initialScanWaitsForWatchRegistration()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        CaptureFolderWatcher watcher;
+        QSignalSpy ready(&watcher, &CaptureFolderWatcher::scanReady);
+        watcher.setRoots({ lib.root });
+        watcher.requestScan();
+        watcher.requestScan();  // one scan covers both requests while opening
+        QCOMPARE(ready.size(), 0);
+        QTRY_COMPARE(ready.size(), 1);
+        QCOMPARE(watcher.roots(), QStringList{ lib.root });
+        watcher.requestScan();
+        QCOMPARE(ready.size(), 2);  // no delay for an existing watch
+    }
+
     // The real Windows notification, not a simulated signal: a delete deep in
     // the tree reports its root once, after the debounce.
     void watcherReportsADeleteUnderTheRoot()
@@ -270,13 +291,216 @@ private slots:
         const QString shot = lib.writeShot(QStringLiteral("w.png"));
         CaptureFolderWatcher watcher;
         watcher.setRoots({ lib.root });
-        QCOMPARE(watcher.roots().size(), 1);
+        QTRY_COMPARE(watcher.roots(), QStringList{ lib.root });
 
-        QSignalSpy changed(&watcher, &CaptureFolderWatcher::rootsChanged);
+        QSignalSpy changed(&watcher, &CaptureFolderWatcher::pathsChanged);
         QVERIFY(QFile::remove(shot));
         QVERIFY(changed.wait(5000));
-        const QStringList roots = changed.first().first().toStringList();
-        QCOMPARE(roots, QStringList{ lib.root });
+        QCOMPARE(changed.first().first().toStringList(), QStringList{ shot });
+    }
+
+    // An offline drive at start, and one that disconnects later: both are
+    // watched and reported once the folder is there, without another setRoots().
+    void watcherPicksUpARootThatComesBack()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString late = QDir::cleanPath(lib.dir.filePath(QStringLiteral("Late")));
+        CaptureFolderWatcher watcher;
+        QSignalSpy changed(&watcher, &CaptureFolderWatcher::pathsChanged);
+        watcher.setRoots({ lib.root, late });
+        QTRY_COMPARE(watcher.roots(), QStringList{ lib.root });
+        QVERIFY(QDir().mkpath(late));
+        QTRY_COMPARE_WITH_TIMEOUT(changed.size(), 1, 15000);
+        QCOMPARE(changed.takeFirst().first().toStringList(), QStringList{ late });
+        QCOMPARE(watcher.roots().size(), 2);
+
+        QVERIFY(QDir(late).removeRecursively());
+        QTRY_COMPARE(changed.size(), 1);   // so its captures are hidden
+        QCOMPARE(changed.takeFirst().first().toStringList(), QStringList{ late });
+        QCOMPARE(watcher.roots(), QStringList{ lib.root });
+        QVERIFY(QDir().mkpath(late));
+        QTRY_COMPARE_WITH_TIMEOUT(changed.size(), 1, 15000);
+        QCOMPARE(changed.takeFirst().first().toStringList(), QStringList{ late });
+
+        // The new watch works like any other.
+        QFile file(late + QStringLiteral("/new.png"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QTRY_COMPARE_WITH_TIMEOUT(changed.size(), 1, 5000);
+        QCOMPARE(changed.takeFirst().first().toStringList(),
+                 QStringList{ late + QStringLiteral("/new.png") });
+    }
+
+    void watcherReportsAFolderOrRootForManyChanges()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        CaptureFolderWatcher watcher;
+        watcher.setRoots({ lib.root });
+        QTRY_COMPARE(watcher.roots().size(), 1);
+        QSignalSpy changed(&watcher, &CaptureFolderWatcher::pathsChanged);
+        const QString added = lib.root + QStringLiteral("/Game B");
+        QVERIFY(QDir().mkpath(added + QStringLiteral("/Screenshots")));
+        QFile inside(added + QStringLiteral("/Screenshots/a.png"));
+        QVERIFY(inside.open(QIODevice::WriteOnly));
+        inside.close();
+        QVERIFY(changed.wait(5000));
+        QCOMPARE(changed.takeFirst().first().toStringList(), QStringList{ added });
+
+        for (int i = 0; i <= CaptureFolderWatcher::kMaxPathsPerRoot; ++i)
+            QVERIFY(!lib.writeShot(QStringLiteral("m%1.png").arg(i)).isEmpty());
+        QVERIFY(changed.wait(5000));
+        QCOMPARE(changed.first().first().toStringList(), QStringList{ lib.root });
+    }
+
+    // GameHQ's own capture is in the library before its folder event arrives:
+    // looking at it must not walk, or index, the rest of the folder.
+    void ownCaptureCausesNoFolderRescan()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVERIFY(!lib.writeShot(QStringLiteral("elsewhere.png")).isEmpty());
+        CaptureFolderWatcher watcher;
+        connect(&watcher, &CaptureFolderWatcher::pathsChanged, lib.scanner.get(),
+                [&](const QStringList& paths) { lib.scanner->reconcileAsync(paths, 0); });
+        Passes passes;
+        record(lib.scanner.get(), passes);
+        watcher.setRoots({ lib.root });
+        QTRY_COMPARE(watcher.roots().size(), 1);
+
+        const QString part = lib.root + QStringLiteral("/Game A/own.png.part");
+        const QString own = part.chopped(5);
+        QImage image(8, 8, QImage::Format_RGB32);
+        image.fill(Qt::green);
+        QVERIFY(image.save(part, "PNG"));
+        QVERIFY(QFile::rename(part, own));
+        QVERIFY(lib.db->publishCapture(own, QStringLiteral("screenshot"), QStringLiteral("Game A"),
+                                       {}, {}) > 0);
+        QTRY_COMPARE(passes.deltas.size(), 1);
+        QCOMPARE(passes.roots.first(), QStringList{ own });
+        QCOMPARE(passes.deltas.first().added, 0);
+        const auto rows = lib.db->listCaptures(QStringLiteral("all"));
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows.first().source, QStringLiteral("GameHQ"));
+
+        // An unfinished capture alone is not worth a pass.
+        lib.scanner->reconcileAsync({ part }, 0);
+        QVERIFY(!lib.scanner->scanInProgress());
+    }
+
+    void aHiddenFolderIsSkippedLikeInAFullScan()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString hidden = lib.root + QStringLiteral("/Game A/Trash");
+        QVERIFY(QDir().mkpath(hidden));
+        const QString shot = lib.writeShot(QStringLiteral("Trash/gone.png"));
+        QVERIFY(!shot.isEmpty());
+        QVERIFY(SetFileAttributesW(QDir::toNativeSeparators(hidden).toStdWString().c_str(),
+                                   FILE_ATTRIBUTE_HIDDEN));
+        QCOMPARE(lib.scanner->scanAll(), 0);
+        QCOMPARE(lib.scanner->reconcile({ shot }, 0).added, 0);
+    }
+
+    // The same bytes and time mean the same failure. The picture is made valid
+    // without changing either, so a decode that should not happen would succeed.
+    void aFailedThumbnailIsRetriedOnlyAfterTheFileChanges()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString shot = lib.writeShot(QStringLiteral("late.png"));
+        QFile file(shot);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray good = file.readAll();
+        file.close();
+        const QDateTime stamp = QDateTime::currentDateTimeUtc().addSecs(-3600);
+        const auto write = [&](const QByteArray& bytes, const QDateTime& modified) {
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.flush()
+                && file.setFileTime(modified, QFileDevice::FileModificationTime) && (file.close(), true);
+        };
+        QVERIFY(write(QByteArray(good.size(), 'x'), stamp));
+        QCOMPARE(lib.scanner->scanAll(), 1);
+        QVERIFY(lib.db->thumbnailForCapture(shot).isEmpty());
+
+        QVERIFY(write(good, stamp));
+        QCOMPARE(lib.scanner->scanAll(), 0);
+        QVERIFY(lib.db->thumbnailForCapture(shot).isEmpty());
+
+        // Changed: any pass in that root notices, not only one for this file.
+        QVERIFY(write(good, stamp.addSecs(5)));
+        const QString other = lib.writeShot(QStringLiteral("other.png"));
+        const auto delta = lib.scanner->reconcile({ other }, 0);
+        QCOMPARE(delta.added, 1);
+        QCOMPARE(delta.repaired, QStringList{ shot });
+        QVERIFY(QFile::exists(lib.db->thumbnailForCapture(shot)));
+    }
+
+    void scanThumbnailsTakeTurnsWhileRecording()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVERIFY(!lib.writeShot(QStringLiteral("a.png")).isEmpty());
+        const auto gate = std::make_shared<ThumbnailGate>();
+        gate->setRecording(true);
+        lib.scanner->setThumbnailGate(gate);
+        std::atomic_bool decoding{ false }, release{ false };
+        QThreadPool live;
+        live.start([&] {
+            gate->run([&] {
+                decoding = true;
+                while (!release)
+                    QThread::msleep(2);
+                return QString();
+            });
+        });
+        QTRY_VERIFY(decoding);
+        lib.scanner->reconcileAsync({ lib.root }, 0);
+        QTest::qWait(300);
+        const bool waited = lib.scanner->scanInProgress();
+        release = true;
+        live.waitForDone();
+        QVERIFY(waited);
+        QTRY_VERIFY(!lib.scanner->scanInProgress());
+        QCOMPARE(lib.db->listCaptures(QStringLiteral("all")).size(), 1);
+    }
+
+    void aFolderRenamedOnlyByCaseKeepsItsCaptures()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVERIFY(!lib.writeShot(QStringLiteral("a.png")).isEmpty());
+        QVERIFY(!lib.writeShot(QStringLiteral("gone.png")).isEmpty());
+        QCOMPARE(lib.scanner->scanAll(), 2);
+        for (const CaptureRecord& r : lib.db->listCaptures(QStringLiteral("all"))) {
+            if (r.filePath.endsWith(QStringLiteral("gone.png")))
+                QVERIFY(lib.db->deleteCapture(r.id));
+            else
+                QVERIFY(lib.db->setFavorite(r.id, true));
+        }
+
+        const QString renamed = lib.root + QStringLiteral("/game a");
+        QVERIFY(QDir().rename(lib.root + QStringLiteral("/Game A"), renamed));
+        QCOMPARE(QDir(lib.root).entryList(QDir::Dirs | QDir::NoDotAndDotDot),
+                 QStringList{ QStringLiteral("game a") });
+        QCOMPARE(lib.scanner->scanAll(), 0);
+        QVERIFY(!lib.scanner->reconcile({ renamed }, 0).changed());
+        const auto rows = lib.db->listCaptures(QStringLiteral("all"));
+        QCOMPARE(rows.size(), 1);   // the deleted one does not come back either
+        QVERIFY(rows.first().isFavorite);
+
+        // A lost thumbnail is still made for the row under its own spelling.
+        QVERIFY(QFile::remove(rows.first().thumbnailPath));
+        QCOMPARE(lib.scanner->reconcile({ renamed }, 0).repaired, QStringList{ rows.first().filePath });
+        QVERIFY(QFile::exists(lib.db->thumbnailForCapture(rows.first().filePath)));
+
+        // And it is hidden and restored like any other.
+        QVERIFY(QFile::rename(renamed + QStringLiteral("/a.png"), lib.dir.filePath(QStringLiteral("a.png"))));
+        QCOMPARE(lib.scanner->reconcile({ renamed + QStringLiteral("/a.png") }, 0).hidden, 1);
+        QVERIFY(QFile::rename(lib.dir.filePath(QStringLiteral("a.png")), renamed + QStringLiteral("/a.png")));
+        const auto back = lib.scanner->reconcile({ renamed + QStringLiteral("/a.png") }, 0);
+        QCOMPARE(back.restored, 1);
+        QCOMPARE(back.added, 0);
     }
 
     // ---- t35: folder reconciliation off the GUI thread --------------------

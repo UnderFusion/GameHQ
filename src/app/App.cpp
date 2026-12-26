@@ -1,4 +1,5 @@
 #include "app/App.h"
+#include "app/CaptureWiring.h"
 #include "config/StartupManager.h"
 #include "config/ConfigKeys.h"
 #include "capture/FramePumpService.h"
@@ -23,6 +24,7 @@
 #include "localization/NativeText.h"
 #include "games/GameDetector.h"
 #include "core/UpdateMaintenance.h"
+#include "core/MainThreadScope.h"
 #include "notify/NotificationCenter.h"
 #include "overlay/ForegroundAcquirer.h"
 #include "overlay/ForegroundApi.h"
@@ -41,6 +43,7 @@
 #include "ui/NativeDisplays.h"
 #include "ui/AppController.h"
 #include "ui/GalleryModel.h"
+#include "ui/NavigationCursor.h"
 #include "ui/SteamInputHelper.h"
 #include "updates/UpdateSchedule.h"
 #include "updates/UpdateService.h"
@@ -278,6 +281,10 @@ bool App::init()
         qCritical() << "Failed to open database — aborting startup";
         return false;
     }
+    // Pins keep a game's row. On a quarantined config they are unknown, so the
+    // cleanup waits for a start that can read them.
+    if (m_configQuarantinedPath.isEmpty())
+        m_db->removeUnusedGames(m_config->value(ConfigKeys::UiPinnedGames).toStringList());
 
     m_scanner = std::make_unique<CaptureScanner>(m_db.get(), m_locations.get(),
                                                  Paths::thumbnailsDir());
@@ -294,7 +301,8 @@ bool App::init()
     connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
             m_overlayGallery.get(), &GalleryModel::retranslate);
 
-    wireCaptureFeedback();
+    (new CaptureWiring(m_config, m_locations, m_controller, m_sounds, m_notify, m_screenshots,
+                       m_framePump, this))->wireCaptureFeedback();
 
     wireTray();
 
@@ -356,6 +364,7 @@ bool App::init()
     wireInput();
 
     m_languageManager->setQmlRetranslateCallback([this] { m_engine.retranslate(); });
+    qmlRegisterType<NavigationCursor>("GameHQ", 1, 0, "NavigationCursor");
     qmlRegisterUncreatableType<ReplayBufferState>("GameHQ", 1, 0, "ReplayBufferState",
                                                 QStringLiteral("Replay state is owned by the capture service"));
     qmlRegisterUncreatableMetaObject(CaptureBorder::staticMetaObject, "GameHQ", 1, 0,
@@ -426,6 +435,7 @@ bool App::init()
     displayGuard->setTimerType(Qt::VeryCoarseTimer);
     connect(displayGuard, &QTimer::timeout, this,
             [mismatches = 0, asked = QElapsedTimer()]() mutable {
+                const MainThreadScope scope("display check");
                 if (NativeDisplays::qtMatchesWindows()) {
                     if (asked.isValid())
                         qInfo().noquote() << "Displays: Qt's monitors match Windows' again";

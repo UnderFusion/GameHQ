@@ -14,6 +14,7 @@ ColumnLayout {
 
     QC.AbstractButton {
         id: disclosureButton
+        readonly property bool showsFocus: activeFocus && Theme.focusVisible(disclosureButton.Window.window)
         Layout.fillWidth: true
         implicitHeight: 44
         leftPadding: Theme.s16
@@ -21,6 +22,8 @@ ColumnLayout {
         topPadding: Theme.s8
         bottomPadding: Theme.s8
         focusPolicy: Qt.StrongFocus
+        Accessible.name: root.label
+        Accessible.description: disclosureState.text
         onClicked: root.expanded = !root.expanded
 
         background: Rectangle {
@@ -29,9 +32,9 @@ ColumnLayout {
                    ? Theme.accentSoft
                    : disclosureButton.hovered ? Theme.surfaceHover
                                               : Theme.surfaceElevated
-            border.width: disclosureButton.activeFocus ? Theme.borderWidth + 1
+            border.width: disclosureButton.showsFocus ? Theme.borderWidth + 1
                                                        : Theme.borderWidth
-            border.color: disclosureButton.activeFocus || root.expanded
+            border.color: disclosureButton.showsFocus || root.expanded
                           ? Theme.accent : Theme.stroke
         }
 
@@ -49,6 +52,7 @@ ColumnLayout {
             }
 
             Text {
+                id: disclosureState
                 text: {
                     if (root.expanded) {
                         //% "Hide"

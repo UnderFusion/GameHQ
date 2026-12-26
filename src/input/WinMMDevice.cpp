@@ -1,5 +1,6 @@
 #include "input/WinMMDevice.h"
 #include "input/ButtonEdges.h"
+#include "core/ThreadName.h"
 
 #include "input/PerfTrace.h"
 #include "input/StickNav.h"
@@ -19,10 +20,14 @@ namespace {
 // Sampling runs off the GUI thread, so it can afford a rate that catches a
 // quick tap (Windows sleep granularity makes this ~10-16 ms in practice).
 constexpr int kSampleMs = 8;
+// While another backend serves the same pad this one only mirrors it; the XInput
+// backend's poll rate is enough for that and keeps a mirrored press well inside
+// the arbitration's duplicate window.
+constexpr int kStandbySampleMs = 33;
 // Changes queued while the owning thread is stalled; far more than any stall
 // produces, bounded only so a wedged GUI cannot grow it forever.
 constexpr size_t kMaxQueuedSamples = 512;
-constexpr int kRescanMs = 2000;
+constexpr int kQuickRescanMs = 2000;
 constexpr UINT kMaxSlots = 16;
 // How long WinMM is left alone after an unplug or a device topology change.
 // Every field crash hit the first WinMM call ~0.5 s after an unplug, while the
@@ -113,9 +118,13 @@ quint32 WinMMDevice::mapDigitalButtons(quint32 rawButtons, bool ds4Layout)
 WinMMDevice::WinMMDevice(QObject* parent)
     : Gamepad(parent)
     , m_rescanTimer(new QTimer(this))
+    , m_rescanCadence(m_rescanTimer, kQuickRescanMs)
+    , m_sampleMs(kSampleMs)
 {
-    m_rescanTimer->setInterval(kRescanMs);
-    connect(m_rescanTimer, &QTimer::timeout, this, &WinMMDevice::rescan);
+    connect(m_rescanTimer, &QTimer::timeout, this, [this] {
+        m_rescanCadence.scanned();
+        rescan();
+    });
 }
 
 WinMMDevice::~WinMMDevice()
@@ -183,8 +192,14 @@ void WinMMDevice::rescan()
     m_workerCv.notify_all();
 }
 
+void WinMMDevice::setStandby(bool standby)
+{
+    m_sampleMs.store(standby ? kStandbySampleMs : kSampleMs, std::memory_order_relaxed);
+}
+
 void WinMMDevice::rescanAfterTopologyChange()
 {
+    m_rescanCadence.expectArrival();
     {
         std::lock_guard<std::mutex> lock(m_workerMutex);
         m_quietUntil = std::max(m_quietUntil,
@@ -195,6 +210,7 @@ void WinMMDevice::rescanAfterTopologyChange()
 
 void WinMMDevice::workerLoop()
 {
+    nameCurrentThread(L"GameHQ WinMM");
     using Clock = std::chrono::steady_clock;
     std::unique_lock<std::mutex> lock(m_workerMutex);
     UINT activeId = UINT_MAX;
@@ -243,7 +259,7 @@ void WinMMDevice::workerLoop()
                                         Clock::now() + std::chrono::milliseconds(kQuietMs));
                 continue;
             }
-            m_workerCv.wait_for(lock, std::chrono::milliseconds(kSampleMs),
+            m_workerCv.wait_for(lock, std::chrono::milliseconds(sampleIntervalMs()),
                                 [this, gen] { return m_quit || m_sampleGen != gen; });
             continue;
         }
@@ -317,7 +333,7 @@ void WinMMDevice::applyScanResult(const ScanResult& result)
     m_scanInFlight = false;
     // Off the GUI thread the sweep duration is diagnostic only — report it
     // when clearly pathological, not at the GUI-blocking threshold (a
-    // joystick-less machine sweeps every 2 s and must not fill the log).
+    // joystick-less machine keeps sweeping and must not fill the log).
     PerfTrace::reportSlow("WinMM background device rescan", result.elapsedUs, 500000);
     if (m_connected || !result.found)
         return;
@@ -461,11 +477,14 @@ void WinMMDevice::disconnectActive()
 {
     qInfo() << "Gamepad: WinMM joystick disconnected (JOYSTICKID" << (m_activeId + 1) << ")";
     // Release anything still held before announcing the disconnect, so no
-    // button can stay logically stuck across an unplug.
+    // button can stay logically stuck across an unplug. The interruption goes
+    // first: these releases are ours, not the user's.
+    emit inputInterrupted(profile().fingerprint);
     emitEdges(0);
     m_connected = false;
     m_activeId = UINT_MAX;
     stopSampler();
+    m_rescanCadence.expectArrival();
     m_rescanTimer->start();
     emit connected(false);
 }

@@ -60,7 +60,7 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
         // Media Foundation requires an MTA. Reuse a dedicated pool instead
         // of creating and joining a Windows thread for every video.
         static QThreadPool decoders;
-        static const bool configured = [] { decoders.setMaxThreadCount(2); return true; }();
+        static const bool configured = [] { decoders.setMaxThreadCount(2); decoders.setObjectName(QStringLiteral("GameHQ video decode")); return true; }();
         Q_UNUSED(configured)
         QSemaphore done;
         decoders.start([&] {

@@ -12,6 +12,8 @@ Item {
 
     property var galleryModel
     property bool usingGamepad: true
+    // How the overlay's preview decoded the still it shows.
+    property size previewDecodeSize: Qt.size(-1, -1)
 
     readonly property bool open: root.index >= 0
     property int index: -1
@@ -45,7 +47,9 @@ Item {
         if (!root.galleryModel || row < 0 || row >= root.galleryModel.rowCount())
             return
         root.index = row
-        mediaStage.committedUrl = root._targetUrl
+        // The preview's copy is there at once; the full image follows it.
+        mediaStage.commitNow(root._targetUrl, root.currentIsVideo ? Qt.size(-1, -1)
+                                                                  : root.previewDecodeSize)
     }
     function close() {
         if (!root.open)
@@ -163,6 +167,7 @@ Item {
 
         MediaStage {
             id: mediaStage
+            objectName: "viewerMedia"
             anchors.fill: parent
             targetUrl: root._targetUrl
             stillVisible: true

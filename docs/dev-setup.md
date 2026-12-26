@@ -157,6 +157,19 @@ compatibility) and `tst_gamerowrepair` (duplicate display-name preference).
 Each test links the narrow shared libraries it needs and compiles fixture
 sources directly where no shared target exists.
 
+Sources that many tests need (settings, storage, input diagnostics and binding
+tables, replay export, the share core) are static libraries in
+`src/CMakeLists.txt`, compiled once for the app and the tests. Link the library
+instead of listing such a source again; both together can define its symbols twice.
+Compile definitions of the app or of one test do not reach these libraries, so a
+source that depends on one stays out of them.
+
+There is no memory-checking (sanitizer) build. The project's MinGW GCC 13.1 kit
+ships without the runtime libraries: linking any program with
+`-fsanitize=address`, `undefined`, `thread` or `leak` fails with
+`cannot find -lasan` (`-lubsan`, `-ltsan`, `-llsan`). Such a build needs a
+different toolchain together with a Qt kit built for it.
+
 The one deliberate exception is storage: correctness there is about what
 survives a failure, which cannot be checked without a real database. Those
 tests use a throwaway SQLite file under `QTemporaryDir`. `tst_capturedatabaserepair`

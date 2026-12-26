@@ -61,6 +61,12 @@ FocusScope {
         event.accepted = true
     }
 
+    // While an input is being recorded, Tab belongs to the recording.
+    TabFence {
+        scope: root
+        active: root.activeFocus && !root.capturing
+    }
+
     // ───────────────── Pad navigation ─────────────────
     // While the dialog is up it owns the pad completely (routed here through
     // SettingsPage.padOverlay): directions move only between the dialog's own

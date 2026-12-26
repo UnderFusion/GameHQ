@@ -159,6 +159,12 @@ QString TelegramIntegratedProvider::privacyNotice() const
         "Signs in to your Telegram account inside GameHQ. GameHQ only sends the capture you pick and never shows your chats or messages.");
 }
 
+int TelegramIntegratedProvider::targetsTimeoutMs() const
+{
+    // Resuming the saved session has its own limit and may come first.
+    return kResumeTimeoutMs + Provider::targetsTimeoutMs();
+}
+
 void TelegramIntegratedProvider::disconnectAccount()
 {
     finishWait(QStringLiteral("not_connected"));
@@ -428,20 +434,31 @@ void TelegramIntegratedProvider::start(const Job& job, const Request& request, c
         failJob(Outcome::Failed, QStringLiteral("not_connected"));
         return;
     }
-    const auto send = [this, content](qint64 chatId) {
-        if (!m_job.active)
+    const auto send = [this, content, jobId = job.id](qint64 chatId) {
+        if (!m_job.active || m_job.id != jobId)
             return;   // cancelled while the private chat was being opened
+        if (!chatId) {
+            failJob(Outcome::Failed, QStringLiteral("unknown_target"));
+            return;
+        }
         m_job.chatId = chatId;
-        emit jobProgress(m_job.id, JobState::Preparing, -1.0);
+        emit jobProgress(jobId, JobState::Transferring, -1.0);
+        if (!m_job.active || m_job.id != jobId)
+            return;
         m_account->request(typed("sendMessage", { { "chat_id", chatId },
                                                    { "input_message_content", content } }),
-                           [this](const QJsonObject& r) { onSendReply(r); });
+                           [this, jobId](const QJsonObject& r) {
+            if (m_job.active && m_job.id == jobId)
+                onSendReply(r);
+        });
     };
     if (tid.startsWith(QLatin1String("c:")) && numeric != 0) {
         send(numeric);
     } else if (tid.startsWith(QLatin1String("u:")) && numeric != 0) {
         m_account->request(typed("createPrivateChat", { { "user_id", numeric }, { "force", false } }),
-                           [this, send](const QJsonObject& r) {
+                           [this, send, jobId = job.id](const QJsonObject& r) {
+            if (!m_job.active || m_job.id != jobId)
+                return;
             if (r.value(QLatin1String("@type")).toString() == QLatin1String("error")) {
                 failJob(Outcome::Failed, QStringLiteral("not_allowed"));
                 return;
@@ -469,7 +486,6 @@ void TelegramIntegratedProvider::onSendReply(const QJsonObject& reply)
     }
     m_job.messageId = reply.value(QLatin1String("id")).toVariant().toLongLong();
     m_job.queued = true;
-    emit jobProgress(m_job.id, JobState::Transferring, -1.0);
     // The confirmation may have raced ahead of this reply.
     if (m_earlySucceeded.contains(m_job.messageId)) {
         m_earlySucceeded.remove(m_job.messageId);
@@ -484,6 +500,10 @@ void TelegramIntegratedProvider::onUpdate(const QJsonObject& update)
     m_account->touch();   // an active upload must not look idle
     const QString type = update.value(QLatin1String("@type")).toString();
     const qint64 oldId = update.value(QLatin1String("old_message_id")).toVariant().toLongLong();
+    const qint64 chatId = update.value(QLatin1String("message")).toObject()
+                              .value(QLatin1String("chat_id")).toVariant().toLongLong();
+    if (!m_job.active || !m_job.chatId || !oldId || (chatId && chatId != m_job.chatId))
+        return;
     if (type == QLatin1String("updateMessageSendSucceeded")) {
         if (m_job.active && m_job.queued && oldId == m_job.messageId)
             finishJob(Outcome::Sent, {});   // Telegram confirmed the outgoing message
@@ -516,8 +536,11 @@ void TelegramIntegratedProvider::cancel(const QString& jobId)
                 && r.value(QLatin1String("@type")).toString() != QLatin1String("error"))
                 finishJob(Outcome::Cancelled, QStringLiteral("cancelled"));
         });
-    } else if (!m_job.queued) {
-        finishJob(Outcome::Cancelled, QStringLiteral("cancelled"));   // nothing left GameHQ yet
+    } else if (m_job.chatId) {
+        // sendMessage has left GameHQ, but we have no id to revoke yet.
+        finishJob(Outcome::Unconfirmed, QStringLiteral("cancelled"));
+    } else {
+        finishJob(Outcome::Cancelled, QStringLiteral("cancelled"));
     }
 }
 

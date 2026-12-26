@@ -217,6 +217,7 @@ SettingsSection {
 
     component TelegramField: QC.TextField {
         property bool secret: false
+        Accessible.name: placeholderText
         Layout.fillWidth: true
         echoMode: secret ? TextInput.Password : TextInput.Normal
         font.family: Theme.fontFamily

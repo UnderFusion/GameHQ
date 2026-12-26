@@ -76,6 +76,7 @@ void App::wireUpdatePreparation()
             return;
         m_updatePreparationTimer->stop();
         if (!m_config->save()) {
+            //% "Could not save settings"
             m_updates->cancelPreparation(qtTrId("gamehq.settings.save_failed"));
             return;
         }
@@ -150,18 +151,20 @@ void App::wireUpdatePreparation()
                 return;
             }
             m_integration->broadcastMaintenance(300);
-            if (!UpdateInstaller::launchPrepared(Paths::packageRoot(), transactionPath, error)) {
-                maintenance::finish(Paths::packageRoot().toStdWString());
-                m_integration->cancelMaintenance();
-                m_screenshots->cancelUpdatePreparation();
-                m_framePump->cancelUpdatePreparation();
-                m_updates->cancelPreparation(error);
-                qWarning() << "Update installer handoff failed:" << error;
-                return;
-            }
-            m_updates->markInstalling();
-            qInfo() << "Updater helper launched for" << verified.version << "; exiting application";
-            QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+            UpdateInstaller::launchPreparedAsync(this, token, Paths::packageRoot(), transactionPath,
+                                                 [this, verified](bool ok, const QString& launchError) {
+                if (!ok) {
+                    m_integration->cancelMaintenance();
+                    m_screenshots->cancelUpdatePreparation();
+                    m_framePump->cancelUpdatePreparation();
+                    m_updates->cancelPreparation(launchError);
+                    qWarning() << "Update installer handoff failed:" << launchError;
+                    return;
+                }
+                m_updates->markInstalling();
+                qInfo() << "Updater helper launched for" << verified.version << "; exiting application";
+                QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+            });
         });
     });
     connect(m_updatePreparationTimer, &QTimer::timeout, this, [this] {

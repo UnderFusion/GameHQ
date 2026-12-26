@@ -103,6 +103,14 @@ Rectangle {
         }
     }
 
+    // The banner floats over the page: a click between its buttons must not
+    // reach the control underneath.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
+    }
+
     RowLayout {
         id: content
         anchors.left: parent.left

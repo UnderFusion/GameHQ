@@ -4,11 +4,60 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include "TestReleaseSigner.h"
+#include "core/UpdateMaintenance.h"
+#include "core/UpdaterHandshake.h"
 #include "updates/UpdateInstaller.h"
 #include "updater/UpdaterTransaction.h"
 
+#include <QElapsedTimer>
+#include <QTimer>
+
 namespace
 {
+// This executable, copied as GameHQUpdater.exe, plays the helper: it opens the
+// handshake, reports ready only after a delay and notes what it was told. The
+// "transaction" it is given holds "<caller pid> <delay ms>".
+int runAsHelper(const QString &transactionPath, const QString &attemptId)
+{
+    handshake::Attempt attempt;
+    QFile transaction(transactionPath);
+    if (!attempt.openForHelper(attemptId.toStdWString()) || !transaction.open(QIODevice::ReadOnly))
+        return 2;
+    const QList<QByteArray> plan = transaction.readAll().split(' ');
+    transaction.close();
+    HANDLE caller = OpenProcess(SYNCHRONIZE, FALSE, plan.value(0).toULong());
+    if (!QFile::copy(transactionPath, transactionPath + QStringLiteral(".started")))
+        return 3;
+    Sleep(plan.value(1).toULong());
+    const bool committed = attempt.signalReadyAndAwaitCommit(caller);
+    CloseHandle(caller);
+    QFile outcome(transactionPath + QStringLiteral(".outcome"));
+    return outcome.open(QIODevice::WriteOnly)
+        && outcome.write(committed ? "committed" : "abandoned") > 0 ? 0 : 1;
+}
+
+struct HelperFixture
+{
+    QTemporaryDir dir{QDir::current().filePath(QStringLiteral("tst-installer-launch-XXXXXX"))};
+    QString transaction = dir.filePath(QStringLiteral(".update/transaction.json"));
+
+    // Let the helper exit, or its folder cannot be removed.
+    ~HelperFixture()
+    {
+        (void)QTest::qWaitFor([this] {
+            const QString helper = dir.filePath(QStringLiteral("GameHQUpdater.exe"));
+            return !QFileInfo::exists(helper) || QFile::remove(helper);
+        }, 10000);
+    }
+    bool prepare(int readyAfterMs) const;
+    maintenance::State marker() const { return maintenance::inspect(dir.path().toStdWString()).state; }
+    QByteArray outcome() const
+    {
+        QFile file(transaction + QStringLiteral(".outcome"));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }
+};
+
 // One staging directory holding a package plus the signed manifest and
 // signature that authorise it, exactly as UpdateDownloader leaves them.
 struct StagedRelease
@@ -76,6 +125,17 @@ StagedRelease stageRelease(const QString &root, const QString &version,
     staged.verified.artifactSha256 = packageHash;
     return staged;
 }
+
+bool HelperFixture::prepare(int readyAfterMs) const
+{
+    std::string error;
+    return dir.isValid() && QDir(dir.path()).mkpath(QStringLiteral(".update"))
+        && QFile::copy(QCoreApplication::applicationFilePath(),
+                       dir.filePath(QStringLiteral("GameHQUpdater.exe")))
+        && writeFile(transaction, QByteArray::number(QCoreApplication::applicationPid())
+                                      + ' ' + QByteArray::number(readyAfterMs))
+        && maintenance::begin(dir.path().toStdWString(), error);
+}
 } // namespace
 
 class UpdateInstallerTest : public QObject
@@ -101,6 +161,9 @@ private Q_SLOTS:
     void rejectsExternalOrChangedPackage();
     void rejectsUnsignedOrMismatchedManifest();
     void helperRejectsTamperedEvidence();
+    void aSlowHelperLeavesTheWindowResponsive();
+    void anAbandonedLaunchEndsAtOnce();
+    void aFailedLaunchReportsAndClearsTheMarker();
 };
 
 void UpdateInstallerTest::writesHelperValidatedTransaction()
@@ -235,5 +298,82 @@ void UpdateInstallerTest::helperRejectsTamperedEvidence()
     QVERIFY(!updater::verifyReleaseAuthorisation(tx, helperError));
 }
 
-QTEST_GUILESS_MAIN(UpdateInstallerTest)
+void UpdateInstallerTest::aSlowHelperLeavesTheWindowResponsive()
+{
+    HelperFixture fixture;
+    QVERIFY(fixture.prepare(1500));
+
+    QElapsedTimer sinceBeat;
+    qint64 longestGap = 0;
+    QTimer heartbeat;
+    connect(&heartbeat, &QTimer::timeout, this, [&] {
+        longestGap = qMax(longestGap, sinceBeat.restart());
+    });
+    sinceBeat.start();
+    heartbeat.start(20);
+
+    int answers = 0;
+    bool launched = false;
+    QString error;
+    UpdateInstaller::launchPreparedAsync(this, std::make_shared<std::atomic_bool>(false),
+                                         fixture.dir.path(), fixture.transaction,
+                                         [&](bool ok, const QString &reason) {
+        ++answers;
+        launched = ok;
+        error = reason;
+    });
+    QCOMPARE(answers, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(answers, 1, 14000);
+    longestGap = qMax(longestGap, sinceBeat.elapsed());
+    QVERIFY2(launched, qPrintable(error));
+    // Far below the 1.5 s the helper needed, with room for a loaded machine.
+    QVERIFY2(longestGap < 1000, qPrintable(QStringLiteral("%1 ms").arg(longestGap)));
+    QTRY_COMPARE(fixture.outcome(), QByteArray("committed"));
+    QCOMPARE(fixture.marker(), maintenance::State::Active);   // the helper owns it now
+}
+
+void UpdateInstallerTest::anAbandonedLaunchEndsAtOnce()
+{
+    HelperFixture fixture;
+    QVERIFY(fixture.prepare(4000));
+    const auto cancelled = std::make_shared<std::atomic_bool>(false);
+    bool answered = false;
+    UpdateInstaller::launchPreparedAsync(this, cancelled, fixture.dir.path(), fixture.transaction,
+                                         [&](bool, const QString &) { answered = true; });
+    QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(fixture.transaction + QStringLiteral(".started")), 14000);
+    QCOMPARE(fixture.marker(), maintenance::State::Active);
+    cancelled->store(true);
+    QTRY_COMPARE_WITH_TIMEOUT(fixture.marker(), maintenance::State::Inactive, 2000);
+    QCOMPARE(fixture.outcome(), QByteArray());   // the helper was still starting
+    QTRY_COMPARE_WITH_TIMEOUT(fixture.outcome(), QByteArray("abandoned"), 15000);
+    QVERIFY(!answered);
+}
+
+void UpdateInstallerTest::aFailedLaunchReportsAndClearsTheMarker()
+{
+    HelperFixture fixture;
+    QVERIFY(fixture.prepare(0));
+    QVERIFY(QFile::remove(fixture.dir.filePath(QStringLiteral("GameHQUpdater.exe"))));
+    QString error;
+    bool launched = true;
+    UpdateInstaller::launchPreparedAsync(this, std::make_shared<std::atomic_bool>(false),
+                                         fixture.dir.path(), fixture.transaction,
+                                         [&](bool ok, const QString &reason) {
+        launched = ok;
+        error = reason;
+        QCOMPARE(fixture.marker(), maintenance::State::Inactive);
+    });
+    QTRY_VERIFY(!launched);
+    QVERIFY(error.contains(QStringLiteral("GameHQUpdater.exe")));
+}
+
+int main(int argc, char *argv[])
+{
+    QCoreApplication app(argc, argv);
+    const QStringList arguments = app.arguments();
+    if (arguments.size() == 4 && arguments.at(1) == QStringLiteral("--apply"))
+        return runAsHelper(arguments.at(2), arguments.at(3));
+    UpdateInstallerTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "tst_updateinstaller.moc"

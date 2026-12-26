@@ -117,7 +117,11 @@ public:
     }
 
 signals:
-    void inputInterrupted();
+    // The source of the controls held under `fingerprint` is gone (disconnect,
+    // device switch, lost reports). Always emitted BEFORE the releases that
+    // tidy up after it, so those releases can never complete a tap or a hold
+    // the user did not finish.
+    void inputInterrupted(const QString& fingerprint);
     // Canonical backend events consumed by the binding runtime.
     void controlPressed(const QString& controlId, int family,
                         const QString& backend, const QString& fingerprint,

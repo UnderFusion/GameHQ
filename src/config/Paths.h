@@ -31,10 +31,11 @@ namespace Paths
     QString fromStoredPath(const QString& path);
     QString repairMovedPath(const QString& path);
 
-    // repairMovedPath() for many paths at once (a library listing): the data
-    // roots are resolved once, and a path already under one of them is
-    // returned without touching the disk, which is what repairMovedPath()
-    // would return for it anyway. Other paths take the same stat and rebase.
+    // repairMovedPath() for many paths at once (the startup repair): the data
+    // roots are resolved once and the disk is touched only when it can change
+    // the answer. A path already under a root, or without a data folder in it,
+    // comes back as it is; any other one is looked up under the current roots
+    // first, and its old location is checked only if a file was found there.
     class MovedPathRepairer
     {
     public:

@@ -13,9 +13,13 @@ namespace InputEngineInternal {
 // values are never printed - the receipts name canonical control ids only - they
 // exist so a legacy backend and a GameInput logical controller can be told apart
 // when the device that owns a held control goes away.
-inline QString legacyDeviceKey(const Gamepad* pad)
+// One backend can serve several controllers (XInput slots, Sony pads), so held
+// controls are keyed by the controller's fingerprint too; without one the key
+// names the backend itself.
+inline QString legacyDeviceKey(const Gamepad* pad, const QString& fingerprint = {})
 {
-    return QStringLiteral("pad:0x%1").arg(reinterpret_cast<quintptr>(pad), 0, 16);
+    return QStringLiteral("pad:0x%1:%2")
+        .arg(QString::number(reinterpret_cast<quintptr>(pad), 16), fingerprint);
 }
 
 inline QString gameInputDeviceKey(const QString& logicalId)

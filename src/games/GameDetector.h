@@ -48,6 +48,10 @@ namespace GameDetector
     void applyExternalMatch(ForegroundGame& g, const integration::ExternalGameMatch& match);
 
     bool shouldCapture(const ForegroundGame& g, const ConfigManager* config);
+    // Whether something other than the window's looks says it is a game. isGame
+    // alone does not: a browser or a video player in full screen passes it too,
+    // with a new title, and so a new name, for every page or file.
+    bool isConfirmedGame(const ForegroundGame& g);
     // One log-safe line on why a window is or isn't capturable (no window title).
     QString describeEligibility(const ForegroundGame& g, const ConfigManager* config);
     bool sameCaptureTarget(const ForegroundGame& first, const ForegroundGame& second);

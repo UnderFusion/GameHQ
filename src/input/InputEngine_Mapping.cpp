@@ -7,6 +7,8 @@
 #include "input/InputDiagnostics.h"
 #include "input/MappingPresetMaterializer.h"
 #include "input/MappingPresetModel.h"
+#include "input/RawHidBindingCatalog.h"
+#include "input/SelectiveRawHidFallback.h"
 #include "input/SteamInputAdvice.h"
 #include "storage/CaptureDatabase.h"
 
@@ -23,27 +25,18 @@
 //   prepare -> compare -> snapshot -> invalidate -> publish -> gate.
 
 namespace {
-// Holds m_mappingSwitchRunning for one refreshResolvedPreset() pass and clears
+// Holds m_mappingSwitchRunning for one switchResolvedPreset() pass and clears
 // it on every exit path, including an exception thrown mid-switch.
-// release() clears it early, for the one exit that must clear it before the
-// final notification.
 class MappingSwitchGuard
 {
 public:
-    explicit MappingSwitchGuard(bool& running) : m_running(&running) { running = true; }
-    ~MappingSwitchGuard() { release(); }
+    explicit MappingSwitchGuard(bool& running) : m_running(running) { running = true; }
+    ~MappingSwitchGuard() { m_running = false; }
     MappingSwitchGuard(const MappingSwitchGuard&) = delete;
     MappingSwitchGuard& operator=(const MappingSwitchGuard&) = delete;
-    void release()
-    {
-        if (m_running) {
-            *m_running = false;
-            m_running = nullptr;
-        }
-    }
 
 private:
-    bool* m_running;
+    bool& m_running;
 };
 }  // namespace
 
@@ -216,8 +209,29 @@ bool InputEngine::changesMapping(const PlannedChain& plan, const MappingChainSta
 
 void InputEngine::refreshResolvedPreset()
 {
-    if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
+    if (!m_db || m_mappingSwitchRunning)
         return;
+    const bool switched = switchResolvedPreset();
+    // Applied even when no live table changed: the Raw HID list also covers
+    // presets that serve a controller which has not been used yet.
+    applyMappingTables();
+    if (switched)
+        emit mappingTablesChanged();
+}
+
+void InputEngine::applyMappingTables()
+{
+    syncKeyboardHotkeys();
+    syncMouseMonitoring();
+    ModernInput::SelectiveRawHidFallback::instance().setBoundControls(
+        ModernInput::persistedRawHidControls(*m_runtime, m_db));
+    m_bindingEditor->refreshRows();
+}
+
+bool InputEngine::switchResolvedPreset()
+{
+    if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
+        return false;
 
     MappingSwitchGuard switchGuard(m_mappingSwitchRunning);
 
@@ -306,7 +320,7 @@ void InputEngine::refreshResolvedPreset()
         // The served state did not change, but the game context may have: the
         // export still gets the current snapshot.
         publishMappingDiagnostics();
-        return;   // the guard clears m_mappingSwitchRunning
+        return false;
     }
 
     // 3. Snapshot the boundary before anything is invalidated. Only meant
@@ -407,13 +421,8 @@ void InputEngine::refreshResolvedPreset()
         m_mappingChains.insert(mappingChainKey(plan.group, plan.profile), state);
     }
     m_runtime->refreshPatternDiagnostics();
-    if (routeChanged(QStringLiteral("keyboard"), QString()))
-        syncKeyboardHotkeys();
     publishMappingDiagnostics();
-    // Cleared before the signal, as before: a listener may start the next
-    // refresh from mappingTablesChanged.
-    switchGuard.release();
-    emit mappingTablesChanged();
+    return true;
 }
 
 QString InputEngine::mappingEffectiveSource(const QString& deviceGroup,

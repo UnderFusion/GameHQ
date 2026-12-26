@@ -10,9 +10,8 @@ gamehq_add_test(tst_xinputidentity
     "${CMAKE_SOURCE_DIR}/src/input/Gamepad.h"
     "${CMAKE_SOURCE_DIR}/src/input/XInputDevice.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/ControllerIdentity.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/PerfTrace.cpp")
-target_link_libraries(tst_xinputidentity PRIVATE gamehq_input_values)
+target_link_libraries(tst_xinputidentity PRIVATE gamehq_input_diagnostics gamehq_input_values)
 
 gamehq_add_test(tst_sonyreportlayout
     tst_sonyreportlayout.cpp)
@@ -41,18 +40,22 @@ gamehq_add_test(tst_providercontrolmap
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_ReportDecoding.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyHidReader.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyReportQueue.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputRateMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/RawInputApi.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/HidCloakMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SelectiveRawHidFallback.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/PerfTrace.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/ControllerIdentity.cpp")
-target_link_libraries(tst_providercontrolmap PRIVATE gamehq_input_values user32 cfgmgr32 hid winmm)
+target_link_libraries(tst_providercontrolmap PRIVATE gamehq_input_diagnostics gamehq_input_values user32 cfgmgr32 hid winmm)
 
 gamehq_add_test(tst_inputratemonitor
     tst_inputratemonitor.cpp
     "${CMAKE_SOURCE_DIR}/src/input/InputRateMonitor.cpp")
+
+# Freeze warnings: long stalls name their work, short ones are summarised.
+gamehq_add_test(tst_eventloopstallmonitor
+    tst_eventloopstallmonitor.cpp
+    "${CMAKE_SOURCE_DIR}/src/input/EventLoopStallMonitor.cpp")
 
 # GameInput callback lifetime, bounded queue and Qt-thread handoff. Production
 # loading is compilation-covered by GameHQ; this target drives the same wrapper
@@ -65,9 +68,9 @@ gamehq_add_test(tst_gameinputwrapper
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputQtDispatcher.h"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.h"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputWrapper.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputWrapper.h")
+target_link_libraries(tst_gameinputwrapper PRIVATE gamehq_input_diagnostics)
 
 # t35/A06: the queue-to-Qt hand-off stays bounded while the GUI thread stalls.
 gamehq_add_test(tst_gameinputdelivery
@@ -83,8 +86,8 @@ gamehq_add_test(tst_gameinputfocus
     tst_gameinputfocus.cpp
     "${CMAKE_SOURCE_DIR}/src/gameinput/FakeGameInputApi.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.cpp"
-    "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.h"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp")
+    "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.h")
+target_link_libraries(tst_gameinputfocus PRIVATE gamehq_input_diagnostics)
 
 gamehq_add_test(tst_gameinputrouter
     tst_gameinputrouter.cpp
@@ -96,27 +99,14 @@ gamehq_add_test(tst_gameinputrouter
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputWrapper.h"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.h"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/GameInputRouter.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/GameInputRouter.h"
     "${CMAKE_SOURCE_DIR}/src/input/PhysicalControllerRegistry.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/CapabilityEventRouter.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/ProviderIntegration.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/ExtraButtonCatalog.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/ActionCatalog.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Migrations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_Bindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresets.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetRows.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingAssignments.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureDatabase_MappingPresetSources.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/CaptureQueries.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameRowRepair.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameMetadataBackfill.cpp"
-    "${CMAKE_SOURCE_DIR}/src/storage/GameIconCache.cpp")
+    "${CMAKE_SOURCE_DIR}/src/input/StoredControllerBindings.cpp")
 target_link_libraries(tst_gameinputrouter PRIVATE
+    gamehq_input_bindings gamehq_input_diagnostics gamehq_storage
     gamehq_input_values gamehq_paths Qt6::Sql Qt6::Gui Qt6::Widgets)
 
 gamehq_add_test(tst_gamepadcontrols
@@ -127,16 +117,6 @@ target_link_libraries(tst_gamepadcontrols PRIVATE gamehq_input_values)
 gamehq_add_test(tst_physicalcontrollerregistry
     tst_physicalcontrollerregistry.cpp
     "${CMAKE_SOURCE_DIR}/src/input/PhysicalControllerRegistry.cpp")
-
-# cpo-c03b investigation slice: the PnP container seam is the only new
-# production unit. It has no callers yet by design (no correlation wiring until
-# container equality with the GameInput side is proven), so it is compiled and
-# tested on its own; the live half of the evidence comes from
-# tools/spikes/pnp_container_probe.cpp on real hardware.
-gamehq_add_test(tst_pnpdeviceapi
-    tst_pnpdeviceapi.cpp
-    "${CMAKE_SOURCE_DIR}/src/input/PnpDeviceApi.cpp")
-target_link_libraries(tst_pnpdeviceapi PRIVATE cfgmgr32)
 
 gamehq_add_test(tst_capabilityeventrouter
     tst_capabilityeventrouter.cpp
@@ -163,8 +143,8 @@ target_link_libraries(tst_selectiverawhid PRIVATE gamehq_input_values)
 
 # Pure logic: bounded rings, probe window, privacy redaction, export layout.
 gamehq_add_test(tst_inputdiagnostics
-    tst_inputdiagnostics.cpp
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp")
+    tst_inputdiagnostics.cpp)
+target_link_libraries(tst_inputdiagnostics PRIVATE gamehq_input_diagnostics)
 
 # Drives the real DualSenseDevice through a fake RawInputApi. It links the
 # Win32 implementation only because the production constructor references it;
@@ -180,13 +160,12 @@ gamehq_add_test(tst_rawinputflood
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice_ReportDecoding.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyHidReader.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SonyReportQueue.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/InputRateMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/RawInputApi.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/HidCloakMonitor.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/SelectiveRawHidFallback.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/ControllerIdentity.cpp")
-target_link_libraries(tst_rawinputflood PRIVATE gamehq_input_values user32 cfgmgr32 hid)
+target_link_libraries(tst_rawinputflood PRIVATE gamehq_input_diagnostics gamehq_input_values user32 cfgmgr32 hid)
 
 # WM_HOTKEY dispatch reentrancy: synthesized messages through the real native
 # event filter. Registers real (exotic) chords, so it skips if the OS refuses.
@@ -209,8 +188,8 @@ target_link_libraries(tst_mousehooklazy PRIVATE user32)
 gamehq_add_test(tst_neutralhandoff
     tst_neutralhandoff.cpp
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoff.cpp"
-    "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoffRunner.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp")
+    "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoffRunner.cpp")
+target_link_libraries(tst_neutralhandoff PRIVATE gamehq_input_diagnostics)
 
 # cpo-o06f: what GameHQ may claim about controller isolation. The rule that makes
 # the difference is negative - an API call alone may never produce full native
@@ -261,14 +240,13 @@ gamehq_add_test(tst_inputreceiver
     "${CMAKE_SOURCE_DIR}/tools/input-receiver/ReceiverModel.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/ProductionGameInputApi.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/GameInputFocusController.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp"
     "${CMAKE_SOURCE_DIR}/src/overlay/ForegroundApi.cpp")
 target_include_directories(tst_inputreceiver PRIVATE
     "${CMAKE_SOURCE_DIR}/tools/input-receiver"
     "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
 target_compile_definitions(tst_inputreceiver PRIVATE
     GAMEHQ_INPUT_RECEIVER="$<TARGET_FILE:gamehq_input_receiver>")
-target_link_libraries(tst_inputreceiver PRIVATE Qt6::Gui user32)
+target_link_libraries(tst_inputreceiver PRIVATE gamehq_input_diagnostics Qt6::Gui user32)
 add_dependencies(tst_inputreceiver gamehq_input_receiver)
 # The live case spends about fifteen seconds in real phases on top of three
 # window/focus transitions; two minutes is the honest budget for it.

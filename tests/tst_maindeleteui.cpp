@@ -183,6 +183,8 @@ Window {
     function sidebarLanguageListOpen() { return false }
     function activeShareDialog() { return null }
     function focusGalleryOrSidebar() {}
+    function focusNavigationTarget() {}
+    function noteNavigationInput() { window.usingGamepad = true }
     function zoomIn() { boundary.sideEffect() }
     function zoomOut() { boundary.sideEffect() }
     function toggleSidebarGamePin(index) { boundary.sideEffect() }

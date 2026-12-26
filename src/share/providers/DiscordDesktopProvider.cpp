@@ -4,34 +4,13 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QProcess>
-#include <QSettings>
 #include <QDebug>
-
-#include <windows.h>
-#include <shellapi.h>
 
 namespace share
 {
 
 namespace
 {
-QStringList splitCommandLine(const QString& command)
-{
-    QStringList out;
-    // CommandLineToArgvW("") answers with this process's own path.
-    if (command.trimmed().isEmpty())
-        return out;
-    int argc = 0;
-    LPWSTR* argv = CommandLineToArgvW(reinterpret_cast<LPCWSTR>(command.utf16()), &argc);
-    if (!argv)
-        return out;
-    for (int i = 0; i < argc; ++i)
-        out.append(QString::fromWCharArray(argv[i]));
-    LocalFree(argv);
-    return out;
-}
-
 // "--processStart" names the app Update.exe starts from its own folder: a
 // bare executable name such as Discord.exe, DiscordPTB.exe or DiscordCanary.exe.
 bool isPlainExecutableName(const QString& name)
@@ -44,9 +23,7 @@ bool isPlainExecutableName(const QString& name)
 
 DiscordDesktopProvider::DiscordDesktopProvider(Locator locator, Launcher launcher,
                                                ClipboardWriter clipboard, QObject* parent)
-    : Provider(parent)
-    , m_locator(std::move(locator))
-    , m_launcher(std::move(launcher))
+    : DesktopHandoffProvider(std::move(locator), std::move(launcher), parent)
     , m_clipboard(std::move(clipboard))
 {
 }
@@ -54,10 +31,10 @@ DiscordDesktopProvider::DiscordDesktopProvider(Locator locator, Launcher launche
 DiscordDesktopProvider::Installation DiscordDesktopProvider::parseHandlerCommand(const QString& command)
 {
     Installation out;
-    const QStringList args = splitCommandLine(command.trimmed());
+    const QStringList args = handlerArguments(command);
     if (args.isEmpty())
         return out;
-    out.executable = QDir::cleanPath(QDir::fromNativeSeparators(args.first()));
+    out.executable = args.first();
     // Keep only "--processStart <exe>": it names the app the updater starts.
     // The URL placeholder after --process-start-args must not be passed on.
     for (int i = 1; i + 1 < args.size(); ++i) {
@@ -86,19 +63,10 @@ bool DiscordDesktopProvider::isDiscordLauncher(const QString& path)
 
 DiscordDesktopProvider::Installation DiscordDesktopProvider::locateInstalled()
 {
-    const QStringList roots = {
-        QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes\\discord\\shell\\open\\command"),
-        QStringLiteral("HKEY_LOCAL_MACHINE\\Software\\Classes\\discord\\shell\\open\\command"),
-    };
-    for (const QString& key : roots) {
-        const QSettings reg(key, QSettings::NativeFormat);
-        const QString command = reg.value(QStringLiteral("Default")).toString();
-        if (command.isEmpty())
-            continue;
-        Installation found = parseHandlerCommand(command);
-        if (isDiscordLauncher(found.executable))
-            return found;
-    }
+    const Installation registered = locateHandler(QStringLiteral("discord"), &parseHandlerCommand,
+                                                  &isDiscordLauncher);
+    if (registered.isValid())
+        return registered;
     // Default per-user installer location (under %LOCALAPPDATA%).
     const QString local = QDir::fromNativeSeparators(qEnvironmentVariable("LOCALAPPDATA"));
     if (!local.isEmpty()) {
@@ -107,24 +75,6 @@ DiscordDesktopProvider::Installation DiscordDesktopProvider::locateInstalled()
             return { update, { QStringLiteral("--processStart"), QStringLiteral("Discord.exe") } };
     }
     return {};
-}
-
-bool DiscordDesktopProvider::startDetached(const QString& program, const QStringList& args)
-{
-    // Lets an already-running Discord raise itself: only the foreground
-    // process may grant that.
-    AllowSetForegroundWindow(ASFW_ANY);
-    return QProcess::startDetached(program, args);
-}
-
-DiscordDesktopProvider::Installation DiscordDesktopProvider::installation() const
-{
-    return m_locator ? m_locator() : Installation();
-}
-
-Availability DiscordDesktopProvider::availability() const
-{
-    return installation().isValid() ? Availability::Available : Availability::NotInstalled;
 }
 
 QString DiscordDesktopProvider::availabilityReason() const
@@ -147,52 +97,26 @@ QString DiscordDesktopProvider::privacyNotice() const
         "Copies the file and opens Discord so you can paste it. GameHQ never signs in to Discord.");
 }
 
-void DiscordDesktopProvider::requestTargets(const QString& queryId, const Request& request,
-                                            const QString& query)
+void DiscordDesktopProvider::handOff(const Installation& install, const Request& request,
+                                     Result& result)
 {
-    Q_UNUSED(request);
-    Q_UNUSED(query);
-    // Discord owns conversation selection; the one "target" is the app itself.
-    Target t;
-    t.id = QStringLiteral("discord-desktop");
-    t.kind = TargetKind::External;
-    t.displayName = displayName();
-    emit targetsReady(queryId, { t }, {});
-}
-
-void DiscordDesktopProvider::start(const Job& job, const Request& request, const Target& target)
-{
-    Q_UNUSED(target);
-    Result r;
-    r.jobId = job.id;
-    const Installation install = installation();
-    if (!install.isValid()) {
-        r.outcome = Outcome::Failed;
-        r.errorCode = QStringLiteral("not_installed");
-        emit jobFinished(r);
-        return;
-    }
     // Without the clipboard there is nothing for the user to paste.
     if (!m_clipboard || !m_clipboard(request)) {
-        r.outcome = Outcome::Failed;
-        r.errorCode = QStringLiteral("clipboard_unavailable");
-        emit jobFinished(r);
+        result.outcome = Outcome::Failed;
+        result.errorCode = QStringLiteral("clipboard_unavailable");
         return;
     }
-    const bool started = m_launcher
-        && m_launcher(QDir::toNativeSeparators(install.executable), install.launchArgs);
-    if (started) {
+    if (launch(install, install.launchArgs)) {
         qInfo() << "Share: copied the capture and opened Discord Desktop";
-        r.outcome = Outcome::HandedOff;
-        r.detail = QStringLiteral("paste");   // stable code: the user must paste
+        result.outcome = Outcome::HandedOff;
+        result.detail = QStringLiteral("paste");   // stable code: the user must paste
     } else {
         // The file is still on the clipboard, so the user can paste it into
         // an already-open Discord.
         qWarning() << "Share: Discord Desktop could not be started";
-        r.outcome = Outcome::Copied;
-        r.errorCode = QStringLiteral("launch_failed");
+        result.outcome = Outcome::Copied;
+        result.errorCode = QStringLiteral("launch_failed");
     }
-    emit jobFinished(r);
 }
 
 } // namespace share

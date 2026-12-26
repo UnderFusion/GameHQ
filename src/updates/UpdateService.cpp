@@ -7,6 +7,7 @@
 #include "updates/GitHubReleaseSource.h"
 #include "updates/UpdateDownloader.h"
 #include "updates/VersionNumber.h"
+#include "updates/UpdateFileWork.h"
 #include "updates/UpdatePreflight.h"
 #include "updates/UpdateSchedule.h"
 #include "localization/NativeText.h"
@@ -605,20 +606,46 @@ void UpdateService::downloadUpdate()
     // package or an accepted installation is never replaced by a new download.
     if (!m_release.has_value() || busy() || m_downloader->isActive())
         return;
-    QString preflightError;
-    if (!UpdatePreflight::check(m_packageRoot, m_release->zipSize, preflightError)) {
-        m_errorText = preflightError;
-        Q_EMIT errorChanged();
-        m_failedDuringCheck = false;
-        setState(State::Failed);
-        return;
-    }
     m_errorText.clear();
     Q_EMIT errorChanged();
     m_progress = 0;
     Q_EMIT progressChanged();
     setState(State::Downloading);
-    m_downloader->start(*m_release);
+    runPreflight(true, [this] { m_downloader->start(*m_release); });
+}
+
+void UpdateService::runPreflight(bool beforeDownload, std::function<void()> proceed)
+{
+    struct Outcome { QString error; bool ok = false; };
+    const auto token = m_preflight = std::make_shared<std::atomic_bool>(false);
+    UpdateFileWork::run(this, token, [root = m_packageRoot, beforeDownload,
+                                      bytes = m_release ? m_release->zipSize : 0] {
+        if (beforeDownload)
+            UpdatePreflight::retireCompletedUpdate(root);
+        Outcome outcome;
+        outcome.ok = UpdatePreflight::check(root, bytes, outcome.error);
+        return outcome;
+    }, [this, token, proceed = std::move(proceed)](const Outcome &outcome) {
+        if (m_preflight != token)
+            return;
+        m_preflight.reset();
+        if (outcome.ok) {
+            proceed();
+            return;
+        }
+        m_installWhenReady = false;
+        m_errorText = outcome.error;
+        Q_EMIT errorChanged();
+        m_failedDuringCheck = false;
+        setState(State::Failed);
+    });
+}
+
+void UpdateService::cancelPreflight()
+{
+    if (m_preflight)
+        m_preflight->store(true);
+    m_preflight.reset();
 }
 
 void UpdateService::downloadAndInstall()
@@ -646,6 +673,12 @@ void UpdateService::cancelDownload()
 {
     if (m_state != State::Downloading)
         return;
+    if (m_preflight) {
+        cancelPreflight();
+        m_installWhenReady = false;
+        setState(State::UpdateAvailable);
+        return;
+    }
     m_downloader->cancel();
 }
 
@@ -659,24 +692,16 @@ void UpdateService::installAndRestart()
         qInfo() << "UpdateService: install deferred until the previous revalidation answers";
         return;
     }
-    QString preflightError;
-    if (!UpdatePreflight::check(m_packageRoot, m_release ? m_release->zipSize : 0,
-                                preflightError)) {
-        m_errorText = preflightError;
-        Q_EMIT errorChanged();
-        m_failedDuringCheck = false;
-        setState(State::Failed);
-        return;
-    }
     m_errorText.clear();
     Q_EMIT errorChanged();
     setState(State::PreparingForUpdate);
-    Q_EMIT prepareForUpdateRequested();
+    runPreflight(false, [this] { Q_EMIT prepareForUpdateRequested(); });
 }
 
 void UpdateService::markQuiescent()
 {
-    if (m_state != State::PreparingForUpdate)
+    // Never past an installation check that has not answered yet.
+    if (m_state != State::PreparingForUpdate || m_preflight)
         return;
     setState(State::Quiescent);
     Q_EMIT quiescenceReached();
@@ -696,6 +721,7 @@ void UpdateService::cancelPreparation(const QString &reason)
 {
     if (m_state != State::PreparingForUpdate && m_state != State::Quiescent)
         return;
+    cancelPreflight();
     m_errorText = reason;
     Q_EMIT errorChanged();
     setState(State::ReadyToInstall);

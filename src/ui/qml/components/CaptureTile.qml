@@ -15,6 +15,10 @@ Item {
     property string dateText
     property bool favorite: false
     property bool selected: false
+    // Ring on the selected tile. Without it (mouse was used last) the selected
+    // tile only stays lifted with a neutral outline.
+    property bool cursorVisible: true
+    readonly property bool ringVisible: root.selected && root.cursorVisible
     property bool bulkMode: false
     property bool checked: false
 
@@ -26,14 +30,30 @@ Item {
     signal toggleFavoriteRequested()
     signal checkToggled(bool extendRange)
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: caption.text
+    //% "Favorites"
+    Accessible.description: root.favorite ? qsTrId("gamehq.navigation.category.favorites") : ""
+    Accessible.selectable: true
+    Accessible.selected: root.selected
+    Accessible.checkable: root.bulkMode
+    Accessible.checked: root.bulkMode && root.checked
+    Accessible.onPressAction: {
+        if (root.bulkMode)
+            root.checkToggled(false)
+        else
+            root.activated()
+    }
+
     Rectangle {
         id: card
         width: parent.width
         height: parent.width * 9 / 16
         radius: Theme.radiusM
         color: Theme.surface
-        border.width: root.selected ? Theme.borderWidthStrong : Theme.borderWidthHairline
-        border.color: root.selected ? Theme.accent : Theme.stroke
+        border.width: root.ringVisible ? Theme.borderWidthStrong : Theme.borderWidthHairline
+        border.color: root.ringVisible ? Theme.accent
+                    : root.selected || cardHover.hovered ? Theme.borderLight : Theme.stroke
 
         scale: root.selected ? Theme.focusScale : 1.0
         Behavior on scale { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutCubic } }
@@ -155,15 +175,21 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
 
             TileIconButton {
+                //% "Delete"
+                label: qsTrId("gamehq.action.delete")
                 glyph: ""              // Delete (trash)
                 glyphColor: Theme.danger
                 onClicked: root.requestDelete()
             }
             TileIconButton {
+                //% "Show in folder"
+                label: qsTrId("gamehq.gallery.action.show_in_folder")
                 glyph: ""              // FolderOpen
                 onClicked: root.requestOpenFolder()
             }
             TileIconButton {
+                //% "Share"
+                label: qsTrId("gamehq.gallery.action.share")
                 glyph: ""        // Share
                 onClicked: root.requestShare()
             }
@@ -172,6 +198,10 @@ Item {
         // Bottom-right favourite heart — filled + always visible when favourite,
         // otherwise an outline that appears on hover.
         TileIconButton {
+            //% "Toggle Favorite"
+            label: qsTrId("gamehq.action.desktop.favorite.label")
+            Accessible.checkable: true
+            Accessible.checked: root.favorite
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Theme.s8
@@ -185,6 +215,7 @@ Item {
     }
 
     Text {
+        id: caption
         anchors.top: card.bottom
         anchors.topMargin: Theme.s8
         width: parent.width

@@ -8,15 +8,19 @@ QC.ItemDelegate {
     property string glyph: ""
     property string label: ""
     property bool selected: false
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
     implicitHeight: Theme.s48
     focusPolicy: Qt.StrongFocus
+    Accessible.name: root.label
+    Accessible.selectable: true
+    Accessible.selected: root.selected
 
     contentItem: RowLayout {
         spacing: Theme.s8
         Text {
             visible: root.glyph.length > 0
             text: root.glyph
-            color: root.selected || root.activeFocus ? Theme.accent : Theme.textFaint
+            color: root.selected || root.showsFocus ? Theme.accent : Theme.textFaint
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontBody
             font.weight: Font.DemiBold
@@ -25,7 +29,7 @@ QC.ItemDelegate {
         }
         Text {
             text: root.label
-            color: root.selected || root.activeFocus ? Theme.text : Theme.textMuted
+            color: root.selected || root.showsFocus ? Theme.text : Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontBody
             font.weight: root.selected ? Font.DemiBold : Font.Normal
@@ -38,8 +42,8 @@ QC.ItemDelegate {
     background: Rectangle {
         radius: Theme.radiusM
         color: root.selected ? Theme.surfaceElevated
-                             : (root.hovered || root.activeFocus ? Theme.surfaceHover : "transparent")
-        border.width: root.activeFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
+                             : (root.hovered || root.showsFocus ? Theme.surfaceHover : "transparent")
+        border.width: root.showsFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
         border.color: Theme.focusRing
         Rectangle {
             visible: root.selected

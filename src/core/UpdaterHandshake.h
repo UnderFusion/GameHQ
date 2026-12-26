@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <string>
 #include <windows.h>
@@ -15,7 +16,10 @@ class Attempt
 public:
     bool createForCaller(const std::wstring &id);
     bool openForHelper(const std::wstring &id);
-    Decision waitAndDecide(HANDLE helperProcess, DWORD timeoutMs);
+    // Setting `cancelled` from another thread abandons the attempt: the helper
+    // is told to stop and is never committed.
+    Decision waitAndDecide(HANDLE helperProcess, DWORD timeoutMs,
+                           const std::atomic_bool *cancelled = nullptr);
     bool signalReadyAndAwaitCommit(HANDLE callerProcess);
 
 private:

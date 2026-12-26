@@ -9,7 +9,7 @@ namespace ModernInput {
 
 // Collects every persisted Raw HID control that must keep the selective
 // producer awake. Shared effective bindings are combined with every stored
-// controller profile and both controls of an ordered chord.
+// controller profile, every mapping preset and both controls of an ordered chord.
 QStringList persistedRawHidControls(const BindingRuntime& runtime,
                                     const CaptureDatabase* database);
 

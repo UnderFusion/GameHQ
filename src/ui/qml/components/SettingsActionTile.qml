@@ -9,13 +9,18 @@ Rectangle {
     property string description: ""
     property string tone: "normal"
     signal clicked()
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
 
     Layout.fillWidth: true
     implicitHeight: tileRow.implicitHeight + Theme.s16 * 2
     radius: Theme.radiusS
-    color: mouse.containsMouse || activeFocus ? Theme.surfaceElevated : Theme.bg1
-    border.width: activeFocus ? Theme.borderWidthStrong : Theme.borderWidth
-    border.color: activeFocus ? Theme.focusRing : Theme.stroke
+    color: mouse.containsMouse || showsFocus ? Theme.surfaceElevated : Theme.bg1
+    border.width: showsFocus ? Theme.borderWidthStrong : Theme.borderWidth
+    border.color: showsFocus ? Theme.focusRing : Theme.stroke
+    Accessible.role: Accessible.Button
+    Accessible.name: root.title
+    Accessible.description: root.description
+    Accessible.onPressAction: root.clicked()
     activeFocusOnTab: true
     Keys.onReturnPressed: clicked()
     Keys.onSpacePressed: clicked()

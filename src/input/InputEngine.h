@@ -261,10 +261,14 @@ private:
     void migrateLegacyHoldSetting();
     void applyGestureTiming();
     void syncKeyboardHotkeys();
+    // Everything outside the runtime that follows the served tables: global
+    // hotkeys, the mouse hook, the selective Raw HID list and the editor rows.
+    // Called after every binding reload and every preset refresh.
+    void applyMappingTables();
     // Lazy mouse monitoring: the global WH_MOUSE_LL hook is installed only
     // while a mouse binding or an active mouse capture can consume it (see
-    // MouseMonitorPolicy). Synced on start, on every binding reload and on
-    // every binding-editor state change.
+    // MouseMonitorPolicy). Synced on start, on every binding reload or preset
+    // refresh and on every binding-editor state change.
     bool needsMouseMonitoring() const;
     void syncMouseMonitoring();
     QString m_lastTimingDescription;
@@ -303,6 +307,14 @@ private:
     bool viewBackFallbackEnabledFor(const QString& logicalProfile) const;
     void applyViewBackFallbackPolicies();
     void releaseControllerControl(const QString& logicalProfile, const QString& controlId);
+    // View/Back is up, so a Capture it stood in for is up too, even when a
+    // focus or mapping boundary already cancelled that alias.
+    void noteAliasedCaptureReleased(const QString& logicalProfile);
+    // The one cancellation every provider's lost controller goes through, Share
+    // and Guide included. Runs before the releases synthesized for it.
+    void cancelLostController(const QString& logicalProfile);
+    // WinMM samples slower only while a better backend serves its pad's model.
+    void updateWinMMStandby();
     void updateActiveBackend();
     void activateBackend(Gamepad* pad, const QString& reason);
     // Pending-candidate confirmation: true once `source` has carried input on
@@ -471,6 +483,9 @@ private:
     static bool changesMapping(const PlannedChain& plan, const MappingChainState* current,
                                const QVector<BindingResolver::Binding>& inherited);
     PlannedChain planMappingChain(const QString& group, const QString& profile) const;
+    // The switch itself, without its followers. True when a served table changed
+    // or a route was planned for the first time.
+    bool switchResolvedPreset();
 
     QHash<QString, MappingChainState> m_mappingChains;
     std::unique_ptr<MappingAssignmentResolver> m_assignmentResolver;

@@ -66,6 +66,27 @@ private slots:
         QVERIFY(config->isDefault(ConfigKeys::StorageClipsRoot));
     }
 
+    // What Settings reports about the folders.
+    void aCaptureRootIsUsableWhenItCanBeWrittenOrCreated()
+    {
+        QVERIFY(CaptureLocations::isUsable(dir->path()));
+        // Created with the next capture.
+        QVERIFY(CaptureLocations::isUsable(folder(QStringLiteral("not/yet/there"))));
+        QFile file(folder(QStringLiteral("file")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QVERIFY(!CaptureLocations::isUsable(file.fileName()));
+        QVERIFY(!CaptureLocations::isUsable(file.fileName() + QStringLiteral("/below")));
+        // An unplugged drive.
+        for (char letter = 'Z'; letter > 'C'; --letter) {
+            const QString drive = QLatin1Char(letter) + QStringLiteral(":/");
+            if (QFileInfo::exists(drive))
+                continue;
+            QVERIFY(!CaptureLocations::isUsable(drive + QStringLiteral("Captures/GameHQ")));
+            return;
+        }
+        QSKIP("Every drive letter is in use");
+    }
+
     void aNewCaptureRootIsConsumedAndRequestsARescan_data()
     {
         QTest::addColumn<QString>("key");

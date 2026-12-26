@@ -7,6 +7,9 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <atomic>
+#include <functional>
+#include <memory>
 #include <optional>
 
 class RemoteReleaseNotes;
@@ -179,6 +182,11 @@ private:
     void onRateLimited(qint64 resetEpochSeconds);
     void onFailed(const QString &errorText);
     void onDownloadReady(const VerifiedUpdate &verified);
+    // Checks the installation on the update worker, then continues here. A
+    // failure ends in Failed with its reason. The state set before the call
+    // (Downloading or PreparingForUpdate) keeps other commands out meanwhile.
+    void runPreflight(bool beforeDownload, std::function<void()> proceed);
+    void cancelPreflight();
     bool discardStaleRevalidation();
     void scheduleChannelCheck();
     bool finishObsoleteChannelCheck();
@@ -199,6 +207,7 @@ private:
     QDateTime m_lastChecked;
     QString m_etag;
     VerifiedUpdate m_verified;
+    std::shared_ptr<std::atomic_bool> m_preflight; // set while a preflight runs
     QString m_packageRoot;
     QString m_releaseCachePath;
     QElapsedTimer m_lastCheckRequest;

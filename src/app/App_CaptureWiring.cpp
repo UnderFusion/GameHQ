@@ -1,4 +1,4 @@
-#include "app/App.h"
+#include "app/CaptureWiring.h"
 #include "capture/FramePumpService.h"
 #include "capture/ReplayBufferState.h"
 #include "capture/ScreenshotService.h"
@@ -119,7 +119,7 @@ QString commitOutcomeBody(CaptureCommitOutcome outcome, const QString& savedBody
 } // namespace
 
 // Part of App::init(): capture services and their sound/toast feedback.
-void App::wireCaptureDeletionFeedback()
+void CaptureWiring::wireCaptureDeletionFeedback()
 {
     // A delete that kept the row used to be completely silent: the capture just
     // stayed put with no explanation. Say it out loud. A failed QFile::remove is
@@ -186,7 +186,7 @@ void App::wireCaptureDeletionFeedback()
             });
 }
 
-void App::wireCaptureFeedback()
+void CaptureWiring::wireCaptureFeedback()
 {
     // Ordering contract for everything below: the service lambdas capture `this`
     // and dereference members that are constructed further down (m_sounds at the
@@ -243,10 +243,12 @@ void App::wireCaptureFeedback()
             [this, outcomes, postCaptureOutcome,
              screenshotFailedTitle](const QString& path, const QString& game,
                                     const QString& exePath, quint64 operationId) {
-                if (!outcomes->complete(operationId)) return;
-                if (!outcomes->complete(operationId)) return;
+                // The file exists, so it always reaches the library; only the
+                // user-facing outcome is reported once per request.
                 const CaptureCommitOutcome outcome =
                     m_controller->commitCapture(path, QStringLiteral("screenshot"), game, exePath);
+                if (!outcomes->complete(operationId))
+                    return;
                 const auto feedback = CaptureFeedback::decide(outcome,
                     m_config->value(ConfigKeys::NotificationsEnabled, true).toBool(),
                     m_config->value(ConfigKeys::CaptureScreenshotNotify, true).toBool(), false);
@@ -361,6 +363,8 @@ void App::wireCaptureFeedback()
                    const QString& exePath, quint64 operationId) {
                 const CaptureCommitOutcome outcome =
                     m_controller->commitClip(path, game, thumb, exePath);
+                if (!outcomes->complete(operationId))
+                    return;
                 const auto feedback = CaptureFeedback::decide(outcome,
                     m_config->value(ConfigKeys::NotificationsEnabled, true).toBool(),
                     m_config->value(ConfigKeys::ReplayClipNotify, true).toBool(), m_config->value(ConfigKeys::ReplayClipSound, true).toBool());

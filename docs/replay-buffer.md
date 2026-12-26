@@ -6,10 +6,10 @@
 
 ## Design
 
-Continuously encode **5-second segments** to `gamehq-data/replay-cache/<Game>/<media-format>/` (fragmented MP4). The media-format folder fingerprints dimensions/FPS and audio sample rate/channels, preventing incompatible segments from being restored together after a setting or device change. Buffer length is `replay.length_seconds`; ring size = `ceil(length_seconds / replay.segment_seconds)` - e.g. a 5-minute buffer = 60 x 5 s segments. The writer deletes the oldest as it rolls. Segments are named `<yyyy-MM-dd_HH-mm-ss-zzz>_clip.mp4` (with a collision suffix if needed); the milliseconds keep a save-time close/reopen from reusing the same path. The media-format folder is named `<video|audio|gameaudio>-<W>x<H>-<fps>fps[-<rate>hz-<n>ch]` from the encode size, frame rate and audio format. The WGC frame pool is sized at arm time; when the game's content size changes and holds for 500 ms, the buffer re-arms at the new size, so segments of different sizes never share a folder.
+Continuously encode **5-second segments** to `gamehq-data/replay-cache/<Game>/<media-format>/` (fragmented MP4). The media-format folder fingerprints dimensions/FPS and audio sample rate/channels, preventing incompatible segments from being restored together after a setting or device change. Buffer length is `replay.length_seconds`; a five-minute buffer normally contains sixty 5-second segments. Short segments closed by a save can increase the file count. The writer deletes the oldest as it rolls. Segments are named `<yyyy-MM-dd_HH-mm-ss-zzz>_clip.mp4` (with a collision suffix if needed); the milliseconds keep a save-time close/reopen from reusing the same path. The media-format folder is named `<video|audio|gameaudio>-<W>x<H>-<fps>fps[-<rate>hz-<n>ch]` from the encode size, frame rate and audio format. The WGC frame pool is sized at arm time; when the game's content size changes and holds for 500 ms, the buffer re-arms at the new size, so segments of different sizes never share a folder.
 
 ```txt
-Share hold -> freeze ring -> snapshot the last N segments
+Share hold -> freeze ring -> snapshot the newest segments within the time window
 -> reserve <stamp>.mp4 (.part) -> remux-concat into it (no re-encode)
 -> rename into <ClipsRoot>/<Game>/Clips/ -> DB insert -> thumbnail
 -> replay_saved sound -> notification -> gallery refresh
@@ -17,15 +17,18 @@ Share hold -> freeze ring -> snapshot the last N segments
 
 ## Why segments
 
-Low RAM, crash-resistant fMP4 segments, trivial cleanup, replay length equals segment count, export is fast remux.
+Short fMP4 segments keep RAM use low, limit the footage at risk during a crash and allow fast remuxing on export.
 
 ## Config
+
+Every key with its default and timing is listed in [settings-reference.md](settings-reference.md).
 
 - `replay.length_seconds` - buffer length; allowed set `{30, 60, 180, 300, 600, 900}` (30 s / 1 m / 3 m / 5 m / 10 m / 15 m), default `300`. Exposed as the **REPLAY** dropdown in Settings.
 - `replay.segment_seconds` - internal ring granularity, default `5` (not in the UI).
 - `replay.fps` - target frame rate, `30` (default) or `60`. Exposed as the **Frame rate** dropdown in Settings.
 - `replay.resolution` - encode cap, `1280x720` / `1920x1080` (default) / `3840x2160`. Exposed as the **Resolution** dropdown in Settings (720p / 1080p / 4K). Captured frames are fed to Media Foundation with the full source size and this cap as the output size, so conversion/scaling is handled by the sink-writer pipeline instead of a manual CPU loop.
 - `replay.bitrate_mbps` (`14`, not in the UI).
+- `replay.profile.<game>` - per-game quality preset, where `<game>` is the SHA-256 of the case-folded executable path. `0` or no entry uses `replay.fps` and `replay.bitrate_mbps`; `1` records at 30 fps and 8 Mbps, `2` at 60 fps and 20 Mbps. Exposed as **Recording quality** in Settings once a replay has started for a game with a known executable path. Every other replay setting stays global.
 - Values read when the buffer starts are clamped before they reach the encoder: fps 1-240, bitrate 1-500 Mbps, segment 1-60 s, length 5-7200 s.
 - `SettingsApplyPolicy` is the single restart classifier used by individual changes, individual resets, group resets and reset-all. Unknown forward-compatible keys default to live, while a completeness test requires every built-in default to be listed explicitly.
 - `FramePumpService::recordingStateChanged(active, gameName)` drives `AppController::replayBufferActive`/`replayBufferGame`, shown as a live "Buffer state" row in Replay Settings.
@@ -35,10 +38,11 @@ Low RAM, crash-resistant fMP4 segments, trivial cleanup, replay length equals se
 
 | Application | Keys | Effect |
 |---|---|---|
-| Restart replay buffer | `replay.resolution`, `replay.fps`, `replay.bitrate_mbps`, `replay.length_seconds`, `replay.segment_seconds`, `replay.auto`, `audio.enabled`, `audio.source` | A running buffer re-arms once with the new recording parameters. |
-| Apply live | `replay.clip_sound`, `replay.clip_notify`, `replay.manual_idle_s` | Feedback changes immediately; the manual idle deadline uses the value on its next evaluation. |
+| Restart replay buffer | `replay.resolution`, `replay.fps`, `replay.bitrate_mbps`, `replay.length_seconds`, `replay.segment_seconds`, `replay.auto`, `replay.profile.<game>`, `audio.enabled`, `audio.source` | A running buffer re-arms once with the new recording parameters. |
+| Apply live | `replay.clip_sound`, `replay.clip_notify`, `replay.cursor`, `replay.manual_idle_s` | Feedback and the recorded mouse pointer change immediately; the manual idle deadline uses the value on its next evaluation. |
 | Apply live | All `capture.*` keys | Screenshot options affect the next screenshot. `capture.hide_border` affects the next WGC capture session without restarting the current session or buffer. |
-| Apply live | All `sounds.*`, `notifications.*`, `storage.*`, `startup.*`, `tray.*`, `input.*`, `ui.*`, `theme.*` and `updates.*` keys | The owning service or next operation reads the new value without rebuilding the replay pipeline. |
+| Apply live | All `sounds.*`, `notifications.*`, `startup.*`, `tray.*`, `input.*`, `library.*`, `share.*`, `ui.*`, `theme.*` and `updates.*` keys, `storage.screenshots_root`, `storage.clips_root` | The owning service or next operation reads the new value without rebuilding the replay pipeline. `share.external_providers` is read only when GameHQ starts. |
+| Restart GameHQ | `storage.logs_root` | New logs and crash dumps use the folder from the next launch; the current session keeps its folder. |
 
 A mixed Replay group reset requests at most one buffer restart. Resetting only
 live Replay keys, or the Sounds, Capture or Notifications groups, requests none.
@@ -61,11 +65,13 @@ derived from that same confirmed state.
 | `Starting` | Worker startup has not yet succeeded | Reject and ask the user to retry shortly |
 | `Recording` | Capture session started and replay recorder is active | Finalize available footage and save if it contains usable video |
 | `Ready` | The current recorder has finalized a segment containing video | Queue the save with the current generation |
-| `Failed` | Startup or the active recording failed | Request a fresh start, then reject this save explicitly |
+| `Failed` | Startup or the active recording failed | Request a fresh start unless a retry wait is running, then reject this save explicitly |
 
-The configured replay length is a maximum window, not a minimum save duration.
-A save during `Recording` finalizes the current partial segment immediately;
-it need not wait for the first five-second segment or the full replay window.
+The configured replay length sets the maximum window at segment granularity.
+A save during `Recording` finalizes the current partial segment immediately.
+The ring counts short segments by recorded video time and keeps only whole
+files that fit. A live rearm retains those durations for unchanged files.
+Files recovered from an earlier process count as full segments.
 Empty or unusable snapshots still fail explicitly, and `Ready` continues to mean
 that finalized video has been confirmed rather than merely requested.
 

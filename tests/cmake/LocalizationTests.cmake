@@ -97,10 +97,10 @@ qt_add_resources(tst_pseudolocales "pseudo_locale_manifest"
 
 gamehq_add_test(tst_languagepreference
     tst_languagepreference.cpp
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LocaleRegistry.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LanguageManager.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LanguagePreference.cpp")
+target_link_libraries(tst_languagepreference PRIVATE gamehq_config)
 gamehq_add_id_translations(tst_languagepreference
     TS_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/gamehq_manager_en_US.ts"
@@ -115,15 +115,13 @@ qt_add_resources(tst_languagepreference "language_preference_fixtures"
 
 gamehq_add_test(tst_liveretranslation
     tst_liveretranslation.cpp
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/ActionCatalog.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LocaleRegistry.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LanguageManager.cpp"
     "${CMAKE_SOURCE_DIR}/src/tray/TrayIcon.cpp"
     "${CMAKE_SOURCE_DIR}/src/core/WindowPlacement.cpp"
     "${CMAKE_SOURCE_DIR}/src/tray/TrayIconRenderer.cpp"
     "${CMAKE_SOURCE_DIR}/src/tray/TrayStatus.cpp")
-target_link_libraries(tst_liveretranslation PRIVATE Qt6::Quick Qt6::Widgets shcore)
+target_link_libraries(tst_liveretranslation PRIVATE gamehq_config gamehq_input_values Qt6::Quick Qt6::Widgets shcore)
 target_compile_definitions(tst_liveretranslation PRIVATE
     GAMEHQ_VERSION="${GAMEHQ_VERSION_FULL}")
 gamehq_add_id_translations(tst_liveretranslation
@@ -132,6 +130,7 @@ gamehq_add_id_translations(tst_liveretranslation
         "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/gamehq_manager_pl_PL.ts"
         "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/i18n/gamehq_manager_zh_Hans.ts"
     LUPDATE_OPTIONS -no-obsolete
+    LUPDATE_EXTRA_TARGETS gamehq_input_values
 )
 qt_add_resources(tst_liveretranslation "live_retranslation_fixtures"
     PREFIX "/i18n"
@@ -215,6 +214,12 @@ add_test(NAME tst_releasenoteassets
         -File "${CMAKE_SOURCE_DIR}/packaging/test-release-note-assets.ps1"
         -PythonExecutable "${Python3_EXECUTABLE}")
 set_tests_properties(tst_releasenoteassets PROPERTIES TIMEOUT 180)
+
+# Packaging must refuse a tree that differs from the commit it publishes.
+add_test(NAME tst_cleansource
+    COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+        -File "${CMAKE_SOURCE_DIR}/packaging/test-clean-source.ps1")
+set_tests_properties(tst_cleansource PROPERTIES TIMEOUT 180)
 
 # p7-3: the one-command locale lifecycle and its contributor guide. Every
 # mutating case runs against an isolated temporary root with a fixture locale.

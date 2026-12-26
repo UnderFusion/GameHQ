@@ -1,4 +1,5 @@
 #include "diagnostics/CrashDump.h"
+#include "core/ThreadName.h"
 
 #include <QDebug>
 #include <QDir>
@@ -108,6 +109,7 @@ void writeDump(EXCEPTION_POINTERS* exception, DWORD threadId)
 
 DWORD WINAPI dumpWriterThread(LPVOID)
 {
+    nameCurrentThread(L"GameHQ crash dump");
     WaitForSingleObject(g_requestEvent, INFINITE);
     writeDump(g_exception, g_crashThreadId);
     SetEvent(g_doneEvent);

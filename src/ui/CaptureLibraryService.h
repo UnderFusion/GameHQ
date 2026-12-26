@@ -1,14 +1,16 @@
 #pragma once
 
+#include "storage/CaptureDatabase.h"
 #include "storage/ThumbnailScheduler.h"
 
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include <functional>
 #include <memory>
+#include <optional>
 
-class CaptureDatabase;
 class GalleryModel;
 
 // What a delete request actually did. Deleting a capture touches two stores —
@@ -89,6 +91,7 @@ private:
 
     ItemOutcome deleteItem(int id, const QString& file, const QString& thumb,
                            const QString& source);
+    std::optional<CaptureRecord> confirmedCapture(const QVariantMap& target) const;
     static void count(ItemOutcome outcome, CaptureDeletionResult& result);
     CaptureCommitOutcome commitOutcome(int insertedId, const QString& filePath) const;
     void refreshGalleries();

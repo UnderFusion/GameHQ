@@ -41,6 +41,8 @@ FocusScope {
         PropertyChanges { target: root; opacity: 1 }
     }
 
+    TabFence { scope: root }
+
     HoverHandler {
         blocking: true
     }

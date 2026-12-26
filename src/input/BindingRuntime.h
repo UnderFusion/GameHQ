@@ -108,6 +108,12 @@ public:
     // invalidated. Every other route keeps its timers, snapshots and cache.
     void invalidateGestureStateFor(const QString& deviceGroup, const QString& deviceProfile);
 
+    // The device behind a route is gone: its pending gestures end without firing
+    // anything, and nothing of it counts as held or gated any more. Unlike a
+    // backend switch this also ends native Share/Guide. Call it before
+    // synthesizing releases for the lost device; they then complete nothing.
+    void cancelLostRoute(const QString& deviceGroup, const QString& deviceProfile);
+
     // Republish the diagnostics view of the current effective tables.
     void refreshPatternDiagnostics();
 

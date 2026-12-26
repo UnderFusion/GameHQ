@@ -12,7 +12,7 @@ using Cancellation = std::shared_ptr<std::atomic_bool>;
 inline QThreadPool& pool()
 {
     static QThreadPool worker;
-    static const bool configured = [] { worker.setMaxThreadCount(1); return true; }();
+    static const bool configured = [] { worker.setMaxThreadCount(1); worker.setObjectName(QStringLiteral("GameHQ update files")); return true; }();
     Q_UNUSED(configured)
     return worker;
 }

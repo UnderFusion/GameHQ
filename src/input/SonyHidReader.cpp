@@ -1,4 +1,5 @@
 #include "input/SonyHidReader.h"
+#include "core/ThreadName.h"
 
 #include <QDebug>
 #include <QElapsedTimer>
@@ -64,6 +65,7 @@ struct SonyHidReader::Impl {
     // owner to join or, when the owner already left, free the abandoned Impl.
     static void threadMain(Impl* self)
     {
+        nameCurrentThread(L"GameHQ Sony HID");
         self->run();
         bool selfDelete = false;
         {

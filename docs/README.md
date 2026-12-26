@@ -37,6 +37,7 @@ classes, threading, dependencies).
 | [overlay.md](overlay.md) | In-game overlay behavior, constraints, and controller isolation |
 | [portable-import-inventory.md](portable-import-inventory.md) | Portable-to-installed profile import path rewrite contract |
 | [replay-buffer.md](replay-buffer.md) | Rolling capture ring, config, timing, and MP4 export |
+| [settings-reference.md](settings-reference.md) | Every setting: key, default, when it takes effect (generated) |
 | [share-platform.md](share-platform.md) | Sharing saved captures: Share flow, providers, and safety rules |
 | [share-provider-api-v1.md](share-provider-api-v1.md) | Contract for external Share destination providers |
 | [sound-system.md](sound-system.md) | Sound events and settings |
@@ -50,12 +51,23 @@ classes, threading, dependencies).
 | Document | Topic |
 |---|---|
 | [adr/0001-third-party-modules.md](adr/0001-third-party-modules.md) | ADR: future third-party module boundary |
+| [design/capture-source-method.md](design/capture-source-method.md) | Another capture method: interface, cost, and why it is not built |
 | [design/exclusive-controller-mode.md](design/exclusive-controller-mode.md) | Exclusive controller mode design (not implemented beyond the GameInput policy) |
 | [design/gameinput-spike.md](design/gameinput-spike.md) | GameInput go/no-go spike report |
 | [technical-audit.md](technical-audit.md) | July architecture audit snapshot |
 | [audit/t45-profiling/README.md](audit/t45-profiling/README.md) | Resource profiling recipe and reference measurements |
 | [security-boundary-audit.md](security-boundary-audit.md) | Dependency pins, runtime inclusion, and trust boundaries |
 | [release-manifest-security-review.md](release-manifest-security-review.md) | Approved Ed25519 dependencies, verification contract, and trust boundary |
+
+## Working notes (local, not published)
+
+A maintainer's checkout may also hold local notes, indexed in
+`docs/memory/MEMORY.md`: build environment, tooling quirks and investigation
+records. `docs/memory/` and `docs/plans/` are excluded from version control and
+never published. Copies in `docs/memory/archive/` are history only.
+
+Published guidance always lives in this file and the documents it lists. Where a
+local note disagrees with a published document, the published document wins.
 
 ## Localization
 
@@ -101,8 +113,9 @@ classes, threading, dependencies).
 
 | Document | Topic |
 |---|---|
-| [releases/0.8.3-beta1.md](releases/0.8.3-beta1.md) | 0.8.3 replay storage maintenance beta |
-| [releases/0.8.2.md](releases/0.8.2.md) | 0.8.2 Stable and Beta 1-11 changelog |
+| [releases/0.8.3-beta2.md](releases/0.8.3-beta2.md) | 0.8.3 Beta 2 — current beta (recording diagnostics, clip recovery) |
+| [releases/0.8.3-beta1.md](releases/0.8.3-beta1.md) | 0.8.3 Beta 1 — replay storage maintenance |
+| [releases/0.8.2.md](releases/0.8.2.md) | 0.8.2 Stable — current stable — and the Beta 1-11 changelog |
 | [releases/0.8.2-beta11.md](releases/0.8.2-beta11.md) | 0.8.2 Beta 11 |
 | [releases/0.8.2-beta10.md](releases/0.8.2-beta10.md) | 0.8.2 Beta 10 |
 | [0.8.2 Beta 9](releases/0.8.2-beta9.md), [Beta 8](releases/0.8.2-beta8.md), [Beta 7](releases/0.8.2-beta7.md), [Beta 6](releases/0.8.2-beta6.md), [Beta 5](releases/0.8.2-beta5.md), [Beta 4](releases/0.8.2-beta4.md), [Beta 3](releases/0.8.2-beta3.md) | Earlier 0.8.2 betas |

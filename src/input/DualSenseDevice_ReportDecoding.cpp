@@ -140,22 +140,25 @@ void DualSenseDevice::parseReport(void* handle, DeviceState& st,
         return;
     }
 
-    const bool changed = (s != st.buttons);
+    const quint32 before = st.buttons;
+    const bool changed = (s != before);
     if (changed && m_probing)
-        noteProbeButtonChange(st, st.buttons, s);
+        noteProbeButtonChange(st, before, s);
     st.buttons = s;
     if (changed)
         st.lastChangeMs = st.lastReportMs;
 
-    routeReport(handle, st, s, changed, reportId, d, len);
+    routeReport(handle, st, before, reportId, d, len);
 }
 
 // Decide which pad the decoded state drives: first reporting pad becomes
 // active, the active pad just emits, and a non-active pad may steal the
 // active role only on a real input change while the active pad is silent.
-void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s, bool changed,
+void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 before,
                                   unsigned char reportId, const unsigned char* d, int len)
 {
+    const quint32 s = st.buttons;
+    const bool changed = s != before;
     if (!m_activeHandle) {
         // First reporting pad (or the previous one just vanished) takes over.
         m_activeHandle = handle;
@@ -165,7 +168,7 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
             m_connectedState = true;
             emit connected(true);
         }
-        emitEdges(s);
+        emitActiveState(s);
         return;
     }
 
@@ -181,7 +184,7 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
                 hex += QString::asprintf("%02X ", d[i]);
             qInfo().noquote() << "Gamepad: report" << hex.trimmed();
         }
-        emitEdges(s);
+        emitActiveState(s);
         return;
     }
 
@@ -190,24 +193,39 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
     // when the active device has stopped producing real control changes.
     // Idle report traffic no longer pins a noisy virtual pad forever.
     auto activeIt = m_devices.constFind(m_activeHandle);
+    // One physical pad can be visible twice (DSX's virtual copy next to the
+    // real one). While the active pad still reports and both hold the same
+    // control, this is that copy: switching now would cancel the user's press
+    // halfway, or act on it twice.
+    const bool mirrorsHeldControl = activeIt != m_devices.cend()
+        && (activeIt->buttons & (before | s))
+        && st.lastReportMs - activeIt->lastReportMs <= kActiveSilenceMs;
     const bool shouldSwitch = activeIt == m_devices.cend()
-        || ControllerArbitration::sonyDeviceMayTakeOver(
+        || (!mirrorsHeldControl && ControllerArbitration::sonyDeviceMayTakeOver(
             changed,
             devicePriority(st.vendorId, st.productId),
             devicePriority(activeIt->vendorId, activeIt->productId),
             st.lastChangeMs,
             activeIt->lastChangeMs,
-            kActiveSilenceMs);
+            kActiveSilenceMs));
     if (shouldSwitch) {
         qInfo() << "Gamepad: switching active pad to" << padName(st.layout)
                 << "(better device or previous control source went idle)";
+        cancelHeldControls();   // under the old pad's identity
         m_activeHandle = handle;
+        m_heldOver = before;
         if (!m_connectedState) {
             m_connectedState = true;
             emit connected(true);
         }
-        emitEdges(s);
+        emitActiveState(s);
     }
+}
+
+void DualSenseDevice::emitActiveState(quint32 buttons)
+{
+    m_heldOver &= buttons;
+    emitEdges(buttons & ~m_heldOver);
 }
 
 void DualSenseDevice::emitEdges(quint32 buttons)

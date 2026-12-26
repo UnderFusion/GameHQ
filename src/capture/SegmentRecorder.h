@@ -1,30 +1,25 @@
 #pragma once
 
-#include "capture/HwH264Encoder.h"
+#include "capture/GpuFrameReader.h"
+#include "capture/ReusedEncoderVideo.h"
 #include "capture/SegmentLease.h"
+#include "capture/SegmentRing.h"
+#include "capture/SegmentTimeline.h"
+#include "capture/SinkWriterVideo.h"
 
 #include <QString>
-#include <QStringList>
 #include <QtGlobal>
 
 #include <atomic>
-#include <memory>
 #include <string>
 #include <thread>
-#include <vector>
 
 // Forward declarations (avoid pulling d3d11.h / mfreadwrite.h into the header).
 struct ID3D11Texture2D;
 struct ID3D11Device;
 struct ID3D11DeviceContext;
-struct ID3D11VideoDevice;
-struct ID3D11VideoContext;
-struct ID3D11VideoProcessor;
-struct ID3D11VideoProcessorEnumerator;
-struct ID3D11VideoProcessorOutputView;
 struct IMFSinkWriter;
 struct IMFSample;
-struct IMFMediaType;
 
 // 0.5 Step 4/7 — rolling H.264+AAC / fragmented-MP4 replay segment writer.
 //
@@ -33,6 +28,10 @@ struct IMFMediaType;
 // Video: BGRA (DXGI_FORMAT_B8G8R8A8_UNORM) → RGB32 input → auto Color Converter
 // MFT → H.264 encoder. Audio: interleaved float32 PCM → auto AAC encoder.
 // Top-down orientation via positive MF_MT_DEFAULT_STRIDE.
+//
+// This class owns the segment writers and joins the parts: SegmentTimeline
+// (when), SegmentRing (which files), GpuFrameReader (frames off the GPU) and
+// the two video backends, SinkWriterVideo and ReusedEncoderVideo.
 //
 // Encoder reuse (#39): when enabled and a hardware H.264 encoder accepts
 // NV12, ONE HwH264Encoder lives for the whole recording. The D3D11 video
@@ -45,7 +44,7 @@ struct IMFMediaType;
 // Single-thread affinity: construct, feed, and end ALL on the MTA frame-pump
 // worker thread (the one that owns the D3D immediate context). MFStartup/MFShutdown
 // are ref-counted internally, so multiple recorders on that thread are safe.
-class SegmentRecorder
+class SegmentRecorder final : private SegmentVideoSink
 {
 public:
     SegmentRecorder() = default;
@@ -73,7 +72,16 @@ public:
                int fps, int bitrateMbps, int segmentSeconds, int lengthSeconds,
                const QString& cacheDir, ID3D11Device* dev, ID3D11DeviceContext* ctx,
                unsigned audioRateHz = 0, unsigned audioChannels = 0,
-               CacheHistory history = CacheHistory::Restore);
+               CacheHistory history = CacheHistory::Restore,
+               const FinalizedRing& known = {});
+
+    // The finalized segments of this ring, for a later recorder of the same
+    // window: begin(known) takes them back without opening a file. Read it
+    // after end(), which may add the last segment.
+    FinalizedRing finalizedRing() const { return m_ring.finalized(); }
+    // SessionOnly footage is deleted by end() unless another recorder of the
+    // same window takes over.
+    void keepRingAfterEnd(bool keep) { m_keepRing = keep; }
 
     // Freeze the buffer for a save (Step 6): finalize the in-flight segment,
     // lease the newest chronological window covering ~lengthSeconds, and
@@ -85,6 +93,24 @@ public:
     // timestamp in 100-ns units (e.g. QElapsedTimer::nsecsElapsed()/100).
     void writeFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
                     ID3D11DeviceContext* ctx, qint64 sampleTime100ns);
+    // Whether writeFrame() would record a frame of this time. Ask before
+    // paying for a copy of a frame the target rate drops anyway.
+    bool frameDue(qint64 sampleTime100ns) const;
+
+    // A window that does not change delivers no frames. Record the unchanged
+    // picture again so video, audio and segment rolls keep moving together.
+    void holdFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
+                   ID3D11DeviceContext* ctx, qint64 sampleTime100ns);
+    // Call with the old picture before a new one replaces it: when the new
+    // frame starts a segment, the closing one must show the old picture up to
+    // that moment, or the still stretch comes out short in a saved clip.
+    void finishStillPicture(ID3D11Texture2D* tex, ID3D11Device* dev,
+                            ID3D11DeviceContext* ctx, qint64 nextTime100ns);
+    qint64 frameInterval() const { return m_timeline.frameInterval(); }
+    // Time of the newest recorded frame, or -1 before the first.
+    qint64 lastFrameTime() const { return m_timeline.lastFrameTime(); }
+    // The open segment has no video yet (just started or rolled by a save).
+    bool awaitingFirstFrame() const { return m_active && m_timeline.awaitingFirstFrame(); }
 
     // Feed one audio buffer. samples is interleaved float32 PCM, numFrames is
     // the count of audio frames (not samples). audioTime100ns MUST be on the
@@ -99,7 +125,7 @@ public:
     void padAudioSilence(qint64 audioTime100ns);
 
     // Opportunistic cleanup after export; never releases another task's lease.
-    void trimRing();
+    void trimRing() { m_ring.trim(); }
 
     // Roll to a fresh segment if the current one has reached its duration.
     void rollIfDue();
@@ -117,7 +143,7 @@ public:
     static void setEncoderReuseEnabled(bool enabled);
     static bool encoderReuseEnabled();
     // True while this recorder feeds one reused hardware encoder.
-    bool reusesEncoder() const { return m_reuse; }
+    bool reusesEncoder() const { return m_reusedVideo.isActive(); }
     // Restored files are not trusted as finalized media until this recording
     // has successfully closed a segment containing video samples.
     bool hasClosedMedia() const;
@@ -127,26 +153,20 @@ public:
     // Audio was requested but the encoder rejected it, so segments are now
     // video-only. Callers that require audio must treat this as a failure.
     quint64 framesWritten() const { return m_framesWritten; }
-    quint64 framesDropped() const { return m_framesDropped; }
-    qint64 audioDriftMs() const
-    {
-        return m_audioClockPts < 0 ? 0 : (m_audioClockPts - m_lastGlobalPts) / 10000;
-    }
+    quint64 framesDropped() const { return m_reusedVideo.framesDropped(); }
+    qint64 audioDriftMs() const { return m_timeline.audioDriftMs(); }
     bool audioLost() const { return m_audioLost; }
+
+    // Cost of getting frames back from the GPU, for this whole recording.
+    using ReadbackTiming = GpuFrameReader::Timing;
+    const ReadbackTiming& readbackTiming() const { return m_frames.timing(); }
 
 private:
     friend class TestSegmentRecorder;
     friend class CaptureAcknowledgementTest;
-    // Forward audio gaps longer than this are real silence and get zero-filled.
-    static constexpr long long kAudioGapFill100ns = 1000000;   // 100 ms
-    // Past this a gap is not silence to fill but a stall (sleep, a frozen
-    // capture, a suspended process): the audio clock re-anchors instead, or
-    // waking from hours of sleep would encode hours of zeros in one call.
-    static constexpr long long kAudioMaxGapFill100ns = 20000000;   // 2 s
     void fillSilentAudioTail();
     void fillAudioSilence(long long untilPts, bool allowRoll = true);
     void writeAudioAt(const float* samples, unsigned numFrames, bool allowRoll = true);
-    void restoreRing();
     // A fully-built sink writer for one segment (streams added, BeginWriting
     // done). Built either synchronously (first segment, fallback) or by the
     // prep thread below so a segment roll doesn't stall the capture pump for
@@ -165,8 +185,6 @@ private:
     // buildWriter stages, in call order. All const — they run on the worker OR
     // the prep thread and must not touch mutable recorder state.
     IMFSinkWriter* createSegmentSink(const std::wstring& wpath) const;
-    bool addVideoStream(IMFSinkWriter* writer, unsigned long& videoStream) const;
-    bool addPassthroughVideoStream(IMFSinkWriter* writer, unsigned long& videoStream) const;
     bool addAudioStream(IMFSinkWriter* writer, unsigned long& audioStream) const;
     void startPrep();                 // kick off building the NEXT segment's writer
     void joinPrep();                  // wait for the prep thread (if running)
@@ -176,29 +194,23 @@ private:
     void releasePrep();
     bool openSegment();
     void closeSegment();
-    bool ensureStaging(ID3D11Device* dev, unsigned w, unsigned h, int dxgiFmt);
-    bool initGpuScaler(ID3D11Device* dev, ID3D11DeviceContext* ctx, bool nv12 = false);
-    bool startEncoderReuse(ID3D11Device* dev, ID3D11DeviceContext* ctx, QString* why);
+    void recordFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
+                     ID3D11DeviceContext* ctx, long long gpts);
+    void frameArrived(IMFSample* sample, long long gpts, bool nv12);   // from m_frames
     void stopEncoderReuse(const QString& why);
-    void writeEncodedFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
-                           ID3D11DeviceContext* ctx, long long gpts);
-    void writeEncoderOutput(std::vector<IMFSample*>& samples);
-    void writeHeldVideo(long long nextSegPts);
-    void releaseHeldVideo();
-    void drainEncoderIntoSegment(bool keep);
-    bool scaleFrame(ID3D11Texture2D* tex);   // Blt source -> m_scaled (GPU)
-    void releaseGpuScaler();
+    // SegmentVideoSink: the open segment, for the video backends
+    bool takesVideo() const override;
+    long long segmentStart() const override { return m_timeline.segmentStart(); }
+    void writeVideo(const char* what, IMFSample* sample) override;
 
-    // encoder params
-    unsigned  m_srcW = 0, m_srcH = 0;        // even input dims
-    unsigned  m_w = 0, m_h = 0;              // even encode dims
-    unsigned  m_inW = 0, m_inH = 0;          // MF input dims (= m_w/m_h when GPU-scaled)
-    int       m_fps = 30;
-    unsigned  m_bitrate = 12000000;
-    long long m_segTicks = 50000000;         // segmentSeconds * 1e7
-    long long m_frameInterval = 333333;      // 1e7 / fps
-    QString   m_cacheDir;
+    SegmentVideoFormat m_format;
+    SegmentTimeline    m_timeline;
+    SegmentRing        m_ring;
+    GpuFrameReader     m_frames;
+    SinkWriterVideo    m_segmentVideo;       // used while m_reusedVideo is not active
+    ReusedEncoderVideo m_reusedVideo;
     CacheHistory m_cacheHistory = CacheHistory::Restore;
+    bool      m_keepRing = false;
 
     // audio params (Step 7)
     unsigned  m_audioRate     = 0;
@@ -206,17 +218,8 @@ private:
     unsigned  m_audioBitrate  = 192000;       // 192 kbps AAC
     bool      m_audioLost     = false;
 
-    // on-disk ring (Step 5): finalized segment file paths, oldest first
-    QStringList m_segments;
-    QHash<QString, qint64> m_finalizedSizes;
     QString     m_curPath;                   // current in-flight segment file
-    int         m_keepSegments = 12;         // ceil(lengthSeconds / segmentSeconds)
-    // Vets a segment found on disk before restoreRing() admits it; null means
-    // ReplayExporter::hasReadableVideoStarted (the recorder already holds the
-    // MF ref). Tests with placeholder files swap it.
-    bool (*m_segmentProbe)(const QString&) = nullptr;
     bool        m_discardCurrentSegment = false;
-    QString     m_lastClosedMediaPath;
     // A failed sample write leaves a hole the segment can never recover from
     // (missing video, or audio that drifts out of sync). The segment is
     // poisoned: the next roll comes at once and discards it, so it never
@@ -235,20 +238,6 @@ private:
     unsigned long  m_audioStream = 0;
     unsigned       m_segIndex = 0;
 
-    // timing (100-ns ticks; global = since first frame)
-    long long m_originTime    = -1;
-    long long m_segStartPts   = 0;
-    long long m_lastSegPts    = -1;
-    long long m_nextDuePts    = 0;           // schedule-anchored fps throttle
-    long long m_lastGlobalPts = 0;
-    bool      m_rebaseOnNextFrame = false;   // first frame after reopen = exact t=0
-
-    // audio timing: continuous SAMPLE-COUNT clock (100-ns ticks on the video
-    // timeline). Anchored on the first packet, advanced by numFrames/rate per
-    // packet, re-anchored only on large wall-clock drift. Never derived from
-    // poll timestamps — those bunch up after a stall and used to get dropped.
-    long long m_audioClockPts = -1;
-
     // per-segment stats for the diagnostics log
     int m_segVideoFrames = 0;
     int m_segAudioPackets = 0;
@@ -260,36 +249,7 @@ private:
     PendingWriter    m_prep;
     bool m_lastOpenUsedPrep = false;
 
-    // reusable readback staging texture
-    ID3D11Texture2D* m_staging = nullptr;
-    unsigned m_stgW = 0, m_stgH = 0;
-    int      m_stgFmt = 0;
-
-    // GPU downscaler (D3D11 VideoProcessor); all null when m_scaleOnGpu false
-    bool m_scaleOnGpu = false;
-    ID3D11DeviceContext*              m_ctx      = nullptr;   // borrowed (pipeline owns)
-    ID3D11VideoDevice*                m_vdev     = nullptr;
-    ID3D11VideoContext*               m_vctx     = nullptr;
-    ID3D11VideoProcessorEnumerator*   m_vpEnum   = nullptr;
-    ID3D11VideoProcessor*             m_vp       = nullptr;
-    ID3D11Texture2D*                  m_scaled   = nullptr;   // encode-size BGRA RT
-    ID3D11VideoProcessorOutputView*   m_vpOut    = nullptr;
-    bool m_scaleFailLogged = false;
-
-    // encoder reuse (#39)
-    bool m_reuse = false;
-    bool m_forceKeyframe = false;            // next encoded frame starts a segment
-    std::unique_ptr<HwH264Encoder> m_encoder;
-    IMFMediaType* m_passthroughType = nullptr;   // immutable copy; read by the prep thread
-    // Reused encoder: the newest encoded sample waits until the next one
-    // arrives, so its duration covers the real gap before that frame.
-    IMFSample*    m_heldVideo = nullptr;
-    long long     m_heldVideoPts = 0;
-    ID3D11Device* m_dev = nullptr;           // borrowed (pipeline owns)
     quint64 m_framesWritten = 0;
-    quint64 m_framesDropped = 0;
-    unsigned m_segDroppedFrames = 0;
-    unsigned m_segInFlightPeak = 0;          // reused encoder: buffering peak, frames
     static std::atomic<bool> s_encoderReuse;
 
     bool m_active = false;

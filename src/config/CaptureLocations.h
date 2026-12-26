@@ -19,6 +19,10 @@ public:
     QString screenshotDir(const QString& gameName) const;
     QString clipsDir(const QString& gameName) const;
     QStringList managedRoots() const;
+    // Whether captures can be written below `root`: the folder itself, or the
+    // nearest existing one it would be created in, is there and writable. Reads
+    // only, but can wait for a sleeping or disconnected drive.
+    static bool isUsable(const QString& root);
 
     bool setBaseRoot(Kind kind, const QString& path, QString* error = nullptr);
     bool resetBaseRoot(Kind kind, QString* error = nullptr);

@@ -25,6 +25,7 @@ ScreenshotService::ScreenshotService(ConfigManager* config, CaptureLocations* lo
     , m_locations(locations)
 {
     m_encodePool.setMaxThreadCount(2);
+    m_encodePool.setObjectName(QStringLiteral("GameHQ screenshots"));
     // Unfinished captures from a crash or a power cut are invisible to the
     // scanner but would otherwise stay on disk forever.
     if (m_locations)

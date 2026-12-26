@@ -29,6 +29,7 @@ if ($minimumUpdaterVersion -notmatch '^\d+\.\d+\.\d+$' `
 if ([string]::IsNullOrWhiteSpace($TrustMode)) {
     throw 'Set RELEASE_TRUST_MODE=unsigned-beta (or pass -TrustMode) explicitly.'
 }
+& (Join-Path $PSScriptRoot 'assert-clean-source.ps1') -Root $root
 . (Join-Path $PSScriptRoot 'resolve-build-directory.ps1')
 . (Join-Path $PSScriptRoot 'resolve-qt.ps1')
 $buildRoot = Resolve-BuildDirectory -Root $root -BuildDirectory $BuildDirectory

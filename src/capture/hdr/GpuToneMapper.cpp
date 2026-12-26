@@ -7,6 +7,7 @@
 #include <QDebug>
 #include <QString>
 
+#include <atomic>
 #include <cstring>
 
 namespace capture::hdr {
@@ -63,10 +64,13 @@ float4 PSMain(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
 }
 )";
 
+std::atomic_int g_shaderCompiles = 0;
+
 ID3DBlob* compileShader(const char* src, const char* entry, const char* target)
 {
     ID3DBlob* blob = nullptr;
     ID3DBlob* errors = nullptr;
+    ++g_shaderCompiles;
     const HRESULT hr = D3DCompile(src, std::strlen(src), nullptr, nullptr, nullptr,
                                   entry, target, 0, 0, &blob, &errors);
     if (FAILED(hr)) {
@@ -87,7 +91,26 @@ ID3DBlob* compileShader(const char* src, const char* entry, const char* target)
     return blob;
 }
 
+// Compiled byte code does not depend on the device: one compile serves every
+// capture session and one-shot screenshot until GameHQ exits.
+ID3DBlob* vertexShaderCode()
+{
+    static ID3DBlob* const code = compileShader(kVertexShaderSrc, "VSMain", "vs_4_0");
+    return code;
+}
+
+ID3DBlob* pixelShaderCode()
+{
+    static ID3DBlob* const code = compileShader(kPixelShaderSrc, "PSMain", "ps_4_0");
+    return code;
+}
+
 } // namespace
+
+int GpuToneMapper::shaderCompiles()
+{
+    return g_shaderCompiles;
+}
 
 GpuToneMapper::~GpuToneMapper()
 {
@@ -127,14 +150,10 @@ bool GpuToneMapper::init(ID3D11Device* device, ID3D11DeviceContext* context,
     if (!device || !context || width == 0 || height == 0)
         return false;
 
-    ID3DBlob* vsBlob = compileShader(kVertexShaderSrc, "VSMain", "vs_4_0");
-    if (!vsBlob)
+    ID3DBlob* const vsBlob = vertexShaderCode();
+    ID3DBlob* const psBlob = pixelShaderCode();
+    if (!vsBlob || !psBlob)
         return false;
-    ID3DBlob* psBlob = compileShader(kPixelShaderSrc, "PSMain", "ps_4_0");
-    if (!psBlob) {
-        vsBlob->Release();
-        return false;
-    }
 
     // No input layout: VSMain takes no per-vertex attributes (SV_VertexID
     // only, no bound vertex buffer), and CreateInputLayout(nullptr, 0, ...)
@@ -142,18 +161,15 @@ bool GpuToneMapper::init(ID3D11Device* device, ID3D11DeviceContext* context,
     // in apply() is the correct binding for this attributeless technique.
     HRESULT hr = device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
                                             nullptr, &m_vs);
-    vsBlob->Release();
     if (FAILED(hr)) {
         qWarning().nospace() << "GpuToneMapper: CreateVertexShader failed hr=0x"
                              << Qt::hex << quint32(hr);
-        psBlob->Release();
         releaseAll();
         return false;
     }
 
     hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(),
                                    nullptr, &m_ps);
-    psBlob->Release();
     if (FAILED(hr)) {
         qWarning().nospace() << "GpuToneMapper: CreatePixelShader failed hr=0x"
                              << Qt::hex << quint32(hr);

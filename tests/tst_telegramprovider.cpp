@@ -400,6 +400,45 @@ private slots:
         QCOMPARE(r.errorCode, QStringLiteral("connection_lost"));
     }
 
+    void lateSendReplyCannotConfirmTheNextJob()
+    {
+        connectWith([](const QJsonObject& r) -> QJsonObject {
+            if (r.value("@type").toString() == "sendMessage")
+                return sendReply(r.value("chat_id").toInt() == 1 ? 41 : 42);
+            return {};
+        });
+        QSignalSpy finished(m_provider.get(), &Provider::jobFinished);
+        const auto request = requestFor(writeFile("delayed.png"));
+        m_provider->start(job(), request, target("c:1"));
+        m_provider->cancel("job1");  // the fake transport posts replies asynchronously
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(finished.first().first().value<Result>().outcome, Outcome::Unconfirmed);
+        m_provider->start(job("job2"), request, target("c:2"));
+        m_fake->push({{"@type", "updateMessageSendFailed"}, {"old_message_id", 42},
+                      {"message", QJsonObject{{"chat_id", 1}}}});
+        m_fake->push({{"@type", "updateMessageSendSucceeded"}, {"old_message_id", 42},
+                      {"message", QJsonObject{{"chat_id", 2}}}});
+        QTRY_COMPARE(finished.count(), 2);
+        QCOMPARE(finished.last().first().value<Result>().jobId, QStringLiteral("job2"));
+        QCOMPARE(finished.last().first().value<Result>().outcome, Outcome::Sent);
+    }
+
+    void cancelledChatLookupCannotSendAfterAnotherJobStarts()
+    {
+        connectWith([](const QJsonObject& r) -> QJsonObject {
+            if (r.value("@type").toString() == "createPrivateChat")
+                return {{"@type", "chat"}, {"id", 1}};
+            return {};
+        });
+        const auto request = requestFor(writeFile("lookup.png"));
+        m_provider->start(job(), request, target("u:3"));
+        m_provider->cancel("job1");
+        m_provider->start(job("job2"), request, target("c:2"));
+        QTest::qWait(50);
+        QCOMPARE(m_fake->countOfType("sendMessage"), 1);
+        QCOMPARE(m_fake->firstOfType("sendMessage").value("chat_id").toInt(), 2);
+    }
+
     void cancelDeletesThePendingMessage()
     {
         connectWith([](const QJsonObject& r) -> QJsonObject {

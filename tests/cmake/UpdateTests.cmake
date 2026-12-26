@@ -20,6 +20,30 @@ target_compile_definitions(tst_releasenotes PRIVATE
     GAMEHQ_RELEASE_NOTES_SOURCE_DIR="${CMAKE_SOURCE_DIR}/assets/release-notes"
     GAMEHQ_LOCALE_MANIFEST_FILE="${CMAKE_SOURCE_DIR}/i18n/locales.json")
 
+# The About window's notes follow the UI language after reload().
+gamehq_add_test(tst_releasenotesprovider
+    tst_releasenotesprovider.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/ReleaseNotesProvider.cpp"
+    "${CMAKE_SOURCE_DIR}/src/updates/ReleaseNotes.cpp"
+    "${CMAKE_SOURCE_DIR}/src/localization/LocaleRegistry.cpp"
+    "${CMAKE_SOURCE_DIR}/src/localization/LanguageManager.cpp")
+gamehq_add_id_translations(tst_releasenotesprovider
+    TS_FILES
+        "${CMAKE_SOURCE_DIR}/i18n/app/gamehq_en_US.ts"
+        "${CMAKE_SOURCE_DIR}/i18n/app/gamehq_th_TH.ts"
+    LUPDATE_OPTIONS -no-obsolete)
+qt_add_resources(tst_releasenotesprovider "release_notes_locales"
+    PREFIX "/i18n"
+    BASE "${CMAKE_SOURCE_DIR}/i18n"
+    FILES "${CMAKE_SOURCE_DIR}/i18n/locales.json")
+qt_add_resources(tst_releasenotesprovider "release_notes_bundles"
+    PREFIX "/release-notes/generated"
+    BASE "${CMAKE_SOURCE_DIR}/assets/release-notes/generated"
+    FILES
+        "${CMAKE_SOURCE_DIR}/assets/release-notes/generated/release-notes.index.json"
+        "${CMAKE_SOURCE_DIR}/assets/release-notes/generated/release-notes.en-US.json"
+        "${CMAKE_SOURCE_DIR}/assets/release-notes/generated/release-notes.th-TH.json")
+
 gamehq_add_test(tst_releasetrust tst_releasetrust.cpp)
 target_link_libraries(tst_releasetrust PRIVATE gamehq_release_trust)
 target_compile_definitions(tst_releasetrust PRIVATE
@@ -63,6 +87,7 @@ gamehq_add_test(tst_updatediscovery
     "${CMAKE_SOURCE_DIR}/src/updates/RemoteReleaseNotes.cpp"
     "${CMAKE_SOURCE_DIR}/src/updates/UpdateDownloader.cpp"
     "${CMAKE_SOURCE_DIR}/src/updates/UpdatePreflight.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/UpdateMaintenance.cpp"
     "${CMAKE_SOURCE_DIR}/src/updates/UpdateSchedule.cpp"
     "${CMAKE_SOURCE_DIR}/src/updates/ReleaseNotes.cpp"
     "${CMAKE_SOURCE_DIR}/src/localization/LocaleRegistry.cpp")
@@ -97,13 +122,15 @@ target_link_libraries(tst_updatedownloader PRIVATE Qt6::Network gamehq_test_rele
 
 gamehq_add_test(tst_updatepreflight
     tst_updatepreflight.cpp
-    "${CMAKE_SOURCE_DIR}/src/updates/UpdatePreflight.cpp")
+    "${CMAKE_SOURCE_DIR}/src/updates/UpdatePreflight.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/UpdateMaintenance.cpp")
 
 gamehq_add_test(tst_updateinstaller
     tst_updateinstaller.cpp
     "${CMAKE_SOURCE_DIR}/src/updates/UpdateInstaller.cpp"
     "${CMAKE_SOURCE_DIR}/src/updates/UpdateDownloader.cpp"
     "${CMAKE_SOURCE_DIR}/src/updater/UpdaterTransaction.cpp"
+    "${CMAKE_SOURCE_DIR}/src/core/UpdateMaintenance.cpp"
     "${CMAKE_SOURCE_DIR}/src/core/UpdaterHandshake.cpp")
 target_link_libraries(tst_updateinstaller PRIVATE Qt6::Network gamehq_test_release_signer shell32 ole32)
 

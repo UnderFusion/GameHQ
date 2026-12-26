@@ -11,6 +11,13 @@ SettingsPage {
     pageDescription: qsTrId("gamehq.settings.input.description")
     readonly property var editor: input.bindingEditor
 
+    // The editor announces shortcut changes only while this page can be seen.
+    Binding {
+        target: root.editor
+        property: "pageOpen"
+        value: root.visible
+    }
+
     // Whichever modal is up owns the pad (ordered by stacking: the conflict
     // and compatibility prompts sit above the assignment editor, and the
     // preset dialogs sit above the page they belong to).

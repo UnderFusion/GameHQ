@@ -13,9 +13,8 @@ gamehq_add_test(tst_overlayfocustrace
 gamehq_add_test(tst_foregroundacquirer
     tst_foregroundacquirer.cpp
     "${CMAKE_SOURCE_DIR}/src/overlay/ForegroundAcquirer.cpp"
-    "${CMAKE_SOURCE_DIR}/src/overlay/ForegroundApi.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp")
-target_link_libraries(tst_foregroundacquirer PRIVATE user32)
+    "${CMAKE_SOURCE_DIR}/src/overlay/ForegroundApi.cpp")
+target_link_libraries(tst_foregroundacquirer PRIVATE gamehq_input_diagnostics user32)
 
 # cpo-o02: the single non-activating overlay presentation path. The fake seam
 # proves the flag/ordering contract (including an HWND swap no machine
@@ -44,12 +43,8 @@ target_compile_definitions(tst_overlaylifetime PRIVATE
 # (OverlayInput::select, which BindingResolver::matching delegates to) against
 # the shipped default table: no database, no Win32, no device.
 gamehq_add_test(tst_overlayinput
-    tst_overlayinput.cpp
-    "${CMAKE_SOURCE_DIR}/src/input/DefaultBindings.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/OverlayInputPolicy.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/ActionCatalog.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/ContextOverrideCatalog.cpp")
-target_link_libraries(tst_overlayinput PRIVATE gamehq_input_values)
+    tst_overlayinput.cpp)
+target_link_libraries(tst_overlayinput PRIVATE gamehq_input_bindings gamehq_input_values)
 # DefaultBindings.h reaches BindingResolver.h -> storage/CaptureDatabase.h; the
 # <QSqlDatabase> include needs Qt::Sql on the include path even though no test
 # here touches a database (same precedent as tst_gamerowrepair).
@@ -88,9 +83,8 @@ gamehq_add_test(tst_overlaynative
     "${CMAKE_SOURCE_DIR}/src/overlay/OverlayPresenter.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoff.cpp"
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoffRunner.cpp"
-    "${CMAKE_SOURCE_DIR}/src/gameinput/IsolationCapability.cpp"
-    "${CMAKE_SOURCE_DIR}/src/input/InputDiagnostics.cpp")
-target_link_libraries(tst_overlaynative PRIVATE Qt6::Gui Qt6::Quick Qt6::Qml Qt6::Multimedia user32 dwmapi)
+    "${CMAKE_SOURCE_DIR}/src/gameinput/IsolationCapability.cpp")
+target_link_libraries(tst_overlaynative PRIVATE gamehq_input_diagnostics Qt6::Gui Qt6::Quick Qt6::Qml Qt6::Multimedia user32 dwmapi)
 target_compile_definitions(tst_overlaynative PRIVATE
     GAMEHQ_TARGET_FIXTURE="$<TARGET_FILE:overlay_target_fixture>")
 add_dependencies(tst_overlaynative overlay_target_fixture)
@@ -122,6 +116,8 @@ qt_add_resources(tst_overlaynative "overlay_qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/Brand.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/ScaledSurface.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/SidebarItem.qml"
+        "${CMAKE_SOURCE_DIR}/src/ui/qml/components/SidebarRows.qml"
+        "${CMAKE_SOURCE_DIR}/src/ui/qml/components/SidebarGameList.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/SidebarModeButton.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/SidebarResizeHandle.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/OverlaySidebar.qml"
@@ -139,6 +135,7 @@ qt_add_resources(tst_overlaynative "overlay_qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/MediaStage.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/PlayerControls.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/OverlayPreview.qml"
+        "${CMAKE_SOURCE_DIR}/src/ui/qml/components/TabFence.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/DialogShell.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/ConfirmDialog.qml"
         "${CMAKE_SOURCE_DIR}/src/ui/qml/components/OverlayFooter.qml"

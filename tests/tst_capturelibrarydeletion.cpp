@@ -180,6 +180,44 @@ private slots:
         QCOMPARE(lib.model->rowCount(), 1);
     }
 
+    // The confirmed list is what gets deleted, not whatever the gallery shows
+    // by the time each slice runs. Identity and origin still decide per file.
+    void confirmedBatchSurvivesAFilterChange()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), lib.model.get(), nullptr, localOps(&trashed));
+        QVariantList rows;
+        QString file;
+        QString imported;
+        for (int i = 0; i < 40; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        QVERIFY(lib.addCapture(QStringLiteral("theirs.png"), {}, &imported, nullptr,
+                               QStringLiteral("Imported")) > 0);
+        rows.append(40);
+        const auto targets = lib.model->deletionTargets(rows);
+        QCOMPARE(targets.size(), 41);
+
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        lib.model->setFilter(QStringLiteral("clips"));
+        QCOMPARE(lib.model->rowCount(), 0);
+        QVERIFY(QFile::rename(file, file + ".old"));
+        QVERIFY(!lib.writeFile(QFileInfo(file).fileName()).isEmpty());
+        QTRY_COMPARE(outcome.requested, 41);
+        QCOMPARE(outcome.removed, 39);
+        QCOMPARE(outcome.failed, 1);         // replaced after the confirmation
+        QCOMPARE(outcome.keptImported, 1);
+        QCOMPARE(trashed.size(), 39);
+        QVERIFY(QFile::exists(file));
+        QVERIFY(QFile::exists(imported));
+        lib.model->setFilter(QStringLiteral("all"));
+        QCOMPARE(lib.model->rowCount(), 2);
+    }
+
     // Nothing exotic: file and row both go away, and the caller learns the
     // library changed.
     void removesFileAndRow()

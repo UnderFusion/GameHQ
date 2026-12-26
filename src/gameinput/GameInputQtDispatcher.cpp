@@ -1,4 +1,5 @@
 #include "gameinput/GameInputQtDispatcher.h"
+#include "core/ThreadName.h"
 
 #include <QMetaObject>
 
@@ -35,10 +36,11 @@ void GameInputQtDispatcher::shutdown()
 
 // The worker never takes events itself. It only tells the GUI thread that
 // the queue has work, at most once until that drain runs, so a stalled GUI
-// leaves the backlog in the bounded queue (where coalescing and overflow
-// recovery apply) instead of in an unbounded run of queued callbacks.
+// leaves the backlog in the bounded queue (where overflow recovery applies)
+// instead of in an unbounded run of queued callbacks.
 void GameInputQtDispatcher::workerLoop()
 {
+    nameCurrentThread(L"GameHQ GameInput");
     while (m_running.load(std::memory_order_acquire)) {
         if (!m_queue->waitForDrainRequest())
             break;

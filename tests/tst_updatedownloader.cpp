@@ -27,6 +27,7 @@ private Q_SLOTS:
     void parsesCommonChecksumFormats();
     void rejectsMalformedOrMismatchedChecksum();
     void rejectsCorruptedPackage();
+    void aNewDownloadRemovesTheReplacedPackage();
     void detectsIncompleteReleaseAssets();
 };
 
@@ -97,6 +98,36 @@ void UpdateDownloaderTest::rejectsCorruptedPackage()
     QVERIFY(!UpdateDownloader::verifyFile(path, expected, actual, error));
     QVERIFY(error.contains(QStringLiteral("rejected")));
     QVERIFY(actual != expected);
+}
+
+void UpdateDownloaderTest::aNewDownloadRemovesTheReplacedPackage()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-updatereplaced-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const auto touch = [&dir](const QString &name) {
+        QFile file(dir.filePath(name));
+        return file.open(QIODevice::WriteOnly) && file.write("bytes") == 5;
+    };
+    const QString replaced = QStringLiteral("GameHQ-1.2.2-win64-update.zip");
+    const QString unrelated = QStringLiteral("notes.txt");
+    QVERIFY(touch(replaced));
+    QVERIFY(touch(unrelated));
+
+    UpdateDownloader downloader(dir.path(), dir.filePath(QStringLiteral("trust.json")));
+    QVERIFY(QFileInfo::exists(dir.filePath(replaced)));   // kept until a newer one is requested
+    ReleaseInfo release;
+    release.version = QStringLiteral("1.2.3");
+    release.zipName = QStringLiteral("GameHQ-1.2.3-win64-update.zip");
+    // Port 9 on this machine: never answers, and the download is cancelled below.
+    release.zipUrl = QStringLiteral("https://127.0.0.1:9/update.zip");
+    release.manifestUrl = QStringLiteral("https://127.0.0.1:9/gamehq-release.json");
+    release.signatureUrl = QStringLiteral("https://127.0.0.1:9/gamehq-release.sig");
+    release.zipSize = 1024;
+    downloader.start(release);
+    QVERIFY(downloader.isActive());
+    QVERIFY(!QFileInfo::exists(dir.filePath(replaced)));
+    QVERIFY(QFileInfo::exists(dir.filePath(unrelated)));
+    downloader.cancel();
 }
 
 QTEST_GUILESS_MAIN(UpdateDownloaderTest)

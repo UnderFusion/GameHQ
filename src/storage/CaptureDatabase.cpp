@@ -236,7 +236,7 @@ QString CaptureDatabase::thumbnailForCapture(const QString& filePath) const
     q.prepare(QStringLiteral(
         "SELECT thumbnail_path FROM captures WHERE file_path = :path AND deleted_at IS NULL LIMIT 1"));
     q.bindValue(QStringLiteral(":path"), Paths::toStoredPath(filePath));
-    return q.exec() && q.next() ? Paths::repairMovedPath(q.value(0).toString()) : QString();
+    return q.exec() && q.next() ? Paths::fromStoredPath(q.value(0).toString()) : QString();
 }
 
 bool CaptureDatabase::setThumbnailForCapture(const QString& filePath, const QString& thumbnailPath)
@@ -307,12 +307,34 @@ int CaptureDatabase::setCapturesMissing(const QStringList& storedKeys, bool miss
 
 QVector<GameEntry> CaptureDatabase::listGames() const
 {
-    return CaptureQueries::listGames(m_db);
+    const QString revision = contentRevision();
+    if (revision.isEmpty() || revision != m_gamesRevision) {
+        m_games = CaptureQueries::listGames(m_db);
+        m_gamesRevision = revision;
+    }
+    return m_games;
+}
+
+QString CaptureDatabase::contentRevision() const
+{
+    QSqlQuery changes(m_db);
+    QSqlQuery version(m_db);
+    if (!changes.exec(QStringLiteral("SELECT total_changes()")) || !changes.next()
+        || !version.exec(QStringLiteral("PRAGMA data_version")) || !version.next())
+        return {};
+    return changes.value(0).toString() + QLatin1Char(':') + version.value(0).toString();
+}
+
+void CaptureDatabase::removeUnusedGames(const QStringList& pinnedKeys)
+{
+    GameRowRepair::removeUnusedGames(m_db, pinnedKeys);
 }
 
 bool CaptureDatabase::rememberGameExecutable(const QString& displayName,
-                                             const QString& executablePath)
+                                             const QString& executablePath, bool* stored)
 {
+    if (stored)
+        *stored = false;
     if (displayName.isEmpty() || executablePath.isEmpty() || !QFileInfo::exists(executablePath))
         return false;
 
@@ -348,6 +370,8 @@ bool CaptureDatabase::rememberGameExecutable(const QString& displayName,
     if (!after.exec() || !after.next())
         return false;
 
+    if (stored)
+        *stored = after.value(0).toString() == executablePath;
     return oldExecutable != after.value(0).toString()
            || (oldIcon.isEmpty() && !after.value(1).toString().isEmpty());
 }
@@ -406,7 +430,7 @@ QStringList CaptureDatabase::watchedFolders() const
     QStringList out;
     QSqlQuery q(QStringLiteral("SELECT path FROM folders WHERE is_watched = 1"), m_db);
     while (q.next())
-        out.append(Paths::repairMovedPath(q.value(0).toString()));
+        out.append(Paths::fromStoredPath(q.value(0).toString()));
     return out;
 }
 
@@ -470,7 +494,7 @@ int CaptureDatabase::findOrCreateGame(const QString& displayName, const QString&
     const QString iconPath = GameIconCache::iconPathForExecutable(executablePath);
     q.bindValue(QStringLiteral(":n"), name);
     q.bindValue(QStringLiteral(":exe"), executablePath.isEmpty() ? QVariant() : QVariant(executablePath));
-    q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(iconPath));
+    q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(Paths::toStoredPath(iconPath)));
     q.bindValue(QStringLiteral(":c"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     if (!q.exec()) {
         qWarning() << "DB: findOrCreateGame failed:" << q.lastError().text();
@@ -484,14 +508,21 @@ void CaptureDatabase::updateGameExecutable(int gameId, const QString& executable
     if (gameId < 0 || executablePath.isEmpty() || !QFileInfo::exists(executablePath))
         return;
 
-    const QString iconPath = GameIconCache::iconPathForExecutable(executablePath);
+    const QString iconPath = Paths::toStoredPath(GameIconCache::iconPathForExecutable(executablePath));
+    QSqlQuery current(m_db);
+    current.prepare(QStringLiteral("SELECT executable_path, icon_path FROM games WHERE id = :id"));
+    current.bindValue(QStringLiteral(":id"), gameId);
+    if (current.exec() && current.next() && current.value(0).toString() == executablePath
+        && (iconPath.isEmpty() || current.value(1).toString() == iconPath))
+        return;
+    current.finish();
+
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
-        "UPDATE games SET executable_path = :exe, icon_path = COALESCE(:icon, icon_path), "
-        "last_seen_at = :seen WHERE id = :id"));
+        "UPDATE games SET executable_path = :exe, icon_path = COALESCE(:icon, icon_path) "
+        "WHERE id = :id"));
     q.bindValue(QStringLiteral(":exe"), executablePath);
     q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(iconPath));
-    q.bindValue(QStringLiteral(":seen"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     q.bindValue(QStringLiteral(":id"), gameId);
     if (!q.exec())
         qWarning() << "DB: could not update game executable/icon:" << q.lastError().text();

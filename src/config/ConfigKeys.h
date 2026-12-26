@@ -1,7 +1,7 @@
 #pragma once
 #include <QLatin1StringView>
 
-// The complete set of config.json keys (docs/configuration.md). ConfigManager
+// The complete set of config.json keys (docs/settings-reference.md). ConfigManager
 // stores flat, dotted keys; these constants are the single place a key is
 // spelled, so a typo is a compile error instead of a silent fall back to the
 // default value.

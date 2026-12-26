@@ -42,15 +42,9 @@ ApplicationWindow {
     minimumWidth: 1024
     minimumHeight: 640
     title: Brand.name
-    // ThemeBackdrop paints the window; this stays as the fill behind it so a
-    // resize never flashes the default white.
+    // The fill behind ThemeBackdrop, so a resize never flashes the
+    // default white.
     color: Theme.bg0
-
-    ThemeBackdrop {
-        parent: uiSurface.contentItem
-        anchors.fill: parent
-        z: -2
-    }
 
     // Debounce timer for geometry persistence (avoid writing config.json on
     // every pixel of a drag). Fires 500ms after the last resize/move.
@@ -120,12 +114,14 @@ ApplicationWindow {
         return window.toolsToggleIndex() + 5
     }
 
+    property Item aboutReturnItem: null
     function openAbout(asPostUpdateGreeting) {
         if (lightbox.visible || helpDialog.visible)
             return
         window.menuOpen = false
         window.closeSidebarLanguageList()
         window.sidebarFocused = false
+        window.aboutReturnItem = window.activeFocusItem
         aboutDialog.open(asPostUpdateGreeting)
         sounds.play("nav_tick")
     }
@@ -134,7 +130,17 @@ ApplicationWindow {
         app.setConfig("internal.ui.whats_new_seen_version", app.version)
         if (pendingPostUpdateVersion !== "")
             window.acknowledgePostUpdateGreeting()
-        Qt.callLater(window.focusGalleryOrSidebar)
+        const item = window.aboutReturnItem
+        window.aboutReturnItem = null
+        Qt.callLater(window.leaveAbout, item)
+    }
+    // Back to the Settings control the user came from, or to the page.
+    function leaveAbout(item) {
+        if (window.settingsOpen && !window.surfaceCovered() && item && item.visible && item.enabled
+                && settingsView.isInside(item, settingsView))
+            item.forceActiveFocus()
+        else
+            window.focusGalleryOrSidebar()
     }
 
     function openHelp() {
@@ -154,6 +160,7 @@ ApplicationWindow {
     }
 
     function openAboutSettings() {
+        window.aboutReturnItem = null
         aboutDialog.close()
         window.helpOpen = false
         window.settingsOpen = true
@@ -208,30 +215,13 @@ ApplicationWindow {
     // backs out, Triangle favorites, Square opens the action menu.
     // Pad input only reaches here while this window has real OS focus (see
     // onActiveChanged below) — never steals the pad from a focused game.
-    readonly property var sidebarCategoryLabels: ({
-        //% "All"
-        "all": qsTrId("gamehq.navigation.category.all"),
-        //% "Recent"
-        "recent": qsTrId("gamehq.navigation.category.recent"),
-        //% "Favorites"
-        "favorites": qsTrId("gamehq.navigation.category.favorites"),
-        //% "Screenshots"
-        "screenshots": qsTrId("gamehq.navigation.category.screenshots"),
-        //% "Clips"
-        "clips": qsTrId("gamehq.navigation.category.clips"),
-        //% "Game"
-        "game": qsTrId("gamehq.navigation.category.game"),
-        //% "Game favorites"
-        "game_favorites": qsTrId("gamehq.navigation.category.game_favorites")
-    })
-    property var sidebarCategories: SidebarCategories.categories(app.currentGameAvailable)
-        .map(function (category) {
-            return {
-                key: category.key,
-                label: window.sidebarCategoryLabels[category.key],
-                glyph: category.glyph
-            }
-        })
+    SidebarRows {
+        id: sidebarRows
+        extraRows: 7  // tools toggle, Settings, Help, About, Support, mode, language
+        onRowLost: window.refreshSidebarHoverIndex()
+    }
+    readonly property alias sidebarCategoryLabels: sidebarRows.labels
+    readonly property alias sidebarCategories: sidebarRows.categories
     property bool menuOpen: false
     property int menuIndex: 0
     property bool bulkMode: false
@@ -244,8 +234,58 @@ ApplicationWindow {
     // the restore request alive until activation so QML focus is not assigned
     // to an inactive window and silently lost.
     property bool controllerFocusRestorePending: false
-    // Sidebar focus region: when true the "cursor" has left the grid (L1 from
-    // the pad — the only entry path) and now lives in the sidebar. UP/DOWN
+
+    // One cursor for mouse, keyboard and controller. Its position is the
+    // sidebar row or the grid tile below (or the focused Settings control),
+    // and a mouse click moves it just like navigation does. Only its ring
+    // depends on the input: hidden after a mouse press, shown by the next key
+    // or controller command. Components read navCursorVisible through
+    // Theme.focusVisible().
+    readonly property bool navCursorVisible: navCursor.visible
+    NavigationCursor {
+        id: navCursor
+        target: window
+        onClicked: function(x, y) {
+            if (!window.settingsOpen || window.sidebarLanguageListOpen()
+                    || window.surfaceCovered() || window.bannerAt(x, y))
+                return
+            const control = settingsView.controlAt(x, y)
+            if (control)
+                Qt.callLater(window.focusClickedSetting, control)
+        }
+    }
+    // A modal, the share dialog or the viewer owns the click, also when that
+    // very click opened it.
+    function surfaceCovered() {
+        return window.activeModal() !== null || window.activeShareDialog() !== null
+                || lightbox.visible
+    }
+    function bannerAt(x, y) {
+        return [updateBanner, controllerBanner].some(
+            banner => banner.visible && banner.contains(banner.mapFromItem(null, x, y)))
+    }
+    function focusClickedSetting(control) {
+        if (!window.surfaceCovered())
+            settingsView.focusClicked(control)
+    }
+    function noteNavigationInput() {
+        window.usingGamepad = true
+        navCursor.show()
+    }
+    // A button, field or dialog has real key focus and draws its own ring, so
+    // the sidebar/grid cursor must not show a second one.
+    readonly property bool controlHasFocus: window.activeFocusItem !== null
+        && window.activeFocusItem !== grid.keyItem
+        && window.activeFocusItem.activeFocusOnTab === true
+    readonly property bool surfaceCursorVisible: window.navCursorVisible && !window.controlHasFocus
+    onActiveFocusItemChanged: {
+        // A click or Tab into Settings takes the cursor out of the sidebar.
+        if (window.settingsOpen && window.sidebarFocused && window.activeFocusItem
+                && settingsView.isInside(window.activeFocusItem, settingsView))
+            window.sidebarFocused = false
+    }
+    // Sidebar focus region: when true the "cursor" has left the grid (L1 or
+    // Left from the pad, or a click on a row) and now lives in the sidebar. UP/DOWN
     // walks the flat sidebar list (categories → games → Settings → Help → About),
     // R1 (or activating an entry, or Esc) returns focus to the grid.
     property bool sidebarFocused: false
@@ -256,7 +296,8 @@ ApplicationWindow {
     //   catCount+gameCount+1                             → Help
     //   catCount+gameCount+2                             → About / What's New
     //   catCount+gameCount+3                             → Sidebar mode toggle
-    property int sidebarHoverIndex: 0
+    // It stays on its row, not on its number, when rows shift (SidebarRows).
+    property alias sidebarHoverIndex: sidebarRows.index
 
     // Sidebar presentation (ui.main_sidebar_mode): expanded (default) | auto |
     // collapsed.
@@ -268,7 +309,7 @@ ApplicationWindow {
     property bool sidebarPointerHold: false
     readonly property bool sidebarExpanded: window.sidebarMode === "expanded"
         || (window.sidebarMode === "auto"
-            && (window.sidebarFocused || window.sidebarPointerHold
+            && ((window.sidebarFocused && window.navCursorVisible) || window.sidebarPointerHold
                 || window.settingsOpen || window.helpOpen || grid.count === 0))
 
     function normalizedSidebarMode(value) {
@@ -590,6 +631,29 @@ ApplicationWindow {
         return window.toolsToggleIndex() + 7  // +tools toggle +Settings +Help +About +Support +mode +language
     }
 
+    // A mouse click on a sidebar row puts the cursor there; the ring stays
+    // hidden until a key or the pad continues from it.
+    function sidebarRowClicked(i) {
+        if (window.bulkMode)
+            return   // a selection in progress keeps the cursor in the grid
+        window.menuOpen = false
+        window.sidebarFocused = true
+        window.sidebarHoverIndex = i
+        Qt.callLater(window.focusNavigationTarget)
+    }
+
+    // Puts real key focus on the surface that owns the cursor. The grid holds
+    // the gallery key handlers; with Settings open it is hidden, so the
+    // sidebar cursor gets its own key target.
+    function focusNavigationTarget() {
+        if (window.surfaceCovered())
+            return
+        if (!window.settingsOpen)
+            grid.forceActiveFocus()
+        else if (window.sidebarFocused)
+            sidebarKeys.forceActiveFocus()
+    }
+
     function refreshSidebarHoverIndex() {
         // Snap the cursor to the row that's currently active so entering the
         // sidebar always lands on the row the user is already looking at.
@@ -778,6 +842,7 @@ ApplicationWindow {
                 return
             window.sidebarFocused = true
             window.refreshSidebarHoverIndex()
+            window.focusNavigationTarget()
         } else {
             // R1: enter the thumbnail grid (right panel). No-op if already there.
             if (grid.count === 0) {
@@ -817,12 +882,14 @@ ApplicationWindow {
             if (!settingsView.padPanelStep(direction)) {
                 window.sidebarFocused = true
                 window.refreshSidebarHoverIndex()
+                window.focusNavigationTarget()
                 sounds.play("nav_tick")
             }
             return
         }
         if (window.menuOpen || window.helpOpen)
             return
+        window.focusNavigationTarget()
         if (window.sidebarFocused) {
             // RIGHT returns to the grid — the mirror of LEFT-at-the-edge
             // entering the sidebar below. LEFT stays a no-op; L1/R1 still
@@ -838,8 +905,6 @@ ApplicationWindow {
             window.focusGalleryOrSidebar()
             return
         }
-        // Refresh the nav-lock so hover-follow can't override this move.
-        grid._navLockUntil = Date.now() + 250
         const cols = window.gridColumnCount()
         const col = grid.currentIndex % cols
         if (direction < 0) {
@@ -891,6 +956,7 @@ ApplicationWindow {
         }
         if (window.helpOpen)
             return
+        window.focusNavigationTarget()
         if (window.menuOpen) {
             const menuCount = padMenu.entries.length
             window.menuIndex = (window.menuIndex + direction + menuCount) % menuCount
@@ -901,8 +967,6 @@ ApplicationWindow {
             window.focusGalleryOrSidebar()
             window.sidebarStepVertical(direction)
         } else {
-            // Refresh the nav-lock so hover-follow can't override this move.
-            grid._navLockUntil = Date.now() + 250
             // Explicit boundary clamp so spurious events (or a stuck analog
             // stick reading) can't wrap or jump: no item above the first row,
             // no item below the last row.
@@ -1107,14 +1171,26 @@ ApplicationWindow {
         }
     }
 
-    // Background gradient (design-system §1: never flat black)
-    Rectangle {
+    // The active skin's background (design-system §1: never flat black). Nothing
+    // opaque may be painted between it and the content.
+    ThemeBackdrop {
         parent: uiSurface.contentItem
         anchors.fill: parent
         z: -1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.bg1 }
-            GradientStop { position: 1; color: Theme.bg0 }
+    }
+
+    // Key target for the sidebar cursor while Settings hides the grid: same
+    // routing as the grid's own key handlers.
+    Item {
+        id: sidebarKeys
+        parent: uiSurface.contentItem
+        Keys.onPressed: (event) => {
+            window.usingGamepad = false
+            event.accepted = input.handleKeyPressed(event.key, event.modifiers,
+                                                    event.isAutoRepeat)
+        }
+        Keys.onReleased: (event) => {
+            event.accepted = input.handleKeyReleased(event.key, event.modifiers)
         }
     }
 
@@ -1163,6 +1239,8 @@ ApplicationWindow {
             availableVersion: updates.latestVersion
             sidebarFocused: window.sidebarFocused
             sidebarHoverIndex: window.sidebarHoverIndex
+            cursorVisible: window.surfaceCursorVisible
+            onRowClicked: (index) => window.sidebarRowClicked(index)
             mode: window.sidebarMode
             expanded: window.sidebarExpanded
             toolsCollapsed: window.toolsCollapsed
@@ -1183,6 +1261,9 @@ ApplicationWindow {
             onSettingsRequested: {
                 window.helpOpen = false
                 window.settingsOpen = true
+                // Settings opens on its own category list, for every input.
+                window.sidebarFocused = false
+                Qt.callLater(window.focusGalleryOrSidebar)
             }
             onHelpRequested: {
                 window.openHelp()
@@ -1235,6 +1316,9 @@ ApplicationWindow {
                 bulkIsChecked: window.bulkIsChecked
                 deleteDialog: deleteDialog
                 bulkDeleteDialog: bulkDeleteDialog
+                ownsCursor: !window.sidebarFocused
+                cursorVisible: window.surfaceCursorVisible
+                onTileClicked: window.sidebarFocused = false
                 onCaptureActivated: (index) => lightbox.openAt(index)
                 onDeleteRequested: (index, gameName, dateText) => window.askDelete(index, gameName, dateText)
                 onShareRequested: (index) => window.openShare(app.gallery.get(index))
@@ -1325,6 +1409,8 @@ ApplicationWindow {
             window.pendingDeletePath = []
         }
         onCanceled: window.pendingDeletePath = []
+        // The tile that had the focus may be the one that was deleted.
+        onVisibleChanged: if (!visible) Qt.callLater(window.focusNavigationTarget)
     }
 
     ConfirmDialog {
@@ -1338,6 +1424,7 @@ ApplicationWindow {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: window.bulkConfirmDelete()
         onCanceled: window.pendingBulkDeletePaths = []
+        onVisibleChanged: if (!visible) Qt.callLater(window.focusNavigationTarget)
     }
 
     AboutWhatsNewDialog {

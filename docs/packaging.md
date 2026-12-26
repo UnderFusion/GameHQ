@@ -312,8 +312,13 @@ under it.
 stops the running app, refreshes only generated content in `build/`, preserves
 `build/Captures/` and `build/gamehq-data/`, then launches the root executable.
 
-`make-dist.ps1` first recreates the neutral payload, derives `dist/GameHQ/`,
-then creates `dist/releases/GameHQ-<version>-win64-portable.zip` plus the
+Commit before packaging: `make-dist.ps1` and `prepare-source.ps1` stop, before
+touching earlier artifacts, when `git status` lists any modified, staged, deleted
+or untracked file that is not ignored. The source archive is exported from the
+commit, so it would not match binaries built from an edited tree.
+
+`make-dist.ps1` then recreates the neutral payload, derives `dist/GameHQ/`,
+creates `dist/releases/GameHQ-<version>-win64-portable.zip` plus the
 program-only `GameHQ-<version>-win64-update.zip` and checksum, then runs
 `validate-release.ps1`. The gate checks filenames, manifest/version agreement,
 checksum, neutral/ZIP allowlists, packaged binary version and updater tests.
@@ -390,6 +395,7 @@ dot-sourced; the rest are entry points.
 | `assemble-package.ps1` | Package assembly | `start.bat`, `make-dist.ps1`, tests |
 | `build-setup.ps1`, `bootstrap-inno.ps1` | Installer build, pinned Inno Setup | `make-dist.ps1`, CI |
 | `prepare-source.ps1` | Corresponding-source archive | `make-dist.ps1` |
+| `assert-clean-source.ps1` | Refuses a tree that differs from its commit | `make-dist.ps1`, `prepare-source.ps1` |
 | `validate-release.ps1`, `validate-source.ps1` | Release and clean-source gates | `make-dist.ps1` and CI call `validate-release.ps1`, which runs `validate-source.ps1` |
 | `assert-beta-artifact-set.ps1`, `assert-license-compliance.ps1`, `assert-privacy.ps1` | Release assertions | CI, `validate-release.ps1` |
 | `resolve-qt.ps1`, `select-dev-qt.ps1`, `qt-runtime.ps1`, `qt-notices.ps1` | Qt kit selection and deployment (library) | `start.bat` and the packaging scripts |
@@ -398,6 +404,7 @@ dot-sourced; the rest are entry points.
 | `bootstrap-gameinput.ps1` | Pinned GameInput redistributable | `assemble-package.ps1` |
 | `update-public-downloads.ps1` | Public download metadata (`-Check` in CI) | Maintainer, CI |
 | `test-ninja-resolution.ps1`, `test-build-directory-identity.ps1` | Packaging self-tests | CI |
+| `test-clean-source.ps1` | Packaging self-test on a temporary repository | CTest (`tst_cleansource`) |
 | `test-release-note-assets.ps1`, `test-localized-package.ps1`, `test-installer-*.ps1`, `test-update-lifecycle.py` | Package and installer tests | `validate-release.ps1`, CTest, maintainer |
 | `test-multilingual-acceptance.ps1` | Manual: focused localization tests plus package/installer reports merged by `tools/i18n/multilingual_acceptance_report.py` | Maintainer only (no automated caller) |
 | `prepare-feedback-wave-beta.ps1` | Manual: local 0.7.8 feedback-wave hardware beta bundle from `dist/GameHQ` into `dist/feedback-wave-beta` ([testing/feedback-wave-beta.md](testing/feedback-wave-beta.md)) | Maintainer only (no automated caller) |

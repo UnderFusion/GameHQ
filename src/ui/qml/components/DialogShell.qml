@@ -44,9 +44,15 @@ FocusScope {
     visible: false
     opacity: 0
 
+    // What had the focus before the dialog took it.
+    property Item _returnItem: null
+
     // Shows the dialog and moves focus to `target` (landingItem by default)
     // once it is on screen.
     function present(target) {
+        const active = Window.window ? Window.window.activeFocusItem : null
+        if (!active || !PadNav.isInside(active, shell))
+            _returnItem = active
         visible = true
         const item = target || shell.landingItem
         Qt.callLater(function() {
@@ -54,7 +60,14 @@ FocusScope {
                 item.forceActiveFocus()
         })
     }
-    function close() { visible = false }
+    // Hands the focus back, unless the dialog's own action already moved it.
+    function close() {
+        const item = focusedItem() ? shell._returnItem : null
+        shell._returnItem = null
+        visible = false
+        if (item && item.visible && item.enabled)
+            item.forceActiveFocus()
+    }
     function cancel() {
         shell.canceled()
         shell.close()
@@ -101,6 +114,8 @@ FocusScope {
         if (shell.escapeCancels)
             shell.cancel()
     }
+
+    TabFence { scope: shell }
 
     Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
     states: State {

@@ -3,9 +3,10 @@
 #include <QTimer>
 
 #include "config/Paths.h"
+#include "core/MainThreadScope.h"
+#include "core/MediaIdentity.h"
 #include "core/ThumbnailCachePath.h"
 #include <QFileInfo>
-#include "storage/CaptureDatabase.h"
 #include "storage/ThumbnailScheduler.h"
 #include "ui/GalleryModel.h"
 #include "ui/ShellActions.h"
@@ -177,6 +178,22 @@ CaptureDeletionResult CaptureLibraryService::deleteCaptures(GalleryModel* model,
     return result;
 }
 
+// The library row of a target from GalleryModel::deletionTargets(), whatever
+// the gallery shows by now. Nothing when the row is gone or its file is not the
+// very one the user confirmed.
+std::optional<CaptureRecord> CaptureLibraryService::confirmedCapture(const QVariantMap& target) const
+{
+    const int id = target.value(QStringLiteral("id")).toInt();
+    const auto expected = target.value(QStringLiteral("identity")).toString();
+    if (id <= 0 || expected.isEmpty())
+        return std::nullopt;
+    auto capture = m_db->captureInView(id, QStringLiteral("all"));
+    if (!capture || capture->filePath != target.value(QStringLiteral("file")).toString()
+        || expected != MediaIdentity::snapshot(capture->filePath))
+        return std::nullopt;
+    return capture;
+}
+
 void CaptureLibraryService::deleteConfirmed(QVariantList targets,
                                             std::function<void(CaptureDeletionResult)> finished)
 {
@@ -185,6 +202,7 @@ void CaptureLibraryService::deleteConfirmed(QVariantList targets,
     QObject::connect(timer, &QTimer::timeout, timer,
         [this, timer, targets = std::move(targets), finished = std::move(finished),
          cursor = qsizetype(0), result = CaptureDeletionResult{}, removed = QSet<qint64>{}]() mutable {
+        const MainThreadScope scope("capture deletion");
         QElapsedTimer slice;
         slice.start();
         const auto limit = qMin(cursor + 16, targets.size());
@@ -193,15 +211,15 @@ void CaptureLibraryService::deleteConfirmed(QVariantList targets,
             ++result.requested;
             // Resolve just before this shell operation. Earlier slices may
             // have yielded to a scan, a filter change or another deletion.
-            const auto rows = m_gallery->confirmedRows({target});
-            if (rows.isEmpty()) {
+            const auto capture = confirmedCapture(target.toMap());
+            if (!capture) {
                 ++result.failed;
             } else {
-                const auto row = *m_gallery->record(rows.first().toInt());
-                const auto outcome = deleteItem(row.id, row.filePath, row.thumbnailPath, row.source);
+                const auto outcome = deleteItem(capture->id, capture->filePath,
+                                                capture->thumbnailPath, capture->source);
                 count(outcome, result);
                 if (outcome == ItemOutcome::Removed)
-                    removed.insert(row.id);
+                    removed.insert(capture->id);
             }
             if (slice.elapsed() >= 8)
                 break;

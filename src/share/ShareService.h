@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QVector>
@@ -145,6 +146,8 @@ private:
     void onJobFinished(Provider* provider, const Result& result);
     void finishActive(Result result);
     void attach(Provider* provider);
+    void clearTargets();
+    void rememberDelivery(const QString& key, Outcome outcome);
     QString dedupeKey(const QString& providerId, const QString& targetId) const;
 
     ProviderRegistry* m_registry;
@@ -157,14 +160,18 @@ private:
     QString m_targetsProviderId;
     QString m_pendingQueryId;
     QVector<Target> m_targets;
+    QTimer* m_targetsTimer = nullptr;
 
     bool m_hasActive = false;
     ActiveJob m_active;
     QTimer* m_watchdog = nullptr;
 
     // Last possible delivery per (file identity, provider, target) in this
-    // process; Sent/Unconfirmed there makes a resend need confirmation.
+    // process; Sent/Unconfirmed there makes a resend need confirmation. It
+    // outlives the share window on purpose; only the oldest entries are dropped
+    // (m_historyOrder, oldest first) so it stays bounded.
     QHash<QString, Outcome> m_history;
+    QStringList m_historyOrder;
     QVector<Provider*> m_attached;
 };
 

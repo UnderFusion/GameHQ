@@ -38,6 +38,7 @@ GridLayout {
                     color: statusTile.modelData.tone === "warning" ? Theme.warning
                          : statusTile.modelData.tone === "danger" ? Theme.danger
                          : statusTile.modelData.tone === "accent" ? Theme.accent
+                         : statusTile.modelData.tone === "neutral" ? Theme.textMuted
                                                                   : Theme.success
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontBody

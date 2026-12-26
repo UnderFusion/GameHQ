@@ -2,6 +2,7 @@
 #include "capture/AudioSourcePolicy.h"
 #include "capture/CaptureUtil.h"
 #include "capture/wasapi_shims.h"
+#include "core/ThreadName.h"
 
 #include <windows.h>
 #include <audioclient.h>
@@ -197,6 +198,7 @@ bool AudioCapture::start(Mode mode, unsigned long targetPid)
     m_mode = mode;
     m_targetPid = targetPid;
     m_endpointName.clear();
+    m_endpointId.clear();
 
     // NOTE: AvSetMmThreadCharacteristicsW removed — passing nullptr as the
     // task-index pointer is UB and the suspected trigger of the dev.74/76
@@ -271,16 +273,16 @@ bool AudioCapture::initDesktopLoopbackInner()
     if (!ok("GetDefaultAudioEndpoint(eRender)", hr))
         return false;
 
+    m_endpointId = ::endpointId(m_device);
     // A game routed elsewhere (Windows per-app output, or a different
     // Multimedia-role default) is not heard by this loopback, so name the
     // endpoint in the log. Game audio mode does not have this limitation.
     m_endpointName = endpointFriendlyName(m_device);
-    const QString consoleId = endpointId(m_device);
     QString multimediaNote;
     IMMDevice* multimedia = nullptr;
     if (SUCCEEDED(m_enumerator->GetDefaultAudioEndpoint(eRender, eMultimedia, &multimedia))
         && multimedia) {
-        if (endpointId(multimedia) != consoleId)
+        if (::endpointId(multimedia) != m_endpointId)
             multimediaNote = QStringLiteral(" (multimedia default differs: \"%1\")")
                                  .arg(endpointFriendlyName(multimedia));
         multimedia->Release();
@@ -464,6 +466,7 @@ void AudioCapture::startDrainThread()
 {
     m_stopDrain = false;
     m_drainThread = std::thread([this] {
+        nameCurrentThread(L"GameHQ game audio");
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         // A 100 ms packet ceiling; real packets are ~10 ms.
         std::vector<float> scratch(size_t(std::max(m_bufFrames, m_sampleRate / 10)) * m_channels);

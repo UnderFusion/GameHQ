@@ -22,7 +22,7 @@ Use **Change** next to **Open** under **Settings → Library → Managed locatio
 2. `portable.flag` in the exe's **parent** directory (dist package: root launcher + `app/GameHQ.exe`, see [packaging.md](packaging.md)) ⇒ data at the package root: `<root>/gamehq-data/` + `<root>/Captures/`.
 3. Otherwise: data in `%APPDATA%\GameHQ\`, default screenshot and clip output in `Videos\GameHQ`.
 
-`gamehq-data/`: `config.json`, `gamehq.db`, `pending-captures.journal` (see below), `thumbnails/`, `game-icons/` (cached foreground executable icons, including icons recovered from historical detector logs), `logs/`, `replay-cache/`, `sound-packs/`.
+`gamehq-data/`: `config.json`, `gamehq.db`, `gamehq.db.before-game-cleanup` (one backup, only where old game rows were removed; see [database.md](database.md)), `pending-captures.journal` (see below), `thumbnails/`, `game-icons/` (cached foreground executable icons, including icons recovered from historical detector logs), `logs/`, `replay-cache/`, `sound-packs/`.
 
 ### Stored paths
 

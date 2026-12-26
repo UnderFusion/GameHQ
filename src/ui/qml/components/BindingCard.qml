@@ -89,6 +89,7 @@ Rectangle {
 
             QC.AbstractButton {
                 id: resetButton
+                readonly property bool showsFocus: activeFocus && Theme.focusVisible(resetButton.Window.window)
 
                 visible: root.editable
                          && (root.changeState === "modified" || root.changeState === "removed")
@@ -116,7 +117,7 @@ Rectangle {
                         //% "Revert"
                         return qsTrId("gamehq.action.revert")
                     }
-                    color: resetButton.activeFocus || resetButton.hovered
+                    color: resetButton.showsFocus || resetButton.hovered
                            ? Theme.accent : Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontCaption
@@ -127,7 +128,7 @@ Rectangle {
                 background: Rectangle {
                     radius: Theme.radiusS
                     color: resetButton.hovered || resetButton.down ? Theme.accentSoft : "transparent"
-                    border.width: resetButton.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
+                    border.width: resetButton.showsFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -135,6 +136,7 @@ Rectangle {
 
             QC.AbstractButton {
                 id: clearButton
+                readonly property bool showsFocus: activeFocus && Theme.focusVisible(clearButton.Window.window)
 
                 visible: root.assigned && root.editable
                 Layout.preferredWidth: removeText.implicitWidth + Theme.s16
@@ -149,7 +151,7 @@ Rectangle {
                     id: removeText
                     //% "Remove"
                     text: qsTrId("gamehq.action.remove")
-                    color: clearButton.activeFocus || clearButton.hovered
+                    color: clearButton.showsFocus || clearButton.hovered
                            ? Theme.danger : Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontCaption
@@ -160,7 +162,7 @@ Rectangle {
                 background: Rectangle {
                     radius: Theme.radiusS
                     color: clearButton.hovered || clearButton.down ? Theme.dangerSoft : "transparent"
-                    border.width: clearButton.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
+                    border.width: clearButton.showsFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     Behavior on color { ColorAnimation { duration: Theme.durFast } }
                 }
@@ -169,6 +171,7 @@ Rectangle {
 
         QC.AbstractButton {
             id: valueField
+            readonly property bool showsFocus: activeFocus && Theme.focusVisible(valueField.Window.window)
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -256,7 +259,7 @@ Rectangle {
                         //% "Add  ›"
                         return root.directionalActionLabel(qsTrId("gamehq.input.binding_card.add"))
                     }
-                    color: valueField.activeFocus || valueField.hovered
+                    color: valueField.showsFocus || valueField.hovered
                            ? Theme.accent : Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontCaption
@@ -268,7 +271,7 @@ Rectangle {
             background: Rectangle {
                 radius: Theme.radiusS
                 color: valueField.down || valueField.hovered ? Theme.surfaceHover : "transparent"
-                border.width: valueField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
+                border.width: valueField.showsFocus ? Theme.borderWidth + 1 : Theme.borderWidthNone
                 border.color: Theme.focusRing
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
             }

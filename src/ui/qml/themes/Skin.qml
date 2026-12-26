@@ -99,7 +99,7 @@ QtObject {
 
     // ── Backdrop ──────────────────────────────────────────────────
     // How the desktop window paints behind its content:
-    //   flat      — single bg0 fill (the original look)
+    //   flat      — plain bg1 → bg0 gradient; backdropTop/Bottom are unused
     //   gradient  — linear backdropTop → backdropBottom
     //   wash      — gradient plus soft blurred accent orbs (console-dashboard feel)
     //   scanlines — gradient plus fine horizontal rules

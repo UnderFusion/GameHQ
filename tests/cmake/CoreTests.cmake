@@ -4,8 +4,8 @@ gamehq_add_test(tst_gameidentity tst_gameidentity.cpp)
 # stays pure; group tests prove mixed replay resets request one rebuild only.
 gamehq_add_test(tst_settingsapplypolicy
     tst_settingsapplypolicy.cpp
-    "${CMAKE_SOURCE_DIR}/src/config/SettingsApplyPolicy.cpp"
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+    "${CMAKE_SOURCE_DIR}/src/config/SettingsApplyPolicy.cpp")
+target_link_libraries(tst_settingsapplypolicy PRIVATE gamehq_config)
 
 # Autostart ownership: a copy only removes the shared Run value it owns.
 gamehq_add_test(tst_startupmanager
@@ -13,19 +13,20 @@ gamehq_add_test(tst_startupmanager
     "${CMAKE_SOURCE_DIR}/src/config/StartupManager.cpp")
 
 gamehq_add_test(tst_configmanager
-    tst_configmanager.cpp
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+    tst_configmanager.cpp)
+target_link_libraries(tst_configmanager PRIVATE gamehq_config)
 
 gamehq_add_test(tst_gamepins
-    tst_gamepins.cpp
-    "${CMAKE_SOURCE_DIR}/src/core/GamePins.cpp")
+    tst_gamepins.cpp)
 
 gamehq_add_test(tst_portableprofileimporter
     tst_portableprofileimporter.cpp
     "${CMAKE_SOURCE_DIR}/src/config/PortableProfileImporter.cpp"
     "${CMAKE_SOURCE_DIR}/src/config/PortableProfileDestination.cpp")
 target_link_libraries(tst_portableprofileimporter PRIVATE
-    Qt6::Sql gamehq_release_trust gamehq_test_support)
+    gamehq_storage
+    gamehq_input_values gamehq_paths gamehq_game_identity
+    Qt6::Sql Qt6::Widgets gamehq_release_trust gamehq_test_support)
 set_tests_properties(tst_portableprofileimporter PROPERTIES TIMEOUT 300)
 
 gamehq_add_test(tst_applicationmutex
@@ -39,9 +40,8 @@ gamehq_add_test(tst_settingsrouter
     tst_settingsrouter.cpp
     "${CMAKE_SOURCE_DIR}/src/ui/SettingsRouter.cpp"
     "${CMAKE_SOURCE_DIR}/src/config/StartupManager.cpp"
-    "${CMAKE_SOURCE_DIR}/src/config/CaptureLocations.cpp"
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
-target_link_libraries(tst_settingsrouter PRIVATE gamehq_paths gamehq_game_identity)
+    "${CMAKE_SOURCE_DIR}/src/config/CaptureLocations.cpp")
+target_link_libraries(tst_settingsrouter PRIVATE gamehq_config gamehq_paths gamehq_game_identity)
 set_target_properties(tst_settingsrouter PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/settingsrouter")
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/settingsrouter/portable.flag" CONTENT "")
@@ -100,3 +100,8 @@ gamehq_add_test(tst_shutdownwait tst_shutdownwait.cpp)
 add_test(NAME tst_module_contract
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/testing/test_module_contract.py")
 set_tests_properties(tst_module_contract PROPERTIES TIMEOUT 30)
+
+# docs/settings-reference.md matches the keys, defaults and apply policy.
+add_test(NAME tst_settingsreference
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/testing/test_settings_reference.py")
+set_tests_properties(tst_settingsreference PROPERTIES TIMEOUT 30)

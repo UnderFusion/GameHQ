@@ -78,6 +78,8 @@ public:
     // Friendly name of the captured render endpoint, or "game process <pid>"
     // in game mode (diagnostics only).
     QString endpointName() const { return m_endpointName; }
+    // Windows id of the captured output device; empty in game mode.
+    QString endpointId() const { return m_endpointId; }
     unsigned sampleRate() const { return m_sampleRate; }
     unsigned channels() const { return m_channels; }
     // Maximum buffered packet capacity reported by WASAPI, in output frames.
@@ -123,6 +125,7 @@ private:
     std::atomic<bool> m_deviceInvalidated{false};
     std::atomic<bool> m_failed{false};
     QString   m_endpointName;
+    QString   m_endpointId;
 
     // Bounded diagnostics: counters only, never sample content beyond a peak.
     int       m_consecutiveErrors = 0;

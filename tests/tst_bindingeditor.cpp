@@ -129,6 +129,7 @@ private slots:
         m_editor->setControllerProfile({});
         m_editor->setPresetSink(nullptr);
         m_editor->setEditSourceProvider(nullptr);
+        m_editor->setPageOpen(true);
         m_legacyReloads = 0;
     }
 
@@ -396,6 +397,65 @@ private slots:
                                         QStringLiteral("Pad")});
         QVERIFY(m_editor->controllerSpecific());
         QCOMPARE(m_editor->pinnedProfile(), QStringLiteral("gi:new"));
+    }
+
+    // Every pad press reports its controller. The same one again changes
+    // nothing, and with the page closed nothing is read or announced until the
+    // page opens - which then shows the current rows.
+    void pressesDoNotRebuildTheRowsAndTheOpenedPageIsCurrent()
+    {
+        const ControlId::DeviceProfile pad{
+            QStringLiteral("XInput"), QStringLiteral("3537:1004"),
+            ControlId::ControllerFamily::Xbox, QStringLiteral("Xbox-compatible controller")};
+        const ControlId::DeviceProfile other{
+            QStringLiteral("Sony Raw Input"), QStringLiteral("054C:0CE6"),
+            ControlId::ControllerFamily::PlayStation, QStringLiteral("DualSense")};
+        int builds = 0;
+        m_editor->setPresetSink([](const QVector<BindingEditorModel::PresetEdit>&) { return true; });
+        m_editor->setEditSourceProvider([&builds](const QString&, const QString&) {
+            ++builds;
+            return BindingEditorModel::EditSource{};
+        });
+        // What the page's list does: read the rows again whenever they change.
+        QObject page;
+        connect(m_editor, &BindingEditorModel::rowsChanged, &page, [this] { (void)m_editor->rows(); });
+        QSignalSpy rowsSpy(m_editor, &BindingEditorModel::rowsChanged);
+
+        m_editor->setControllerProfile(pad);
+        QCOMPARE(rowsSpy.size(), 1);
+        const int openBuilds = builds;
+        QVERIFY(openBuilds > 0);
+        for (int press = 0; press < 5; ++press)
+            m_editor->setControllerProfile(pad);
+        QCOMPARE(rowsSpy.size(), 1);
+        QCOMPARE(builds, openBuilds);
+
+        m_editor->setPageOpen(false);
+        for (int press = 0; press < 5; ++press) {
+            m_editor->setControllerProfile(other);
+            m_editor->setControllerProfile(pad);
+        }
+        const QString action = QStringLiteral("desktop.favorite");
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("controller"), {}, action, 2, ControlId::genericButton(30),
+             QStringLiteral("press"), 0, false, 1}));
+        m_runtime->reload();
+        m_editor->refreshRows();
+        QCOMPARE(rowsSpy.size(), 1);
+        QCOMPARE(builds, openBuilds);
+
+        m_editor->setPageOpen(true);
+        QCOMPARE(rowsSpy.size(), 2);
+        QCOMPARE(rowFor(*m_editor, action).value(QStringLiteral("secondaryTrigger")).toString(),
+                 QStringLiteral("Button 30"));
+
+        // Nothing changed meanwhile: opening again has nothing to announce.
+        m_editor->setPageOpen(false);
+        m_editor->setPageOpen(true);
+        QCOMPARE(rowsSpy.size(), 2);
+        // The provider captures a local of this case.
+        m_editor->setEditSourceProvider(nullptr);
+        m_editor->setPresetSink(nullptr);
     }
 
     // cpo-c05: while controller-specific editing is on, the edited controller
@@ -821,6 +881,30 @@ private slots:
 
         m_editor->setPersistRow(nullptr);
         m_editor->setHotkeyApply(nullptr);
+    }
+
+    // Help lists these, so they follow the shortcuts in effect.
+    void keyboardShortcutsFollowTheBindings()
+    {
+        const auto shortcut = [this](const char *action) {
+            return m_editor->keyboardShortcuts().value(QLatin1String(action)).toString();
+        };
+        m_editor->setDeviceGroup(QStringLiteral("controller"));
+        QCOMPARE(shortcut("global.toggle_overlay"), QStringLiteral("Ctrl+Shift+G"));
+        QCOMPARE(shortcut("desktop.navigate_up"), QStringLiteral("Up / W"));
+
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.toggle_overlay"), 1,
+             QStringLiteral("Ctrl+Alt+O"), QStringLiteral("press"), 0, false, 1}));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.screenshot"), 1,
+             QString(), QStringLiteral("press"), 0, true, 1}));
+        m_runtime->reload();
+        QCOMPARE(shortcut("global.toggle_overlay"), QStringLiteral("Ctrl+Alt+O"));
+        QVERIFY(!m_editor->keyboardShortcuts().contains(QStringLiteral("global.screenshot")));
+        m_editor->resetAllBindings();
+        QCOMPARE(shortcut("global.toggle_overlay"), QStringLiteral("Ctrl+Shift+G"));
+        QCOMPARE(shortcut("global.screenshot"), QStringLiteral("Ctrl+Shift+S"));
     }
 
     void controllerBindingsSkipTheHotkeyLayer()

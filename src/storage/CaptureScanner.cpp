@@ -1,6 +1,9 @@
 #include "storage/CaptureScanner.h"
 #include "core/ShutdownWait.h"
+#include "core/MainThreadScope.h"
 #include "storage/CaptureDatabase.h"
+#include "storage/PathScope.h"
+#include "storage/ThumbnailGate.h"
 #include "storage/ThumbnailService.h"
 #include "config/CaptureLocations.h"
 #include "config/Paths.h"
@@ -30,6 +33,25 @@ QString typeForSuffix(const QString& suffix)
         return QStringLiteral("video");
     return {};
 }
+
+// A capture still being written ("clip.mp4.part"); its rename is what counts.
+bool isUnfinishedCapture(const QString& path)
+{
+    return path.endsWith(QLatin1String(".part"), Qt::CaseInsensitive)
+        && !typeForSuffix(QFileInfo(path.chopped(5)).suffix().toLower()).isEmpty();
+}
+
+// A walk from the root skips hidden folders and linked ones, so a path reported
+// from inside one ($RECYCLE.BIN on a watched drive) is none of the library's.
+bool reachableFrom(const QString& root, const QString& path)
+{
+    for (QString at = path; at.size() > root.size(); at = QFileInfo(at).path()) {
+        const QFileInfo info(at);
+        if (info.isHidden() || (info.isSymLink() && info.isDir()))
+            return false;
+    }
+    return true;
+}
 } // namespace
 
 CaptureScanner::CaptureScanner(CaptureDatabase* db, CaptureLocations* locations,
@@ -38,8 +60,10 @@ CaptureScanner::CaptureScanner(CaptureDatabase* db, CaptureLocations* locations,
     , m_db(db)
     , m_locations(locations)
     , m_thumbnailsDir(std::move(thumbnailsDir))
+    , m_thumbnailGate(std::make_shared<ThumbnailGate>())
 {
     m_pool.setMaxThreadCount(1);
+    m_pool.setObjectName(QStringLiteral("GameHQ library scan"));
 }
 
 CaptureScanner::~CaptureScanner()
@@ -58,7 +82,7 @@ bool underAnyRoot(const QString& storedKey, const QStringList& scope)
         return true;
     const QString resolved = QDir::cleanPath(Paths::fromStoredPath(storedKey));
     return std::any_of(scope.cbegin(), scope.cend(), [&](const QString& root) {
-        return resolved.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive);
+        return PathScope::contains(root, resolved);
     });
 }
 
@@ -96,6 +120,33 @@ QVector<CaptureScanner::Root> CaptureScanner::roots() const
     return out;
 }
 
+QVector<CaptureScanner::Target> CaptureScanner::wholeRoots(const QVector<Root>& roots)
+{
+    QVector<Target> targets;
+    for (const Root& root : roots)
+        targets.append({ root.path, root.path });
+    return targets;
+}
+
+QVector<CaptureScanner::Target> CaptureScanner::targetsFor(const QStringList& paths,
+                                                           const QVector<Root>& roots)
+{
+    QVector<Target> targets;
+    for (const QString& path : paths) {
+        if (isUnfinishedCapture(path))
+            continue;
+        // Same precedence as a full scan: the first root holding it names it.
+        for (const Root& root : roots) {
+            if (!PathScope::contains(root.path, path))
+                continue;
+            const bool whole = path.size() == root.path.size();
+            targets.append({ root.path, whole ? root.path : path });
+            break;
+        }
+    }
+    return targets;
+}
+
 int CaptureScanner::scanAll()
 {
     if (m_importCleanupRunning || m_pendingImportCleanup) {
@@ -104,7 +155,8 @@ int CaptureScanner::scanAll()
     }
     // One snapshot of the captures table up front; the walk below then diffs
     // against memory instead of issuing two queries per file on disk.
-    const WalkResult result = walk(roots(), m_db->captureIndex(), 0, m_thumbnailsDir);
+    const WalkResult result = walk(wholeRoots(roots()), m_db->captureIndex(), 0,
+                                   m_thumbnailsDir, *m_thumbnailGate);
     Delta delta;
     apply(result, {}, delta);
     qInfo() << "Scan: finished," << delta.added << "new capture(s),"
@@ -122,39 +174,33 @@ void CaptureScanner::scanAllAsync()
     startPass(true, {}, 0);
 }
 
-void CaptureScanner::reconcileAsync(const QStringList& rootPaths, qint64 settleMs)
+void CaptureScanner::reconcileAsync(const QStringList& paths, qint64 settleMs)
 {
-    if (rootPaths.isEmpty())
+    if (paths.isEmpty())
         return;
     if (m_asyncRunning || m_importCleanupRunning || m_pendingImportCleanup) {
-        // Bounded: one merged root set, never a queue of passes.
-        for (const QString& root : rootPaths) {
-            if (!m_reconcileQueued.contains(root, Qt::CaseInsensitive))
-                m_reconcileQueued.append(root);
+        // Bounded: one merged path set, never a queue of passes.
+        for (const QString& path : paths) {
+            if (!m_reconcileQueued.contains(path, Qt::CaseInsensitive))
+                m_reconcileQueued.append(path);
         }
         m_reconcileQueuedSettleMs = qMax(m_reconcileQueuedSettleMs, settleMs);
         return;
     }
-    startPass(false, rootPaths, settleMs);
+    startPass(false, paths, settleMs);
 }
 
-void CaptureScanner::startPass(bool full, const QStringList& rootPaths, qint64 settleMs)
+void CaptureScanner::startPass(bool full, const QStringList& paths, qint64 settleMs)
 {
     const QVector<Root> current = roots();
-    QVector<Root> walkRoots;
+    const QVector<Target> targets = full ? wholeRoots(current) : targetsFor(paths, current);
     QStringList scope;
-    if (full) {
-        walkRoots = current;
-    } else {
-        for (const Root& root : current) {
-            if (!rootPaths.contains(root.path, Qt::CaseInsensitive))
-                continue;
-            walkRoots.append(root);
-            scope.append(root.path);
-        }
+    if (!full) {
+        for (const Target& target : targets)
+            scope.append(target.path);
         if (scope.isEmpty()) {
-            // None of them is a capture root any more: nothing to reconcile.
-            emit foldersReconciled(rootPaths, Delta{});
+            // None of them is in a capture root any more: nothing to reconcile.
+            emit foldersReconciled(paths, Delta{});
             startQueuedPass();
             return;
         }
@@ -163,9 +209,11 @@ void CaptureScanner::startPass(bool full, const QStringList& rootPaths, qint64 s
     // Immutable inputs for the worker; the database stays on this thread.
     const QHash<QString, CaptureIndexEntry> index = m_db->captureIndex();
     const QString thumbnailsDir = m_thumbnailsDir;
+    const std::shared_ptr<ThumbnailGate> gate = m_thumbnailGate;
     const std::shared_ptr<std::atomic_bool> cancel = m_cancel;
-    m_pool.start([this, full, current, walkRoots, scope, index, settleMs, thumbnailsDir, cancel] {
-        const WalkResult result = walk(walkRoots, index, settleMs, thumbnailsDir, scope, cancel.get());
+    m_pool.start([this, full, current, targets, scope, index, settleMs, thumbnailsDir, gate, cancel] {
+        const WalkResult result = walk(targets, index, settleMs, thumbnailsDir, *gate, scope,
+                                       cancel.get());
         if (result.cancelled)
             return;
         // Queued onto this object's thread; dropped if it is gone by then.
@@ -191,6 +239,7 @@ void CaptureScanner::finishPass(bool full, const QVector<Root>& walkedRoots,
 // folder of thousands of new files never holds the GUI thread for long.
 void CaptureScanner::continueApply(const std::shared_ptr<ApplyJob>& job)
 {
+    const MainThreadScope scope("library scan results");
     if (!sameRoots(job->walkedRoots, roots())) {
         // A folder was added, removed or retyped while this pass ran: what is
         // left of it describes a configuration that is gone.
@@ -238,9 +287,9 @@ void CaptureScanner::startQueuedPass()
         return;
     }
     if (!m_reconcileQueued.isEmpty()) {
-        const QStringList rootPaths = std::exchange(m_reconcileQueued, {});
+        const QStringList paths = std::exchange(m_reconcileQueued, {});
         const qint64 settleMs = std::exchange(m_reconcileQueuedSettleMs, 0);
-        startPass(false, rootPaths, settleMs);
+        startPass(false, paths, settleMs);
     }
 }
 
@@ -278,26 +327,21 @@ void CaptureScanner::startImportCleanup()
     work();
 }
 
-CaptureScanner::Delta CaptureScanner::reconcile(const QStringList& rootPaths, qint64 settleMs)
+CaptureScanner::Delta CaptureScanner::reconcile(const QStringList& paths, qint64 settleMs)
 {
     Delta delta;
     if (m_importCleanupRunning || m_pendingImportCleanup) {
-        reconcileAsync(rootPaths, settleMs);
+        reconcileAsync(paths, settleMs);
         return delta;
     }
-    if (rootPaths.isEmpty())
-        return delta;
-    QVector<Root> scoped;
+    const QVector<Target> targets = targetsFor(paths, roots());
     QStringList scope;
-    for (const Root& root : roots()) {
-        if (!rootPaths.contains(root.path, Qt::CaseInsensitive))
-            continue;
-        scoped.append(root);
-        scope.append(root.path);
-    }
+    for (const Target& target : targets)
+        scope.append(target.path);
     if (scope.isEmpty())
         return delta;
-    const WalkResult result = walk(scoped, m_db->captureIndex(), settleMs, m_thumbnailsDir, scope);
+    const WalkResult result = walk(targets, m_db->captureIndex(), settleMs, m_thumbnailsDir,
+                                   *m_thumbnailGate, scope);
     delta.deferred = result.deferred;
     apply(result, scope, delta);
     if (delta.changed()) {
@@ -324,10 +368,10 @@ void CaptureScanner::refreshMissing(const WalkResult& result, Delta& delta)
     delta.restored += m_db->setCapturesMissing(nowPresent, false);
 }
 
-CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Root>& roots,
+CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Target>& targets,
                                                 const QHash<QString, CaptureIndexEntry>& index,
                                                 qint64 settleMs, const QString& thumbnailsDir,
-                                                const QStringList& scope,
+                                                ThumbnailGate& gate, const QStringList& scope,
                                                 const std::atomic_bool* cancel)
 {
     WalkResult result;
@@ -338,60 +382,117 @@ CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Root>& roots,
         }
         return false;
     };
+    const auto makeThumbnail = [&](const QString& path, const QString& type) {
+        return gate.runOnce(path, type, [&] {
+            return ThumbnailService::ensureThumbnail(path, type, thumbnailsDir);
+        });
+    };
+    const auto repairThumbnail = [&](const QString& path, const QString& type) {
+        const QString thumb = makeThumbnail(path, type);
+        if (!thumb.isEmpty())
+            result.thumbnailFixes.append({ path, thumb });
+    };
+    // Windows ignores letter case, so a folder renamed from Foo to foo holds
+    // the captures already listed under Foo. Built once a path is not known in
+    // its exact spelling; a live row wins over a tombstone.
+    QHash<QString, QString> keyByFoldedPath;
+    const auto findKnown = [&](const QString& key) {
+        const auto exact = index.constFind(key);
+        if (exact != index.constEnd())
+            return exact;
+        if (keyByFoldedPath.isEmpty()) {
+            keyByFoldedPath.reserve(index.size());
+            for (auto it = index.cbegin(); it != index.cend(); ++it) {
+                QString& entry = keyByFoldedPath[it.key().toCaseFolded()];
+                if (entry.isNull() || !it->deleted)
+                    entry = it.key();
+            }
+        }
+        const auto folded = keyByFoldedPath.constFind(key.toCaseFolded());
+        return folded != keyByFoldedPath.cend() ? index.constFind(*folded) : index.constEnd();
+    };
     QSet<QString> foundKeys;   // a path reachable from two roots is found once
     const QDateTime settledBefore = QDateTime::currentDateTimeUtc().addMSecs(-settleMs);
-    for (const Root& root : roots) {
-        if (root.path.isEmpty() || !QDir(root.path).exists())
+    const auto visit = [&](const QString& rootPath, const QString& path) {
+        const QFileInfo info(path);
+        const QString type = typeForSuffix(info.suffix().toLower());
+        if (type.isEmpty())
+            return;
+
+        const QString key = CaptureDatabase::storedPathKey(path);
+        const auto known = findKnown(key);
+        if (known != index.constEnd()) {
+            result.seen.insert(known.key());
+            // The row keeps its spelling, and its thumbnail is named after it.
+            const QString listed = known.key() == key ? path : Paths::fromStoredPath(known.key());
+            if (!known->deleted
+                && !ThumbnailService::isCurrentThumbnail(known->thumbnailPath, listed, type))
+                repairThumbnail(listed, type);
+            return;
+        }
+        if (foundKeys.contains(key.toCaseFolded()))
+            return;
+
+        if (settleMs > 0 && info.lastModified().toUTC() > settledBefore) {
+            result.deferred = true;
+            return;
+        }
+
+        FoundCapture capture;
+        capture.path = path;
+        capture.key = key;
+        capture.type = type;
+        capture.game = GameIdentity::inferFromPath(rootPath, path);
+        capture.createdAt =
+            info.birthTime().isValid() ? info.birthTime().toUTC().toString(Qt::ISODate)
+                                       : info.lastModified().toUTC().toString(Qt::ISODate);
+        // Location alone is not evidence that GameHQ produced this file.
+        capture.source = QStringLiteral("Imported");
+        capture.thumbnail = makeThumbnail(path, type);
+        foundKeys.insert(key.toCaseFolded());
+        result.found.append(capture);
+    };
+    QStringList touchedRoots;
+    for (const Target& target : targets) {
+        if (target.root.isEmpty())
             continue;
-        QDirIterator it(root.path, QDir::Files, QDirIterator::Subdirectories);
+        const QFileInfo info(target.path);
+        if (!info.exists() || !reachableFrom(target.root, target.path))
+            continue;
+        if (!touchedRoots.contains(target.root))
+            touchedRoots.append(target.root);
+        if (!info.isDir()) {
+            if (cancelled())
+                return result;
+            visit(target.root, target.path);
+            continue;
+        }
+        QDirIterator it(target.path, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             if (cancelled())
                 return result;
-            const QString path = QDir::cleanPath(it.next());
-            const QFileInfo info(path);
-            const QString type = typeForSuffix(info.suffix().toLower());
-            if (type.isEmpty())
-                continue;
-
-            const QString key = CaptureDatabase::storedPathKey(path);
-            result.seen.insert(key);
-            const auto known = index.constFind(key);
-            if (known != index.constEnd()) {
-                if (!known->deleted && !ThumbnailService::isCurrentThumbnail(known->thumbnailPath, path, type)) {
-                    const QString thumb = ThumbnailService::ensureThumbnail(path, type, thumbnailsDir);
-                    if (!thumb.isEmpty())
-                        result.thumbnailFixes.append({ path, thumb });
-                }
-                continue;
-            }
-            if (foundKeys.contains(key))
-                continue;
-
-            if (settleMs > 0 && info.lastModified().toUTC() > settledBefore) {
-                result.deferred = true;
-                continue;
-            }
-
-            FoundCapture capture;
-            capture.path = path;
-            capture.key = key;
-            capture.type = type;
-            capture.game = GameIdentity::inferFromPath(root.path, path);
-            capture.createdAt =
-                info.birthTime().isValid() ? info.birthTime().toUTC().toString(Qt::ISODate)
-                                           : info.lastModified().toUTC().toString(Qt::ISODate);
-            // Location alone is not evidence that GameHQ produced this file.
-            capture.source = QStringLiteral("Imported");
-            capture.thumbnail = ThumbnailService::ensureThumbnail(path, type, thumbnailsDir);
-            foundKeys.insert(key);
-            result.found.append(capture);
+            visit(target.root, QDir::cleanPath(it.next()));
         }
     }
     // The existence checks refreshMissing() needs for rows the walk did not
     // see; an offline drive can stall each one, so not on the caller's thread.
     for (auto it = index.cbegin(); it != index.cend(); ++it) {
-        if (it->deleted || result.seen.contains(it.key()) || !underAnyRoot(it.key(), scope))
+        if (it->deleted || result.seen.contains(it.key()))
             continue;
+        if (!underAnyRoot(it.key(), scope)) {
+            // Outside the changed paths, but writes are not reported: a clip
+            // another recorder has finished meanwhile gets its preview here.
+            if (it->thumbnailPath.isEmpty() && !touchedRoots.isEmpty()
+                && underAnyRoot(it.key(), touchedRoots)) {
+                if (cancelled())
+                    return result;
+                const QString path = Paths::fromStoredPath(it.key());
+                const QString type = typeForSuffix(QFileInfo(path).suffix().toLower());
+                if (!type.isEmpty() && QFileInfo::exists(path))
+                    repairThumbnail(path, type);
+            }
+            continue;
+        }
         if (cancelled())
             return result;
         result.statted.insert(it.key());

@@ -11,6 +11,8 @@ private Q_SLOTS:
     void acceptsPackagedInstalledAndPortableLayouts_data();
     void acceptsPackagedInstalledAndPortableLayouts();
     void rejectsIncompleteLayoutAndActiveTransaction();
+    void retiresOnlyACompletedUpdate_data();
+    void retiresOnlyACompletedUpdate();
 };
 
 void UpdatePreflightTest::acceptsPackagedInstalledAndPortableLayouts_data()
@@ -56,10 +58,56 @@ void UpdatePreflightTest::rejectsIncompleteLayoutAndActiveTransaction()
     QVERIFY(touch(QDir(dir.path()).filePath(QStringLiteral("GameHQ.exe"))));
     QVERIFY(touch(QDir(dir.path()).filePath(QStringLiteral("GameHQUpdater.exe"))));
     QVERIFY(touch(QDir(dir.path()).filePath(QStringLiteral("app/GameHQ.exe"))));
-    QDir().mkpath(QDir(dir.path()).filePath(QStringLiteral(".update")));
+    const QDir update(dir.filePath(QStringLiteral(".update")));
+    for (const auto& orphan : {QStringLiteral("backup"), QStringLiteral("data-snapshot")}) {
+        QVERIFY(update.mkpath(orphan));
+        QVERIFY(!UpdatePreflight::check(dir.path(), 1024, error));
+        QVERIFY(error.contains(QStringLiteral("previous update")));
+        QVERIFY(update.rmdir(orphan));
+    }
     QVERIFY(touch(QDir(dir.path()).filePath(QStringLiteral(".update/transaction.phase"))));
     QVERIFY(!UpdatePreflight::check(dir.path(), 1024, error));
     QVERIFY(error.contains(QStringLiteral("previous update")));
+}
+
+void UpdatePreflightTest::retiresOnlyACompletedUpdate_data()
+{
+    QTest::addColumn<QByteArray>("phase");
+    QTest::addColumn<bool>("completed");
+    QTest::newRow("healthy") << QByteArray("healthy") << true;
+    QTest::newRow("rolled-back") << QByteArray("rolled_back") << true;
+    // These still need the backup and the data snapshot.
+    QTest::newRow("swapped") << QByteArray("swapped") << false;
+    QTest::newRow("validating") << QByteArray("validating") << false;
+    QTest::newRow("unknown") << QByteArray("something-newer") << false;
+}
+
+void UpdatePreflightTest::retiresOnlyACompletedUpdate()
+{
+    QFETCH(QByteArray, phase);
+    QFETCH(bool, completed);
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-preflight-retire-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const auto write = [&dir](const QString &name, const QByteArray &bytes) {
+        QDir().mkpath(QFileInfo(dir.filePath(name)).absolutePath());
+        QFile file(dir.filePath(name));
+        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+    };
+    for (const QString &name : { QStringLiteral("GameHQ.exe"), QStringLiteral("GameHQUpdater.exe"),
+                                 QStringLiteral("app/GameHQ.exe") })
+        QVERIFY(write(name, "program"));
+    const QStringList leftovers = { QStringLiteral(".update/swap.manifest"),
+        QStringLiteral(".update/backup/GameHQ.exe"),
+        QStringLiteral(".update/data-snapshot/snapshot.manifest") };
+    for (const QString &name : leftovers)
+        QVERIFY(write(name, "previous"));
+    QVERIFY(write(QStringLiteral(".update/transaction.phase"), phase + '\n'));
+
+    UpdatePreflight::retireCompletedUpdate(dir.path());
+    QString error;
+    QCOMPARE(UpdatePreflight::check(dir.path(), 1024, error), completed);
+    for (const QString &name : leftovers)
+        QCOMPARE(QFileInfo::exists(dir.filePath(name)), !completed);
 }
 
 QTEST_GUILESS_MAIN(UpdatePreflightTest)

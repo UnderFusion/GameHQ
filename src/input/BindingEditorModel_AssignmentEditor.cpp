@@ -32,7 +32,7 @@ QString BindingEditorModel::controlLabel(const QString& controlId) const
     if (controlId.isEmpty())
         return {};
     if (m_deviceGroup == QLatin1String("controller"))
-        return ControlId::label(controlId, m_controllerFamily);
+        return ControlId::label(controlId, m_controller.family);
     if (controlId == QLatin1String("mouse.button4")) return QStringLiteral("Mouse Back");
     if (controlId == QLatin1String("mouse.button5")) return QStringLiteral("Mouse Forward");
     if (controlId == QLatin1String("mouse.middle"))  return QStringLiteral("Middle Mouse");

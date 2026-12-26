@@ -42,6 +42,8 @@ Item {
     }
 
     Rectangle {
+        Accessible.role: Accessible.PopupMenu
+        Accessible.name: menuTitle.text
         anchors.centerIn: parent
         width: 320
         height: menuColumn.implicitHeight + Theme.s24 * 2
@@ -60,6 +62,7 @@ Item {
             spacing: Theme.s8
 
             Text {
+                id: menuTitle
             //% "Capture actions"
             text: qsTrId("gamehq.overlay.capture_actions")
                 color: Theme.text
@@ -71,6 +74,10 @@ Item {
             Repeater {
                 model: root.entries
                 delegate: Rectangle {
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: modelData.label
+                    Accessible.focused: root.currentIndex === index
+                    Accessible.onPressAction: root.actionConfirmed(modelData.id)
                     width: menuColumn.width
                     height: 40
                     radius: Theme.radiusS

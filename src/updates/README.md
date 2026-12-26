@@ -12,7 +12,9 @@ In-app update discovery, download and hand-off to `GameHQUpdater`.
 - `ReleaseNotes` and `RemoteReleaseNotes` — bundled and remote notes for presentation.
 
 ## Threading
-GUI thread (`QNetworkAccessManager`); the helper is a separate process.
+GUI thread (`QNetworkAccessManager`). Hashing, the installation check, the
+transaction and the wait for the helper run on one worker (`UpdateFileWork`);
+the helper is a separate process.
 
 ## Dependencies
 `localization/`, `core/` and `security/`.

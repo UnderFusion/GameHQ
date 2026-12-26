@@ -1,6 +1,7 @@
 #include "config/PortableProfileImporter.h"
 #include "config/ConfigKeys.h"
 #include "config/PortableProfileDestination.h"
+#include "core/DatabaseSchema.h"
 #include <QDebug>
 #include <QDirIterator>
 #include "security/ReleaseTrust.h"
@@ -38,8 +39,6 @@ QString databaseOperationError(const QString &detail)
         QT_TRID_NOOP("gamehq.error.portable_import.database_operation_failed"),
         "A portable-profile database operation failed: %1").arg(detail);
 }
-
-constexpr int SupportedSchemaVersion = 3;
 
 QString normalizedAbsolute(const QString& path)
 {
@@ -227,7 +226,8 @@ bool writeTransaction(const QString& path, const QString& phase,
     }, error);
 }
 
-bool recoverInterruptedTransaction(const QString& destinationRoot, QString& error)
+bool recoverInterruptedTransaction(const QString& destinationRoot,
+                                   PortableProfileImporter::Result& result, QString& error)
 {
     const QString transactionPath = transactionPathFor(destinationRoot);
     if (!QFileInfo::exists(transactionPath))
@@ -281,7 +281,25 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
     const bool destinationExists = QFileInfo::exists(destinationRoot);
     const bool backupExists = QFileInfo::exists(backupRoot);
 
-    if (phase == QStringLiteral("published")) {
+    // The directory rename can succeed just before the journal update. Only
+    // the evidence from this exact stage identifies the published profile.
+    // Never delete a destination that someone recreated after the backup.
+    if (destinationExists && !QFileInfo::exists(stageRoot) && phase != QStringLiteral("published")) {
+        QFile evidenceFile(QDir(destinationRoot).filePath(QStringLiteral("import-evidence.json")));
+        if (evidenceFile.open(QIODevice::ReadOnly)) {
+            const auto evidence = QJsonDocument::fromJson(evidenceFile.readAll()).object();
+            if (evidence.value(QStringLiteral("stageName")).toString() == stageName) {
+                if (!writeTransaction(transactionPath, QStringLiteral("published"), stageName, backupName, error))
+                    return false;
+                result.evidencePath = evidenceFile.fileName();
+                result.captures = evidence.value(QStringLiteral("captures")).toInt();
+                result.games = evidence.value(QStringLiteral("games")).toInt();
+                result.watchedFolders = evidence.value(QStringLiteral("watchedFolders")).toInt();
+                result.copiedSounds = evidence.value(QStringLiteral("copiedSounds")).toInt();
+            }
+        }
+    }
+    if (phase == QStringLiteral("published") || !result.evidencePath.isEmpty()) {
         if (!destinationExists) {
             error = NativeText::get(
                 //: Portable-profile import recovery failure.
@@ -293,9 +311,7 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
         if (!removeTree(backupRoot, error) || !removeTree(stageRoot, error))
             return false;
     } else if (backupExists) {
-        if (destinationExists && !removeTree(destinationRoot, error))
-            return false;
-        if (!QDir().rename(backupRoot, destinationRoot)) {
+        if (destinationExists || !QDir().rename(backupRoot, destinationRoot)) {
             error = NativeText::get(
                 //: Portable-profile import recovery failure.
                 //% "The interrupted portable import could not restore its destination backup."
@@ -645,7 +661,7 @@ bool rewriteDatabase(const QString& databasePath, const QString& sourceRoot,
                     //% "The portable database schema cannot be read."
                     QT_TRID_NOOP("gamehq.error.portable_import.database_schema_read_failed"),
                     "The portable database schema cannot be read.");
-            } else if (query.value(0).toInt() < 1 || query.value(0).toInt() > SupportedSchemaVersion) {
+            } else if (query.value(0).toInt() < 1 || query.value(0).toInt() > database_schema::kCurrentVersion) {
                 error = NativeText::get(
                     //: Portable-profile import database validation failure.
                     //% "The portable database schema is unsupported."
@@ -833,8 +849,11 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
             "Source and destination profiles must be separate.");
         return false;
     }
-    if (!recoverInterruptedTransaction(destinationRoot, error)
-        || !destinationIsEmpty(destinationRoot, error))
+    if (!recoverInterruptedTransaction(destinationRoot, result, error))
+        return false;
+    if (!result.evidencePath.isEmpty())
+        return true;
+    if (!destinationIsEmpty(destinationRoot, error))
         return false;
 
     const QString sourceConfig = sourceRoot + QStringLiteral("/gamehq-data/config.json");
@@ -932,6 +951,7 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
 
     QJsonObject evidence {
         { QStringLiteral("schemaVersion"), 1 },
+        { QStringLiteral("stageName"), stageName },
         { QStringLiteral("completedAtUtc"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate) },
         { QStringLiteral("sourceProfileUnchanged"), true },
         { QStringLiteral("captures"), result.captures },

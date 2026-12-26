@@ -41,6 +41,7 @@ public:
     AccountAccess accountAccess() const override { return AccountAccess::FullAccountSession; }
     QString privacyNotice() const override;
     void disconnectAccount() override;
+    int targetsTimeoutMs() const override;
     int jobTimeoutMs() const override { return 10 * 60 * 1000; }
 
     void requestTargets(const QString& queryId, const Request& request,

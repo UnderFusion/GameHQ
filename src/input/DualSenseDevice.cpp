@@ -1,5 +1,6 @@
 #include "input/SonyHidReaderPolicy.h"
 #include "core/ShutdownWait.h"
+#include "core/MainThreadScope.h"
 #include "input/DualSenseDevice.h"
 #include "input/DualSenseDeviceInternal.h"
 
@@ -95,6 +96,7 @@ DualSenseDevice::DualSenseDevice(RawInputApi* api, QObject* parent)
 {
     m_clock.start();
     m_pnpScanPool->setMaxThreadCount(1);
+    m_pnpScanPool->setObjectName(QStringLiteral("GameHQ Sony scan"));
 
     m_disconnectTimer->setSingleShot(true);
     m_disconnectTimer->setInterval(kDisconnectDebounceMs);
@@ -265,6 +267,7 @@ void DualSenseDevice::dropRawHidState(void* handle)
     const QString identity = m_ignoredHandles.value(handle);
     if (identity.isEmpty())
         return;
+    emit rawHidInterrupted(identity);
     auto& fallback = ModernInput::SelectiveRawHidFallback::instance();
     for (const quint32 usage : held) {
         const QString control = fallback.observeUsage(
@@ -440,16 +443,16 @@ void DualSenseDevice::removeDevice(void* handle)
 
     const int layout = it->layout;
     const bool wasActive = (handle == m_activeHandle);
+    if (wasActive)
+        dropActivePad();
     stopHidReader(handle, it.value(), "endpoint removed");
     m_devices.erase(it);
     m_rates.forget(handle);
     qInfo() << "Gamepad:" << padName(layout) << "removed"
             << "(" << m_devices.size() << "Sony/DS4 device(s) left)";
 
-    if (wasActive) {
-        m_activeHandle = nullptr;
+    if (wasActive)
         failoverOrScheduleDisconnect();
-    }
 }
 
 // Full-list sync, debounced behind device-change bursts: tracks any supported
@@ -458,6 +461,7 @@ void DualSenseDevice::removeDevice(void* handle)
 // recreating its virtual pad).
 void DualSenseDevice::reconcileDevices()
 {
+    const MainThreadScope scope("Sony device check");
     QSet<void*> present;
     QSet<QString> rawPathsLower;   // every HID interface Raw Input can see
 
@@ -493,7 +497,7 @@ void DualSenseDevice::reconcileDevices()
         qInfo() << "Gamepad:" << padName(it->layout)
                 << "pruned (no longer enumerated by Windows)";
         if (it.key() == m_activeHandle) {
-            m_activeHandle = nullptr;
+            dropActivePad();
             lostActive = true;
         }
         stopHidReader(it.key(), it.value(), "endpoint pruned");
@@ -592,10 +596,28 @@ void DualSenseDevice::rescan()
     m_reconcileTimer->start();
 }
 
+void DualSenseDevice::cancelHeldControls()
+{
+    if (!m_emittedButtons)
+        return;
+    emit inputInterrupted(profile().fingerprint);
+    emitEdges(0);
+}
+
+// A pad often blinks out for a moment (re-enumeration). What it held when it
+// went is cancelled, so the same hold must not look like a new press if the
+// pad is back before the disconnect debounce ends.
+void DualSenseDevice::dropActivePad()
+{
+    m_heldOver |= m_emittedButtons;
+    cancelHeldControls();
+    m_activeHandle = nullptr;
+}
+
 // The active pad is gone. If another tracked pad has streamed reports
-// recently, promote it right away (its held buttons become the new emitted
-// state, releasing anything else). Otherwise arm the disconnect debounce and
-// let a late report or reconnect cancel it.
+// recently, promote it right away; buttons it already holds are not new
+// presses (it may mirror the lost pad). Otherwise arm the disconnect debounce
+// and let a late report or reconnect cancel it.
 void DualSenseDevice::failoverOrScheduleDisconnect()
 {
     const qint64 now = m_clock.elapsed();
@@ -615,7 +637,7 @@ void DualSenseDevice::failoverOrScheduleDisconnect()
         const DeviceState& st = m_devices[best];
         m_activeHandle = best;
         qInfo() << "Gamepad: failing over to" << padName(st.layout);
-        emitEdges(st.buttons);
+        m_heldOver = st.buttons;
         return;
     }
 
@@ -630,7 +652,7 @@ void DualSenseDevice::finishDisconnect()
         return;
 
     qInfo() << "Gamepad: Sony/DS4 controller disconnected after debounce";
-    emitEdges(0);
+    m_heldOver = 0;
     m_connectedState = false;
     emit connected(false);
 }

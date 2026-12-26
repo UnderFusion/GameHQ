@@ -57,12 +57,12 @@ class TestSegmentRecorder : public QObject
 
     static void restore(SegmentRecorder& recorder, const QString& dir, int keep)
     {
-        recorder.m_cacheDir = dir;
-        recorder.m_keepSegments = keep;
+        recorder.m_ring.m_cacheDir = dir;
+        recorder.m_ring.m_keepSegments = keep;
         // The fixtures are placeholders, not media: these tests are about
         // leases and trimming, so every file counts as a readable segment.
-        recorder.m_segmentProbe = [](const QString&) { return true; };
-        recorder.restoreRing(); // the same disk restore/prune used by begin()
+        recorder.m_ring.m_segmentProbe = [](const QString&) { return true; };
+        recorder.m_ring.restore(); // the same disk restore/prune used by begin()
     }
 
     struct VideoFixture {
@@ -949,9 +949,10 @@ private:
     };
 
     // Same device flags as FramePumpPipeline (default adapter, BGRA support).
-    static bool makeHwVideo(HwVideo& v, unsigned w, unsigned h)
+    static bool makeHwVideo(HwVideo& v, unsigned w, unsigned h,
+                            D3D_DRIVER_TYPE driver = D3D_DRIVER_TYPE_HARDWARE)
     {
-        if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+        if (FAILED(D3D11CreateDevice(nullptr, driver, nullptr,
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION,
                 v.device.GetAddressOf(), nullptr, v.context.GetAddressOf())))
             return false;
@@ -997,6 +998,20 @@ private:
         LONGLONG firstTime = -1;
         bool monotonic = true;
     };
+
+    // Synthetic frames arrive far faster than real time and no longer wait for
+    // the GPU one by one: give the encoder's bounded queue time to empty.
+    static void paceEncoder(const SegmentRecorder& recorder)
+    {
+        HwH264Encoder* const encoder = recorder.m_reusedVideo.encoder();
+        while (encoder && encoder->framesInFlight() > encoder->queueLimit() / 2) {
+            QTest::qSleep(2);
+            std::vector<IMFSample*> done;
+            encoder->takeOutput(done);
+            SegmentRecorder& owner = const_cast<SegmentRecorder&>(recorder);
+            owner.m_reusedVideo.store(done, owner);
+        }
+    }
 
     // Reads the compressed video samples of one file: count, IDR at the start,
     // start time and strictly increasing timestamps.
@@ -1121,6 +1136,7 @@ private slots:
             const qint64 t = 10000000LL + frame * 10000000LL / 30;
             drawFrame(video, frame);
             recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), t);
+            paceEncoder(recorder);
             for (unsigned i = 0; i < audioFrames; ++i) {
                 const double s = (frame * audioFrames + i) / 48000.0;
                 audio[i * 2] = audio[i * 2 + 1] = float(0.3 * std::sin(6.283185307 * 440.0 * s));
@@ -1190,8 +1206,8 @@ private slots:
             }
         };
         write(45);                                  // segment 0 closed, segment 1 half full
-        QVERIFY(recorder.reusesEncoder() && recorder.m_encoder);
-        recorder.m_encoder->injectFailure();        // the encoder rejects the next frame
+        QVERIFY(recorder.reusesEncoder() && recorder.m_reusedVideo.encoder());
+        recorder.m_reusedVideo.encoder()->injectFailure();        // the encoder rejects the next frame
         write(1);
         QVERIFY(!recorder.reusesEncoder());
         QVERIFY(recorder.isActive());
@@ -1292,6 +1308,7 @@ private:
                 drawFrame(video, frame);
                 recorder->writeFrame(tex ? tex : video.texture.Get(), video.device.Get(),
                                      video.context.Get(), frame * 10000000LL / 30);
+                paceEncoder(*recorder);
             }
         }
     };
@@ -1341,7 +1358,7 @@ private slots:
             QSKIP(qPrintable(why));
         const auto finish = qScopeGuard([&] { stopSession(s); });
         s.write(45);                                  // segment 0 closed, segment 1 in flight
-        const QString earlier = s.recorder->m_segments.value(0);
+        const QString earlier = s.recorder->m_ring.m_segments.value(0);
         QVERIFY(!earlier.isEmpty());
         // A frame the video processor cannot read (no render-target binding),
         // like a lost or foreign device surface: conversion fails mid-recording.
@@ -1372,10 +1389,10 @@ private slots:
             QSKIP(qPrintable(why));
         const auto finish = qScopeGuard([&] { stopSession(s); });
         s.write(45);
-        const QString earlier = s.recorder->m_segments.value(0);
+        const QString earlier = s.recorder->m_ring.m_segments.value(0);
         const QString inFlight = s.recorder->m_curPath;
         QVERIFY(!earlier.isEmpty() && !inFlight.isEmpty());
-        s.recorder->m_encoder->injectDrainFailure();   // the encoder stalls at the next boundary
+        s.recorder->m_reusedVideo.encoder()->injectDrainFailure();   // the encoder stalls at the next boundary
         s.write(30);
         QVERIFY(!s.recorder->reusesEncoder());
         QVERIFY(s.recorder->isActive());
@@ -1431,6 +1448,232 @@ private slots:
         QCOMPARE(track.frames, 20);
         QVERIFY(track.firstIsKey && track.monotonic);
         s.recorder.reset();                            // destructor after end() is a no-op
+    }
+
+    void oddWindowRecordsAStraightPicture_data()
+    {
+        QTest::addColumn<bool>("reuse");
+        QTest::addColumn<bool>("hardware");
+        QTest::addColumn<int>("w");
+        QTest::addColumn<int>("h");
+        QTest::newRow("reused-encoder") << true << true << 1280 << 720;
+        QTest::newRow("reused-encoder-scaled") << true << true << 640 << 360;
+        QTest::newRow("full-size-readback") << false << true << 1280 << 720;
+        QTest::newRow("gpu-scale") << false << true << 640 << 360;
+        QTest::newRow("cpu-scale") << false << false << 640 << 360;
+    }
+
+    void oddWindowRecordsAStraightPicture()
+    {
+        QFETCH(bool, reuse);
+        QFETCH(bool, hardware);
+        QFETCH(int, w);
+        QFETCH(int, h);
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        const auto restoreDefault = qScopeGuard([] { SegmentRecorder::setEncoderReuseEnabled(true); });
+        QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL)));
+        const auto mf = qScopeGuard([] { MFShutdown(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-odd-XXXXXX");
+        QVERIFY(dir.isValid());
+        HwVideo video;
+        if (!makeHwVideo(video, 1281, 721, hardware ? D3D_DRIVER_TYPE_HARDWARE : D3D_DRIVER_TYPE_WARP))
+            QSKIP("No such D3D11 device");
+        for (unsigned y = 0; y < video.height; ++y)
+            for (unsigned x = 0; x < video.width; ++x)
+                std::fill_n(video.pixels.data() + (size_t(y) * video.width + x) * 4, 4,
+                            (unsigned char)(x < 640 ? 0 : 255));
+        video.context->UpdateSubresource(video.texture.Get(), 0, nullptr, video.pixels.data(),
+                                         video.width * 4, 0);
+        SegmentRecorder::setEncoderReuseEnabled(reuse);
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(1281, 721, w, h, 30, 8, 5, 10, dir.path(),
+                               video.device.Get(), video.context.Get()));
+        const auto finish = qScopeGuard([&] {
+            recorder.discardCurrentSegment();
+            recorder.end();
+        });
+        if (recorder.reusesEncoder() != reuse)
+            QSKIP("No hardware encoder accepted NV12 here");
+        for (int f = 0; f < 15; ++f)
+            recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                f * 10000000LL / 30);
+        const SegmentLease saved = recorder.snapshotForSave();
+        QCOMPARE(saved.paths().size(), qsizetype(1));
+        std::vector<unsigned char> frame;
+        QVERIFY(decodeFirstFrameNv12(saved.paths().first(), unsigned(w), unsigned(h), frame));
+        // The black/white edge must stand in the same column in every row.
+        for (const int y : {4, h / 4, h / 2, h * 3 / 4, h - 5}) {
+            int edge = 0;
+            while (edge < w && frame[size_t(y) * w + edge] < 128)
+                ++edge;
+            QVERIFY2(std::abs(edge - w / 2) <= 2, qPrintable(QStringLiteral("row %1: edge at %2 of %3")
+                                                                 .arg(y).arg(edge).arg(w)));
+        }
+    }
+
+    // A window that stands still delivers no frames. The recorder repeats the
+    // picture; the saved clip must last as long as the recording, with sound
+    // where it was heard.
+    void heldPictureKeepsVideoAndAudioTogether_data()
+    {
+        QTest::addColumn<bool>("reuse");
+        QTest::addColumn<bool>("audio");
+        QTest::newRow("reused-encoder") << true << true;
+        QTest::newRow("reused-encoder-silent") << true << false;
+        QTest::newRow("per-segment-encoder") << false << true;
+        QTest::newRow("per-segment-encoder-silent") << false << false;
+    }
+
+    void heldPictureKeepsVideoAndAudioTogether()
+    {
+        QFETCH(bool, reuse);
+        QFETCH(bool, audio);
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        const auto restoreDefault = qScopeGuard([] { SegmentRecorder::setEncoderReuseEnabled(true); });
+        QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL)));
+        const auto mf = qScopeGuard([] { MFShutdown(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-hold-XXXXXX");
+        QVERIFY(dir.isValid());
+        HwVideo video;
+        if (!makeHwVideo(video, 640, 360))
+            QSKIP("No hardware D3D11 device");
+        drawFrame(video, 0);
+        SegmentRecorder::setEncoderReuseEnabled(reuse);
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(640, 360, 640, 360, 30, 4, 1, 30, dir.path(), video.device.Get(),
+                               video.context.Get(), audio ? 48000 : 0, audio ? 2 : 0));
+        const auto finish = qScopeGuard([&] {
+            recorder.discardCurrentSegment();
+            recorder.end();
+        });
+        if (recorder.reusesEncoder() != reuse)
+            QSKIP("No hardware encoder accepted NV12 here");
+
+        // 60 capture ticks a second. Moving until 1.5 s, still until 6.5 s with
+        // a tone from 4.0 to 5.0 s and a save at 5.2 s, then moving to 8 s.
+        constexpr qint64 kSecond = 10000000LL;
+        constexpr unsigned kTickAudio = 800;
+        const auto still = [](int tick) { return tick >= 90 && tick < 390; };
+        std::array<float, kTickAudio * 2> samples{};
+        SegmentLease early;
+        for (int tick = 0; tick < 480; ++tick) {
+            const qint64 now = kSecond + tick * kSecond / 60;
+            const qint64 held = now - 300000;            // what the capture worker uses
+            if (!still(tick)) {
+                if (recorder.frameDue(now)) {
+                    recorder.finishStillPicture(video.texture.Get(), video.device.Get(),
+                                                video.context.Get(), now);
+                    recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), now);
+                }
+            } else if (recorder.awaitingFirstFrame() || held - recorder.lastFrameTime() >= 2000000) {
+                recorder.holdFrame(video.texture.Get(), video.device.Get(), video.context.Get(), held);
+            }
+            paceEncoder(recorder);
+            for (unsigned i = 0; i < kTickAudio; ++i) {
+                const double t = tick / 60.0 + i / 48000.0;
+                samples[i * 2] = samples[i * 2 + 1] = t >= 4.0 && t < 5.0
+                    ? float(0.4 * std::sin(6.283185307 * 1000.0 * t)) : 0.0f;
+            }
+            if (audio)
+                recorder.writeAudio(samples.data(), kTickAudio, now);
+            if (tick == 312)
+                early = recorder.snapshotForSave();
+        }
+        QVERIFY(early.paths().size() >= 5);              // rolled on while still
+        const SegmentLease saved = recorder.snapshotForSave();
+        for (const QString& path : saved.paths()) {
+            VideoTrack track;
+            QVERIFY2(readVideoTrack(path, track), qPrintable(path));
+            QVERIFY(track.frames > 0 && track.firstIsKey && track.monotonic);
+        }
+        const QString clip = dir.path() + "/held.mp4";
+        QVERIFY(ReplayExporter::concat(saved.paths(), clip, QStringLiteral("held"),
+                                       audio ? ReplayExporter::Audio::Required : ReplayExporter::Audio::Any));
+        using Microsoft::WRL::ComPtr;
+        ComPtr<IMFSourceReader> reader;
+        QVERIFY(SUCCEEDED(MFCreateSourceReaderFromURL(
+            reinterpret_cast<LPCWSTR>(clip.utf16()), nullptr, reader.GetAddressOf())));
+        PROPVARIANT duration;
+        PropVariantInit(&duration);
+        QVERIFY(SUCCEEDED(reader->GetPresentationAttribute(
+            DWORD(MF_SOURCE_READER_MEDIASOURCE), MF_PD_DURATION, &duration)));
+        const double seconds = double(duration.uhVal.QuadPart) / 1e7;
+        PropVariantClear(&duration);
+        qInfo().noquote() << QStringLiteral("held picture: clip lasts %1 s for 8.0 s").arg(seconds, 0, 'f', 3);
+        QVERIFY2(seconds > 7.9 && seconds < 8.25, qPrintable(QString::number(seconds)));
+        if (!audio)
+            return;
+        std::vector<float> mono;
+        std::vector<char> covered;
+        QVERIFY(decodeAudio(clip, mono, covered));
+        size_t first = 0, last = 0;
+        for (size_t i = 0; i + 480 < mono.size(); i += 480) {
+            if (toneAmplitude(mono, i, i + 480, 1000.0) > 0.2) {
+                first = first ? first : i;
+                last = i;
+            }
+        }
+        qInfo() << "tone from" << first / 48000.0 << "to" << last / 48000.0;
+        QVERIFY(std::abs(first / 48000.0 - 4.0) < 0.15);
+        QVERIFY(std::abs(last / 48000.0 - 5.0) < 0.15);
+    }
+
+    // Frames are read back one frame late. A segment must still end with its
+    // last frame, and a late frame must never land behind a newer one.
+    void delayedReadbackKeepsEveryFrameInOrder_data()
+    {
+        QTest::addColumn<bool>("reuse");
+        QTest::newRow("reused-encoder") << true;
+        QTest::newRow("per-segment-encoder") << false;
+    }
+
+    void delayedReadbackKeepsEveryFrameInOrder()
+    {
+        QFETCH(bool, reuse);
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        const auto restoreDefault = qScopeGuard([] { SegmentRecorder::setEncoderReuseEnabled(true); });
+        QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL)));
+        const auto mf = qScopeGuard([] { MFShutdown(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-late-XXXXXX");
+        QVERIFY(dir.isValid());
+        HwVideo video;
+        if (!makeHwVideo(video, 640, 360))
+            QSKIP("No hardware D3D11 device");
+        SegmentRecorder::setEncoderReuseEnabled(reuse);
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(640, 360, 640, 360, 30, 4, 1, 30, dir.path(),
+                               video.device.Get(), video.context.Get()));
+        if (recorder.reusesEncoder() != reuse) {
+            recorder.end();
+            QSKIP("No hardware encoder accepted NV12 here");
+        }
+        constexpr qint64 kFrame = 10000000LL / 30;
+        for (int frame = 0; frame < 75; ++frame) {
+            drawFrame(video, frame);
+            recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), frame * kFrame);
+            paceEncoder(recorder);
+            // The newest frame is still on its way, never more than the queue.
+            QVERIFY(recorder.m_frames.queued() >= 1 && recorder.m_frames.queued() <= GpuFrameReader::kSlots);
+        }
+        // Older than the newest recorded frame: refused, not reordered.
+        QVERIFY(!recorder.frameDue(73 * kFrame));
+        recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), 73 * kFrame);
+        recorder.end();
+        int total = 0;
+        for (const FinalizedSegment& segment : recorder.finalizedRing()) {
+            VideoTrack track;
+            QVERIFY(readVideoTrack(segment.path, track));
+            QVERIFY(track.firstIsKey && track.monotonic && track.firstTime == 0);
+            total += track.frames;
+        }
+        QCOMPARE(total, 75);
+        QCOMPARE(recorder.readbackTiming().frames, quint64(75));
     }
 
     void reusedEncoderRestartsWithoutGrowth()
@@ -1553,6 +1796,7 @@ private:
             drawFrame(video, f);
             const qint64 t = f * 10000000LL / 30;
             recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), t);
+            paceEncoder(recorder);
             for (unsigned i = 0; i < 1600; ++i)
                 audio[i * 2] = audio[i * 2 + 1] = float(0.2 * std::sin(6.283185307 * 440.0 * (f * 1600 + i) / 48000.0));
             recorder.writeAudio(audio.data(), 1600, t);
@@ -1858,21 +2102,118 @@ private slots:
             all << segment(dir.path(), i);
 
         SegmentRecorder recorder;
-        recorder.m_cacheDir = dir.path();
-        recorder.m_keepSegments = 2;
+        recorder.m_ring.m_cacheDir = dir.path();
+        recorder.m_ring.m_keepSegments = 2;
         g_restoreProbes = 0;
-        recorder.m_segmentProbe = [](const QString&) { ++g_restoreProbes; return true; };
+        recorder.m_ring.m_segmentProbe = [](const QString&) { ++g_restoreProbes; return true; };
 
-        recorder.restoreRing();
+        recorder.m_ring.restore();
 
         // keep + 2 candidates are vetted; the six older files never are.
         QCOMPARE(g_restoreProbes, 4);
         // ... and trimRing() then keeps only the configured window.
-        QCOMPARE(recorder.m_segments, all.mid(8));
+        QCOMPARE(recorder.m_ring.m_segments, all.mid(8));
         for (int i = 0; i < 8; ++i)
             QVERIFY2(!QFileInfo::exists(all.at(i)), qPrintable(all.at(i)));
         for (int i = 8; i < 10; ++i)
             QVERIFY2(QFileInfo::exists(all.at(i)), qPrintable(all.at(i)));
+    }
+
+    // Coming back to a window must not cost one Media Foundation open per
+    // stored segment: this process finalized them and nothing touched them.
+    void returningToAWindowOpensOnlyUnknownSegments()
+    {
+        QTemporaryDir dir(QDir::currentPath() + "/segment-known-XXXXXX");
+        QVERIFY(dir.isValid());
+        SegmentRecorder before;
+        before.m_ring.m_cacheDir = dir.path();
+        for (int i = 0; i < 60; ++i) {
+            const QString path = segment(dir.path(), i);
+            before.m_ring.m_segments << path;
+            before.m_ring.m_finalizedSizes.insert(path, QFileInfo(path).size());
+        }
+        before.end();
+        const FinalizedRing ring = before.finalizedRing();
+        QCOMPARE(ring.size(), qsizetype(60));
+
+        const auto probesFor = [&](const FinalizedRing& known) {
+            SegmentRecorder after;
+            after.m_ring.m_cacheDir = dir.path();
+            after.m_ring.m_keepSegments = 60;
+            after.m_ring.m_segmentProbe = [](const QString&) { ++g_restoreProbes; return true; };
+            g_restoreProbes = 0;
+            after.m_ring.restore(known);
+            return after.m_ring.m_segments == before.m_ring.m_segments ? g_restoreProbes : -1;
+        };
+        QCOMPARE(probesFor({}), 60);
+        QCOMPARE(probesFor(ring), 0);
+        // Changed behind our back, or not ours: checked again.
+        QFile changed(ring.at(7).path);
+        QVERIFY(changed.open(QIODevice::Append) && changed.write("x") == 1);
+        changed.close();
+        QFile touched(ring.at(20).path);
+        QVERIFY(touched.open(QIODevice::ReadWrite)
+                && touched.setFileTime(QDateTime::currentDateTime().addSecs(-60),
+                                       QFileDevice::FileModificationTime));
+        touched.close();
+        QCOMPARE(probesFor(ring), 2);
+    }
+
+    void aSameWindowRebuildKeepsSessionOnlyFootage()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-session-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        const auto record = [&](SegmentRecorder& recorder, const FinalizedRing& known) {
+            if (!recorder.begin(320, 180, 320, 180, 30, 2, 1, 30, dir.path(), video.device.Get(),
+                                video.context.Get(), 0, 0, SegmentRecorder::CacheHistory::SessionOnly, known))
+                return false;
+            for (int i = 0; i < 75; ++i)
+                recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                    i * 10000000LL / 30);
+            return true;
+        };
+        // Another window may share the folder: its footage never joins.
+        const QString foreign = segment(dir.path(), 1);
+        SegmentRecorder first;
+        QVERIFY(record(first, {}));
+        first.keepRingAfterEnd(true);
+        first.end();
+        const FinalizedRing ring = first.finalizedRing();
+        QCOMPARE(ring.size(), qsizetype(3));      // the open segment was finished too
+        SegmentRecorder second;
+        QVERIFY(record(second, ring));
+        const SegmentLease saved = second.snapshotForSave();
+        QCOMPARE(saved.paths().size(), qsizetype(6));
+        QVERIFY(!saved.paths().contains(foreign));
+        for (qsizetype i = 0; i < ring.size(); ++i)
+            QCOMPARE(saved.paths().at(i), ring.at(i).path);
+        QVERIFY(ReplayExporter::concat(saved.paths(), dir.path() + "/session.mp4",
+                                       QStringLiteral("session"), ReplayExporter::Audio::Any));
+    }
+
+    void sessionOnlyFootageEndsWithItsSession()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-session-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(320, 180, 320, 180, 30, 2, 1, 30, dir.path(), video.device.Get(),
+                               video.context.Get(), 0, 0, SegmentRecorder::CacheHistory::SessionOnly));
+        for (int i = 0; i < 75; ++i)
+            recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                i * 10000000LL / 30);
+        QVERIFY(!recorder.m_ring.m_segments.isEmpty());
+        recorder.end();
+        QVERIFY(QDir(dir.path()).entryList({"*_clip.mp4"}, QDir::Files).isEmpty());
     }
 
     // The prune above must never delete a file an export still leases, even
@@ -1906,10 +2247,10 @@ private slots:
             lease = {};
             QVERIFY(SegmentLease::isRetired(path));
             SegmentRecorder recorder;
-            recorder.m_cacheDir = dir.path();
-            recorder.m_segmentProbe = [](const QString&) { return true; };
-            recorder.restoreRing();
-            QVERIFY(recorder.m_segments.isEmpty());
+            recorder.m_ring.m_cacheDir = dir.path();
+            recorder.m_ring.m_segmentProbe = [](const QString&) { return true; };
+            recorder.m_ring.restore();
+            QVERIFY(recorder.m_ring.m_segments.isEmpty());
             *allow = true;
             SegmentLease::retryRetired();
             QVERIFY(!QFile::exists(path));
@@ -1925,10 +2266,10 @@ private slots:
         SegmentLease exportLease({path});
         SegmentLease::removeWhenUnleased(path);
         SegmentRecorder recorder;
-        recorder.m_cacheDir = dir.path();
-        recorder.m_segmentProbe = [](const QString&) { return true; };
-        recorder.restoreRing();
-        QVERIFY(recorder.m_segments.isEmpty());
+        recorder.m_ring.m_cacheDir = dir.path();
+        recorder.m_ring.m_segmentProbe = [](const QString&) { return true; };
+        recorder.m_ring.restore();
+        QVERIFY(recorder.m_ring.m_segments.isEmpty());
         QVERIFY(exportLease.filesMatchFinalizedSizes());
         exportLease = {};
         QVERIFY(!QFile::exists(path));
@@ -1945,19 +2286,19 @@ private slots:
         const SegmentLease lease(QStringList() << all.first());
 
         SegmentRecorder recorder;
-        recorder.m_cacheDir = dir.path();
-        recorder.m_keepSegments = 2;
+        recorder.m_ring.m_cacheDir = dir.path();
+        recorder.m_ring.m_keepSegments = 2;
         g_restoreProbes = 0;
-        recorder.m_segmentProbe = [](const QString&) { ++g_restoreProbes; return true; };
+        recorder.m_ring.m_segmentProbe = [](const QString&) { ++g_restoreProbes; return true; };
 
-        recorder.restoreRing();
+        recorder.m_ring.restore();
 
         // The leased file keeps its ring place (an export snapshot still needs
         // it, see replacementRecorderRetainsLeasedStalePaths); only the
         // unleased files outside the window are dropped unprobed.
         QCOMPARE(g_restoreProbes, 5);
         QVERIFY2(QFileInfo::exists(all.first()), qPrintable(all.first()));
-        QCOMPARE(recorder.m_segments, (QStringList{all.at(0), all.at(8), all.at(9)}));
+        QCOMPARE(recorder.m_ring.m_segments, (QStringList{all.at(0), all.at(8), all.at(9)}));
         for (int i = 1; i < 6; ++i)
             QVERIFY2(!QFileInfo::exists(all.at(i)), qPrintable(all.at(i)));
     }
@@ -2035,7 +2376,7 @@ private slots:
         QVERIFY(dir.isValid());
         ReplayTestWriter writer;
         SegmentRecorder recorder;
-        recorder.m_cacheDir = dir.path();
+        recorder.m_ring.m_cacheDir = dir.path();
         recorder.m_active = true;
         const auto close = [&](int index, int frames, HRESULT result) {
             recorder.m_curPath = segment(dir.path(), index);
@@ -2048,7 +2389,7 @@ private slots:
         };
         const QString good = close(1, 10, S_OK);
         QVERIFY(recorder.hasClosedMedia());
-        SegmentLease earlier(recorder.m_segments, recorder.m_finalizedSizes);
+        SegmentLease earlier(recorder.m_ring.m_segments, recorder.m_ring.m_finalizedSizes);
         const QString idle = close(2, 0, MF_E_SINK_NO_SAMPLES_PROCESSED);
         QVERIFY(!QFileInfo::exists(idle));
         QVERIFY(recorder.hasClosedMedia());
@@ -2061,11 +2402,11 @@ private slots:
         close(5, 0, S_OK);
         QCOMPARE(recorder.m_failedSegmentsInARow, 1);
         QVERIFY(!recorder.hasClosedMedia());
-        QCOMPARE(recorder.m_segments, QStringList{good});
+        QCOMPARE(recorder.m_ring.m_segments, QStringList{good});
         const QString fresh = close(6, 10, S_OK);
         QVERIFY(recorder.hasClosedMedia());
         QVERIFY(!recorder.hasSegmentFailure());
-        QCOMPARE(recorder.m_lastClosedMediaPath, fresh);
+        QCOMPARE(recorder.m_ring.m_lastClosedMediaPath, fresh);
         QVERIFY(earlier.filesMatchFinalizedSizes());
         QFile file(good);
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -2079,7 +2420,7 @@ private slots:
         ReplayTestWriter writer;
         SegmentRecorder recorder;
         recorder.m_active = true;
-        recorder.m_cacheDir = dir.path();
+        recorder.m_ring.m_cacheDir = dir.path();
         recorder.m_writer = &writer;
         recorder.m_segVideoFrames = 5;
         recorder.m_curPath = segment(dir.path(), 0);
@@ -2103,16 +2444,16 @@ private slots:
     void readinessRequiresConfirmedMediaInTheNormalWindow()
     {
         SegmentRecorder recorder;
-        recorder.m_keepSegments = 2;
-        recorder.m_segments = {"old-leased", "recent", "newest"};
+        recorder.m_ring.m_keepSegments = 2;
+        recorder.m_ring.m_segments = {"old-leased", "recent", "newest"};
         QVERIFY(!recorder.hasClosedMedia()); // restored filenames alone prove nothing
-        recorder.m_lastClosedMediaPath = "old-leased";
+        recorder.m_ring.m_lastClosedMediaPath = "old-leased";
         QVERIFY(!recorder.hasClosedMedia()); // retained lease is outside a new save
-        recorder.m_lastClosedMediaPath = "recent";
+        recorder.m_ring.m_lastClosedMediaPath = "recent";
         QVERIFY(recorder.hasClosedMedia());
-        recorder.m_segments << "next";
+        recorder.m_ring.m_segments << "next";
         QVERIFY(!recorder.hasClosedMedia()); // old usable video rolled out of the window
-        recorder.m_lastClosedMediaPath = "next";
+        recorder.m_ring.m_lastClosedMediaPath = "next";
         QVERIFY(recorder.hasClosedMedia());
     }
 
@@ -2125,20 +2466,20 @@ private slots:
             paths << segment(dir.path(), i, i < 3);
         SegmentLease lease(paths.first(2));
         auto oldRecorder = std::make_unique<SegmentRecorder>();
-        oldRecorder->m_segments = paths.first(2);
+        oldRecorder->m_ring.m_segments = paths.first(2);
         oldRecorder.reset();
 
         SegmentRecorder replacement;
         restore(replacement, dir.path(), 2);
-        QCOMPARE(replacement.m_segments, (QStringList{paths[0], paths[1], paths[6], paths[7]}));
+        QCOMPARE(replacement.m_ring.m_segments, (QStringList{paths[0], paths[1], paths[6], paths[7]}));
         for (int i = 0; i < paths.size(); ++i)
             QCOMPARE(QFile::exists(paths[i]), i < 2 || i >= 6);
         // Re-arm the same recorder and shrink the window while the export owns it.
         restore(replacement, dir.path(), 1);
-        QCOMPARE(replacement.m_segments, (QStringList{paths[0], paths[1], paths[7]}));
+        QCOMPARE(replacement.m_ring.m_segments, (QStringList{paths[0], paths[1], paths[7]}));
         lease = {};
         replacement.trimRing();
-        QCOMPARE(replacement.m_segments, QStringList{paths[7]});
+        QCOMPARE(replacement.m_ring.m_segments, QStringList{paths[7]});
     }
 
     void overlappingLeasesReleaseOnlyTheirOwnPaths()
@@ -2153,13 +2494,13 @@ private slots:
         QVERIFY(first.ownerId() != second.ownerId());
         SegmentRecorder recorder;
         restore(recorder, dir.path(), 2);
-        QCOMPARE(recorder.m_segments.size(), 5);
+        QCOMPARE(recorder.m_ring.m_segments.size(), 5);
         first = {};
         recorder.trimRing();
-        QCOMPARE(recorder.m_segments, (QStringList{paths[1], paths[2], paths[6], paths[7]}));
+        QCOMPARE(recorder.m_ring.m_segments, (QStringList{paths[1], paths[2], paths[6], paths[7]}));
         second = {};
         recorder.trimRing();
-        QCOMPARE(recorder.m_segments, paths.last(2));
+        QCOMPARE(recorder.m_ring.m_segments, paths.last(2));
     }
 
     void oldLeaseDoesNotBlockUnrelatedTrimming()
@@ -2171,12 +2512,12 @@ private slots:
         SegmentRecorder recorder;
         restore(recorder, dir.path(), 2);
         for (int i = 1; i <= 20; ++i) {
-            recorder.m_segments << segment(dir.path(), i);
+            recorder.m_ring.m_segments << segment(dir.path(), i);
             recorder.trimRing();
-            QCOMPARE(recorder.m_segments.size(), qMin(i + 1, 3));
+            QCOMPARE(recorder.m_ring.m_segments.size(), qMin(i + 1, 3));
             QVERIFY(QFile::exists(old));
             QCOMPARE(QDir(dir.path()).entryList({"*_clip.mp4"}, QDir::Files).size(),
-                     recorder.m_segments.size());
+                     recorder.m_ring.m_segments.size());
         }
     }
 
@@ -2207,7 +2548,7 @@ private slots:
         auto entered = std::make_shared<QSemaphore>();
         auto resume = std::make_shared<QSemaphore>();
         auto bytes = std::make_shared<QByteArray>();
-        ReplayExportTask task(SegmentLease(recorder->m_segments),
+        ReplayExportTask task(SegmentLease(recorder->m_ring.m_segments),
             [entered, resume, bytes](const SegmentLease& snapshot) {
                 entered->release();
                 resume->acquire();
@@ -2226,13 +2567,13 @@ private slots:
             segment(dir.path(), i);
         recorder = std::make_unique<SegmentRecorder>();
         restore(*recorder, dir.path(), 2);
-        QCOMPARE(recorder->m_segments.size(), 5);
+        QCOMPARE(recorder->m_ring.m_segments.size(), 5);
         resume->release();
         QVERIFY(task.wait(2000));
         QCOMPARE(*bytes, QByteArray("012"));
         // Task still exists, and no finished callback has run: lease is gone.
         recorder->trimRing();
-        QCOMPARE(recorder->m_segments.size(), 2);
+        QCOMPARE(recorder->m_ring.m_segments.size(), 2);
         for (const QString& path : paths)
             QVERIFY(!QFile::exists(path));
     }

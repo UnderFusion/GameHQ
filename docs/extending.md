@@ -25,6 +25,9 @@ General rules:
    `restartKeys` if the replay pipeline must be rebuilt, otherwise
    `liveKeys`. `tst_settingsapplypolicy` (`everyBuiltInDefaultIsClassified`)
    fails for an unclassified default.
+   Then add its purpose line and run
+   `python tools/testing/settings_reference.py`; `tst_settingsreference` fails
+   while [settings-reference.md](settings-reference.md) is out of date.
 4. **Restore defaults.** A key under an existing group prefix
    (`ConfigKeys::Group`) is reset with its page automatically. A key shown on
    a page that does not own its prefix goes into `SettingsCategories::keys()`

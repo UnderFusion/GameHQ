@@ -41,13 +41,17 @@ Rectangle {
                                      && (root.pinned || rowHover.hovered || root.sidebarHovered)
     signal clicked()
     signal pinToggled()
+    // The row or its pin was clicked with the mouse (not activated by a key);
+    // fires before the action so the cursor can move here first.
+    signal pointerClicked()
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
 
     implicitWidth: 200
     implicitHeight: Theme.s32
     height: implicitHeight
     radius: Theme.radiusS
     color: active || sidebarHovered ? Theme.surfaceAlt
-         : mouse.containsMouse || root.activeFocus ? Theme.hoverTint
+         : mouse.containsMouse || root.showsFocus ? Theme.hoverTint
          : "transparent"
 
     // No color Behavior: it animated the active-tab highlight too, so
@@ -55,6 +59,11 @@ Rectangle {
     // previously-active item visibly fading its highlight out for ~140ms
     // instead of clearing immediately.
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.label
+    Accessible.selectable: true
+    Accessible.selected: root.active
+    Accessible.onPressAction: if (root.enabled) root.clicked()
     activeFocusOnTab: true
     Keys.onReturnPressed: root.clicked()
     Keys.onSpacePressed: root.clicked()
@@ -178,7 +187,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.width: (root.activeFocus || root.sidebarHovered) ? Theme.borderWidthStrong : Theme.borderWidthNone
+        border.width: (root.showsFocus || root.sidebarHovered) ? Theme.borderWidthStrong : Theme.borderWidthNone
         border.color: Theme.accent
     }
 
@@ -204,7 +213,10 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: root.clicked()
+        onClicked: {
+            root.pointerClicked()
+            root.clicked()
+        }
     }
 
     Rectangle {                         // pin button, above the row's click area
@@ -241,7 +253,10 @@ Rectangle {
             enabled: root.pinShown
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.pinToggled()
+            onClicked: {
+                root.pointerClicked()
+                root.pinToggled()
+            }
         }
 
         ToolTip.text: root.pinned ? unpinLabel : pinLabel

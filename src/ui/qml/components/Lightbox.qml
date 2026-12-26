@@ -108,6 +108,12 @@ Window {
 
     signal closed()
 
+    // Alt+F4 or any other native close is the close button, not a bare hide.
+    onClosing: function(close) {
+        close.accepted = false
+        root.close()
+    }
+
     function openAt(row) {
         root.index = row
         // Commit the opening capture immediately so the first paint isn't

@@ -125,7 +125,7 @@ bool DualSenseDevice::syncHiddenInterfaces(
         }
         qInfo() << "Gamepad:" << padName(it->layout) << "(direct HID) no longer hidden-only";
         if (it.key() == m_activeHandle) {
-            m_activeHandle = nullptr;
+            dropActivePad();
             lostActive = true;
         }
         stopHidReader(it.key(), it.value(), "endpoint pruned");
@@ -277,7 +277,7 @@ void DualSenseDevice::demoteHidSource(void* handle, DeviceState& st, const char*
     st.buttons = 0;
     st.stick = 0;
     if (handle == m_activeHandle)
-        emitEdges(0);
+        cancelHeldControls();
 }
 
 void DualSenseDevice::onHidOverflow(quint64 readerId)
@@ -290,7 +290,7 @@ void DualSenseDevice::onHidOverflow(quint64 readerId)
         it->buttons = it->stick = 0;
         it->waitForNeutral = true;
         if (it.key() == m_activeHandle) {
-            emit inputInterrupted();
+            emit inputInterrupted(profile().fingerprint);
             emitEdges(0);
         }
         break;

@@ -27,13 +27,10 @@ void InputEngine::attachGamepad(std::unique_ptr<Gamepad> pad, const QString& dis
     Gamepad* raw = pad.get();
     // cpo-o06e: a backend exists = a device the handoff may have to wait for.
     m_held.noteDevicePresent(legacyDeviceKey(raw));
-    connect(raw, &Gamepad::inputInterrupted, this, [this, raw] {
-        if (m_pending.source == raw)
+    connect(raw, &Gamepad::inputInterrupted, this, [this, raw](const QString& fingerprint) {
+        if (m_pending.source == raw && m_pending.fingerprint == fingerprint)
             clearPendingCandidate();
-        if (m_activeBackend == raw) {
-            cancelNavigationRepeat();
-            m_runtime->cancelForBackendSwitch();
-        }
+        cancelLostController(canonicalProfile(raw, fingerprint));
     });
     connect(raw, &Gamepad::controlPressed, this, &InputEngine::onControlPressed);
     connect(raw, &Gamepad::controlReleased, this, &InputEngine::onControlReleased);
@@ -61,6 +58,7 @@ void InputEngine::attachGamepad(std::unique_ptr<Gamepad> pad, const QString& dis
         if (raw == m_xinputPad)
             updateXInputIdentity();
         updateActiveBackend();
+        updateWinMMStandby();
         if (!c && !anyBackendConnected())
             setLastInput(displayName + QStringLiteral(" disconnected"));
     });
@@ -85,6 +83,7 @@ void InputEngine::observeLegacyBackend(Gamepad* pad,
 {
     if (profile.fingerprint.isEmpty())
         return;
+    m_held.noteDevicePresent(legacyDeviceKey(pad, profile.fingerprint));
     const QString previousLogical = m_providers.registry().logicalIdFor(
         providerFor(pad), profile.fingerprint);
 
@@ -107,6 +106,10 @@ void InputEngine::observeLegacyBackend(Gamepad* pad,
         providerFor(pad), profile.fingerprint, profile.modelFingerprint,
         profile.displayName, capabilities, &rekeyReleases,
         profile.endpointId, profile.containerId, profile.deviceRoot);
+    // The release of a button held across the change arrives under the new id;
+    // the old route would hold it forever and fire its hold.
+    if (previousLogical != logicalId)
+        cancelLostController(previousLogical);
     for (const QString& control : rekeyReleases) {
         m_runtime->release(QStringLiteral("controller"), previousLogical, control);
     }
@@ -120,36 +123,30 @@ void InputEngine::observeLegacyBackend(Gamepad* pad,
 
 void InputEngine::removeLegacyBackend(Gamepad* pad, const QString& providerDeviceId)
 {
-    // cpo-o06e: the backend is gone, so anything it was holding is gone with it:
-    // a handoff must never wait for a device that can no longer send a release.
-    m_held.noteDeviceGone(legacyDeviceKey(pad));
     QSet<QString> observed = m_legacyObservedIds.value(pad);
     if (!providerDeviceId.isEmpty())
         observed.intersect(QSet<QString>{providerDeviceId});
     for (const QString& id : observed) {
+        // cpo-o06e: anything this controller was holding is gone with it: a
+        // handoff must never wait for a device that can no longer send a
+        // release. Other controllers of the same backend keep theirs.
+        m_held.noteDeviceGone(legacyDeviceKey(pad, id));
         const QString logicalId = canonicalProfile(pad, id);
         // A disconnect cancels, rather than completes, a native tap or hold.
         // Its physical state is gone even when another backend remains active.
-        const QString group = QStringLiteral("controller");
-        const QStringList down = m_runtime->downControls(group, logicalId);
-        m_runtime->invalidateGestureStateFor(group, logicalId);
+        cancelLostController(logicalId);
         const QString prefix = logicalId + QChar(0x1f);
         m_systemControlOrigins.remove(prefix + ControlId::Capture);
         m_systemControlOrigins.remove(prefix + ControlId::Guide);
         m_systemControlReleases.remove(prefix + ControlId::Capture);
         m_systemControlReleases.remove(prefix + ControlId::Guide);
-        const QStringList releases =
-            m_providers.removeLegacy(providerFor(pad), id);
-        for (const QString& control : releases)
-            m_runtime->release(group, logicalId, control);
-        for (const QString& control : down) {
-            m_runtime->clearReleaseGate(group, logicalId, control);
-            m_runtime->notePhysicalRelease(group, logicalId, control);
-        }
+        m_providers.removeLegacy(providerFor(pad), id);
         m_legacyObservedIds[pad].remove(id);
     }
-    if (m_legacyObservedIds.value(pad).isEmpty())
+    if (m_legacyObservedIds.value(pad).isEmpty()) {
         m_legacyObservedIds.remove(pad);
+        m_held.noteDeviceGone(legacyDeviceKey(pad));
+    }
     traceProviderLifecycle(QStringLiteral("legacy-removed"));
     pruneStaleControllers();
 }
@@ -286,7 +283,38 @@ void InputEngine::releaseControllerControl(const QString& logicalProfile, const 
         if (m_legacyViewFallbackHeld.remove(logicalProfile)
             || m_runtime->releaseGateArmed(group, logicalProfile, ControlId::Capture))
             m_runtime->release(group, logicalProfile, ControlId::Capture);
+        else
+            noteAliasedCaptureReleased(logicalProfile);
     }
+}
+
+void InputEngine::noteAliasedCaptureReleased(const QString& logicalProfile)
+{
+    // A native Share still held on this route owns its own release.
+    if (!m_systemControlOrigins.contains(logicalProfile + QChar(0x1f) + ControlId::Capture))
+        m_runtime->notePhysicalRelease(QStringLiteral("controller"), logicalProfile,
+                                       ControlId::Capture);
+}
+
+void InputEngine::cancelLostController(const QString& logicalProfile)
+{
+    if (logicalProfile.isEmpty())
+        return;
+    m_runtime->cancelLostRoute(QStringLiteral("controller"), logicalProfile);
+    m_legacyViewFallbackHeld.remove(logicalProfile);
+    if (m_navRepeat.routeProfile() == logicalProfile)
+        stopNavRepeat();
+}
+
+void InputEngine::updateWinMMStandby()
+{
+    if (!m_winmmPad)
+        return;
+    const QString model = m_winmmPad->profile().modelFingerprint;
+    const bool servedElsewhere = !model.isEmpty() && m_sonyPad
+        && ((m_sonyConnected && m_sonyPad->profile().modelFingerprint == model)
+            || (m_xinputConnected && m_sonyPad->xinputClassIdentities().contains(model)));
+    m_winmmPad->setStandby(servedElsewhere && m_activeBackend != m_winmmPad);
 }
 
 void InputEngine::updateXInputIdentity()
@@ -326,7 +354,7 @@ void InputEngine::onControlPressed(const QString& controlId, int family,
         return;
     // cpo-o06e: the raw edge, before any arbitration — a control the user holds
     // counts for the release handoff whether or not this press fires an action.
-    m_held.notePressed(legacyDeviceKey(source), controlId);
+    m_held.notePressed(legacyDeviceKey(source, fingerprint), controlId);
     if (m_overlayReleaseActive)
         return;   // a close is waiting for neutral: no further actions fire
     const auto currentProfile = source->profile();
@@ -486,7 +514,7 @@ void InputEngine::onControlReleased(const QString& controlId, int, const QString
     // cpo-o06e: the raw release edge, before the confirmation/arbitration logic
     // — this is what lets a close's handoff observe the pad become neutral.
     if (source)
-        m_held.noteReleased(legacyDeviceKey(source), controlId);
+        m_held.noteReleased(legacyDeviceKey(source, fingerprint), controlId);
     if (source && backendConnected(source))
         m_backendLastReleaseMs[source].insert(controlId, m_controllerClock.elapsed());
     if (source && (controlId == ControlId::Capture || controlId == ControlId::Guide)) {
@@ -513,17 +541,18 @@ void InputEngine::onControlReleased(const QString& controlId, int, const QString
         // not leave that gate armed forever. Its real release closes it, and
         // nothing else travels from a backend that is not delivering input.
         // The physical bookkeeping is repaired with the same seam the active
-        // path uses: otherwise the recognizer would keep believing the control
-        // is down and the NEXT switch would arm a phantom gate for it.
+        // path uses, gate or no gate: otherwise the recognizer would keep
+        // believing the control is down and the NEXT switch would arm a phantom
+        // gate that swallows the next press.
+        const QString group = QStringLiteral("controller");
         const QString profile = canonicalProfile(source, fingerprint);
-        if (m_runtime->clearReleaseGate(QStringLiteral("controller"), profile, controlId)) {
-            m_runtime->notePhysicalRelease(QStringLiteral("controller"), profile, controlId);
-            if (controlId == ControlId::ViewBack
-                && m_runtime->clearReleaseGate(QStringLiteral("controller"), profile,
-                                                ControlId::Capture))
-                m_runtime->notePhysicalRelease(QStringLiteral("controller"), profile,
-                                               ControlId::Capture);
-            return;
+        m_runtime->clearReleaseGate(group, profile, controlId);
+        m_runtime->notePhysicalRelease(group, profile, controlId);
+        if (controlId == ControlId::ViewBack) {
+            if (m_runtime->clearReleaseGate(group, profile, ControlId::Capture))
+                m_runtime->notePhysicalRelease(group, profile, ControlId::Capture);
+            else
+                noteAliasedCaptureReleased(profile);
         }
         return;
     }

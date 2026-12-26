@@ -11,6 +11,7 @@ Item {
     property int suffixFontSize: Theme.fontBody
     property bool selected: false
     signal clicked()
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
 
     function mirroredSuffix(value) {
         if (languageManager.layoutDirection !== Qt.RightToLeft)
@@ -22,6 +23,10 @@ Item {
     implicitHeight: 30
     Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
+    Accessible.role: Accessible.Link
+    Accessible.name: root.label
+    Accessible.selected: root.selected
+    Accessible.onPressAction: root.clicked()
     activeFocusOnTab: true
 
     Keys.onReturnPressed: root.clicked()
@@ -34,7 +39,7 @@ Item {
 
         Text {
             text: root.label
-            color: root.selected || mouse.containsMouse || root.activeFocus
+            color: root.selected || mouse.containsMouse || root.showsFocus
                    ? Theme.accent : Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontBody
@@ -51,7 +56,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.activeFocus || root.selected
+        visible: root.showsFocus || root.selected
         anchors.left: linkRow.left
         anchors.right: linkRow.right
         anchors.bottom: parent.bottom

@@ -20,18 +20,11 @@ constexpr qint64 reserve(int rate, int length, int segment)
     return qMax<qint64>(512 * MiB, qMin(projected, estimate(rate, 15, segment)) + projected / 20);
 }
 
-enum class Recovery { Continue, Rebuild, Stop };
+// A suspended machine or a removed GPU can leave a pool that succeeds but
+// never supplies another frame.
 constexpr bool interrupted(qint64 elapsedMs, bool deviceRemoved)
 {
     return elapsedMs > 15000 || deviceRemoved;
-}
-
-template<class Budget>
-Recovery deviceRecovery(qint64 elapsedMs, bool deviceRemoved, Budget& retries, qint64 nowMs)
-{
-    if (!interrupted(elapsedMs, deviceRemoved))
-        return Recovery::Continue;
-    return retries.allow(nowMs) ? Recovery::Rebuild : Recovery::Stop;
 }
 
 struct Health {

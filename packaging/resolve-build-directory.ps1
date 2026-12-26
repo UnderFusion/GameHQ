@@ -166,6 +166,11 @@ function Invoke-CandidateNativeTests {
         $qt = Join-Path $BuildDirectory "Testing/GameHQ-Qt/$name.xml"
         [xml]$details = Get-Content -LiteralPath $qt -Raw
         $suite = $details.testsuite
+        foreach ($counter in @('tests','skipped','failures','errors')) {
+            if (!$suite -or $suite.GetAttribute($counter) -notmatch '^[0-9]+$') {
+                throw "Incomplete native Qt evidence for $name (invalid $counter count)"
+            }
+        }
         if ([int]$suite.tests -le 0 -or [int]$suite.skipped -or [int]$suite.failures -or [int]$suite.errors) {
             throw "Native candidate tests failed or skipped Qt cases in $name"
         }

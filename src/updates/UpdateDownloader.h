@@ -59,6 +59,7 @@ private:
     void fail(const QString &reason);
     void clearReply();
     void removeAttemptFiles();
+    void removeReplacedPackages();
     static void removeStalePartials(const QString &root);
 
     QNetworkAccessManager *m_network;

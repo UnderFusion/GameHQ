@@ -197,7 +197,8 @@ identical after any update, successful or rolled back.
    fresh READY, COMMIT and CANCEL events and passes their random attempt ID to
    `GameHQUpdater.exe --apply <transaction.json> <attempt-id>`. The helper
    validates the transaction, opens the exact caller and opens the existing
-   events before signalling READY. The app waits up to 15 seconds for READY.
+   events before signalling READY. The app waits up to 15 seconds for READY
+   on its file worker, so its window keeps responding.
    On success it signals COMMIT and exits. On failure it cancels maintenance
    and stays running. A helper that starts late, observes CANCEL or loses its
    caller before COMMIT exits without installing. A retry gets fresh events.
@@ -343,8 +344,10 @@ different stage count or a temp-located helper.
    file so the helper can hand it to the post-update validation run.
 
    After the old process closes SQLite, the helper snapshots only
-   `config.json`, `gamehq.db`, and the database `-wal`/`-shm` sidecars. A
-   manifest records which files originally existed. Restore first prepares all
+   `config.json`, `gamehq.db`, and the database `-journal`/`-wal`/`-shm`
+   sidecars. A manifest records which files originally existed; a sidecar it
+   does not name is moved aside on restore, because SQLite would play a journal
+   left by the failed version back into the restored database. Restore first prepares all
    snapshot copies, preserves the failed version's current state, then
    publishes the old set together; any restore error puts the pre-restore set
    back. `Captures/` is never enumerated, copied, removed or restored.
@@ -367,8 +370,8 @@ different stage count or a temp-located helper.
    at once if the whole new process tree has already exited. Once the token
    is seen the update is never rolled back: if the helper then fails to record
    the `healthy` phase, recovery accepts the matching token instead. The backup and pre-update snapshot are retained until the *next* successful
-   start, not deleted at the first token, in case the freshly started
-   version later crashes.
+   start or until the user starts downloading another update, not deleted at
+   the first token, in case the freshly started version later crashes.
 7. **Rollback and interrupted recovery** — if the health token is not seen in
    time, the helper restores the backup verbatim and restarts the previous
    version. On next launch, the app also detects and cleans up any stale
@@ -409,8 +412,11 @@ The helper runs as the same user as GameHQ and never elevates, so none of
 these checks is a privilege boundary: a same-user process can already rewrite
 the program folder. They exist so that a late, duplicated or accidental helper
 run cannot damage a live installation. Every mode first takes the global
-`Local\GameHQUpdaterActive` mutex and a per-transaction mutex, and re-verifies
-the transaction and its signed manifest (`loadAndValidateTransaction`).
+`Local\GameHQUpdaterActive` mutex and a per-transaction mutex. `--dry-run`,
+`--stage` and `--apply` re-verify the transaction, the package and its signed
+manifest (`loadAndValidateTransaction`). `--recover` and `--confirm-health`
+validate only the product, version and paths (`loadTransactionForRestore`), so
+an update interrupted before its download was lost can still be undone.
 
 | Mode | Mutates | Guard |
 | --- | --- | --- |
@@ -479,14 +485,17 @@ in [release-manifest-security-review.md](release-manifest-security-review.md)):
 Starting with 0.8.1, terminal `healthy` and `rolled_back` phases take precedence
 over a retained `swap.manifest`. The application starts normally, still checks
 active maintenance, and retains rollback material until a subsequent successful
-start has run for seven seconds. Cleanup stops at the first failure and removes
+start has run for seven seconds. Starting a new download in the same session
+does the same cleanup first, because the helper installs only over a cleared
+transaction; an update that still needs recovery is left alone and refuses the
+download. Cleanup stops at the first failure and removes
 `transaction.phase` last. A locked file therefore leaves a completed state that
 can start again and retry cleanup; `updater.log` remains for diagnostics.
 An interrupted swap with a readable journal goes through recovery even if its
 phase is missing. An unreadable or unknown phase, an orphan snapshot, or a
 backup without a journal stops startup and preserves the files for repair.
 During validation, missing rollback files allow only `--confirm-health`.
-The helper verifies the transaction and accepts a matching health token before
+The helper validates the transaction paths and accepts a matching health token before
 restarting. A missing or mismatched token leaves the installation untouched.
 Rollback retains its journal and snapshot until the terminal phase is durable.
 

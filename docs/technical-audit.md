@@ -58,7 +58,7 @@ launch forever, and `CaptureScanner::scanFolder` issued two DB round-trips per
 file during its directory walk.
 
 Landed: both repair passes are gated behind a `repairs_v1` completion sentinel
-(`CaptureDatabase::repairsV1Done()`), so they run once and then skip. Capture
+(`CaptureDatabase::repairDone()`), so they run once and then skip. Capture
 lookups are batched into one `CaptureQueries::captureIndex()` snapshot that the
 scan diffs in memory.
 

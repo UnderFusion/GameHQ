@@ -9,9 +9,18 @@ target_link_libraries(tst_maindeleteui PRIVATE Qt6::Quick Qt6::Qml)
 target_compile_definitions(tst_maindeleteui PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(tst_maindeleteui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
-gamehq_add_test(tst_aboutbetatoggle tst_aboutbetatoggle.cpp
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
-target_link_libraries(tst_aboutbetatoggle PRIVATE Qt6::Quick Qt6::Qml)
+# One gallery cursor for mouse, keyboard and controller (real sidebar and grid).
+gamehq_add_test(tst_gallerycursor tst_gallerycursor.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/NavigationCursor.cpp"
+    "${CMAKE_SOURCE_DIR}/src/ui/NavigationCursor.h"
+    "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.h")
+target_link_libraries(tst_gallerycursor PRIVATE Qt6::Quick Qt6::Qml)
+target_compile_definitions(tst_gallerycursor PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(tst_gallerycursor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+gamehq_add_test(tst_aboutbetatoggle tst_aboutbetatoggle.cpp)
+target_link_libraries(tst_aboutbetatoggle PRIVATE gamehq_config Qt6::Quick Qt6::Qml)
 target_compile_definitions(tst_aboutbetatoggle PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(tst_aboutbetatoggle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 gamehq_add_id_translations(tst_aboutbetatoggle
@@ -40,8 +49,8 @@ set_tests_properties(tst_importcleanupui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_Q
 
 gamehq_add_test(tst_navigationstate
     tst_navigationstate.cpp
-    "${CMAKE_SOURCE_DIR}/src/ui/NavigationState.cpp"
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+    "${CMAKE_SOURCE_DIR}/src/ui/NavigationState.cpp")
+target_link_libraries(tst_navigationstate PRIVATE gamehq_config)
 
 gamehq_add_test(tst_windowplacement
     tst_windowplacement.cpp
@@ -55,11 +64,10 @@ gamehq_add_test(tst_soundengine
     "${CMAKE_SOURCE_DIR}/src/sound/SoundLoadTracker.cpp"
     "${CMAKE_SOURCE_DIR}/src/sound/SoundLoadTracker.h"
     "${CMAKE_SOURCE_DIR}/src/sound/SoundLevels.cpp"
-    "${CMAKE_SOURCE_DIR}/src/sound/SoundLevels.h"
-    "${CMAKE_SOURCE_DIR}/src/config/ConfigManager.cpp")
+    "${CMAKE_SOURCE_DIR}/src/sound/SoundLevels.h")
 # Qt Multimedia is linked for QtAudio::convertVolume only: it is a plain
 # conversion function and opens no audio device.
-target_link_libraries(tst_soundengine PRIVATE Qt6::Multimedia)
+target_link_libraries(tst_soundengine PRIVATE gamehq_config Qt6::Multimedia)
 
 gamehq_add_test(tst_notificationcenter tst_notificationcenter.cpp
     "${CMAKE_SOURCE_DIR}/src/notify/NotificationCenter.cpp"
@@ -102,3 +110,19 @@ add_test(NAME tst_theme_tokens
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/check_theme_tokens.py"
             "${CMAKE_SOURCE_DIR}")
 set_tests_properties(tst_theme_tokens PROPERTIES TIMEOUT 30)
+
+# The two Node guards read production QML text directly; neither launches the
+# app. Node is optional on build machines, so a missing interpreter is reported
+# as a skipped test case instead of an unregistered or silently green one.
+find_program(GAMEHQ_NODE_EXECUTABLE NAMES node nodejs)
+foreach(guard IN ITEMS scrollguards updatenotes)
+    if(GAMEHQ_NODE_EXECUTABLE)
+        add_test(NAME tst_${guard}
+            COMMAND "${GAMEHQ_NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tst_${guard}.cjs")
+    else()
+        add_test(NAME tst_${guard}
+            COMMAND "${Python3_EXECUTABLE}" -c
+                "import sys; print('SKIP: tst_${guard}.cjs not run, Node.js was not found'); sys.exit(77)")
+    endif()
+    set_tests_properties(tst_${guard} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endforeach()

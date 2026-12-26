@@ -14,7 +14,9 @@
 #include "storage/CaptureDatabase.h"
 #include "ui/SettingsRouter.h"
 
+#include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QPointer>
 #include <QUrl>
 #include <algorithm>
@@ -49,6 +51,29 @@ QString importCleanupBusyText()
         "Import cleanup in progress…");
 }
 
+}
+
+void AppController::refreshCaptureRootHealth()
+{
+    QStringList roots{m_locations->screenshotsBaseRoot()};
+    if (m_locations->clipsBaseRoot().compare(roots.first(), Qt::CaseInsensitive) != 0)
+        roots.append(m_locations->clipsBaseRoot());
+    const quint64 generation = ++m_rootHealthGeneration;
+    const QPointer<AppController> self(this);
+    QThreadPool::globalInstance()->start([self, roots, generation] {
+        QStringList unavailable;
+        for (const QString& root : roots) {
+            if (!CaptureLocations::isUsable(root))
+                unavailable.append(QDir::toNativeSeparators(root));
+        }
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, unavailable, generation] {
+            if (!self || generation != self->m_rootHealthGeneration
+                || unavailable == self->m_unavailableCaptureRoots)
+                return;
+            self->m_unavailableCaptureRoots = unavailable;
+            emit self->unavailableCaptureRootsChanged();
+        }, Qt::QueuedConnection);
+    });
 }
 
 QString AppController::setCaptureRoot(const QString& kindValue, const QUrl& folderUrl)

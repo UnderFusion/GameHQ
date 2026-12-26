@@ -7,7 +7,8 @@
 
 ## Threading
 Free functions. Called from the GUI thread and from the capture worker
-(window and process checks). The external context is set and cleared by `App`.
+(window and process checks). The full process listing is read on a worker
+thread. The external context is set and cleared by `App`.
 
 ## Dependencies
 `config/`, `core/`, `integration/` (`ExternalGameContext`).

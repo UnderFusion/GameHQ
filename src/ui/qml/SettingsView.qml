@@ -150,6 +150,38 @@ Item {
         return true
     }
 
+    // A mouse click can move focus to the other panel; the pad continues from
+    // wherever focus really is, not from the panel it last drove itself.
+    function syncPanelToFocus() {
+        const active = Window.window ? Window.window.activeFocusItem : null
+        if (!active)
+            return
+        // Clicking empty page space focuses the page itself, not a control.
+        if (isInside(active, currentPage()) && active.activeFocusOnTab)
+            activePanel = panelOptions
+        else if (isInside(active, categoryList))
+            activePanel = panelCategories
+    }
+
+    // Some controls react to a click without taking focus. The control under
+    // the click becomes the cursor position, like any other clicked control.
+    function controlAt(sceneX, sceneY) {
+        const active = Window.window ? Window.window.activeFocusItem : null
+        if (!visible || activeOverlay() || (active && active.popup && active.popup.visible))
+            return null   // the click belongs to the modal or the open dropdown
+        return PadNav.focusableAt(currentPage(), sceneX, sceneY)
+    }
+    function focusClicked(control) {
+        // The click may have opened a modal, changed page or removed it.
+        try {
+            if (visible && !activeOverlay() && control.visible && control.enabled
+                    && !control.activeFocus && isInside(control, currentPage()))
+                control.forceActiveFocus(Qt.MouseFocusReason)
+        } catch (err) {
+            // The control was destroyed by its own action.
+        }
+    }
+
     function padCategoryStep(direction) {
         if (activeOverlay() || padComboOpen)
             return   // L1/R1 must not switch pages under a modal or open dropdown
@@ -182,7 +214,7 @@ Item {
         const active = Window.window ? Window.window.activeFocusItem : null
         if (!page)
             return
-        if (!active || !isInside(active, page)) {
+        if (!active || !isInside(active, page) || !active.activeFocusOnTab) {
             focusOptions()
             return
         }
@@ -230,6 +262,7 @@ Item {
             sounds.play("nav_tick")
             return
         }
+        syncPanelToFocus()
         if (activePanel === panelOptions)
             optionsStep(direction)
         else
@@ -250,6 +283,7 @@ Item {
         }
         if (padComboOpen)
             return true   // the dropdown owns Left/Right too; swallow it
+        syncPanelToFocus()
         if (direction > 0) {
             if (activePanel === panelCategories)
                 return enterPanel(panelOptions)
@@ -279,8 +313,7 @@ Item {
             return
         }
         const active = Window.window ? Window.window.activeFocusItem : null
-        if (active && isInside(active, currentPage()))
-            activePanel = panelOptions
+        syncPanelToFocus()
         if (activePanel === panelCategories) {
             enterPanel(panelOptions)
             return
@@ -373,6 +406,7 @@ Item {
             padCombo = null
             return true
         }
+        syncPanelToFocus()
         if (activePanel === panelOptions) {
             enterPanel(panelCategories)
             return true
@@ -423,6 +457,7 @@ Item {
             border.color: Theme.stroke
 
             ColumnLayout {
+                id: categoryList
                 anchors.fill: parent
                 anchors.margins: Theme.s8
                 spacing: Theme.s4
@@ -520,6 +555,9 @@ Item {
         onConfirmed: {
             if (!app.resetAllConfig()) { sounds.play("error"); return }
             root.currentCategory = 0
+            // The button that opened this dialog is on the page left behind.
+            root.activePanel = root.panelCategories
+            root.activate()
             sounds.play("confirm")
         }
     }

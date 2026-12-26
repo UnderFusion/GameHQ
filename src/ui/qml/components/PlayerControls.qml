@@ -159,6 +159,8 @@ Item {
                 width: parent.width
                 height: Theme.s8
                 radius: height / 2
+                Accessible.role: Accessible.ProgressBar
+                Accessible.name: timeText.text
                 color: Theme.surfaceAlt
                 border.width: Math.max(1, Math.round(Theme.s4 / 2))
                 border.color: Theme.stroke
@@ -202,6 +204,8 @@ Item {
 
                 PlayerButton {
                     text: "<<"
+                    //% "Seek Back"
+                    name: qsTrId("gamehq.action.playback.seek_back.label")
                     onClicked: {
                         root.revealControls()
                         root.seekRequested(-root.seekStepMs)
@@ -210,6 +214,8 @@ Item {
 
                 PlayerButton {
                     text: ""
+                    //% "Play / Pause"
+                    name: qsTrId("gamehq.action.playback.play_pause.label")
                     playIcon: !root.isPlaying()
                     pauseIcon: root.isPlaying()
                     fontSize: Theme.fontTitle
@@ -221,6 +227,8 @@ Item {
 
                 PlayerButton {
                     text: ">>"
+                    //% "Seek Forward"
+                    name: qsTrId("gamehq.action.playback.seek_forward.label")
                     onClicked: {
                         root.revealControls()
                         root.seekRequested(root.seekStepMs)
@@ -229,6 +237,7 @@ Item {
             }
 
             Text {
+                id: timeText
                 anchors.horizontalCenter: parent.horizontalCenter
                 //% "%1 / %2"
                 text: qsTrId("gamehq.player.position_duration")
@@ -251,10 +260,16 @@ Item {
     component PlayerButton: Rectangle {
         id: button
         property alias text: label.text
+        // What the button does, for screen readers.
+        property string name: ""
         property int fontSize: Theme.fontH3
         property bool playIcon: false
         property bool pauseIcon: false
         signal clicked()
+
+        Accessible.role: Accessible.Button
+        Accessible.name: button.name
+        Accessible.onPressAction: button.clicked()
 
         width: Theme.playerButtonSize
         height: width

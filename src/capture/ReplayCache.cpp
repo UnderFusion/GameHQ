@@ -44,10 +44,14 @@ bool ReplayCache::safeProfile(const QString& path) const
         && ordinaryDirectory(m_root) && ordinaryDirectory(dir.path()) && ordinaryDirectory(path);
 }
 
-bool ReplayCache::activate(const QString& path, Window window)
+bool ReplayCache::activate(const QString& path, Window window, FinalizedRing* known)
 {
     const bool resume = m_parked.removeIf([&](const Ring& ring) {
-        return ring.path.compare(path, Qt::CaseInsensitive) == 0;
+        if (ring.path.compare(path, Qt::CaseInsensitive) != 0)
+            return false;
+        if (known)
+            *known = ring.segments;
+        return true;
     }) != 0;
     m_active = path;
     // At most two rings globally. During a focus change the two old
@@ -55,16 +59,17 @@ bool ReplayCache::activate(const QString& path, Window window)
     while (m_parked.size() > 1)
         cleanProfile(m_parked.takeFirst().path, true);
     if (window.hwnd)
-        m_recording = Ring{path, window};
+        m_recording = Ring{path, window, {}};
     return resume;
 }
 
-void ReplayCache::deactivate()
+void ReplayCache::deactivate(FinalizedRing segments)
 {
     m_active.clear();
     if (m_recording) {
         const auto& w = m_recording->window;
         if (GameDetector::windowMatchesProcess(w.hwnd, w.pid, w.started)) {
+            m_recording->segments = std::move(segments);
             m_parked.append(std::move(*m_recording));
         } else {
             cleanProfile(m_recording->path, true);

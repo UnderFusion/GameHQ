@@ -80,6 +80,8 @@ RowLayout {
 
     Slider {
         id: zoomSlider
+        //% "Thumbnail size"
+        Accessible.name: qsTrId("gamehq.overlay.layout.thumbnail_size")
         Layout.preferredWidth: 140
         from: 160
         to: 480
@@ -95,7 +97,8 @@ RowLayout {
             width: zoomSlider.availableWidth
             height: 4
             radius: Theme.radiusXS
-            color: Theme.surfaceAlt
+            // Bare background behind it: surfaceAlt vanishes on some skins.
+            color: Qt.alpha(Theme.textFaint, 0.45)
         }
 
         handle: Rectangle {

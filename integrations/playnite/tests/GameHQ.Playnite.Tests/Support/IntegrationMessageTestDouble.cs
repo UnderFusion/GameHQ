@@ -31,6 +31,14 @@ namespace GameHQ.Playnite.Protocol
         public int? GetInt(string key) =>
             int.TryParse(_fields[key]?.ToString(), out int value) ? value : null;
 
+        public bool ListContains(string key, string item)
+        {
+            if (_fields[key] is not JsonArray list) return false;
+            foreach (var entry in list)
+                if (entry is JsonValue node && node.TryGetValue(out string value) && value == item) return true;
+            return false;
+        }
+
         public byte[] ToUtf8Json() => JsonSerializer.SerializeToUtf8Bytes(_fields);
 
         public static IntegrationMessage FromUtf8Json(byte[] payload)

@@ -143,6 +143,21 @@ private slots:
         staging->Release();
         srcTex->Release();
     }
+
+    // Every session start and one-shot HDR screenshot makes a new mapper, each
+    // on its own device.
+    void newMappersReuseTheCompiledShaders()
+    {
+        capture::hdr::GpuToneMapper first;
+        QVERIFY(first.init(m_device, m_context, 16, 16, 200.0f));
+        const int compiled = capture::hdr::GpuToneMapper::shaderCompiles();
+        QCOMPARE(compiled, 2);
+        cleanup();
+        init();
+        capture::hdr::GpuToneMapper second;
+        QVERIFY(second.init(m_device, m_context, 16, 16, 200.0f));
+        QCOMPARE(capture::hdr::GpuToneMapper::shaderCompiles(), compiled);
+    }
 };
 
 QTEST_APPLESS_MAIN(TestHdrGpuToneMap)

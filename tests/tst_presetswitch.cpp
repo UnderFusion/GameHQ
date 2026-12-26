@@ -5,6 +5,8 @@
 #include "input/DualSenseDevice.h"
 #include "input/BindingEditorModel.h"
 #include "input/HotkeyManager.h"
+#include "input/MouseHookDevice.h"
+#include "input/SelectiveRawHidFallback.h"
 #include "input/MappingPresetModel.h"
 #include "input/GameInputRouter.h"
 #include "input/BindingRuntime.h"
@@ -135,6 +137,9 @@ private slots:
     void knownRoutePressDoesNotRePlan();
     void editorEditAdoptsTheEffectiveTableIntoAPreset();
     void keyboardEditorPersistsRebindAndRemovalAcrossRestart();
+    void extraButtonInAPresetStaysObserved();
+    void mouseHookFollowsTheGamePreset();
+    void openEditorFollowsTheHoldTime();
 
 private:
     BindingRuntime& rt() { return *engine->m_runtime; }
@@ -320,6 +325,113 @@ void PresetSwitchTest::keyboardEditorPersistsRebindAndRemovalAcrossRestart()
             return row.actionId == action && row.slot == 1;
         }));
     }
+}
+
+// The selective Raw HID list covers presets: an extra button assigned through
+// the editor still arrives once the capture is over, after a restart, and
+// after another preset takes over.
+void PresetSwitchTest::extraButtonInAPresetStaysObserved()
+{
+    auto& fallback = SelectiveRawHidFallback::instance();
+    const auto restore = qScopeGuard([&fallback] { fallback.setBoundControls({}); });
+    const QString identity = QStringLiteral("hid.endpoint.preset-extra");
+    const QString extra = ControlId::rawHidUsage(identity, 0x09, 0x15);
+    const QString otherExtra = ControlId::rawHidUsage(identity, 0x09, 0x16);
+    engine->reloadBindings();
+    QVERIFY(!fallback.shouldObserve(identity, 0x09, 0x15));
+
+    auto* editor = engine->m_bindingEditor.get();
+    editor->setDeviceGroup(kController);
+    editor->beginCapture(QStringLiteral("global.screenshot"), 2);
+    QVERIFY(editor->captureInput(kController, extra, QStringLiteral("Extra")));
+    QVERIFY(!editor->conflictPending());
+    QVERIFY(db->listBindingOverrides().isEmpty());   // it went into a preset
+    const QString extraPreset = engine->m_mappingPresets->selectedPresetId();
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    // Another preset, assigned to a game that is not running.
+    const QString gamePreset = makePreset(kController, QStringLiteral("Game extra"),
+                                          {presetRow(QStringLiteral("global.save_replay"),
+                                                     otherExtra)});
+    QVERIFY(db->setMappingAssignment(
+        kController, QStringLiteral("game"),
+        MappingAssignmentResolver::canonicalGameKey(QStringLiteral("C:\\Games\\Racer\\Racer.exe")),
+        gamePreset));
+
+    fallback.setBoundControls({});
+    engine.reset();
+    engine = std::make_unique<InputEngine>(config.get(), db.get(), nullptr);
+    engine->reloadBindings();
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    engine->setRunningGameKey(QStringLiteral("C:\\Games\\Racer\\Racer.exe"));
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x16));
+    engine->setRunningGameKey(QString());
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    // Deleting the game's preset takes only its own button off the list.
+    auto* presets = engine->m_mappingPresets.get();
+    QVERIFY(presets->selectPreset(gamePreset));
+    QVERIFY(presets->deleteSelected(extraPreset));
+    QVERIFY(!fallback.shouldObserve(identity, 0x09, 0x16));
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+}
+
+// The global mouse hook exists exactly while the serving mouse preset needs it.
+void PresetSwitchTest::mouseHookFollowsTheGamePreset()
+{
+    MouseHookDevice probe;
+    if (!probe.start())
+        QSKIP("WH_MOUSE_LL install refused in this session");
+    probe.stop();
+
+    const QString game = QStringLiteral("C:\\Games\\Racer\\Racer.exe");
+    const QString preset = makePreset(kMouse, QStringLiteral("Racer mouse"),
+                                      {presetRow(QStringLiteral("global.screenshot"),
+                                                 MouseHookDevice::ButtonBack)});
+    QVERIFY(db->setMappingAssignment(kMouse, QStringLiteral("game"),
+                                     MappingAssignmentResolver::canonicalGameKey(game), preset));
+    engine->m_started = true;   // the mouse half of start(), without the pads
+    engine->reloadBindings();
+    auto* mouse = engine->m_mouse.get();
+    QVERIFY(!mouse->isRunning());
+
+    QSignalSpy shots(engine.get(), &InputEngine::screenshotRequested);
+    engine->setRunningGameKey(game);
+    QVERIFY(mouse->isRunning());
+    mouse->simulateEventForTest(WM_XBUTTONDOWN, DWORD(XBUTTON1) << 16);
+    QCOMPARE(shots.count(), 1);
+
+    // The game ends with the button still down: hook off, nothing left held.
+    engine->setRunningGameKey(QString());
+    QVERIFY(!mouse->isRunning());
+    QVERIFY(rt().downControls(kMouse, QString()).isEmpty());
+    QVERIFY(engine->mappingArmedReleaseGates().isEmpty());
+
+    // Another game without a mouse preset does not need it either.
+    engine->setRunningGameKey(QStringLiteral("C:\\Games\\Other\\Other.exe"));
+    QVERIFY(!mouse->isRunning());
+}
+
+// The rows show the configured hold time, so an open page follows it without
+// waiting for the next pad press.
+void PresetSwitchTest::openEditorFollowsTheHoldTime()
+{
+    auto* editor = engine->m_bindingEditor.get();
+    const auto replayGesture = [editor] {
+        for (const QVariant& entry : editor->rows()) {
+            const QVariantMap row = entry.toMap();
+            if (row.value(QStringLiteral("actionId")) == QLatin1String("global.save_replay"))
+                return row.value(QStringLiteral("primaryGesture")).toString();
+        }
+        return QString();
+    };
+    editor->setPageOpen(true);
+    QVERIFY(!replayGesture().contains(QStringLiteral("1.75")));
+    QSignalSpy rowsSpy(editor, &BindingEditorModel::rowsChanged);
+    config->setValue(ConfigKeys::InputDefaultHoldMs, 1750);
+    QVERIFY(!rowsSpy.isEmpty());
+    QVERIFY2(replayGesture().contains(QStringLiteral("1.75")), qPrintable(replayGesture()));
 }
 
 // A hold that began under table A never fires once B is selected, and the

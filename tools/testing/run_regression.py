@@ -59,6 +59,16 @@ CONCURRENCY = (
     "tst_capturepublisher", "tst_capturedatabaserepair", "tst_processidentity",
     "tst_portableprofileimporter", "tst_updatertransaction",
 )
+RELEASE_GATE = Suite("release-gate", "integration", (
+    "tst_applicationmutex", "tst_updatedownloader", "tst_updateinstaller", "tst_updatepreflight",
+    "tst_capturewiring", "tst_releasenotes",
+))
+# Recording, updating and importing a library: a release is not proven when any
+# case of these was skipped, whatever the reason. Daily profiles only report it.
+RELEASE_REQUIRED = RELEASE_GATE.tests + (
+    "tst_portableprofileimporter", "tst_releasemanifest", "tst_releasetrust",
+    "tst_segmentrecorder_synthetic", "tst_updatertransaction",
+)
 
 
 def timestamp() -> str:
@@ -183,7 +193,25 @@ def load_qt_counts(path: Path) -> dict[str, int]:
     return counts
 
 
-def result_status(code: int, cases: dict, issues: list[str]) -> tuple[str, int]:
+def load_qt_skips(path: Path) -> list[str]:
+    return [f"{case.get('name')}: {skip.get('message') or skip.text or 'No reason recorded'}"
+            for case in ET.parse(path).getroot().iter("testcase") for skip in case.iter("skipped")]
+
+
+def required_skips(cases: dict, required: tuple[str, ...]) -> list[str]:
+    skips = []
+    for name in required:
+        case = cases.get(name, {})
+        if case.get("status") == "skipped":
+            skips.append(f"{name}: {case.get('reason')}")
+        elif case.get("qt", {}).get("skipped"):
+            reasons = case.get("qtSkips") or [f"{case['qt']['skipped']} skipped cases"]
+            skips.extend(f"{name}: {reason}" for reason in reasons)
+    return skips
+
+
+def result_status(code: int, cases: dict, issues: list[str],
+                  required: tuple[str, ...] = ()) -> tuple[str, int]:
     statuses = {case["status"] for case in cases.values()}
     if "timeout" in statuses:
         return "timeout", code or 1
@@ -194,6 +222,8 @@ def result_status(code: int, cases: dict, issues: list[str]) -> tuple[str, int]:
         return "incomplete", 1
     if issues or statuses & {"not_run", "failed"}:
         return "incomplete", 1
+    if required_skips(cases, required):
+        return "critical_skips", 1
     if "skipped" in statuses or any(case.get("qt", {}).get("skipped") for case in cases.values()):
         return "passed_with_skips", 0
     return "passed", 0
@@ -211,7 +241,7 @@ def discover(command: list[str], cwd: Path, directory: Path) -> list[dict]:
 
 def run_suite(
     base: list[str], build: Path, directory: Path, suite: Suite, jobs: int, env: dict, run: dict,
-    executables: dict, save,
+    executables: dict, save, required: tuple[str, ...] = (),
 ) -> int:
     directory.mkdir()
     command = base.copy()
@@ -275,6 +305,8 @@ def run_suite(
             counts = load_qt_counts(path)
             (qt_directory / path.name).write_bytes(path.read_bytes())
             case["qt"] = counts
+            if counts["skipped"]:
+                case["qtSkips"] = load_qt_skips(path)
             if case["status"] == "passed" and counts["failures"] + counts["errors"]:
                 issues.append(f"{name}: Qt recorded failures despite a passing CTest result.")
         except (OSError, ET.ParseError, ValueError, KeyError) as error:
@@ -287,10 +319,13 @@ def run_suite(
         **{key: sum(item[key] for item in qt_counts) for key in ("tests", "passed", "failures", "errors", "skipped")},
     }
     run["cases"] = cases
-    run["status"], code = result_status(code, cases, issues)
+    run["status"], code = result_status(code, cases, issues, required)
+    run["criticalSkips"] = required_skips(cases, required)
     save()
     print(f"{suite.name}: {run['status']} {run['testCounts']} ({run['seconds']} s)", flush=True)
-    if code:
+    for skip in run["criticalSkips"]:
+        print(f"Release-critical test skipped: {skip}", flush=True)
+    if code and run["status"] != "critical_skips":
         print(console.read_text(encoding="utf-8", errors="replace")[-6000:])
     return code
 
@@ -299,7 +334,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="New evidence directory")
-    parser.add_argument("--profile", choices=("headless", "concurrency", "ci"), default="headless")
+    parser.add_argument("--profile", choices=("headless", "concurrency", "ci", "release"), default="headless",
+                        help="release is headless plus the updater gate and fails when a critical test is skipped")
     parser.add_argument("--jobs", type=int, default=1)
     args = parser.parse_args()
     if args.jobs < 1:
@@ -367,6 +403,8 @@ def main() -> int:
         repeats = tuple(Suite(f"concurrency-{i}", "integration", CONCURRENCY) for i in range(1, 4))
         if args.profile == "headless":
             suites = HEADLESS
+        elif args.profile == "release":
+            suites = HEADLESS + (RELEASE_GATE,)
         elif args.profile == "concurrency":
             suites = repeats
         else:
@@ -374,6 +412,8 @@ def main() -> int:
         receipt["environment"]["testOptions"] = {
             key: env.get(key) for key in ("QT_QPA_PLATFORM", "QT_QUICK_BACKEND", "GAMEHQ_AUDIO_E2E")
         }
+        required = RELEASE_REQUIRED if args.profile == "release" else ()
+        receipt["requiredTests"] = list(required)
         receipt["plannedRuns"] = [{"name": suite.name, "kind": suite.kind} for suite in suites]
         executables = receipt["build"]["testExecutables"] = {}
         with exclusive_reports(build):
@@ -381,7 +421,8 @@ def main() -> int:
                 run = {"name": suite.name, "kind": suite.kind, "status": "running", "evidenceIssues": []}
                 receipt["runs"].append(run)
                 save()
-                code = run_suite(base, build, out / suite.name, suite, args.jobs, env, run, executables, save)
+                code = run_suite(base, build, out / suite.name, suite, args.jobs, env, run, executables, save,
+                                 required)
                 if code:
                     receipt["status"] = run["status"]
                     break

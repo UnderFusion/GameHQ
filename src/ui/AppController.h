@@ -2,16 +2,15 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QRect>
-#include <QThreadPool>
 #include <QVariantList>
 #include <QUrl>
 #include <memory>
-#include "updates/ReleaseNotes.h"
-#include "capture/HdrCapabilities.h"
 #include "capture/ReplayBufferState.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
+#include "ui/HdrStatusMonitor.h"
 #include "ui/NavigationState.h"
+#include "ui/ReleaseNotesProvider.h"
 #include "ui/WindowPlacementController.h"
 
 class CaptureDatabase;
@@ -25,7 +24,6 @@ class LanguageManager;
 class ScreenshotService;
 class SettingsRouter;
 class StartupManager;
-class QTimer;
 
 // The single QML-facing bridge ("app" context property). QML never talks to
 // engines or Win32 directly — see docs/architecture.md dependency rules.
@@ -55,6 +53,9 @@ class AppController : public QObject
     Q_PROPERTY(QString screenshotsRoot READ screenshotsRoot NOTIFY captureLocationsChanged)
     Q_PROPERTY(QString clipsRoot READ clipsRoot NOTIFY captureLocationsChanged)
     Q_PROPERTY(QStringList managedRoots READ managedRoots NOTIFY captureLocationsChanged)
+    // The current capture folders nothing can be saved in right now, as of the
+    // last refreshCaptureRootHealth().
+    Q_PROPERTY(QStringList unavailableCaptureRoots READ unavailableCaptureRoots NOTIFY unavailableCaptureRootsChanged)
     Q_PROPERTY(int lastScanAdded READ lastScanAdded NOTIFY lastScanChanged)
     Q_PROPERTY(bool lastScanAvailable READ lastScanAvailable NOTIFY lastScanChanged)
     Q_PROPERTY(bool startMinimized READ startMinimized CONSTANT)
@@ -70,6 +71,8 @@ class AppController : public QObject
     // #41: Windows 10 2004 (build 19041) added pointer control to window
     // capture. Older builds always draw the pointer, so the toggles are hidden.
     Q_PROPERTY(bool cursorCaptureControlSupported READ cursorCaptureControlSupported CONSTANT)
+    // "not_checked" | "no_displays" | "active" | "inactive"
+    Q_PROPERTY(QString hdrState READ hdrState NOTIFY hdrStatusChanged)
     Q_PROPERTY(QString hdrStatusText READ hdrStatusText NOTIFY hdrStatusChanged)
     Q_PROPERTY(QString hdrDetailText READ hdrDetailText NOTIFY hdrStatusChanged)
 
@@ -85,7 +88,7 @@ public:
     NavigationState* navigation() { return &m_navigation; }
     WindowPlacementController* windowPlacement() { return &m_windowPlacement; }
     QString version() const;
-    QString releaseNotesTitle() const;
+    QString releaseNotesTitle() const { return m_releaseNotes.title(); }
     QString releaseNotesVersion() const { return m_releaseNotes.version(); }
     QString releaseNotesLocale() const { return m_releaseNotes.locale(); }
     QVariantList releaseNotesSections() const { return m_releaseNotes.sections(); }
@@ -108,6 +111,9 @@ public:
     QString screenshotsRoot() const;
     QString clipsRoot() const;
     QStringList managedRoots() const;
+    QStringList unavailableCaptureRoots() const { return m_unavailableCaptureRoots; }
+    // Checks the folders off the GUI thread: a drive may have to spin up.
+    Q_INVOKABLE void refreshCaptureRootHealth();
     int lastScanAdded() const { return m_lastScanAdded; }
     bool lastScanAvailable() const { return m_lastScanAdded >= 0; }
     bool startMinimized() const;
@@ -119,23 +125,13 @@ public:
     bool replayBufferActive() const { return ReplayBufferState::isRecording(m_replayBufferState); }
     ReplayBufferState::State replayBufferState() const { return m_replayBufferState; }
     QString replayBufferGame() const { return m_replayBufferGame; }
-    bool hdrDisplayActive() const;
+    bool hdrDisplayActive() const { return m_hdr->displayActive(); }
     bool cursorCaptureControlSupported() const;
-    QString hdrStatusText() const;
-    QString hdrDetailText() const;
-
-    // Re-probes display HDR state and encoder support, logs the full report and
-    // updates the Advanced page. Called once at startup and from its Refresh
-    // button — HDR is a runtime toggle, so a cached answer goes stale silently.
-    // The probe activates an encoder MFT, so it runs on m_hdrPool and the
-    // result lands later on the GUI thread (aud3-p1); a request while one runs
-    // is folded into a single follow-up probe.
-    Q_INVOKABLE void refreshHdrStatus();
-    // A display was added, removed or became primary. Coalesces the burst a
-    // reconnect or HDR switch produces into one display-state refresh, run off
-    // the GUI thread (t60: the owner's log shows each event's full probe,
-    // encoder activation included, adding up to a 9.8 s GUI stall).
-    void scheduleHdrTopologyRefresh();
+    QString hdrState() const { return m_hdr->state(); }
+    QString hdrStatusText() const { return m_hdr->statusText(); }
+    QString hdrDetailText() const { return m_hdr->detailText(); }
+    Q_INVOKABLE void refreshHdrStatus() { m_hdr->refresh(); }
+    void scheduleHdrTopologyRefresh() { m_hdr->scheduleTopologyRefresh(); }
 
     Q_INVOKABLE void setCategory(const QString& category);
     Q_INVOKABLE void setGame(int gameId);
@@ -211,7 +207,7 @@ public:
                                     const QString& executablePath = QString());
     void rememberGameExecutable(const QString& gameName, const QString& executablePath);
     void updateForegroundGame(const QString& gameName, const QString& executablePath,
-                              bool recognizedGame);
+                              bool confirmedGame);
     // Confirmed replay state; the compatibility bool is derived from this enum.
     void updateReplayBufferState(ReplayBufferState::State state, const QString& gameName);
     void retranslate();
@@ -250,6 +246,7 @@ signals:
     void importCleanupBusyChanged();
     void importCleanupFinished(const QVariantMap& result);
     void captureLocationsChanged();
+    void unavailableCaptureRootsChanged();
     void logsLocationChanged();
     void settingsSaveFailed();
     void configChanged(const QString& key, const QVariant& value);
@@ -276,12 +273,6 @@ private:
     bool m_importCleanupBusy = false;
     QByteArray m_importCleanupToken;
     QString storeLogsRoot(const QString& stored);
-    void pollHdrStatus();
-    void requestHdrDisplayRefresh(bool topology);
-    void startHdrFullProbe();
-    void applyHdrFullProbe(const capture::HdrReport& refreshed);
-    void applyHdrDisplayRefresh(const capture::HdrReport& refreshed, quint64 generation,
-                                bool topology);
     void reportDeletionFailures(const CaptureDeletionResult& result);
     void applyFilter(const QString& category, int gameId, NavigationState::Persist persist);
     // Applies the saved gallery filter once the scanner has published the games
@@ -290,8 +281,8 @@ private:
     QList<int> knownGameIds() const;
     // Folder-watcher path: indexes new files, hides vanished ones and brings
     // restored ones back, then updates both galleries without a reset.
-    void onCaptureFoldersChanged(const QStringList& roots);
-    void onFoldersReconciled(const QStringList& roots, const CaptureScanner::Delta& delta);
+    void onCaptureFoldersChanged(const QStringList& paths);
+    void onFoldersReconciled(const QStringList& paths, const CaptureScanner::Delta& delta);
     bool routeConfigChange(const QString& key, const QVariant& value);
     static constexpr qint64 kFolderSettleMs = 3000;
     void onScanFinished(int added);
@@ -312,7 +303,8 @@ private:
     std::unique_ptr<CaptureLibraryService> m_captureLibrary;
     std::unique_ptr<CurrentGameService> m_currentGame;
     std::unique_ptr<SettingsRouter> m_settings;
-    ReleaseNotes m_releaseNotes;
+    std::unique_ptr<HdrStatusMonitor> m_hdr;
+    ReleaseNotesProvider m_releaseNotes;
     NavigationState m_navigation;
     WindowPlacementController m_windowPlacement;
     QString m_category = QStringLiteral("all");
@@ -320,20 +312,7 @@ private:
     bool m_navigationRestored = false;
     ReplayBufferState::State m_replayBufferState = ReplayBufferState::Stopped;
     QString m_replayBufferGame;
-    capture::HdrReport m_hdr;
-    bool m_hdrProbed = false;
-    // Display-state refreshes run one at a time on m_hdrPool; a request while
-    // one runs is folded into a single follow-up. A full probe bumps the
-    // generation so an older background result is dropped, and display
-    // refreshes wait for it (they would carry the old encoder answer back).
-    QTimer* m_hdrTopologyTimer = nullptr;
-    std::unique_ptr<QThreadPool> m_hdrPool;
-    bool m_hdrFullProbeBusy = false;
-    bool m_hdrFullProbePending = false;
-    bool m_hdrRefreshBusy = false;
-    bool m_hdrRefreshPending = false;
-    bool m_hdrPendingTopology = false;
-    quint64 m_hdrGeneration = 0;
-    QTimer* m_hdrPollTimer = nullptr;
+    QStringList m_unavailableCaptureRoots;
+    quint64 m_rootHealthGeneration = 0;
     int m_lastScanAdded = -1;   // -1 = not yet scanned this session
 };

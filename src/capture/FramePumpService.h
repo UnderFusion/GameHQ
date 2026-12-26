@@ -3,11 +3,15 @@
 #include "capture/CaptureRequest.h"
 #include "capture/CaptureBorderState.h"
 #include "capture/CapturePublisher.h"
+#include "capture/AudioEndpointWatcher.h"
 #include "capture/SegmentLease.h"
 #include "capture/ReplayCache.h"
 #include "capture/ReplayBufferState.h"
 #include "capture/ReplayBufferOwners.h"
 #include "capture/ReplayEncodeLimits.h"
+#include "capture/ReplayRetryPolicy.h"
+#include "capture/CaptureSessionState.h"
+#include "capture/CaptureTargetSelector.h"
 #include "games/GameDetector.h"
 
 #include <QObject>
@@ -24,6 +28,7 @@ class CaptureLocations;
 class QImage;
 class QTimer;
 class ReplayExportTask;
+struct ID3D11Texture2D;
 
 // Screenshots and auto-armed replay share the selected game window. The MTA
 // worker crops each WGC frame to the client area and tone-maps HDR before
@@ -51,7 +56,7 @@ public slots:
                    int audioSource,          // AudioSourcePolicy::Source
                    bool hdrExperimentalEnabled, CaptureBorder::SessionPolicy borderPolicy,
                    quint64 processStarted, bool recordReplay, const QString& replayCacheKey);
-    void stopPump();                 // stop polling + tear down the pipeline
+    void stopPump(bool sameWindow = false);   // stop polling + tear down the pipeline
     void stopPumpForGeneration(quint64 generation);
     // chainId is the CaptureRequest id that started this save; it labels every
     // stage line. requestId stays the owners-table lease token.
@@ -65,20 +70,28 @@ public slots:
     void setCursorPolicy(bool screenshotCursor, bool replayCursor);
     void prepareForUpdate(quint64 generation);
     void cancelUpdatePreparation();
+    // A failed session waits for its next try: give the encoder, the capture
+    // and its border back meanwhile. The footage stays.
+    void releaseFailedSession(quint64 generation);
 
 private slots:
     void poll();                     // one TryGetNextFrame tick
 
 signals:
-    void bufferStateChanged(quint64 generation, ReplayBufferState::State state, const QString& reason);
+    // fault: why, for Failed only.
+    void bufferStateChanged(quint64 generation, ReplayBufferState::State state, const QString& reason,
+                            ReplayFault fault);
     // Honest capture-border verdict for the session just built (CaptureBorder::State),
     // with the diagnostic detail behind it. Never derived from the setter HRESULT alone.
     void borderStateChanged(quint64 generation, int state, const QString& detail);
     void metricsReady(quint64 generation, const QVariantMap& metrics);
+    // The session needs a new pipeline although nothing failed.
     void restartRequested(quint64 generation, const QString& reason);
     void capturePausedChanged(quint64 generation, bool paused);
     void captureTargetLost(quint64 generation);
     void replaySpaceChanged(bool paused);
+    // Windows switched its default sound output (settled).
+    void audioOutputChanged();
     // Fired the instant the ring is frozen (~1 s into the hold), before the
     // slower remux — thumbnailPath is a preview grabbed from the freshest
     // completed segment so the "saved" toast can show it right away.
@@ -99,17 +112,40 @@ private:
     friend class CaptureAcknowledgementTest;
     struct Pipeline;                 // all WGC/D3D pointers + timer + fps state (FramePumpPipeline.h)
     void teardown();                 // delete m_pipe (releases everything, reverse order)
+    // Session-only footage survives a rebuild for the same window. Everything
+    // else that ends the session goes through retireSessionRing().
+    void retireSessionRing();
     bool checkReplaySpace(const std::function<qint64()>& available);
     bool checkReplaySpace();
     ReplayCache m_cache;
+    struct SessionRing {
+        ReplayCache::Window window{};
+        QString cacheDir;
+        FinalizedRing segments;
+    };
+    SessionRing m_sessionRing;
+    AudioEndpointWatcher m_audioOutput;
     void finishExport();             // join before worker/apartment shutdown
     bool failStep(const char* step, long hr);
-    void reportBufferState(ReplayBufferState::State state, const QString& reason = {});
+    void reportBufferState(ReplayBufferState::State state, const QString& reason = {},
+                           ReplayFault fault = ReplayFault::None);
+    void reportFailure(ReplayFault fault, const QString& reason);
     // The one writer of m_bufferState and m_audioFailure: the audio reason is
     // kept only while the current state is a Failed caused by audio. Returns
     // false when the state did not change. reportBufferState() adds the signal.
     bool setBufferState(ReplayBufferState::State state, const QString& reason = {});
+    // Everything a change of the session state means for the running pipeline.
+    void enter(CaptureSession::State state, const QString& reason = {},
+               ReplayFault fault = ReplayFault::None);
+    // False when the session ended.
+    bool updateState(bool newFrame);
     bool pollAudio();                // false when audio failure stops this tick
+    void followAudioOutput(const QString& deviceId);
+    // Copies the newest frame (tone-mapped when HDR) if that has not happened
+    // yet. Returns the current picture, or null when there is none.
+    ID3D11Texture2D* refreshPicture();
+    void recordPicture(qint64 time100ns);
+    void holdPicture();              // records a picture that stands still
     void checkReplayReadiness();     // low-frequency lifecycle check, outside poll()
     void completeScreenshot();
     bool wantedSessionCursor(const Pipeline* pipe) const;
@@ -117,7 +153,6 @@ private:
     bool screenshotNeedsStillCapture() const;
     bool startStillCapture(quint64 requestId, QString* reason);
     void pollStillCapture();
-    void resumeAfterPause();
     void finishStillCapture(const QImage& image, const QString& failure);
 
     // startPump bring-up, one phase per step, in call order. Each reports its own
@@ -159,12 +194,7 @@ private:
     bool m_screenshotCursor = false;  // ConfigKeys::CaptureScreenshotCursor default
     bool m_replayCursor = true;       // ConfigKeys::ReplayCursor default
     bool m_cursorUnsupportedLogged = false;
-    // Runtime audio read failures that already forced a re-arm, in a short
-    // window; past the limit the buffer fails instead of re-arming forever.
     QString m_audioFailure;          // reason while the current Failed state is an audio failure
-    ReplayBufferState::AudioRearmBudget m_audioRearmBudget;
-    // Same bound for a frame pool that keeps failing after re-arms.
-    ReplayBufferState::AudioRearmBudget m_captureRearmBudget;
 };
 
 // GUI-thread owner: constructs the worker on a dedicated thread and relays toggle().
@@ -199,7 +229,7 @@ public:
     int captureBorderState() const { return int(m_borderState); }
     QString captureBorderDetail() const { return m_borderDetail; }
     QList<ForegroundGame> captureTargets();
-    bool hasPinnedTarget() const { return m_pinnedTarget.valid; }
+    bool hasPinnedTarget() const { return m_targets.hasPin(); }
     void pinTarget(const ForegroundGame& target);
     void useAutomaticCapture();
 
@@ -231,11 +261,11 @@ signals:
                             const QString& executablePath, quint64 operationId = 0);
     void windowScreenshotFailed(const QString& reason, quint64 operationId = 0);
     void windowScreenshotSkipped(const QString& reason, quint64 operationId);
-    // Every valid, non-excluded foreground window. `recognizedGame` says
-    // whether it passes the game heuristic or has an external game identity;
-    // only such a window may become a new library game row.
+    // Every valid, non-excluded foreground window. Only one that is a
+    // `confirmedGame` (GameDetector::isConfirmedGame) may become a new library
+    // game row.
     void foregroundGameDetected(const QString& gameName, const QString& executablePath,
-                                bool recognizedGame);
+                                bool confirmedGame);
     // The selected capture target and its state, independently of focus.
     void captureTargetChanged(const QString& gameName, bool recognizedGame,
                               bool captureEligible, bool background, bool pinned, bool paused);
@@ -260,10 +290,12 @@ private:
     friend class ControllerClipE2ETest;
     friend class CaptureAcknowledgementTest;
     void updateAutoTarget(const ForegroundGame& current, bool restartRequested = false);
-    ForegroundGame selectTarget(const ForegroundGame& current);
+    ForegroundGame selectTarget(const ForegroundGame& current) { return m_targets.select(current); }
+    void onBufferState(quint64 generation, ReplayBufferState::State state, const QString& reason,
+                       ReplayFault fault);
     // Replay eligibility, separate from capture eligibility (#37): a window may
-    // be screenshotted but be too small for the encoder, or have a recorder
-    // that just failed to start and is waiting out its retry delay.
+    // be screenshotted but be too small for the encoder, or have a replay that
+    // just failed and is waiting out its retry delay.
     QSize replayResolution() const;
     QString replayStartKey(const ForegroundGame& target) const;
     bool replayEncodable(const ForegroundGame& target) const;
@@ -275,7 +307,6 @@ private:
     // restartBuffer() without forgetting failed replay starts: the worker asks
     // for this, settings changes go through restartBuffer().
     void restartPipeline();
-    bool backgroundEnabled() const;
     void clearCaptureTargets();
     void publishCaptureTarget();
     void enforceTargetPolicy();
@@ -298,9 +329,7 @@ private:
     QElapsedTimer m_ownerClock;
     ForegroundGame m_targetGame;
     ForegroundGame m_selectedTarget;
-    ForegroundGame m_pinnedTarget;
-    ForegroundGame m_lastFocusedTarget;
-    QList<ForegroundGame> m_recentTargets;
+    CaptureTargetSelector m_targets;
     bool m_selectedInBackground = false;
     bool m_targetHasReplay = false;
     bool m_replaySpaceLow = false;
@@ -320,6 +349,6 @@ private:
     bool m_restartPending = false;
     int m_noGameTicks = 0;                 // grace period before auto-disarm
     int m_unrecordableTicks = 0;           // same grace, unrecordable window in front
-    ReplayEncodeLimits::StartBackoff m_replayBackoff;
+    ReplayRetryPolicy m_retry;
     QSet<QString> m_replaySkipLogged;      // one log line per skipped window, size and reason
 };

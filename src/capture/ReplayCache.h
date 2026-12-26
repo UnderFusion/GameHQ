@@ -1,5 +1,7 @@
 #pragma once
 
+#include "capture/SegmentLease.h"
+
 #include <QList>
 #include <QString>
 #include <functional>
@@ -18,8 +20,10 @@ public:
 
     explicit ReplayCache(QString root);
     bool safeProfile(const QString& path) const;
-    bool activate(const QString& path, Window window);
-    void deactivate();
+    // True when this ring was parked; known then lists the segments its last
+    // recorder finalized.
+    bool activate(const QString& path, Window window, FinalizedRing* known = nullptr);
+    void deactivate(FinalizedRing segments = {});
     void reapClosedWindows();
     void retireParked();
     void sweep(bool urgent = false);
@@ -39,6 +43,7 @@ private:
     struct Ring {
         QString path;
         Window window;
+        FinalizedRing segments;
     };
     std::optional<Ring> m_recording;
     QList<Ring> m_parked;

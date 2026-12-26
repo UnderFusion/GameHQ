@@ -215,6 +215,16 @@ IGraphicsCaptureSession3 : public IInspectable {
     virtual HRESULT STDMETHODCALLTYPE put_IsBorderRequired(unsigned char value) = 0;  // slot 7
 };
 
+// Windows.Graphics.Capture.IGraphicsCaptureSession5 : IInspectable
+//   {67C0EA62-1F85-5061-925A-239BE0AC09CB}  — get/put MinUpdateInterval
+// (Windows 11 24H2). Missing on older builds: QueryInterface then fails and
+// Windows delivers every composed frame.
+struct __declspec(uuid("67C0EA62-1F85-5061-925A-239BE0AC09CB"))
+IGraphicsCaptureSession5 : public IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE get_MinUpdateInterval(WgcTimeSpan* value) = 0;  // slot 6
+    virtual HRESULT STDMETHODCALLTYPE put_MinUpdateInterval(WgcTimeSpan value) = 0;   // slot 7
+};
+
 // ============================================================================
 //  Borderless capture access (Win11) — p4-2
 // ============================================================================
@@ -308,6 +318,8 @@ static const GUID IID_IGraphicsCaptureSession2 =
     { 0x2C39AE40, 0x7D2E, 0x5044, { 0x80, 0x4E, 0x8B, 0x67, 0x99, 0xD4, 0xCF, 0x9E } };
 static const GUID IID_IGraphicsCaptureSession3 =
     { 0xF2CDD966, 0x22AE, 0x5EA1, { 0x95, 0x96, 0x3A, 0x28, 0x93, 0x44, 0xC3, 0xBE } };
+static const GUID IID_IGraphicsCaptureSession5 =
+    { 0x67C0EA62, 0x1F85, 0x5061, { 0x92, 0x5A, 0x23, 0x9B, 0xE0, 0xAC, 0x09, 0xCB } };
 static const GUID IID_IGraphicsCaptureAccessStatics =
     { 0x743ED370, 0x06EC, 0x5040, { 0xA5, 0x8A, 0x90, 0x1F, 0x0F, 0x75, 0x70, 0x95 } };
 static const GUID IID_IClosableShim =

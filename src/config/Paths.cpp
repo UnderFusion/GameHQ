@@ -208,16 +208,15 @@ QString MovedPathRepairer::repair(const QString& path) const
         if (normalized.startsWith(r.prefix, Qt::CaseInsensitive))
             return resolved;
     }
-    if (QFileInfo::exists(resolved))
-        return resolved;
     for (const Root& r : m_roots) {
         const qsizetype at = normalized.lastIndexOf(r.marker, -1, Qt::CaseInsensitive);
         if (at < 0)
             continue;
         const QString rebased = QDir::cleanPath(r.root + QLatin1Char('/')
                                                 + normalized.mid(at + r.marker.size()));
+        // The old location may be a drive that is offline, so it goes last.
         if (QFileInfo::exists(rebased))
-            return rebased;
+            return QFileInfo::exists(resolved) ? resolved : rebased;
     }
     return resolved;
 }

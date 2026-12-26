@@ -139,7 +139,7 @@ private slots:
     void aStalledGuiHoldsOneDeliveryAndBoundedReadings()
     {
         // Two pads stream button-stable readings: each pad's first reading is
-        // an edge (no previous state), the rest coalesce to the newest one.
+        // an edge (no previous state), the rest change nothing and are dropped.
         QFETCH(int, rate);
         QFETCH(int, stallMs);
         Fixture f;
@@ -157,18 +157,39 @@ private slots:
                 << "queued deliveries," << f.batches.size() << "batches," << f.delivered()
                 << "events delivered, source backlog peak" << maxPending;
         QVERIFY2(f.counter.metaCalls <= 2, qPrintable(QString::number(f.counter.metaCalls)));
-        QVERIFY(maxPending <= 4);
-        QVERIFY(f.delivered() <= 4);   // 2 first-reading edges + newest per pad
+        QVERIFY(maxPending <= 2);
+        QCOMPARE(f.delivered(), 2);   // the two first-reading edges
         for (const auto& b : f.batches)
             QVERIFY(!b.forceResync);
-        // The newest reading of each pad arrived.
-        quint64 lastA = 0, lastB = 0;
-        for (const auto& b : f.batches) {
-            for (const auto& e : b.events)
-                (e.deviceId == QStringLiteral("pad-a") ? lastA : lastB) = e.timestamp;
+    }
+
+    void movingAStickWakesNobodyAndButtonsStillArrive()
+    {
+        Fixture f;
+        f.queue->push(reading(QStringLiteral("pad"), 0, 0));
+        f.settle();
+        QCOMPARE(f.delivered(), 1);
+        const int idleCalls = f.counter.metaCalls;
+        const qsizetype idleBatches = f.batches.size();
+
+        // Stick travel: a new timestamp every reading, no button change.
+        for (int i = 1; i <= 200; ++i) {
+            f.queue->push(reading(QStringLiteral("pad"), 0, quint64(i)));
+            QCOMPARE(f.queue->pendingCount(), 0);   // nothing for the dispatcher
+            if (i % 20 == 0)
+                QTest::qWait(2);
         }
-        QCOMPARE(lastA, quint64(count - 2));
-        QCOMPARE(lastB, quint64(count - 1));
+        QTest::qWait(30);
+        QCOMPARE(f.counter.metaCalls, idleCalls);
+        QCOMPARE(f.batches.size(), idleBatches);
+
+        f.queue->push(reading(QStringLiteral("pad"), 0x4, 300));
+        f.queue->push(reading(QStringLiteral("pad"), 0x4, 301));   // stick moves while held
+        f.queue->push(reading(QStringLiteral("pad"), 0x0, 302));
+        f.settle();
+        QCOMPARE(f.delivered(), 3);
+        QCOMPARE(f.batches.last().events.last().standardButtons, 0x0u);
+        QCOMPARE(f.batches.last().events.last().timestamp, quint64(302));
     }
 
     void edgesDuringAStallArriveInOrder()
@@ -227,9 +248,9 @@ private slots:
     {
         // aud3-f8: the per-device button baseline used to advance before the
         // capacity check. A release that overflowed still became the
-        // baseline, so the next identical reading looked button-stable, was
-        // coalesced, and could be evicted by any later discrete event: the
-        // release never reached the consumer. Synchronous, no dispatcher.
+        // baseline, so the next identical reading looked button-stable and
+        // was dropped: the release never reached the consumer. Synchronous,
+        // no dispatcher.
         GameInputEventQueue queue(1, 1);   // two slots in total
         const QString pad = QStringLiteral("pad");
         QVERIFY(queue.push(reading(pad, 0x1, 1)));                       // press

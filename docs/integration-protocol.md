@@ -88,7 +88,7 @@ arriving out of order and must not block on one.
 | `app.open_gallery` | client -> app | Focus the app and navigate to the gallery. |
 | `ack` | app -> client | Confirms an accepted action and echoes its `requestId`. |
 | `app.maintenance` | app -> client | Broadcast that an update is in progress; see below. |
-| `status.request` / `status.response` | client -> app / app -> client | Ask for current app status (used by plugin diagnostics). |
+| `status.request` / `status.response` | client -> app / app -> client | Ask for current app status. The Playnite plugin sends it on a quiet connection to notice a GameHQ that stopped responding; see below. |
 | `error` | app -> client | Rejected message or failed handshake; carries `code` and human-readable `message`. |
 | `playnite.application.started` | client -> app | Playnite itself has started. |
 | `playnite.application.stopping` | client -> app | Playnite is shutting down. |
@@ -133,6 +133,15 @@ the live connection had just published.
 The message carries a `games` array. Each entry uses the lifecycle fields
 above and must include a unique `sessionId`; at most 64 active games are
 accepted in one snapshot.
+
+### Noticing a silent app
+
+A hung app keeps its end of the pipe open, so a long-lived client cannot rely
+on a disconnect. If `hello.ack` listed `status.v1`, the client may send
+`status.request` after a quiet interval (the Playnite plugin: 15 s) and treat
+the connection as dead when no frame of any type arrives in time (10 s), then
+reconnect as usual. Any received frame counts as life. An app without
+`status.v1` must not be probed; the app never requires a client to probe.
 
 ### `app.maintenance`
 

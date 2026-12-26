@@ -61,7 +61,6 @@ public:
     bool active() const { return m_active; }
     bool failedForSession() const { return m_failedForSession; }
     QString runtimeStatus() const { return m_runtimeStatus; }
-    int shadowReadingCount() const { return m_shadowReadingCount; }
     // Registry observations performed (lifecycle events and descriptor
     // changes only, never once per reading). Diagnostics/tests.
     int deviceObservationCount() const { return m_deviceObservations; }
@@ -75,6 +74,9 @@ signals:
                               const QString& displayName);
     void systemControlReleased(const QString& controlId, const QString& logicalId,
                                const QString& displayName);
+    // This controller's source is gone. Emitted before the releases of whatever
+    // it still held, which must not complete a gesture.
+    void inputInterrupted(const QString& logicalId);
     void statusChanged();
     void sessionFallback(const QString& reason);
     void lifecycleReset(const QString& logicalId, const QString& reason);
@@ -111,7 +113,6 @@ private:
     bool m_active = false;
     bool m_failedForSession = false;
     QString m_runtimeStatus = QStringLiteral("Not started");
-    int m_shadowReadingCount = 0;
     int m_deviceObservations = 0;
     int m_shadowedSystemEdges = 0;
     QHash<QString, QSet<QString>> m_heldSystemControls;
@@ -122,7 +123,6 @@ private:
     QHash<QString, QString> m_deviceNames;
     QHash<QString, QVector<quint8>> m_deviceExtraStates;
     QHash<QString, QStringList> m_deviceExtraControls;
-    QHash<QString, quint32> m_deviceStandardButtons;
     QSet<QString> m_seenLogicalIds;
     QSet<QString> m_removedDevices;
     QHash<QString, GameInputDeviceDescriptor> m_descriptors;

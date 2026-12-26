@@ -1,5 +1,6 @@
 #include "input/XInputDevice.h"
 #include "input/ButtonEdges.h"
+#include "core/MainThreadScope.h"
 
 #include "input/ControllerIdentity.h"
 #include "input/InputDiagnostics.h"
@@ -15,7 +16,7 @@
 
 namespace {
 constexpr int kPollMs = 33;
-constexpr int kRescanMs = 3000;
+constexpr int kQuickRescanMs = 3000;
 
 // Reported in wButtons by XInputGetStateEx (ordinal 100) only.
 constexpr WORD kGuideButton = 0x0400;
@@ -73,13 +74,16 @@ XInputDevice::XInputDevice(QObject* parent)
     : Gamepad(parent)
     , m_pollTimer(new QTimer(this))
     , m_rescanTimer(new QTimer(this))
+    , m_rescanCadence(m_rescanTimer, kQuickRescanMs)
 {
     m_pollTimer->setTimerType(Qt::PreciseTimer);
     m_pollTimer->setInterval(kPollMs);
     connect(m_pollTimer, &QTimer::timeout, this, &XInputDevice::poll);
 
-    m_rescanTimer->setInterval(kRescanMs);
-    connect(m_rescanTimer, &QTimer::timeout, this, &XInputDevice::rescan);
+    connect(m_rescanTimer, &QTimer::timeout, this, [this] {
+        m_rescanCadence.scanned();
+        probeEmptySlots();
+    });
 }
 
 XInputDevice::~XInputDevice()
@@ -127,6 +131,13 @@ bool XInputDevice::start()
 
 void XInputDevice::rescan()
 {
+    m_rescanCadence.expectArrival();
+    probeEmptySlots();
+}
+
+void XInputDevice::probeEmptySlots()
+{
+    const MainThreadScope scope("XInput slot scan");
     if (!m_getState)
         return;
 
@@ -146,6 +157,7 @@ void XInputDevice::rescan()
 
 void XInputDevice::poll()
 {
+    const MainThreadScope scope("XInput poll");
     if (!m_getState)
         return;
 
@@ -190,11 +202,17 @@ void XInputDevice::setSlotState(int slot, quint32 buttons, bool connected)
 
     // Aggregate connect is announced BEFORE the first edges so InputEngine
     // already treats this backend as available when they arrive; on
-    // disconnect the release edges go out first (buttons == 0 synthesizes
-    // releases for anything still held), then the aggregate drop.
+    // disconnect the interruption goes out first, then the release edges
+    // (buttons == 0 synthesizes releases for anything still held), then the
+    // aggregate drop.
     if (connected && slotChanged && !m_anyConnected) {
         m_anyConnected = true;
         emit Gamepad::connected(true);
+    }
+
+    if (!connected && slotChanged) {
+        emit inputInterrupted(profileForSlot(slot).fingerprint);
+        m_rescanCadence.expectArrival();
     }
 
     // XInput's Back button arrives on the Share bit; it is the View/Back control.

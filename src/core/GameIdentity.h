@@ -15,8 +15,9 @@ QString key(const QString& name);
 // extension), which get a '_' before any extension. Ordinary names come back unchanged,
 // so existing folders keep being found.
 QString pathComponent(const QString& name);
-// True when `path` lies strictly inside `root` after both are cleaned. The
-// second, independent guard every final capture path goes through.
+// True when `path` lies strictly inside `root`, by the shared rule of
+// core/PathContainment.h (both must be absolute). The second, independent
+// guard every final capture path goes through.
 bool isInsideRoot(const QString& root, const QString& path);
 bool hasFolderForbiddenChar(const QString& name);
 
@@ -29,8 +30,8 @@ bool hasFolderForbiddenChar(const QString& name);
 //     on-disk casing, separators and links), a cleaned path otherwise, so an
 //     uninstalled game still normalizes deterministically;
 //   - idempotent: canonical(executableKey(x)) == executableKey(x).
-// The same form the runtime already uses for running executables
-// (CurrentGameService::runningExecutablePaths).
+// The same form the runtime uses for running executables (CurrentGameService).
+// It reads the disk: keep the result instead of resolving a path on every poll.
 QString executableKey(const QString& executablePathOrKey);
 
 // Infers which game a capture belongs to from its location under `root`:

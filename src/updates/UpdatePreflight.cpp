@@ -1,4 +1,5 @@
 #include "updates/UpdatePreflight.h"
+#include "core/UpdateMaintenance.h"
 #include "localization/NativeText.h"
 
 #include <QDir>
@@ -7,9 +8,26 @@
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QStorageInfo>
+#include <QtLogging>
+#include <QDebug>
 
 namespace UpdatePreflight
 {
+void retireCompletedUpdate(const QString &packageRoot)
+{
+    const std::filesystem::path root = packageRoot.toStdWString();
+    const maintenance::RecoveryInfo previous = maintenance::assessRecovery(root);
+    // A phase that needs no recovery is a completed one.
+    if (previous.action != maintenance::RecoveryAction::None || previous.phase.empty())
+        return;
+    std::string error;
+    if (maintenance::cleanupCompleted(root, error))
+        qInfo() << "Previous update recovery artifacts cleaned before a new download";
+    else
+        qWarning().noquote() << "Previous update could not be cleaned before a new download:"
+                             << QString::fromStdString(error);
+}
+
 bool check(const QString &packageRoot, qint64 downloadBytes, QString &error)
 {
     error.clear();
@@ -43,8 +61,8 @@ bool check(const QString &packageRoot, qint64 downloadBytes, QString &error)
         return false;
     }
     const QString update = QDir(root).filePath(QStringLiteral(".update"));
-    if (QFileInfo::exists(QDir(update).filePath(QStringLiteral("transaction.phase")))
-        || QFileInfo::exists(QDir(update).filePath(QStringLiteral("swap.manifest")))) {
+    const auto recovery = maintenance::assessRecovery(root.toStdWString());
+    if (recovery.action != maintenance::RecoveryAction::None || !recovery.phase.empty()) {
         error = NativeText::get(
             //: Update preflight failure shown while an earlier update is recovering.
             //% "A previous update must finish recovery before another update can start."

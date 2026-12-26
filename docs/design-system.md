@@ -68,10 +68,11 @@ user when they switch skin.
   25–150, Settings → General → Appearance → "Overlay dimming"), capped at 0.95
   so the game never disappears entirely. The overlay must use this token, not
   raw `scrim`.
-- `components/ThemeBackdrop.qml` renders `backdropStyle`: `flat` (single fill —
-  exactly the original look), `gradient`, `wash` (blurred accent orbs via
+- `components/ThemeBackdrop.qml` renders `backdropStyle`: `flat` (the plain
+  `bg1` to `bg0` gradient), `gradient`, `wash` (blurred accent orbs via
   `MultiEffect`), `scanlines` (drawn once to a `Canvas`, not a Repeater). It is
-  decorative and never takes input.
+  decorative and never takes input. It is the only background of the desktop
+  window: never paint an opaque layer between it and the content.
 - On top of the backdrop style a skin may set `texture`: `none` (default),
   `grain`, `hatch`, `grid`, or `weave`. The pattern is generated procedurally
   into one 96×96 `Canvas` tile and repeated via `Image.Tile` — pixel-exact at
@@ -108,7 +109,7 @@ override some of them.
 
 | Token | Value | Use |
 |---|---|---|
-| `bg0` | `#0B0F20` | window background (`flat` backdrop fill) |
+| `bg0` | `#0B0F20` | window background (bottom of the `flat` backdrop) |
 | `bg1` | `#131A33` | secondary background (e.g. Settings category rail) |
 | `surface` | `#171F3D` | cards, sidebar, panels |
 | `surfaceAlt` | `#1D2749` | hover state, nested surfaces |
@@ -136,7 +137,7 @@ override some of them.
 
 The badge and tile-button tokens are deliberately neutral black/white rather than palette hues: they sit on arbitrary video frames and must stay legible against any content.
 
-Rules: one accent family only — never introduce new hues for decoration. Gradient (`accent1→accent2`, 135°) is reserved for: primary buttons, active selection fills, progress, and brand marks. The window background is painted by `ThemeBackdrop` from the skin's `backdropStyle` (Blue: `flat`, a single `bg0` fill), never flat black.
+Rules: one accent family only — never introduce new hues for decoration. Gradient (`accent1→accent2`, 135°) is reserved for: primary buttons, active selection fills, progress, and brand marks. The window background is painted by `ThemeBackdrop.qml` per skin, never flat black.
 
 ## 2. Typography
 
@@ -167,7 +168,8 @@ Rules: big numbers/headers are Light, never Bold. No ALL-CAPS except tiny group 
 - **Every interactive element has a visible focus state** — a 2 px `accent` ring (`focusRing`); `focusGlow` (`accent` @ 35 % in Blue) is the soft halo color.
 - Focused gallery tiles **scale to `focusScale`** (1.04 in Blue; skinnable) over `durNormal`, OutCubic — the PS5 tile zoom. Neighbors do not move (scale within own bounds).
 - Focus is never trapped; D-pad/arrow order is always predictable (left↔right within a row, up↓down across rows/sections).
-- Mouse hover mirrors focus styling at ~60 % intensity; hover never reveals actions that focus can't reach. In the main-app gallery, hovering a tile also moves the keyboard cursor to it (`grid.currentIndex` follows the mouse), so the accent frame + focus zoom appear on hover exactly as on keyboard navigation (dev.69).
+- Mouse hover mirrors focus styling at ~60 % intensity; hover never reveals actions that focus can't reach. In the main-app gallery, hovering a tile only lights its outline and reveals its actions; it never moves the cursor.
+- **One cursor, two looks (gallery window).** Mouse, keyboard and controller share one position: a sidebar row, a grid tile, or the focused Settings control. A mouse press moves it and hides the accent ring, leaving the quiet selected state (active row, or a lifted tile with a neutral outline). The next key or controller command shows the ring again and continues from that position. `NavigationCursor` (C++) tracks which kind of input came last; components gate their ring with `Theme.focusVisible(window)`. Only one ring is visible at a time.
 - Closing a top-level preview uses the verified native foreground-acquisition path and restores QML focus only after the desktop window is active again. Shared dialog exits must return to the visible surface (including the active Settings panel), never a hidden gallery target.
 
 ## 5. Motion

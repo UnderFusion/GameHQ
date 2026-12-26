@@ -25,6 +25,7 @@
 #include "input/MappingPresetModel.h"
 #include "input/MappingAssignmentResolver.h"
 #include "input/GameInputRouter.h"
+#include "input/RawInputApi.h"
 #include "storage/CaptureDatabase.h"
 
 #include <QTemporaryDir>
@@ -52,6 +53,68 @@ public:
     void buttonsForSlot(int slot, quint32 mask) { setSlotState(slot, mask, true); }
     void press(const QString& controlId) { publishControlPressed(controlId, profile()); }
     void release(const QString& controlId) { publishControlReleased(controlId, profile()); }
+    // The production disconnect: a slot that stopped answering the poll.
+    void unplug(int slot = 0) { setSlotState(slot, 0, false); }
+};
+
+// The production WinMM connect/state/unplug path without a joystick.
+class UnpluggableWinMM final : public WinMMDevice
+{
+public:
+    void plug()
+    {
+        ScanResult found;
+        found.found = true;
+        found.mid = 0x054c;   // Sony button order: a real Share and PS
+        found.pid = 0x09cc;
+        applyScanResult(found);
+        applyState(0);        // resting baseline
+    }
+    void buttons(quint32 mask) { applyState(mask); }
+    void unplug() { disconnectActive(); }
+};
+
+// Raw Input stand-in for the production Sony backend: the WM_INPUT handle IS
+// the device handle and each device holds one staged report.
+class StagedRawInput final : public RawInputApi
+{
+public:
+    struct Pad {
+        quint32 productId = 0;
+        QByteArray report;
+    };
+    QHash<void*, Pad> pads;
+
+    bool readHeader(void* handle, Header& out) override
+    {
+        out = {handle, DeviceType::Hid};
+        return pads.contains(handle);
+    }
+    bool readPayload(void* handle, Payload& out) override
+    {
+        const auto it = pads.constFind(handle);
+        if (it == pads.cend())
+            return false;
+        out = {reinterpret_cast<const unsigned char*>(it->report.constData()), 1,
+               int(it->report.size())};
+        return true;
+    }
+    DeviceInfo describeDevice(void* handle) override
+    {
+        return {pads.contains(handle), true, 0x054c, pads.value(handle).productId, 0x01, 0x05};
+    }
+    DevicePath devicePath(void* handle) override
+    {
+        return {true, QStringLiteral("pad-%1").arg(quintptr(handle))};
+    }
+    QList<EnumeratedDevice> enumerateDevices() override
+    {
+        QList<EnumeratedDevice> out;
+        for (auto it = pads.cbegin(); it != pads.cend(); ++it)
+            out.append({it.key(), DeviceType::Hid});
+        return out;
+    }
+    CloakScan scanHiddenPads(const QSet<QString>&) override { return {}; }
 };
 
 class SyntheticSony final : public DualSenseDevice
@@ -121,8 +184,35 @@ private slots:
     void realBoundariesStillCancelNativeGestures();
     void promotionStillCancelsOrdinaryNavigation();
     void newInputClearsThePreviousAction();
+    void disconnectWhileHoldingFiresNothing_data();
+    void disconnectWhileHoldingFiresNothing();
+    void gameInputLossWhileHoldingFiresNothing();
+    void rawHidLossWhileHoldingFiresNothing();
+    void sonyFailoverCancelsTheHeldButton_data();
+    void sonyFailoverCancelsTheHeldButton();
+    void pressAfterAnInactiveReleaseIsNotSwallowed();
+    void backPressAfterAFocusChangeIsNotSwallowed();
+    void losingOnePadKeepsTheOthersHeldButtons();
+    void winMMSamplesSlowerWhileAnotherBackendServesItsPad();
+    void identityArrivingMidPressLeavesNothingHeld();
 
 private:
+    struct ActionSpies {
+        explicit ActionSpies(InputEngine* e)
+            : shots(e, &InputEngine::screenshotRequested)
+            , replays(e, &InputEngine::replayRequested)
+            , overlays(e, &InputEngine::overlayToggleRequested)
+            , desktops(e, &InputEngine::desktopWindowToggleRequested) {}
+        QSignalSpy shots, replays, overlays, desktops;
+        qsizetype total() const
+        {
+            return shots.count() + replays.count() + overlays.count() + desktops.count();
+        }
+    };
+    // Production wiring that attachGamepad() alone does not give a replacement pad.
+    void wireXInputSlots();
+    // Switches the controller mapping the way a starting game does.
+    void startGameWithItsOwnPreset();
     BindingRuntime& rt() { return *engine->m_runtime; }
     void pinXInputProfile();
     SyntheticSony* addSony();
@@ -826,6 +916,321 @@ void InputReleaseHandoffTest::newInputClearsThePreviousAction()
     sony->press(ControlId::FaceWest); // An unbound input also clears stale results.
     QVERIFY(engine->m_bindingEditor->lastFiredAction() != oldAction);
     sony->release(ControlId::FaceWest);
+}
+
+void InputReleaseHandoffTest::wireXInputSlots()
+{
+    connect(pad, &XInputDevice::slotConnectionChanged, engine.get(), [this](int slot, bool up) {
+        const auto slotProfile = pad->profileForSlot(slot);
+        if (up)
+            engine->observeLegacyBackend(pad, slotProfile);
+        else
+            engine->removeLegacyBackend(pad, slotProfile.fingerprint);
+    });
+}
+
+void InputReleaseHandoffTest::startGameWithItsOwnPreset()
+{
+    const QString preset = db->createMappingPreset(QStringLiteral("controller"),
+        QStringLiteral("Game"), {
+            {QStringLiteral("global.screenshot"), 1, ControlId::Capture, QStringLiteral("tap"), 0, false, 1},
+            {QStringLiteral("global.save_replay"), 1, ControlId::FaceWest, QStringLiteral("press"), 0, false, 1},
+        });
+    QVERIFY(!preset.isEmpty());
+    const QString game = dir->filePath(QStringLiteral("game.exe"));
+    QVERIFY(db->setMappingAssignment(QStringLiteral("controller"), QStringLiteral("game"),
+                                     MappingAssignmentResolver::canonicalGameKey(game), preset));
+    engine->setRunningGameKey(game);
+    QCOMPARE(rt().installedPresetId(QStringLiteral("controller"), profile), preset);
+}
+
+void InputReleaseHandoffTest::disconnectWhileHoldingFiresNothing_data()
+{
+    QTest::addColumn<QString>("backend");
+    QTest::addColumn<int>("button");
+    QTest::newRow("XInput Back") << "xinput" << int(Gamepad::Share);
+    QTest::newRow("XInput Guide") << "xinput" << int(Gamepad::PS);
+    QTest::newRow("WinMM Share") << "winmm" << int(Gamepad::Share);
+    QTest::newRow("WinMM PS") << "winmm" << int(Gamepad::PS);
+}
+
+void InputReleaseHandoffTest::disconnectWhileHoldingFiresNothing()
+{
+    QFETCH(QString, backend);
+    QFETCH(int, button);
+    rt().setDefaultHoldMs(250);
+    const quint32 mask = buttonBit(Gamepad::Button(button));
+    std::function<void(quint32)> hold;
+    std::function<void()> unplug;
+    std::function<void()> plug;
+    if (backend == QLatin1String("xinput")) {
+        wireXInputSlots();
+        hold = [this](quint32 m) { pad->buttons(m); };
+        unplug = [this] { pad->unplug(); };
+        plug = [this] { pad->buttons(0); };
+    } else {
+        auto owner = std::make_unique<UnpluggableWinMM>();
+        auto* winmm = owner.get();
+        engine->m_winmmPad = winmm;
+        engine->attachGamepad(std::move(owner), QStringLiteral("WinMM"));
+        winmm->plug();
+        hold = [winmm](quint32 m) { winmm->buttons(m); };
+        unplug = [winmm] { winmm->unplug(); };
+        plug = [winmm] { winmm->plug(); };
+    }
+
+    ActionSpies fired(engine.get());
+    hold(mask);
+    QTest::qWait(60);
+    unplug();             // the backend itself releases the button first
+    QTest::qWait(700);    // past the hold threshold and the multi-tap window
+    QCOMPARE(fired.total(), 0);
+    QCOMPARE(engine->sampleNeutralPadState().heldControls, 0);
+
+    // Back again: the first press works, once.
+    plug();
+    hold(mask);
+    hold(0);
+    QTRY_COMPARE_WITH_TIMEOUT(fired.total(), 1, 700);
+    QTest::qWait(350);
+    QCOMPARE(fired.total(), 1);
+}
+
+void InputReleaseHandoffTest::gameInputLossWhileHoldingFiresNothing()
+{
+    // tst_gameinputrouter pins that the router announces the loss before the
+    // releases; this is the engine's half of the same sequence.
+    ProviderObservation observation;
+    observation.provider = ControllerProvider::GameInput;
+    observation.providerDeviceId = QStringLiteral("modern-pad");
+    observation.appLocalDeviceId = observation.providerDeviceId;
+    observation.capabilities = ControllerCapability::SystemShare | ControllerCapability::Guide;
+    const QString logical = engine->m_providers.registry().observe(observation);
+    auto* router = engine->m_gameInput.get();
+    const QString name = QStringLiteral("Modern pad");
+    ActionSpies fired(engine.get());
+    for (const QString& control : {ControlId::Capture, ControlId::Guide}) {
+        emit router->systemControlPressed(control, logical, name);
+        QVERIFY(rt().hasPendingState(QStringLiteral("controller"), logical));
+        emit router->inputInterrupted(logical);
+        emit router->systemControlReleased(control, logical, name);
+        QVERIFY(!rt().hasPendingState(QStringLiteral("controller"), logical));
+        emit router->lifecycleReset(logical, QStringLiteral("controller disconnected"));
+    }
+    QTest::qWait(350);
+    QCOMPARE(fired.total(), 0);
+    emit router->systemControlPressed(ControlId::Guide, logical, name);
+    observation.providerDeviceId = observation.appLocalDeviceId = QStringLiteral("another-modern-pad");
+    const QString other = engine->m_providers.registry().observe(observation);
+    QVERIFY(!other.isEmpty() && other != logical);
+    emit router->inputInterrupted(other);
+    emit router->lifecycleReset(other, QStringLiteral("controller disconnected"));
+    QVERIFY(rt().hasPendingState(QStringLiteral("controller"), logical));
+    emit router->systemControlReleased(ControlId::Guide, logical, name);
+    QTRY_COMPARE_WITH_TIMEOUT(fired.overlays.count(), 1, 700);
+}
+
+void InputReleaseHandoffTest::rawHidLossWhileHoldingFiresNothing()
+{
+    const QString identity = QStringLiteral("hid.endpoint.extra-pad");
+    const QString control = ControlId::rawHidUsage(identity, 0x09, 0x15);
+    QVERIFY(db->upsertBindingOverride({QStringLiteral("controller"), QString(),
+        QStringLiteral("global.screenshot"), 1, control, QStringLiteral("tap"), 0, false, 1}));
+    rt().reload();
+    auto* source = engine->m_sonyPad;   // the wired production backend
+    ActionSpies fired(engine.get());
+    emit source->rawHidControl(identity, control, true);
+    emit source->rawHidInterrupted(identity);
+    emit source->rawHidControl(identity, control, false);
+    emit source->rawHidDeviceRemoved(identity);
+    QTest::qWait(350);
+    QCOMPARE(fired.total(), 0);
+    emit source->rawHidControl(identity, control, true);
+    emit source->rawHidControl(identity, control, false);
+    QTRY_COMPARE_WITH_TIMEOUT(fired.shots.count(), 1, 700);
+}
+
+void InputReleaseHandoffTest::sonyFailoverCancelsTheHeldButton_data()
+{
+    QTest::addColumn<QString>("change");
+    QTest::newRow("first pad unplugged, second mirrors the hold") << "lost-mirror";
+    QTest::newRow("only pad blinks out and back") << "blink";
+    QTest::newRow("second pad takes over") << "takeover";
+}
+
+void InputReleaseHandoffTest::sonyFailoverCancelsTheHeldButton()
+{
+    QFETCH(QString, change);
+    auto* api = new StagedRawInput;
+    auto owner = std::make_unique<DualSenseDevice>(api);
+    auto* sony = owner.get();
+    engine->m_sonyPad = sony;
+    engine->attachGamepad(std::move(owner), QStringLiteral("Sony"));
+    void* const first = reinterpret_cast<void*>(quintptr(0x9001));
+    void* const second = reinterpret_cast<void*>(quintptr(0x9002));
+    const auto feed = [&](void* handle, bool create, bool cross = false) {
+        QByteArray report(64, '\0');   // DualSense USB layout
+        report[0] = 0x01;
+        for (int axis = 1; axis <= 4; ++axis)
+            report[axis] = char(128);
+        report[8] = char(cross ? 0x28 : 0x08);
+        report[9] = char(create ? 0x10 : 0x00);
+        // The first pad ranks below the second, as a virtual copy does.
+        api->pads[handle] = {handle == first ? 0x0ECCu : 0x0CE6u, report};
+        sony->onRawInput(handle);
+    };
+    feed(first, false);
+    feed(second, false);
+    engine->activateBackend(sony, QStringLiteral("test setup"));
+    rt().setDefaultHoldMs(400);
+    ActionSpies fired(engine.get());
+
+    feed(first, true);
+    if (change == QLatin1String("lost-mirror")) {
+        feed(second, true);
+        QTest::qWait(50);
+        api->pads.remove(first);
+        sony->onDeviceChange(false, first);
+        feed(second, true);       // still down on the pad that takes over
+    } else if (change == QLatin1String("blink")) {
+        api->pads.remove(second);
+        sony->onDeviceChange(false, second);
+        QTest::qWait(50);
+        api->pads.remove(first);
+        sony->onDeviceChange(false, first);
+        feed(second, true);       // a new handle, the same finger
+    } else {
+        QTest::qWait(50);
+        feed(second, false, true);   // an unrelated press moves the role
+        feed(first, false);
+    }
+    QTest::qWait(600);            // the old pad's hold must not come true
+    QCOMPARE(fired.total(), 0);
+    feed(second, false);          // nor may letting go look like a tap
+    QTest::qWait(350);
+    QCOMPARE(fired.total(), 0);
+
+    // A tap on the pad now in charge is one tap.
+    feed(second, true);
+    feed(second, false);
+    QTRY_COMPARE_WITH_TIMEOUT(fired.shots.count(), 1, 700);
+    QTest::qWait(500);
+    QCOMPARE(fired.total(), 1);
+}
+
+void InputReleaseHandoffTest::pressAfterAnInactiveReleaseIsNotSwallowed()
+{
+    // The pad's release arrives while another backend owns the role. The button
+    // is up all the same; a later mapping switch must not gate its next press.
+    pad->press(ControlId::FaceWest);
+    auto* sony = addSony();
+    engine->activateBackend(sony, QStringLiteral("test takeover"));
+    pad->release(ControlId::FaceWest);
+    QVERIFY(rt().downControls(QStringLiteral("controller"), profile).isEmpty());
+    startGameWithItsOwnPreset();
+    engine->activateBackend(pad, QStringLiteral("test return"));
+    QSignalSpy replays(engine.get(), &InputEngine::replayRequested);
+    pad->press(ControlId::FaceWest);
+    QCOMPARE(replays.count(), 1);
+    pad->release(ControlId::FaceWest);
+}
+
+void InputReleaseHandoffTest::backPressAfterAFocusChangeIsNotSwallowed()
+{
+    pad->press(ControlId::ViewBack);       // stands in for Share
+    engine->setDesktopFocused(true);       // cancels the gesture and the alias
+    pad->release(ControlId::ViewBack);
+    QVERIFY(rt().downControls(QStringLiteral("controller"), profile).isEmpty());
+    startGameWithItsOwnPreset();
+    QSignalSpy shots(engine.get(), &InputEngine::screenshotRequested);
+    pad->press(ControlId::ViewBack);
+    pad->release(ControlId::ViewBack);
+    QTRY_COMPARE_WITH_TIMEOUT(shots.count(), 1, 700);
+}
+
+void InputReleaseHandoffTest::losingOnePadKeepsTheOthersHeldButtons()
+{
+    wireXInputSlots();
+    pad->buttonsForSlot(1, 0);
+    pad->buttonsForSlot(0, buttonBit(Gamepad::Cross));
+    pad->buttonsForSlot(1, buttonBit(Gamepad::Cross));
+    QCOMPARE(engine->sampleNeutralPadState().heldControls, 2);
+
+    // The same button let go on one pad is still held on the other.
+    pad->buttonsForSlot(1, 0);
+    QCOMPARE(engine->sampleNeutralPadState().heldControls, 1);
+    pad->buttonsForSlot(1, buttonBit(Gamepad::Circle));
+    pad->unplug(1);
+    const ModernInput::NeutralHandoffSample sample = engine->sampleNeutralPadState();
+    QCOMPARE(sample.heldControls, 1);
+    QCOMPARE(sample.heldSummary, ControlId::FaceSouth);
+    QVERIFY(sample.attachedDevices >= 1);
+    pad->buttonsForSlot(0, 0);
+    QCOMPARE(engine->sampleNeutralPadState().heldControls, 0);
+}
+
+void InputReleaseHandoffTest::winMMSamplesSlowerWhileAnotherBackendServesItsPad()
+{
+    auto owner = std::make_unique<UnpluggableWinMM>();
+    auto* winmm = owner.get();
+    engine->m_winmmPad = winmm;
+    engine->attachGamepad(std::move(owner), QStringLiteral("WinMM"));
+    const int full = winmm->sampleIntervalMs();
+    // The active Xbox pad says nothing about this one: only WinMM serves it.
+    winmm->plug();
+    QCOMPARE(engine->m_activeBackend, static_cast<Gamepad*>(pad));
+    QCOMPARE(winmm->sampleIntervalMs(), full);
+
+    auto* api = new StagedRawInput;
+    auto sonyOwner = std::make_unique<DualSenseDevice>(api);
+    auto* sony = sonyOwner.get();
+    engine->m_sonyPad = sony;
+    engine->attachGamepad(std::move(sonyOwner), QStringLiteral("Sony"));
+    void* const handle = reinterpret_cast<void*>(quintptr(0x9003));
+    QByteArray report(64, '\0');   // DualShock 4 USB layout, at rest
+    report[0] = 0x01;
+    for (int axis = 1; axis <= 4; ++axis)
+        report[axis] = char(128);
+    report[5] = 0x08;
+    api->pads[handle] = {0x09cc, report};
+    sony->onRawInput(handle);
+    QVERIFY(engine->m_sonyConnected);
+    QVERIFY(winmm->sampleIntervalMs() >= 3 * full);
+
+    // WinMM never lags while it drives input itself.
+    engine->activateBackend(winmm, QStringLiteral("test setup"));
+    QCOMPARE(winmm->sampleIntervalMs(), full);
+    engine->activateBackend(sony, QStringLiteral("better backend"));
+    QVERIFY(winmm->sampleIntervalMs() >= 3 * full);
+
+    // The better backend loses the pad: full rate again.
+    api->pads.remove(handle);
+    sony->onDeviceChange(false, handle);
+    QTRY_COMPARE_WITH_TIMEOUT(winmm->sampleIntervalMs(), full, 4000);
+}
+
+void InputReleaseHandoffTest::identityArrivingMidPressLeavesNothingHeld()
+{
+    // A pad powered on with a button down: the press starts on the provisional
+    // identity, the durable one arrives, and the release belongs to that.
+    pad->buttonsForSlot(1, 0);
+    engine->observeLegacyBackend(pad, pad->profileForSlot(1));
+    rt().setDefaultHoldMs(250);
+    ActionSpies fired(engine.get());
+    const QString before = engine->canonicalProfile(pad, QStringLiteral("xinput.slot1"));
+    pad->buttonsForSlot(1, buttonBit(Gamepad::Share));
+    pad->setKnownDeviceIdentity(1, QStringLiteral("endpoint-late"), QStringLiteral("045e:028e"));
+    engine->observeLegacyBackend(pad, pad->profileForSlot(1));
+    const QString after = engine->canonicalProfile(pad, QStringLiteral("xinput.slot1"));
+    QVERIFY(before != after);
+    pad->buttonsForSlot(1, 0);
+    QTest::qWait(600);
+    QCOMPARE(fired.replays.count(), 0);   // a hold nobody kept
+    QVERIFY(rt().downControls(QStringLiteral("controller"), before).isEmpty());
+    const qsizetype earlier = fired.total();
+    pad->buttonsForSlot(1, buttonBit(Gamepad::Share));
+    pad->buttonsForSlot(1, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(fired.total(), earlier + 1, 700);
 }
 
 QTEST_MAIN(InputReleaseHandoffTest)

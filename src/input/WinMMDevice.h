@@ -1,6 +1,8 @@
 #pragma once
 #include "input/Gamepad.h"
+#include "input/RescanCadence.h"
 
+#include <atomic>
 #include <climits>
 #include <windows.h>
 
@@ -42,6 +44,12 @@ public:
     bool start() override;
     ControlId::DeviceProfile profile() const override;
 
+    // Another backend serves a pad of this model: sample at the slower standby
+    // rate. Never stops sampling, because a model id cannot prove that the other
+    // backend serves this very pad.
+    void setStandby(bool standby);
+    int sampleIntervalMs() const { return m_sampleMs.load(std::memory_order_relaxed); }
+
     // Pure DirectInput button-mask normalization, exposed so the canonical
     // control each physical button produces can be compared against the Sony
     // HID and XInput views of the same pad without a real device.
@@ -76,7 +84,9 @@ public slots:
     // scan. The stack is still tearing the old device down at this point.
     void rescanAfterTopologyChange();
 
-private:
+protected:
+    // Protected test seam: tests drive the owning thread's connect, state and
+    // unplug path without a joystick; no WinMM call runs unless start() did.
     // What the worker thread found; everything Qt-visible happens in
     // applyScanResult() on the owning thread.
     struct ScanResult {
@@ -89,24 +99,29 @@ private:
         // vendor/product id), so its button order is a guess (aud3-f15).
         bool identityUnknown = false;
     };
+    void applyScanResult(const ScanResult& result);
+    void applyState(quint32 state);
+    void disconnectActive();
+
+private:
     // A pad whose description fails is skipped for this many scans (one
-    // every ~2 s) before it is accepted with the Xbox order, so a transient
-    // failure cannot decode a PlayStation pad with swapped buttons.
+    // every ~2 s after an arrival) before it is accepted with the Xbox order,
+    // so a transient failure cannot decode a PlayStation pad with swapped
+    // buttons.
     static constexpr int kCapsRetryScans = 3;
     // Worker thread; touches no members. `capsFailures` is the worker's own
     // count of consecutive scans whose found slot could not be described.
     static ScanResult scanSlots(int& capsFailures);
     void workerLoop();   // the only code that calls into WinMM
-    void applyScanResult(const ScanResult& result);
     void startSampler();
     void stopSampler();
     void pushSample(const Sample& sample);   // worker thread
     void drainSamples();                     // owning thread
-    void applyState(quint32 state);
-    void disconnectActive();
     void emitEdges(quint32 buttons);
 
     QTimer* m_rescanTimer = nullptr;   // slow safety net while disconnected
+    RescanCadence m_rescanCadence;
+    std::atomic_int m_sampleMs;        // read by the worker
     std::thread m_worker;              // started in start(), joined in the dtor
     // Worker requests, guarded by m_workerMutex.
     std::mutex m_workerMutex;

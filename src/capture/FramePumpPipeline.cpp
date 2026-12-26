@@ -31,6 +31,7 @@
 #include <QTimer>
 
 #include <memory>
+#include <utility>
 
 #include <algorithm>
 #include <cstring>
@@ -164,6 +165,14 @@ void FramePumpWorker::onThreadStarted()
         }
     });
     maintenance->start(2000);
+    m_audioOutput.start();
+    auto* output = new QTimer(this);
+    connect(thread(), &QThread::finished, output, &QTimer::stop, Qt::DirectConnection);
+    connect(output, &QTimer::timeout, this, [this] {
+        if (const auto device = m_audioOutput.takeChange(CaptureUtil::qpcNow100ns() / 10000))
+            followAudioOutput(*device);
+    });
+    output->start(500);
 }
 
 bool FramePumpWorker::checkReplaySpace()
@@ -189,7 +198,9 @@ void FramePumpWorker::onThreadFinished()
 {
     finishExport();
     teardown();
+    retireSessionRing();
     m_cache.retireParked();
+    m_audioOutput.stop();
     if (m_mfHeld) {
         MFShutdown();
         m_mfHeld = false;
@@ -223,10 +234,31 @@ void FramePumpWorker::finishExport()
 void FramePumpWorker::teardown()
 {
     if (m_pipe) {
+        FinalizedRing ring;
+        if (SegmentRecorder* recorder = m_pipe->recorder) {
+            // Session-only footage stays on disk until the next start knows
+            // whether it belongs to the same window.
+            const bool sessionOnly = m_pipe->replayCacheKey.isEmpty();
+            recorder->keepRingAfterEnd(sessionOnly);
+            recorder->end();
+            ring = recorder->finalizedRing();
+            if (sessionOnly) {
+                retireSessionRing();
+                m_sessionRing = {{m_pipe->hwnd, m_pipe->pid, m_pipe->processStarted},
+                                 m_pipe->cacheDir, std::exchange(ring, {})};
+            }
+        }
         delete m_pipe;   // ~Pipeline releases every WinRT/D3D object + the timer
         m_pipe = nullptr;
-        m_cache.deactivate();
+        m_cache.deactivate(std::move(ring));
     }
+}
+
+void FramePumpWorker::retireSessionRing()
+{
+    for (const FinalizedSegment& segment : std::as_const(m_sessionRing.segments))
+        SegmentLease::removeWhenUnleased(segment.path);
+    m_sessionRing = {};
 }
 
 namespace
@@ -349,6 +381,21 @@ int setSessionCursor(IGraphicsCaptureSession* session, bool enabled)
     return SUCCEEDED(read) ? (actual ? 1 : 0) : -1;
 }
 
+// Let Windows skip frames a recording has no use for. Three quarters of the
+// frame interval: at the full interval a display whose refresh time does not
+// divide it would deliver only every second or third wanted frame.
+void limitSessionRate(IGraphicsCaptureSession* session, int fps)
+{
+    IGraphicsCaptureSession5* session5 = nullptr;
+    if (!session || fps <= 0 || FAILED(session->QueryInterface(IID_IGraphicsCaptureSession5,
+                                                              reinterpret_cast<void**>(&session5))) || !session5)
+        return;   // before Windows 11 24H2
+    const HRESULT hr = session5->put_MinUpdateInterval(WgcTimeSpan{ 7500000LL / fps });
+    session5->Release();
+    if (FAILED(hr))
+        qInfo().nospace() << "FramePump: Windows refused a capture rate limit hr=0x" << Qt::hex << quint32(hr);
+}
+
 IDirect3D11CaptureFramePoolStatics2* framePoolStatics(HRESULT* result)
 {
     IDirect3D11CaptureFramePoolStatics2* statics = nullptr;
@@ -369,7 +416,7 @@ bool FramePumpWorker::failStep(const char* step, long hr)
                                .arg(QLatin1String(step))
                                .arg(quint32(hr), 8, 16, QLatin1Char('0'));
     qWarning() << "FramePump:" << reason;
-    reportBufferState(ReplayBufferState::Failed, reason);
+    reportFailure(ReplayFault::CaptureFailed, reason);
     return false;
 }
 
@@ -468,7 +515,7 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
                                             "%5-pixel replay minimum - screenshots only")
                                  .arg(srcW).arg(srcH).arg(encodeSize.width())
                                  .arg(encodeSize.height()).arg(ReplayEncodeLimits::kMinEncodeDimension);
-        reportBufferState(ReplayBufferState::Failed, ReplayEncodeLimits::tooSmallFailure());
+        reportFailure(ReplayFault::WindowTooSmall, ReplayEncodeLimits::tooSmallFailure());
         pipe->encStartQpc100ns = qpcNow100ns();
         return;
     }
@@ -512,7 +559,7 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
                 "FramePump: %1 is selected but cannot be captured — replay buffer fails "
                 "instead of recording video-only or another source")
                 .arg(game ? QStringLiteral("game audio") : QStringLiteral("desktop audio"));
-            reportBufferState(ReplayBufferState::Failed, pipe->audioFailure);
+            reportFailure(ReplayFault::AudioFailed, pipe->audioFailure);
             pipe->encStartQpc100ns = qpcNow100ns();
             return;
         }
@@ -543,33 +590,44 @@ void FramePumpWorker::attachRecorder(Pipeline* pipe, unsigned long pid, int srcW
     if (!m_cache.safeProfile(cacheDir)) {
         qWarning() << "FramePump: refusing a replay cache folder outside the cache root"
                    << cacheDir << "— capture-only";
-        reportBufferState(ReplayBufferState::Failed,
-                          ReplayEncodeLimits::recorderStartFailure());
+        reportFailure(ReplayFault::RecorderFailed, ReplayEncodeLimits::recorderStartFailure());
         return;
     }
+    pipe->cacheDir = cacheDir;
     const bool sessionOnly = pipe->replayCacheKey.isEmpty();
+    FinalizedRing known;
     const bool resume = m_cache.activate(cacheDir, {sessionOnly ? nullptr : pipe->hwnd,
-                                                   pipe->pid, pipe->processStarted});
+                                                   pipe->pid, pipe->processStarted}, &known);
+    if (sessionOnly) {
+        // A rebuild in another size or format cannot share a clip with it.
+        if (m_sessionRing.cacheDir != cacheDir)
+            retireSessionRing();
+        known = m_sessionRing.segments;
+    }
     const auto history = sessionOnly ? SegmentRecorder::CacheHistory::SessionOnly
         : resume ? SegmentRecorder::CacheHistory::ResumeLiveWindow : SegmentRecorder::CacheHistory::Restore;
     pipe->recorder = new SegmentRecorder();
+    // Until this recorder runs, the kept footage is still for the next try.
+    pipe->recorder->keepRingAfterEnd(true);
     if (!pipe->recorder->begin(srcW, srcH, encodeSize.width(), encodeSize.height(),
                                fps, bitrateMbps, segmentSeconds, lengthSeconds, cacheDir,
                                pipe->d3dDevice, pipe->d3dCtx,
                                pipe->audio ? pipe->audio->sampleRate() : 0,
-                               pipe->audio ? pipe->audio->channels() : 0, history)) {
+                               pipe->audio ? pipe->audio->channels() : 0, history, known)) {
         qWarning() << "FramePump: segment recorder failed to start — capture-only";
         delete pipe->recorder;
         pipe->recorder = nullptr;
-        reportBufferState(ReplayBufferState::Failed,
-                          ReplayEncodeLimits::recorderStartFailure());
+        reportFailure(ReplayFault::RecorderFailed, ReplayEncodeLimits::recorderStartFailure());
     } else if (pipe->audio && !pipe->recorder->hasAudio()) {
         // The AAC encoder refused the audio input; the recorder would carry on
         // video-only, which is exactly the silent clip this must prevent.
         qWarning() << "FramePump: recorder has no audio track although audio is enabled";
         delete pipe->recorder;
         pipe->recorder = nullptr;
-        reportBufferState(ReplayBufferState::Failed, pipe->audioFailure);
+        reportFailure(ReplayFault::AudioFailed, pipe->audioFailure);
+    } else {
+        m_sessionRing = {};   // the recorder owns it now
+        pipe->recorder->keepRingAfterEnd(false);
     }
     pipe->encStartQpc100ns = qpcNow100ns();   // A/V share this epoch
 }
@@ -705,6 +763,8 @@ bool FramePumpWorker::createSession(Pipeline* pipe, void* hwndVoid, int srcW, in
     qInfo().noquote() << "FramePump: capture border" << pipe->borderDetail;
     emit borderStateChanged(m_pumpGeneration, int(pipe->borderState), pipe->borderDetail);
 
+    if (pipe->recordReplay)
+        limitSessionRate(pipe->session, pipe->recordFps);
     // Before StartCapture, so the very first frame already follows it.
     applySessionCursor(pipe);
 
@@ -878,23 +938,6 @@ void FramePumpWorker::pollStillCapture()
                                              : QString());
 }
 
-// Frames are back after a pause; the replay rebuild stops this poll timer.
-// A one-shot screenshot in flight (the #37 static-window fallback) is served
-// by this timer and owns the session, so the service would defer the rebuild
-// until the screenshot timed out. Stay paused until it is done: the next
-// frame afterwards resumes normally.
-void FramePumpWorker::resumeAfterPause()
-{
-    if (!m_pipe || !m_pipe->paused || m_pipe->still)
-        return;
-    m_pipe->paused = false;
-    emit capturePausedChanged(m_pumpGeneration, false);
-    if (m_pipe->recorder) {
-        m_pipe->timer->stop();
-        emit restartRequested(m_pumpGeneration, QStringLiteral("Game frames resumed"));
-    }
-}
-
 void FramePumpWorker::finishStillCapture(const QImage& image, const QString& failure)
 {
     const quint64 requestId = m_pipe->still->requestId;
@@ -923,18 +966,22 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
 {
     if (generation <= m_pumpGeneration || thread()->isInterruptionRequested())
         return;
-    stopPump();
+    HWND hwnd = reinterpret_cast<HWND>(static_cast<quintptr>(hwndVal));
+    stopPump(true);
+    // A keyed foreground recorder cannot inherit a session-only ring, even
+    // when the user unpins the same window and its dimensions are unchanged.
+    if (!replayCacheKey.isEmpty() || m_sessionRing.window.hwnd != hwnd || m_sessionRing.window.pid != pid
+        || m_sessionRing.window.started != processStarted)
+        retireSessionRing();
     m_pumpGeneration = generation;
     // Not signalled: the GUI already marked this generation Starting.
     setBufferState(ReplayBufferState::Starting);
     if (m_updatePreparing) {
-        reportBufferState(ReplayBufferState::Failed,
-                          QStringLiteral("Replay capture is paused for an update"));
+        reportFailure(ReplayFault::UpdatePending, QStringLiteral("Replay capture is paused for an update"));
         return;
     }
     if (!m_apartmentReady) {
-        reportBufferState(ReplayBufferState::Failed,
-                          QStringLiteral("Capture worker apartment is not initialized"));
+        reportFailure(ReplayFault::CaptureFailed, QStringLiteral("Capture worker apartment is not initialized"));
         qWarning() << "FramePump: cannot start — worker apartment not initialised";
         return;
     }
@@ -942,13 +989,12 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
     if (recordReplay)
         m_cache.setSpaceReserve(ReplayPerformance::reserve(bitrateMbps, lengthSeconds, segmentSeconds));
     if (recordReplay && !checkReplaySpace()) {
-        reportBufferState(ReplayBufferState::Failed, ReplayCache::lowSpaceReason());
+        reportFailure(ReplayFault::LowSpace, ReplayCache::lowSpaceReason());
         return;
     }
-    HWND hwnd = reinterpret_cast<HWND>(static_cast<quintptr>(hwndVal));
     if (!GameDetector::onInputDesktop() || !GameDetector::windowMatchesProcess(hwnd, pid, processStarted)
         || !GameDetector::captureWindowAvailable(hwnd)) {
-        failStep("capture window", E_HANDLE);
+        reportFailure(ReplayFault::WindowUnavailable, QStringLiteral("The game window is unavailable for replay capture"));
         return;
     }
     // Every early return below destroys the half-built pipeline; on success
@@ -962,6 +1008,7 @@ void FramePumpWorker::startPump(quint64 generation, qulonglong hwndVal, unsigned
     pipe->processStarted = processStarted;
     pipe->recordReplay = recordReplay;
     pipe->replayCacheKey = replayCacheKey;
+    pipe->recordFps = fps;
     pipe->validationClock.start();
 
     int srcW = 0, srcH = 0;
@@ -1025,10 +1072,15 @@ bool FramePumpWorker::setBufferState(ReplayBufferState::State state, const QStri
     return true;
 }
 
-void FramePumpWorker::reportBufferState(ReplayBufferState::State state, const QString& reason)
+void FramePumpWorker::reportBufferState(ReplayBufferState::State state, const QString& reason, ReplayFault fault)
 {
     if (setBufferState(state, reason))
-        emit bufferStateChanged(m_pumpGeneration, state, reason);
+        emit bufferStateChanged(m_pumpGeneration, state, reason, fault);
+}
+
+void FramePumpWorker::reportFailure(ReplayFault fault, const QString& reason)
+{
+    reportBufferState(ReplayBufferState::Failed, reason, fault);
 }
 
 void FramePumpWorker::checkReplayReadiness()
@@ -1036,7 +1088,7 @@ void FramePumpWorker::checkReplayReadiness()
     if (!m_pipe || !m_pipe->recordReplay)
         return;
     if (!m_pipe->recorder || !m_pipe->recorder->isActive()) {
-        reportBufferState(ReplayBufferState::Failed, QStringLiteral("Replay recorder is not active"));
+        reportFailure(ReplayFault::RecorderFailed, QStringLiteral("Replay recorder is not active"));
     } else if (m_bufferState == ReplayBufferState::Recording
                && m_pipe->recorder->hasClosedMedia()) {
         reportBufferState(ReplayBufferState::Ready);
@@ -1054,13 +1106,25 @@ void FramePumpWorker::stopPumpForGeneration(quint64 generation)
     m_pumpGeneration = generation;
 }
 
-void FramePumpWorker::stopPump()
+void FramePumpWorker::releaseFailedSession(quint64 generation)
+{
+    if (generation != m_pumpGeneration || !m_pipe || m_pipe->state != CaptureSession::State::Failed)
+        return;
+    const QString audioFailure = m_audioFailure;
+    stopPump(true);
+    setBufferState(ReplayBufferState::Failed, audioFailure);   // still the answer to a save
+}
+
+void FramePumpWorker::stopPump(bool sameWindow)
 {
     // Not signalled: the GUI requested the stop. A stopped buffer must not
     // keep answering saves with the previous pipeline's audio failure.
     setBufferState(ReplayBufferState::Stopped);
-    if (!m_pipe)
+    if (!m_pipe) {
+        if (!sameWindow)
+            retireSessionRing();
         return;
+    }
     if (m_screenshotPending) {
         m_screenshotPending = false;
         emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId,
@@ -1074,12 +1138,95 @@ void FramePumpWorker::stopPump()
             QStringLiteral("Screenshot cancelled because the capture target changed"));
     }
     teardown();
+    if (!sameWindow)
+        retireSessionRing();
     qInfo() << "FramePump: stopped";
+}
+
+// The user switched to another output device. Only desktop audio is tied to
+// one; every source delivers the same format, so the recording goes on and the
+// short gap becomes silence.
+void FramePumpWorker::followAudioOutput(const QString& deviceId)
+{
+    emit audioOutputChanged();
+    if (!m_pipe || !m_pipe->audio || !m_pipe->recorder || deviceId.isEmpty()
+        || m_pipe->audio->mode() != AudioCapture::Mode::Desktop
+        || m_pipe->audio->endpointId() == deviceId || !CaptureSession::polls(m_pipe->state))
+        return;
+    auto next = std::make_unique<AudioCapture>();
+    if (next->start(AudioCapture::Mode::Desktop, m_pipe->pid)
+        && next->sampleRate() == m_pipe->audio->sampleRate()
+        && next->channels() == m_pipe->audio->channels()) {
+        m_pipe->audio->stop();
+        delete std::exchange(m_pipe->audio, next.release());
+        m_pipe->audioBuf.resize(int(m_pipe->audio->bufferFrames() * m_pipe->audio->channels()));
+        qInfo() << "FramePump: desktop audio moved to the new Windows output";
+        return;
+    }
+    qWarning() << "FramePump: the new Windows output cannot be recorded in place - rebuilding";
+    enter(CaptureSession::State::Rebuilding, QStringLiteral("Windows audio endpoint changed"));
+}
+
+void FramePumpWorker::enter(CaptureSession::State state, const QString& reason, ReplayFault fault)
+{
+    using CaptureSession::State;
+    if (m_pipe->state == state)
+        return;
+    const State previous = std::exchange(m_pipe->state, state);
+    if (!CaptureSession::polls(state) && m_pipe->timer)
+        m_pipe->timer->stop();
+    if (state == State::Hidden) {
+        m_pipe->frameClock.invalidate();
+        m_pipe->dropLatestFrame();
+        if (m_pipe->recorder)
+            m_pipe->recorder->discardCurrentSegment();
+        emit capturePausedChanged(m_pumpGeneration, true);
+    } else if (previous == State::Hidden && state != State::TargetLost) {
+        emit capturePausedChanged(m_pumpGeneration, false);
+    }
+    if (state == State::Rebuilding) {
+        emit restartRequested(m_pumpGeneration, reason);
+    } else if (state == State::Failed) {
+        reportFailure(fault, reason);
+    } else if (state == State::TargetLost) {
+        const quint64 generation = m_pumpGeneration;
+        QMetaObject::invokeMethod(this, [this, generation] {
+            if (generation != m_pumpGeneration)
+                return;
+            stopPump();
+            emit captureTargetLost(generation);
+        }, Qt::QueuedConnection);
+    }
+}
+
+bool FramePumpWorker::updateState(bool newFrame)
+{
+    using CaptureSession::State;
+    CaptureSession::Facts facts;
+    facts.targetAlive = GameDetector::windowBelongsToProcess(m_pipe->hwnd, m_pipe->pid);
+    if (m_pipe->validationClock.elapsed() >= 250) {
+        facts.targetAlive = facts.targetAlive && GameDetector::onInputDesktop()
+            && GameDetector::windowMatchesProcess(m_pipe->hwnd, m_pipe->pid, m_pipe->processStarted);
+        m_pipe->validationClock.restart();
+    }
+    facts.windowAvailable = GameDetector::captureWindowAvailable(m_pipe->hwnd);
+    if (!facts.windowAvailable)
+        m_pipe->resumeAfterQpc = qpcNow100ns();
+    facts.pictureAgeMs = m_pipe->frameClock.isValid() ? m_pipe->frameClock.elapsed() : 0;
+    facts.newFrame = newFrame;
+    facts.backForMs = (qpcNow100ns() - m_pipe->resumeAfterQpc) / 10000;
+    facts.recording = m_pipe->recorder != nullptr;
+    facts.oneShotBusy = m_pipe->still != nullptr;
+    enter(CaptureSession::next(m_pipe->state, facts), QStringLiteral("The game window is back"));
+    return CaptureSession::polls(m_pipe->state);
 }
 
 bool FramePumpWorker::pollAudio()
 {
-    if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->hasAudio()) {
+    SegmentRecorder* const recorder = m_pipe->recorder;
+    if (!CaptureSession::records(m_pipe->state) || !m_pipe->audio || !recorder)
+        return true;
+    if (recorder->hasAudio()) {
         constexpr int kMaxAudioPacketsPerTick = 32;
         int packets = 0;
         for (; packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested(); ++packets) {
@@ -1094,59 +1241,119 @@ bool FramePumpWorker::pollAudio()
             // recorder can keep both streams on one timeline.
             const qint64 rel = m_pipe->audio->startQpc100ns() + t100
                              - m_pipe->encStartQpc100ns;
-            m_pipe->recorder->writeAudio(m_pipe->audioBuf.constData(), got, rel);
+            recorder->writeAudio(m_pipe->audioBuf.constData(), got, rel);
         }
-        if (m_pipe->audio->deviceInvalidated() || m_pipe->audio->failed()) {
-            // A Windows HDR/display-mode switch can rebuild the HDMI/DP audio
-            // endpoint; other read errors can leave the stream dead. Stop this
-            // timer immediately so the error is not logged every 16 ms, drop
-            // the now-incomplete A/V segment, and let the GUI-thread service
-            // rebuild both WGC and WASAPI. A re-arm that cannot start audio
-            // again fails the buffer explicitly (attachRecorder).
-            if (m_pipe->timer)
-                m_pipe->timer->stop();
-            m_pipe->recorder->discardCurrentSegment();
-            const bool invalidated = m_pipe->audio->deviceInvalidated();
-            // A stream that dies again right after every re-arm would loop
-            // forever; past the budget, fail explicitly.
-            if (!m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
-                qWarning() << "FramePump: audio capture keeps failing — replay buffer stopped";
-                reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
-                return false;
-            }
-            qWarning() << "FramePump: audio capture" << (invalidated ? "endpoint was invalidated"
-                                                                     : "stopped delivering")
-                       << "— requesting clean re-arm";
-            emit restartRequested(m_pumpGeneration, invalidated
-                ? QStringLiteral("Windows audio endpoint changed")
-                : QStringLiteral("Windows audio capture failed"));
-            return false;
+        if (!m_pipe->audio->deviceInvalidated() && !m_pipe->audio->failed()) {
+            // Nothing playing is not a failure: keep the AAC track continuous with
+            // digital silence, leaving packet latency headroom so late real
+            // packets are not overtaken.
+            constexpr qint64 kAudioLatencyHeadroom100ns = 2000000;   // 200 ms
+            if (packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested())
+                recorder->padAudioSilence(qpcNow100ns() - m_pipe->encStartQpc100ns
+                                          - kAudioLatencyHeadroom100ns);
+            return true;
         }
-        // Nothing playing is not a failure: keep the AAC track continuous with
-        // digital silence, leaving packet latency headroom so late real
-        // packets are not overtaken.
-        constexpr qint64 kAudioLatencyHeadroom100ns = 2000000;   // 200 ms
-        if (packets < kMaxAudioPacketsPerTick && !thread()->isInterruptionRequested())
-            m_pipe->recorder->padAudioSilence(qpcNow100ns() - m_pipe->encStartQpc100ns
-                                              - kAudioLatencyHeadroom100ns);
-    } else if (!m_pipe->paused && m_pipe->audio && m_pipe->recorder && m_pipe->recorder->audioLost()) {
+        // A Windows HDR/display-mode switch can rebuild the HDMI/DP audio
+        // endpoint; other read errors can leave the stream dead.
+        qWarning() << "FramePump: audio capture"
+                   << (m_pipe->audio->deviceInvalidated() ? "endpoint was invalidated" : "stopped delivering");
+    } else if (recorder->audioLost()) {
         // The encoder dropped the audio track mid-session; never keep recording
         // video-only segments while system audio is enabled.
-        if (m_pipe->timer)
-            m_pipe->timer->stop();
-        m_pipe->recorder->discardCurrentSegment();
-        // Same budget as read failures: an encoder that keeps dropping audio
-        // must end in the explicit audio failure, not endless re-arms.
-        if (!m_audioRearmBudget.allow(qpcNow100ns() / 10000)) {
-            qWarning() << "FramePump: audio encoder keeps failing — replay buffer stopped";
-            reportBufferState(ReplayBufferState::Failed, m_pipe->audioFailure);
-            return false;
-        }
-        qWarning() << "FramePump: recorder lost its audio track — requesting clean re-arm";
-        emit restartRequested(m_pumpGeneration, QStringLiteral("Replay audio encoder failed"));
-        return false;
+        qWarning() << "FramePump: recorder lost its audio track";
+    } else {
+        return true;
     }
-    return true;
+    // Drop the now-incomplete A/V segment.
+    recorder->discardCurrentSegment();
+    enter(CaptureSession::State::Failed, m_pipe->audioFailure, ReplayFault::AudioFailed);
+    return false;
+}
+
+ID3D11Texture2D* FramePumpWorker::refreshPicture()
+{
+    if (!m_pipe->latestFrame)
+        return m_pipe->picture();
+    m_pipe->hasPicture = false;
+    IDirect3DSurface* surface = nullptr;
+    if (SUCCEEDED(m_pipe->latestFrame->get_Surface(&surface)) && surface) {
+        IDirect3DDxgiInterfaceAccess* access = nullptr;
+        if (SUCCEEDED(surface->QueryInterface(IID_IDirect3DDxgiInterfaceAccess,
+                                              reinterpret_cast<void**>(&access))) && access) {
+            ID3D11Texture2D* tex = nullptr;
+            if (SUCCEEDED(access->GetInterface(__uuidof(ID3D11Texture2D),
+                                               reinterpret_cast<void**>(&tex))) && tex) {
+                D3D11_TEXTURE2D_DESC desc{};
+                tex->GetDesc(&desc);
+                m_pipe->lastW = desc.Width;
+                m_pipe->lastH = desc.Height;
+                m_pipe->lastFmt = int(desc.Format);
+                if (!m_pipe->firstFrameLogged) {
+                    qInfo() << "FramePump: first frame" << desc.Width << "x" << desc.Height
+                            << "DXGI_FORMAT=" << int(desc.Format);
+                    m_pipe->firstFrameLogged = true;
+                }
+                ID3D11Texture2D* copy = copyClientTexture(tex, m_pipe->clientTexture, m_pipe->latestCrop,
+                                                          m_pipe->d3dDevice, m_pipe->d3dCtx);
+                ++m_pipe->framesCopied;
+                // t24: tone-map FP16 -> BGRA8 before the recorder ever sees the
+                // frame: it always receives BGRA8.
+                if (copy && m_pipe->hdrToneMapActive) {
+                    copy = m_pipe->hdrToneMapper->apply(copy);
+                    if (!copy && !m_pipe->hdrToneMapWarned) {
+                        qWarning() << "FramePump: HDR tone-map apply() failed — "
+                                      "dropping frames until it recovers (SDR path unaffected)";
+                        m_pipe->hdrToneMapWarned = true;
+                    }
+                }
+                m_pipe->hasPicture = copy != nullptr;
+                tex->Release();
+            }
+            access->Release();
+        }
+        surface->Release();
+    }
+    if (!m_pipe->hasPicture)
+        m_pipe->lastClientCrop = {};
+    m_pipe->dropLatestFrame();
+    return m_pipe->picture();
+}
+
+// Feed the current content to the H.264 segment writer.
+void FramePumpWorker::recordPicture(qint64 time100ns)
+{
+    // Before the new content overwrites it.
+    m_pipe->recorder->finishStillPicture(m_pipe->picture(), m_pipe->d3dDevice, m_pipe->d3dCtx, time100ns);
+    ID3D11Texture2D* const picture = refreshPicture();
+    if (!picture)
+        return;
+    if (m_bufferState == ReplayBufferState::Starting && m_pipe->recorder->isActive())
+        reportBufferState(ReplayBufferState::Recording);
+    m_pipe->recorder->writeFrame(picture, m_pipe->d3dDevice, m_pipe->d3dCtx, time100ns);
+}
+
+// Windows sends no frame while a window stands still. The recording goes on
+// with the picture it shows, so the footage, its sound and its length stay
+// whole and nothing has to restart when it moves again.
+void FramePumpWorker::holdPicture()
+{
+    SegmentRecorder* const recorder = m_pipe->recorder;
+    if (!recorder || !CaptureSession::records(m_pipe->state) || !recorder->isActive() || !m_pipe->frameClock.isValid()
+        || !(m_pipe->latestFrame || m_pipe->hasPicture))
+        return;
+    qint64 time = qpcNow100ns() - FramePollPolicy::holdDelayMs * 10000 - m_pipe->encStartQpc100ns;
+    const qint64 recorded = recorder->lastFrameTime();
+    if (time < 0 || !FramePollPolicy::holdDue(m_pipe->frameClock.elapsed(), (time - recorded) / 10000,
+                                              m_pipe->latestFrame != nullptr, recorder->awaitingFirstFrame()))
+        return;
+    // The last frame before the stillness was skipped by the target rate. It
+    // belongs one frame after its own time, not where the wait ended - unless
+    // Windows delivered it so late that a held picture is already newer.
+    const qint64 after = m_pipe->lastFrameQpc100ns - m_pipe->encStartQpc100ns + recorder->frameInterval();
+    if (m_pipe->latestFrame && recorded >= 0 && recorder->frameDue(after))
+        time = qMin(time, after);
+    if (recorder->frameDue(time))
+        recordPicture(time);
 }
 
 void FramePumpWorker::poll()
@@ -1154,60 +1361,24 @@ void FramePumpWorker::poll()
     if (!m_pipe || !m_pipe->framePool || thread()->isInterruptionRequested())
         return;
 
-    if (!GameDetector::windowBelongsToProcess(m_pipe->hwnd, m_pipe->pid)
-        || (m_pipe->validationClock.elapsed() >= 250
-            && (!GameDetector::onInputDesktop()
-                || !GameDetector::windowMatchesProcess(m_pipe->hwnd, m_pipe->pid, m_pipe->processStarted)))) {
-        m_pipe->paused = true;
-        if (m_pipe->timer)
-            m_pipe->timer->stop();
-        const quint64 generation = m_pumpGeneration;
-        QMetaObject::invokeMethod(this, [this, generation] {
-            if (generation != m_pumpGeneration)
-                return;
-            stopPump();
-            emit captureTargetLost(generation);
-        }, Qt::QueuedConnection);
+    if (!updateState(false))
         return;
-    }
-    if (m_pipe->validationClock.elapsed() >= 250)
-        m_pipe->validationClock.restart();
-    if (!GameDetector::captureWindowAvailable(m_pipe->hwnd)) {
-        if (!m_screenshotPending && !m_pipe->still && m_pipe->timer->interval() != 100)
-            m_pipe->timer->setInterval(100);
-        m_pipe->resumeAfterQpc = qpcNow100ns();
-        if (!m_pipe->paused) {
-            m_pipe->paused = true;
-            m_pipe->frameClock.invalidate();
-            if (m_pipe->recorder)
-                m_pipe->recorder->discardCurrentSegment();
-            emit capturePausedChanged(m_pumpGeneration, true);
-        }
+    const bool hidden = m_pipe->state == CaptureSession::State::Hidden;
+    const bool gone = hidden && !GameDetector::captureWindowAvailable(m_pipe->hwnd);
+    const int interval = gone && !m_screenshotPending && !m_pipe->still ? 100 : 16;
+    if (m_pipe->timer->interval() != interval)
+        m_pipe->timer->setInterval(interval);
+    if (hidden)
+        m_pipe->fpsClock.restart();   // no frames is normal here
+    if (gone)
         return;
-    }
-    if (m_pipe->timer->interval() != 16)
-        m_pipe->timer->setInterval(16);
-    if (!m_pipe->paused && m_pipe->frameClock.isValid()
-        && m_pipe->frameClock.elapsed() >= kFreshFrameMs) {
-        m_pipe->paused = true;
-        if (m_pipe->recorder)
-            m_pipe->recorder->discardCurrentSegment();
-        emit capturePausedChanged(m_pumpGeneration, true);
-    }
 
-    // A suspended machine or a removed GPU can leave a pool that succeeds
-    // but never supplies another frame. Re-enter through GUI target policy.
     const auto elapsed = m_pipe->fpsClock.elapsed();
     const bool removed = elapsed >= 1000 && m_pipe->d3dDevice
         && FAILED(m_pipe->d3dDevice->GetDeviceRemovedReason());
     if (ReplayPerformance::interrupted(elapsed, removed)) {
-        const auto action = ReplayPerformance::deviceRecovery(elapsed, removed, m_captureRearmBudget,
-                                                               qpcNow100ns() / 10000);
-        m_pipe->timer->stop();
-        if (action == ReplayPerformance::Recovery::Rebuild)
-            emit restartRequested(m_pumpGeneration, QStringLiteral("Capture device interrupted"));
-        else
-            reportBufferState(ReplayBufferState::Failed, QStringLiteral("Windows capture stopped delivering frames"));
+        enter(CaptureSession::State::Failed, QStringLiteral("Windows capture stopped delivering frames"),
+              ReplayFault::CaptureFailed);
         return;
     }
     if (!pollAudio())
@@ -1216,19 +1387,15 @@ void FramePumpWorker::poll()
     // Two full four-frame pools let capture catch up after a late tick.
     // A continuously refilled pool must still yield to queued control calls.
     constexpr int kMaxFramesPerTick = 8;
+    bool newFrame = false;
     for (int index = 0; index < kMaxFramesPerTick && !thread()->isInterruptionRequested(); ++index) {
         IDirect3D11CaptureFrame* frame = nullptr;
         const HRESULT hr = m_pipe->framePool->TryGetNextFrame(&frame);
         if (FAILED(hr)) {
-            // Keeping the 16 ms timer running here logged this every tick.
-            // Stop it and rebuild; a pool that keeps failing ends as an
-            // explicit failure instead of an endless re-arm loop.
-            if (m_pipe->timer)
-                m_pipe->timer->stop();
-            failStep("TryGetNextFrame", hr);
-            if (m_captureRearmBudget.allow(qpcNow100ns() / 10000))
-                emit restartRequested(m_pumpGeneration,
-                                      QStringLiteral("Windows capture stopped delivering frames"));
+            qWarning().noquote() << QStringLiteral("FramePump: TryGetNextFrame failed hr=0x%1")
+                                        .arg(quint32(hr), 8, 16, QLatin1Char('0'));
+            enter(CaptureSession::State::Failed, QStringLiteral("Windows capture stopped delivering frames"),
+                  ReplayFault::CaptureFailed);
             return;
         }
         if (!frame)          // pool drained — nothing more this tick
@@ -1238,8 +1405,7 @@ void FramePumpWorker::poll()
         WgcTimeSpan frameTime{};
         if (FAILED(frame->get_ContentSize(&content))
             || FAILED(frame->get_SystemRelativeTime(&frameTime))
-            || frameTime.Duration < m_pipe->resumeAfterQpc
-            || qpcNow100ns() - frameTime.Duration >= kFreshFrameMs * 10000) {
+            || frameTime.Duration < m_pipe->resumeAfterQpc) {
             frame->Release();
             continue;
         }
@@ -1253,90 +1419,43 @@ void FramePumpWorker::poll()
                 continue;
             // A window being dragged changes size every frame; wait for the
             // new size to hold before paying for a re-arm.
-            const bool sameSize = frameSize == m_pipe->pendingContentSize
-                && crop.size() == m_pipe->pendingClientSize;
-            if (!sameSize) {
-                m_pipe->pendingContentSize = frameSize;
-                m_pipe->pendingClientSize = crop.size();
-                m_pipe->pendingContentClock.start();
-            } else if (FramePollPolicy::resizeSettled(sameSize, m_pipe->pendingContentClock.elapsed())) {
-                if (m_pipe->timer)
-                    m_pipe->timer->stop();
-                qInfo().noquote() << QStringLiteral(
-                    "FramePump: capture content changed from %1x%2 to %3x%4 — re-arming")
-                    .arg(m_pipe->poolW).arg(m_pipe->poolH)
-                    .arg(content.Width).arg(content.Height);
-                emit restartRequested(m_pumpGeneration, QStringLiteral("Game resolution changed"));
-                return;
-            }
+            m_pipe->pendingResize.observe(frameSize, crop.size(), qpcNow100ns() / 10000);
             continue;
         }
-        m_pipe->pendingContentSize = {};
+        m_pipe->pendingResize = {};
 
-        IDirect3DSurface* surface = nullptr;
-        if (SUCCEEDED(frame->get_Surface(&surface)) && surface) {
-            IDirect3DDxgiInterfaceAccess* access = nullptr;
-            if (SUCCEEDED(surface->QueryInterface(IID_IDirect3DDxgiInterfaceAccess,
-                                                  reinterpret_cast<void**>(&access))) && access) {
-                ID3D11Texture2D* tex = nullptr;
-                if (SUCCEEDED(access->GetInterface(__uuidof(ID3D11Texture2D),
-                                                   reinterpret_cast<void**>(&tex))) && tex) {
-                    D3D11_TEXTURE2D_DESC desc{};
-                    tex->GetDesc(&desc);
-                    m_pipe->lastW = desc.Width;
-                    m_pipe->lastH = desc.Height;
-                    m_pipe->lastFmt = int(desc.Format);
-                    if (!m_pipe->firstFrameLogged) {
-                        qInfo() << "FramePump: first frame" << desc.Width << "x" << desc.Height
-                                << "DXGI_FORMAT=" << int(desc.Format);
-                        m_pipe->firstFrameLogged = true;
-                    }
-                    // t24: tone-map FP16 -> BGRA8 before the recorder ever sees the
-                    // frame. writeFrame() below is completely unaware this stage
-                    // exists — it always receives BGRA8, exactly as before.
-                    ID3D11Texture2D* encodeTex = copyClientTexture(tex, m_pipe->clientTexture,
-                        crop, m_pipe->d3dDevice, m_pipe->d3dCtx);
-                    if (encodeTex && m_pipe->hdrToneMapActive) {
-                        encodeTex = m_pipe->hdrToneMapper->apply(encodeTex);
-                        if (!encodeTex) {
-                            if (!m_pipe->hdrToneMapWarned) {
-                                qWarning() << "FramePump: HDR tone-map apply() failed — "
-                                              "dropping frames until it recovers (SDR path unaffected)";
-                                m_pipe->hdrToneMapWarned = true;
-                            }
-                        }
-                    }
-                    // 0.5 Step 4 — feed the live texture to the H.264 segment writer
-                    // (throttled to the target fps inside writeFrame).
-                    if (encodeTex) {
-                        m_pipe->lastClientCrop = crop;
-                        m_pipe->lastFrameQpc100ns = frameTime.Duration;
-                        m_pipe->frameClock.restart();
-                        if (m_screenshotPending
-                            && frameTime.Duration >= m_pipe->cursorPolicyQpc100ns)
-                            completeScreenshot();
-                        if (m_pipe->paused) {
-                            resumeAfterPause();
-                        } else if (m_pipe->recorder && frameTime.Duration >= m_pipe->encStartQpc100ns) {
-                            if (m_bufferState == ReplayBufferState::Starting && m_pipe->recorder->isActive())
-                                reportBufferState(ReplayBufferState::Recording);
-                            const qint64 t100 = frameTime.Duration - m_pipe->encStartQpc100ns;
-                            m_pipe->recorder->writeFrame(encodeTex, m_pipe->d3dDevice,
-                                                         m_pipe->d3dCtx, t100);
-                        }
-                    } else {
-                        m_pipe->lastClientCrop = {};
-                    }
-                    tex->Release();
-                }
-                access->Release();
-            }
-            surface->Release();
-        }
-        frame->Release();
+        m_pipe->dropLatestFrame();
+        m_pipe->latestFrame = frame;
+        m_pipe->latestCrop = crop;
+        m_pipe->lastClientCrop = crop;
+        m_pipe->lastFrameQpc100ns = frameTime.Duration;
         ++m_pipe->frameCount;
-        if (!m_pipe->timer->isActive())
-            return;
+        // A slow start or a stalled worker can find an old frame here. It is
+        // still what a window that stands still shows, but not fresh.
+        if (qpcNow100ns() - frameTime.Duration < kFreshFrameMs * 10000) {
+            m_pipe->frameClock.restart();
+            if (m_screenshotPending && frameTime.Duration >= m_pipe->cursorPolicyQpc100ns)
+                completeScreenshot();
+        }
+        const qint64 t100 = frameTime.Duration - m_pipe->encStartQpc100ns;
+        newFrame = true;
+        if (m_pipe->recorder && !hidden && t100 >= 0 && m_pipe->recorder->frameDue(t100))
+            recordPicture(t100);
+    }
+    if (!updateState(newFrame))
+        return;
+    const auto& resize = m_pipe->pendingResize;
+    if (!resize.active()) {
+        holdPicture();
+    } else if (!m_pipe->still && !m_screenshotPending && CaptureSession::records(m_pipe->state)
+               && resize.due(qpcNow100ns() / 10000)
+               && clientCrop(m_pipe->hwnd, resize.content).size() == resize.client) {
+        qInfo().noquote() << QStringLiteral(
+            "FramePump: capture content changed from %1x%2 to %3x%4 — re-arming")
+            .arg(m_pipe->poolW).arg(m_pipe->poolH)
+            .arg(resize.content.width()).arg(resize.content.height());
+        enter(CaptureSession::State::Rebuilding, QStringLiteral("Game resolution changed"));
+        return;
     }
     if (m_pipe->still)
         pollStillCapture();
@@ -1344,7 +1463,8 @@ void FramePumpWorker::poll()
     // no new frame, and none after a pointer-setting change either. A fresh
     // session delivers the current content once, with the current setting (#37).
     const auto decision = FramePollPolicy::screenshot(m_screenshotPending, bool(m_pipe->still),
-        m_screenshotPending ? m_screenshotPendingClock.elapsed() : 0, m_pipe->paused,
+        m_screenshotPending ? m_screenshotPendingClock.elapsed() : 0,
+        m_pipe->state == CaptureSession::State::Hidden,
         m_pipe->frameClock.isValid() ? m_pipe->frameClock.elapsed() : -1,
         m_pipe->lastFrameQpc100ns >= m_pipe->cursorPolicyQpc100ns);
     if (decision == FramePollPolicy::Screenshot::StillSession) {
@@ -1358,10 +1478,11 @@ void FramePumpWorker::poll()
         && m_pipe->lastClientCrop == clientCrop(m_pipe->hwnd, QSize(m_pipe->poolW, m_pipe->poolH)))
         completeScreenshot();
     if (m_pipe->fpsClock.elapsed() >= 1000) {
-        qInfo().noquote() << QStringLiteral("FramePump: %1x%2 DXGI_FORMAT=%3 fps=%4")
+        qInfo().noquote() << QStringLiteral("FramePump: %1x%2 DXGI_FORMAT=%3 fps=%4 copied=%5")
                                  .arg(m_pipe->lastW).arg(m_pipe->lastH)
-                                 .arg(m_pipe->lastFmt).arg(m_pipe->frameCount);
-        if (auto* recorder = m_pipe->recorder; recorder && !m_pipe->paused) {
+                                 .arg(m_pipe->lastFmt).arg(m_pipe->frameCount)
+                                 .arg(std::exchange(m_pipe->framesCopied, 0));
+        if (auto* recorder = m_pipe->recorder; recorder && CaptureSession::records(m_pipe->state)) {
             const bool impaired = m_pipe->health.observe(m_pipe->frameCount, recorder->framesWritten(),
                                                          recorder->hasAudio(), recorder->audioDriftMs());
             emit metricsReady(m_pumpGeneration, {
@@ -1418,9 +1539,7 @@ void FramePumpWorker::cancelScreenshotOnWorker(quint64 requestId)
 void FramePumpWorker::completeScreenshot()
 {
     m_screenshotPending = false;
-    ID3D11Texture2D* texture = m_pipe->hdrToneMapActive
-        ? m_pipe->hdrToneMapper->lastOutput() : m_pipe->clientTexture;
-    const QImage image = readBgraTexture(texture,
+    const QImage image = readBgraTexture(refreshPicture(),
                                          m_pipe->d3dDevice, m_pipe->d3dCtx);
     if (image.isNull()) {
         emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId,

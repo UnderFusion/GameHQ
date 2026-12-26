@@ -3,7 +3,6 @@
 #include <QDateTime>
 #include <QHash>
 #include <QObject>
-#include <QSet>
 #include <QString>
 #include <QThreadPool>
 #include <QVector>
@@ -11,6 +10,8 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+
+class ThumbnailGate;
 
 // Generates thumbnails off the GUI thread for captures that are already in
 // the library. A capture is committed and indexed first; its preview follows
@@ -40,7 +41,6 @@ public:
 
     static constexpr int kMaxWorkers = 2;
     static constexpr int kMaxJobs = 128;
-    static constexpr int kMaxRememberedFailures = 512;
     static constexpr int kMaxRedecodes = 2;
 
     // False when the source is missing, known to fail unchanged, or the queue
@@ -48,6 +48,8 @@ public:
     bool request(int captureId, const QString& filePath, const QString& type);
 
     void setRecording(bool active);
+    // Shared with the library scanner, so neither repeats the other's failures.
+    std::shared_ptr<ThumbnailGate> gate() const { return m_gate; }
     static constexpr int workerLimit(bool recording, quint64 availableMiB)
     {
         return recording || availableMiB < 1024 ? 1 : kMaxWorkers;
@@ -81,15 +83,14 @@ private:
 
     void startNext();
     void finished(const QString& key, const QString& thumbnailPath);
-    void rememberFailure(const QString& key);
 
     QString m_thumbnailsDir;
     Decoder m_decoder;
+    std::shared_ptr<ThumbnailGate> m_gate;
     QThreadPool m_pool;
     bool m_recording = false;
     QHash<QString, Job> m_jobs;        // waiting or running, by source key
     QVector<QString> m_queue;          // waiting keys, oldest first
-    QSet<QString> m_failed;            // unchanged sources that failed once
     int m_active = 0;
     int m_peakActive = 0;
     std::shared_ptr<std::atomic_bool> m_closing = std::make_shared<std::atomic_bool>(false);

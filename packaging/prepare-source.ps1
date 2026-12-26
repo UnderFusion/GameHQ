@@ -17,6 +17,7 @@ if (-not [System.StringComparer]::OrdinalIgnoreCase.Equals(
         $releaseRoot.TrimEnd('\', '/'), $approvedRoot.TrimEnd('\', '/'))) {
     throw "Source preparation is restricted to $approvedRoot"
 }
+& (Join-Path $PSScriptRoot 'assert-clean-source.ps1') -Root $root
 
 $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION is not valid semantic version text.' }

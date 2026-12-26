@@ -111,6 +111,7 @@ void UpdateDownloader::start(const ReleaseInfo &release)
     m_manifestPath = QDir(m_stagingRoot).filePath(QStringLiteral("gamehq-release.json"));
     m_signaturePath = QDir(m_stagingRoot).filePath(QStringLiteral("gamehq-release.sig"));
     removeAttemptFiles();
+    removeReplacedPackages();
     qInfo() << "Update download starting: version" << release.version
             << "asset" << release.zipName << "advertised bytes" << release.zipSize;
     // Fetch the authorisation before the payload: a release whose manifest does
@@ -603,6 +604,20 @@ void UpdateDownloader::removeAttemptFiles()
     for (const QString &path : paths) {
         if (!path.isEmpty())
             QFile::remove(path);
+    }
+}
+
+// The manifest and signature have fixed names, so an earlier package that was
+// never installed has already lost its authorisation here: only disk use is left.
+void UpdateDownloader::removeReplacedPackages()
+{
+    const QDir downloads(m_stagingRoot);
+    for (const QString &name : downloads.entryList({ QStringLiteral("GameHQ-*-win64-update.zip") },
+                                                   QDir::Files)) {
+        if (QFile::remove(downloads.filePath(name)))
+            qInfo() << "Removed replaced update package" << name;
+        else
+            qWarning() << "Could not remove replaced update package" << name;
     }
 }
 

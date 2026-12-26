@@ -1,5 +1,6 @@
 #include "capture/FramePumpService.h"
 #include "core/ShutdownWait.h"
+#include "core/MainThreadScope.h"
 
 #include "capture/AudioCapture.h"
 #include "capture/AudioSourcePolicy.h"
@@ -78,6 +79,7 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
     : QObject(parent)
     , m_config(config)
     , m_locations(locations)
+    , m_targets(config)
 {
     // A crash or a power cut mid-export leaves a reserved *.part behind. It is
     // invisible to the gallery, but nothing else would ever remove it. Only
@@ -88,6 +90,7 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
 
     m_worker = new FramePumpWorker();   // no parent → we move it to m_thread
     m_worker->moveToThread(&m_thread);
+    m_thread.setObjectName(QStringLiteral("GameHQ capture"));
     connect(&m_thread, &QThread::started, m_worker, &FramePumpWorker::onThreadStarted);
     // Release COM resources on their owning thread before reporting completion.
     connect(&m_thread, &QThread::finished, m_worker, &FramePumpWorker::onThreadFinished,
@@ -114,25 +117,13 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
                 if (state == ReplayBufferState::Stopped)
                     m_targetGame = {};
             });
-    connect(m_worker, &FramePumpWorker::bufferStateChanged, this,
-            [this](quint64 generation, ReplayBufferState::State state, const QString& reason) {
-                m_buffer.confirm(generation, state, reason);
-                if (generation != m_buffer.generation() || !m_targetHasReplay || !m_targetGame.valid)
-                    return;
-                // #37: a recorder that cannot start for this window and size is
-                // not rebuilt every capture tick; screenshots keep working.
-                const QString key = replayStartKey(m_targetGame);
-                if (state == ReplayBufferState::Failed
-                    && ReplayEncodeLimits::isDeterministicStartFailure(reason)) {
-                    m_replayBackoff.failed(key, m_ownerClock.elapsed());
-                    qInfo().noquote() << QStringLiteral("FramePump: replay for %1 (%2x%3) did not start (%4) - "
-                                                        "screenshots only, replay retried later")
-                                             .arg(m_targetGame.gameName).arg(m_targetGame.w)
-                                             .arg(m_targetGame.h).arg(reason);
-                } else if (ReplayBufferState::isRecording(state)) {
-                    m_replayBackoff.succeeded(key);
-                }
-            });
+    connect(m_worker, &FramePumpWorker::bufferStateChanged, this, &FramePumpService::onBufferState);
+    // Another sound output or display may be what a waiting retry needs.
+    connect(m_worker, &FramePumpWorker::audioOutputChanged, this, [this] { m_retry.clear(); });
+    if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        connect(app, &QGuiApplication::screenAdded, this, [this] { m_retry.clear(); });
+        connect(app, &QGuiApplication::screenRemoved, this, [this] { m_retry.clear(); });
+    }
     connect(m_worker, &FramePumpWorker::borderStateChanged, this,
             [this](quint64 generation, int state, const QString& detail) {
                 // Only the live generation may speak for the border, same fencing rule
@@ -257,7 +248,7 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
             if (key == ConfigKeys::CaptureMode || key == ConfigKeys::CaptureAllowedExecutables
                 || key == ConfigKeys::CaptureBackground) {
                 enforceTargetPolicy();
-                if (key == ConfigKeys::CaptureBackground && !backgroundEnabled() && !hasPinnedTarget())
+                if (key == ConfigKeys::CaptureBackground && !m_targets.backgroundEnabled() && !hasPinnedTarget())
                     useAutomaticCapture();
                 else
                     autoTick();
@@ -274,6 +265,39 @@ FramePumpService::FramePumpService(ConfigManager* config, CaptureLocations* loca
     m_autoTimer->start();
 
     m_thread.start();
+}
+
+void FramePumpService::onBufferState(quint64 generation, ReplayBufferState::State state,
+                                     const QString& reason, ReplayFault fault)
+{
+    if (generation != m_buffer.generation() || !m_targetHasReplay || !m_targetGame.valid) {
+        m_buffer.confirm(generation, state, reason);
+        return;
+    }
+    const QString key = replayStartKey(m_targetGame);
+    const qint64 now = m_ownerClock.elapsed();
+    if (state != ReplayBufferState::Failed) {
+        if (ReplayBufferState::isRecording(state))
+            m_retry.recording(key, now);
+        m_buffer.confirm(generation, state, reason);
+        return;
+    }
+    const bool wasRecording = ReplayBufferState::isRecording(m_buffer.state());
+    if (!m_preparingForUpdate
+        && m_retry.failed(key, fault, wasRecording, now) == ReplayRetryPolicy::Action::RebuildNow) {
+        qWarning().noquote() << QStringLiteral("FramePump: %1 - rebuilding capture pipeline").arg(reason);
+        restartPipeline();
+        return;
+    }
+    // Not rebuilt every capture tick; screenshots keep working (#37).
+    if (m_retry.blocked(key, now))
+        qInfo().noquote() << QStringLiteral("FramePump: replay for %1 (%2x%3) failed (%4) - "
+                                            "screenshots only, replay retried later")
+                                 .arg(m_targetGame.gameName).arg(m_targetGame.w)
+                                 .arg(m_targetGame.h).arg(reason);
+    m_buffer.confirm(generation, state, reason);
+    QMetaObject::invokeMethod(m_worker, "releaseFailedSession", Qt::QueuedConnection,
+                              Q_ARG(quint64, generation));
 }
 
 void FramePumpService::ownersChanged(const char* reason, quint64 requestId)
@@ -339,8 +363,11 @@ void FramePumpService::saveReplay(const CaptureRequest& request)
     // Never a replay of another application than the one selected: a save
     // while the taskbar or a thin window is selected says why it cannot record.
     if (!replayStartAllowed(current)) {
-        reject(current.gameName, replayEncodable(current) ? ReplayEncodeLimits::retryPendingFailure()
-                                                          : ReplayEncodeLimits::tooSmallFailure());
+        const QString last = GameDetector::sameCaptureTarget(current, m_targetGame) ? m_buffer.saveRejection()
+                                                                                     : QString();
+        reject(current.gameName, !replayEncodable(current) ? ReplayEncodeLimits::tooSmallFailure()
+                                 : ReplayBufferState::isAudioFailure(last) ? last
+                                 : ReplayEncodeLimits::retryPendingFailure());
         return;
     }
     const bool changeTarget = !GameDetector::sameCaptureTarget(current, m_targetGame);
@@ -541,8 +568,8 @@ void FramePumpService::copyReplayMetrics() const
 
 void FramePumpService::restartBuffer()
 {
-    // Settings changed: resolution or encoder settings may now be accepted.
-    m_replayBackoff.clear();
+    // Settings changed: what failed before may work now.
+    m_retry.clear();
     restartPipeline();
 }
 
@@ -584,6 +611,7 @@ void FramePumpService::shutdownForExit()
 
 void FramePumpService::autoTick()
 {
+    const MainThreadScope scope("capture check");
     if (m_preparingForUpdate || m_exitRequested)
         return;
     if (!GameDetector::onInputDesktop()) {
@@ -599,41 +627,6 @@ void FramePumpService::autoTick()
     updateAutoTarget(GameDetector::current());
 }
 
-bool FramePumpService::backgroundEnabled() const
-{
-    return m_config && m_config->value(ConfigKeys::CaptureBackground, false).toBool();
-}
-
-ForegroundGame FramePumpService::selectTarget(const ForegroundGame& foreground)
-{
-    const auto retain = [this](const ForegroundGame& game) {
-        return game.processStarted && GameDetector::canRetainCaptureTarget(game, m_config);
-    };
-    const bool foregroundEligible = !foreground.isPlaynitePauseMenu
-        && GameDetector::shouldCapture(foreground, m_config)
-        && GameDetector::windowMatchesProcess(foreground.hwnd, foreground.pid, foreground.processStarted);
-    if (foregroundEligible && !foreground.viaShellFallback && retain(foreground)) {
-        m_lastFocusedTarget = foreground;
-        m_recentTargets.removeIf([&](const ForegroundGame& recent) { return recent.hwnd == foreground.hwnd; });
-        m_recentTargets.prepend(foreground);
-        if (m_recentTargets.size() > 8)
-            m_recentTargets.removeLast();
-    }
-    if (m_pinnedTarget.valid && !retain(m_pinnedTarget))
-        m_pinnedTarget = {};
-    if (m_pinnedTarget.valid)
-        return m_pinnedTarget;
-    if (backgroundEnabled()) {
-        if (!retain(m_lastFocusedTarget))
-            m_lastFocusedTarget = {};
-        // Keep the last game; with none to keep, capture what may be captured
-        // in front, as without background capture (#37: Always mode).
-        if (m_lastFocusedTarget.valid)
-            return m_lastFocusedTarget;
-    }
-    return foregroundEligible ? foreground : ForegroundGame{};
-}
-
 QList<ForegroundGame> FramePumpService::captureTargets()
 {
     // Runs while the tray menu opens, inside the shell's right-click: no
@@ -642,25 +635,20 @@ QList<ForegroundGame> FramePumpService::captureTargets()
     // out, and pinTarget() verifies the chosen one fully.
     if (m_preparingForUpdate || m_exitRequested)
         return {};
-    m_recentTargets.removeIf([this](const ForegroundGame& game) {
-        return !GameDetector::shouldCapture(game, m_config)
-            || !GameDetector::windowMatchesProcess(game.hwnd, game.pid, game.processStarted);
-    });
-    return m_recentTargets;
+    return m_targets.recent();
 }
 
 void FramePumpService::pinTarget(const ForegroundGame& target)
 {
     if (m_preparingForUpdate || m_exitRequested || !GameDetector::onInputDesktop()
-        || !target.processStarted || !GameDetector::canRetainCaptureTarget(target, m_config))
+        || !m_targets.pin(target))
         return;
-    m_pinnedTarget = target;
     autoTick();
 }
 
 void FramePumpService::useAutomaticCapture()
 {
-    m_pinnedTarget = {};
+    m_targets.unpin();
     const auto selected = GameDetector::onInputDesktop()
         ? selectTarget(GameDetector::current()) : ForegroundGame{};
     if (!GameDetector::sameCaptureTarget(selected, m_targetGame)) {
@@ -673,9 +661,7 @@ void FramePumpService::useAutomaticCapture()
 
 void FramePumpService::clearCaptureTargets()
 {
-    m_recentTargets.clear();
-    m_lastFocusedTarget = {};
-    m_pinnedTarget = {};
+    m_targets.clear();
     m_selectedTarget = {};
     m_selectedInBackground = false;
     m_owners.setAuto(false);
@@ -691,7 +677,7 @@ void FramePumpService::publishCaptureTarget()
     const bool recognized = selected && (m_selectedTarget.isGame || m_selectedTarget.hasExternalIdentity
         || (m_config && m_config->value(ConfigKeys::CaptureMode).toString() == QLatin1String("whitelist")));
     emit captureTargetChanged(m_selectedTarget.gameName, recognized, selected,
-                              m_selectedInBackground, m_pinnedTarget.valid, paused);
+                              m_selectedInBackground, hasPinnedTarget(), paused);
     emit selectedBufferStateChanged(sameSession && m_targetHasReplay
         ? int(m_buffer.state()) : int(ReplayBufferState::Stopped));
 }
@@ -701,9 +687,9 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
     enforceTargetPolicy();
     if (restartRequested)
         m_restartPending = true;
-    const bool hadPin = m_pinnedTarget.valid;
+    const bool hadPin = hasPinnedTarget();
     const auto selected = selectTarget(g);
-    const bool sticky = backgroundEnabled() || m_pinnedTarget.valid;
+    const bool sticky = m_targets.backgroundEnabled() || hasPinnedTarget();
     if (!sticky && !hadPin && m_autoEnabled && m_owners.owns(ReplayBufferOwners::Auto) && m_buffer.startRequested()
         && GameDetector::canRetainBehindPauseMenu(g, m_targetGame, m_config)) {
         m_noGameTicks = 0;
@@ -715,7 +701,7 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
     const auto publish = qScopeGuard([this] { publishCaptureTarget(); });
     if (g.valid && !g.isExcludedProcess) {
         emit foregroundGameDetected(g.gameName, g.executablePath,
-                                    g.isGame || g.hasExternalIdentity);
+                                    GameDetector::isConfirmedGame(g));
     } else {
         emit foregroundGameDetected({}, {}, false);
     }
@@ -769,12 +755,12 @@ void FramePumpService::updateAutoTarget(const ForegroundGame& g, bool restartReq
         return;
     if (sticky && !GameDetector::captureWindowAvailable(selected.hwnd))
         return;
-    // Screenshots only: too small for the encoder, or its recorder failed and
+    // Screenshots only: too small for the encoder, or its replay failed and
     // waits out its retry delay. Never rebuilt every tick (#37).
     if (m_replaySpaceLow)
         return;
     if (!replayStartAllowed(selected)) {
-        logReplaySkipped(selected, replayEncodable(selected) ? "replay start failed, retried later"
+        logReplaySkipped(selected, replayEncodable(selected) ? "replay failed, retried later"
                                                              : "too small for replay recording");
         if (m_targetGame.valid && !sameTarget) {
             m_owners.releaseColdManual();
@@ -814,7 +800,7 @@ bool FramePumpService::replayEncodable(const ForegroundGame& target) const
 bool FramePumpService::replayStartAllowed(const ForegroundGame& target) const
 {
     return !m_replaySpaceLow && replayEncodable(target)
-        && !m_replayBackoff.blocked(replayStartKey(target), m_ownerClock.elapsed());
+        && !m_retry.blocked(replayStartKey(target), m_ownerClock.elapsed());
 }
 
 bool FramePumpService::keepsReplayBehind(const ForegroundGame& selected) const
@@ -822,8 +808,7 @@ bool FramePumpService::keepsReplayBehind(const ForegroundGame& selected) const
     // Never against a pin or a game background capture keeps: those win. The
     // previous replay must still pass the capture policy its session runs
     // under. updateAutoTarget() bounds this to the foreground grace.
-    return selected.valid && !replayStartAllowed(selected) && !m_pinnedTarget.valid
-        && (!backgroundEnabled() || !m_lastFocusedTarget.valid)
+    return selected.valid && !replayStartAllowed(selected) && !m_targets.holdsTarget()
         && m_targetGame.valid && m_targetHasReplay
         && m_buffer.startRequested()
         && !GameDetector::sameCaptureTarget(m_targetGame, selected)
@@ -905,7 +890,7 @@ void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
     // Retain foreground replay's short-gap recovery for the same window and
     // process instance. Background/pinned sessions always start a fresh ring.
     const QString cacheKey = recordReplay && g.processStarted
-        && !backgroundEnabled() && !m_pinnedTarget.valid ? replayCacheKey(g) : QString();
+        && !m_targets.backgroundEnabled() && !hasPinnedTarget() ? replayCacheKey(g) : QString();
     qInfo().noquote() << QStringLiteral("FramePump: start requested on %1 (audio: %2)")
                              .arg(gameName, AudioSourcePolicy::toConfigValue(audio.source));
     const bool queued = QMetaObject::invokeMethod(m_worker,

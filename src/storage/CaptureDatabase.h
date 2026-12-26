@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include "core/DatabaseSchema.h"
 
 // SQLite metadata store (gamehq.db). Schema versioned via PRAGMA user_version;
 // see docs/database.md. Hard rule: favorites are never auto-deleted.
@@ -138,7 +139,7 @@ public:
 
     // Highest schema this build understands. A database stamped higher was
     // written by a newer GameHQ and must never be modified by this one.
-    static constexpr int kCurrentSchemaVersion = 9;
+    static constexpr int kCurrentSchemaVersion = database_schema::kCurrentVersion;
 
     bool open();      // opens + runs pending migrations
     const QString& filePath() const { return m_filePath; }
@@ -190,9 +191,15 @@ public:
     // Adds/removes keys; returns how many rows actually changed state.
     int setCapturesMissing(const QStringList& storedKeys, bool missing);
 
-    // Games (only those that have captures), alphabetical.
+    // Games (only those that have captures), most recently used first. The list
+    // is read again only after the database changed, so polling it is cheap.
     QVector<GameEntry> listGames() const;
-    bool rememberGameExecutable(const QString& displayName, const QString& executablePath);
+    // Creates or updates the game's row and writes only what differs. Returns
+    // whether the row learned a new executable or its first icon.
+    bool rememberGameExecutable(const QString& displayName, const QString& executablePath,
+                                bool* stored = nullptr);
+    // One-time cleanup after open(); see GameRowRepair::removeUnusedGames().
+    void removeUnusedGames(const QStringList& pinnedKeys);
 
     // Input bindings (docs/controller-input.md). Editing UI is 1.0 scope;
     // for now the defaults are seeded once and read back by InputEngine.
@@ -362,8 +369,8 @@ private:
     // place.
     bool loadLegacyOverridesChecked(QVector<BindingOverrideRow>* sink, QString* error) const;
     bool ensureGameMetadataColumns();
-    bool repairsV1Done() const;
-    bool markRepairsV1Done();
+    bool repairDone(const QString& key) const;
+    bool markRepairDone(const QString& key);
     bool refreshIconsForExtractorFormat();
     int findOrCreateGame(const QString& displayName, const QString& executablePath = QString());
     void updateGameExecutable(int gameId, const QString& executablePath);
@@ -405,4 +412,10 @@ private:
 
     QString m_filePath;
     QSqlDatabase m_db;
+
+    // Changes with every write through this connection (total_changes) and
+    // every commit by another one (data_version); empty when unreadable.
+    QString contentRevision() const;
+    mutable QString m_gamesRevision;
+    mutable QVector<GameEntry> m_games;
 };

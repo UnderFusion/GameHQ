@@ -3,8 +3,12 @@
 C++ side of the QML UI and the QML sources (`qml/`).
 
 ## Main classes
-- `AppController` (+ `_Hdr`, `_Navigation`, `_Profile`, `_Settings`) — the
-  single QML facade (`app`). Owns the one-thread HDR probe pool.
+- `AppController` (+ `_Navigation`, `_Profile`, `_Settings`) — the single QML
+  facade (`app`).
+- `HdrStatusMonitor` — HDR display status for the Advanced page: full probe,
+  one-second poll, one-thread probe pool. Reached through `AppController`.
+- `ReleaseNotesProvider` — bundled release notes in the current UI language.
+  Reached through `AppController`.
 - `GalleryModel` — list model over the library (desktop and overlay each
   have one).
 - `CaptureLibraryService` — capture commit, Recycle Bin delete of GameHQ
@@ -15,7 +19,9 @@ C++ side of the QML UI and the QML sources (`qml/`).
   `settings/` pages, `components/`, `helpers/`, `themes/`, `Theme.qml`.
 
 ## Threading
-GUI thread; the HDR probe runs on `AppController`'s pool and posts back.
+GUI thread; the HDR probe runs on `HdrStatusMonitor`'s pool, the running-game
+check on `CurrentGameService`'s and the capture-folder check on the global
+pool, and all three post back.
 
 ## Dependencies
 `config/`, `storage/`, `core/`, `capture/`, `localization/`, `input/`,

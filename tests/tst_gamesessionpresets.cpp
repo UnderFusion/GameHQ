@@ -40,10 +40,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSemaphore>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtTest>
+
+#include <atomic>
 
 using namespace ModernInput;
 
@@ -194,6 +198,25 @@ private:
         return ok;
     }
 
+    QVariant rawValue(const QString& sql)
+    {
+        QVariant value;
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                         QStringLiteral("session-raw"));
+            raw.setDatabaseName(dbPath);
+            if (raw.open()) {
+                QSqlQuery query(raw);
+                if (query.exec(sql) && query.next())
+                    value = query.value(0);
+                query.finish();
+                raw.close();
+            }
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("session-raw"));
+        return value;
+    }
+
     std::unique_ptr<ConfigManager> config;
     std::unique_ptr<CaptureDatabase> db;
     std::unique_ptr<InputEngine> engine;
@@ -221,6 +244,13 @@ private slots:
     void sessionRefreshNeverSwitchesOnItsOwn();
     void sameGameLearnsItsExecutableWithoutATransition();
     void anUnrecognizedForegroundWindowNeverBecomesAGame();
+    void aFullScreenWindowIsNotAConfirmedGame();
+    void playingALibraryGameWritesOnlyChanges();
+    void runningGamesAreCheckedInTheBackgroundAndOnlyWhenNeeded();
+    void aGameClosedBehindAnotherWindowLeavesTheSession();
+    void anOutdatedProcessAnswerIsIgnored();
+    void retriesAnExecutableThatWasUnavailable();
+    void aRunningProcessCheckIsFinishedBeforeTheServiceGoes();
     void diagnosticsExportCarriesTheLiveMappingState();
 };
 
@@ -341,6 +371,7 @@ void GameSessionPresetTest::sessionKeyFollowsTheRunningGame()
 
     QCOMPARE(session->currentGameExecutableKey(), QString());
     QCOMPARE(session->currentGameName(), QString());
+    QSignalSpy changed(session.get(), &CurrentGameService::sessionChanged);
 
     QVERIFY(session->update(QStringLiteral("Alpha"), alpha, true));
     QCOMPARE(session->currentGameExecutableKey(),
@@ -352,10 +383,13 @@ void GameSessionPresetTest::sessionKeyFollowsTheRunningGame()
              MappingAssignmentResolver::canonicalGameKey(beta));
 
     // Back to no game in the foreground, and the game is not running either: the
-    // session clears after the documented foreground-miss grace.
+    // session clears after the documented foreground-miss grace, once the
+    // background check found no running game either.
     QVERIFY(!session->update(QString(), QString(), false));
     QVERIFY(!session->update(QString(), QString(), false));
-    QVERIFY(session->update(QString(), QString(), false));
+    QVERIFY(!session->update(QString(), QString(), false));
+    QVERIFY(changed.wait());
+    QCOMPARE(changed.count(), 1);
     QCOMPARE(session->currentGameExecutableKey(), QString());
     QCOMPARE(session->currentGameName(), QString());
 }
@@ -389,6 +423,7 @@ void GameSessionPresetTest::overlayOpenKeepsTheGameContext()
     engine->setOverlayVisible(true);
     for (int tick = 0; tick < 6; ++tick) {
         session->update(QString(), QString(), false);
+        QTest::qWait(20);   // the running-process check answers in the background
         syncSession();
         QCOMPARE(engine->runningGameKey(), MappingAssignmentResolver::canonicalGameKey(self));
         QCOMPARE(engine->mappingEffectiveSource(kController, profile), QStringLiteral("game"));
@@ -497,7 +532,9 @@ void GameSessionPresetTest::gameExitRevealsTheLowerWinner()
 
     QVERIFY(!session->update(QString(), QString(), false));
     syncSession();
-    QVERIFY(session->update(QString(), QString(), false));
+    QSignalSpy changed(session.get(), &CurrentGameService::sessionChanged);
+    QVERIFY(!session->update(QString(), QString(), false));
+    QVERIFY(changed.wait());
     syncSession();
     QCOMPARE(session->currentGameExecutableKey(), QString());
     QCOMPARE(engine->runningGameKey(), QString());
@@ -535,9 +572,11 @@ void GameSessionPresetTest::gameExitRevealsTheTypedControllerAssignment()
     syncSession();
     QCOMPARE(engine->mappingInstalledPresetId(kController, profile), gamePreset);
 
+    QSignalSpy changed(session.get(), &CurrentGameService::sessionChanged);
     session->update(QString(), QString(), false);
     session->update(QString(), QString(), false);
     session->update(QString(), QString(), false);
+    QVERIFY(changed.wait());
     syncSession();
     QCOMPARE(session->currentGameExecutableKey(), QString());
     QCOMPARE(engine->mappingEffectiveSource(kController, profile), QStringLiteral("controller"));
@@ -777,6 +816,187 @@ void GameSessionPresetTest::anUnrecognizedForegroundWindowNeverBecomesAGame()
             QCOMPARE(GameIdentity::executableKey(game.executablePath),
                      GameIdentity::executableKey(moved));
     }
+}
+
+// A browser playing a video in full screen looks exactly like a game, and its
+// title changes with every page. Each title used to become a game row.
+void GameSessionPresetTest::aFullScreenWindowIsNotAConfirmedGame()
+{
+    ForegroundGame browser;
+    browser.valid = true;
+    browser.isFullscreen = true;
+    browser.isGame = true;
+    browser.gameName = QStringLiteral("Some video - YouTube - Brave");
+    browser.executablePath = offlineGameExecutable(QStringLiteral("brave"));
+    session->update(browser.gameName, browser.executablePath, GameDetector::isConfirmedGame(browser));
+
+    // A game Playnite launched is one, captured before or not.
+    ForegroundGame launched = browser;
+    launched.hasExternalIdentity = true;
+    launched.gameName = QStringLiteral("Launched");
+    launched.executablePath = offlineGameExecutable(QStringLiteral("Launched"));
+    session->update(launched.gameName, launched.executablePath, GameDetector::isConfirmedGame(launched));
+
+    QCOMPARE(rawValue(QStringLiteral("SELECT group_concat(display_name) FROM games")).toString(),
+             QStringLiteral("Launched"));
+}
+
+void GameSessionPresetTest::playingALibraryGameWritesOnlyChanges()
+{
+    const QString alpha = offlineGameExecutable(QStringLiteral("Alpha"));
+    QVERIFY(capturedGame(QStringLiteral("Alpha"), QString()) > 0);
+    QVERIFY(rawExec(QStringLiteral("CREATE TABLE writes (id INTEGER)")));
+    QVERIFY(rawExec(QStringLiteral("CREATE TRIGGER count_writes AFTER UPDATE ON games "
+                                   "BEGIN INSERT INTO writes VALUES (NEW.id); END")));
+    const auto writes = [this] { return rawValue(QStringLiteral("SELECT COUNT(*) FROM writes")).toInt(); };
+
+    session->update(QStringLiteral("Alpha"), alpha, false);
+    QVERIFY(session->lastUpdateChangedGameMetadata());
+    QCOMPARE(writes(), 1);
+    for (int tick = 0; tick < 20; ++tick) {
+        QVERIFY(!session->update(QStringLiteral("Alpha"), alpha, false));
+        QVERIFY(!session->lastUpdateChangedGameMetadata());
+    }
+    // Leaving and returning, or a capture of the same game, changes nothing either.
+    session->update(QStringLiteral("Editor"), offlineGameExecutable(QStringLiteral("Editor")), false);
+    session->update(QStringLiteral("Alpha"), alpha, false);
+    QVERIFY(db->insertCapture(dir->filePath(QStringLiteral("second.png")), QStringLiteral("screenshot"),
+                              QStringLiteral("Alpha"), QStringLiteral("2026-09-21T12:00:00Z"),
+                              QStringLiteral("GameHQ"), alpha) > 0);
+    QCOMPARE(writes(), 1);
+
+    session->update(QStringLiteral("Alpha"), offlineGameExecutable(QStringLiteral("Moved")), false);
+    QCOMPARE(writes(), 2);
+}
+
+void GameSessionPresetTest::runningGamesAreCheckedInTheBackgroundAndOnlyWhenNeeded()
+{
+    const QString alpha = offlineGameExecutable(QStringLiteral("Alpha"));
+    QVERIFY(capturedGame(QStringLiteral("Alpha"), alpha) > 0);
+    std::atomic_int checks{0};
+    std::atomic_bool onGuiThread{false};
+    CurrentGameService service(db.get(), [&](const QVector<GameEntry>& games, int preferred) {
+        ++checks;
+        if (QThread::currentThread() == qApp->thread())
+            onGuiThread = true;
+        return preferred >= 0 ? preferred : games.value(0).id;
+    });
+    QSignalSpy changed(&service, &CurrentGameService::sessionChanged);
+    const QString browser = offlineGameExecutable(QStringLiteral("Browser"));
+
+    // Page titles change all the time; the window in front does not.
+    for (int tick = 0; tick < 20; ++tick) {
+        service.update(QStringLiteral("Page %1").arg(tick), browser, false);
+        QTest::qWait(5);
+    }
+    QTRY_COMPARE(changed.count(), 1);
+    QVERIFY(service.currentGameAvailable());
+    QCOMPARE(service.currentGameName(), QStringLiteral("Alpha"));
+    QCOMPARE(checks.load(), 1);
+
+    // Another window, and another library: one check each.
+    const QString editor = offlineGameExecutable(QStringLiteral("Editor"));
+    service.update(QStringLiteral("Editor"), editor, false);
+    QTRY_COMPARE(checks.load(), 2);
+    QTest::qWait(20);
+    QVERIFY(capturedGame(QStringLiteral("Beta"), offlineGameExecutable(QStringLiteral("Beta"))) > 0);
+    service.update(QStringLiteral("Editor"), editor, false);
+    QTRY_COMPARE(checks.load(), 3);
+    QTest::qWait(20);
+
+    // The game itself in front needs none.
+    service.update(QStringLiteral("Alpha"), alpha, false);
+    QTest::qWait(20);
+    QCOMPARE(checks.load(), 3);
+    QVERIFY(!onGuiThread.load());
+    QCOMPARE(changed.count(), 1);
+}
+
+void GameSessionPresetTest::aGameClosedBehindAnotherWindowLeavesTheSession()
+{
+    const QString alpha = offlineGameExecutable(QStringLiteral("Alpha"));
+    QVERIFY(capturedGame(QStringLiteral("Alpha"), alpha) > 0);
+    std::atomic_bool running{true};
+    CurrentGameService service(db.get(), [&](const QVector<GameEntry>& games, int) {
+        return running.load() ? games.value(0).id : -1;
+    }, 50);
+    const QString browser = offlineGameExecutable(QStringLiteral("Browser"));
+    QVERIFY(service.update(QStringLiteral("Alpha"), alpha, false));
+    service.update(QStringLiteral("Page"), browser, false);
+    QTest::qWait(60);
+    service.update(QStringLiteral("Page"), browser, false);
+    QVERIFY(service.currentGameId() >= 0);
+
+    running = false;
+    QSignalSpy changed(&service, &CurrentGameService::sessionChanged);
+    const auto ended = [&] {
+        service.update(QStringLiteral("Page"), browser, false);
+        return service.currentGameId() < 0;
+    };
+    QTRY_VERIFY(ended());
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(!service.currentGameAvailable());
+}
+
+void GameSessionPresetTest::retriesAnExecutableThatWasUnavailable()
+{
+    const QString name = QStringLiteral("RetryGame");
+    const QString path = dir->filePath(name + QStringLiteral(".exe"));
+    QVERIFY(capturedGame(name, {}) > 0);
+    QVERIFY(!QFileInfo::exists(path));
+    session->update(name, path, true);
+    QVERIFY(!session->lastUpdateChangedGameMetadata());
+    QCOMPARE(offlineGameExecutable(name), path);
+    session->update(name, path, true);
+    QVERIFY(session->lastUpdateChangedGameMetadata());
+    session->update(name, path, true);
+    QVERIFY(!session->lastUpdateChangedGameMetadata());
+}
+
+void GameSessionPresetTest::anOutdatedProcessAnswerIsIgnored()
+{
+    const QString alpha = offlineGameExecutable(QStringLiteral("Alpha"));
+    QVERIFY(capturedGame(QStringLiteral("Alpha"), alpha) > 0);
+    QSemaphore started;
+    QSemaphore release;
+    CurrentGameService service(db.get(), [&](const QVector<GameEntry>&, int) {
+        started.release();
+        release.acquire();
+        return -1;   // "nothing is running"
+    });
+    QSignalSpy changed(&service, &CurrentGameService::sessionChanged);
+    service.update(QStringLiteral("Page"), offlineGameExecutable(QStringLiteral("Browser")), false);
+    QVERIFY(started.tryAcquire(1, 5000));
+    // The game comes to the front while the check is still running.
+    QVERIFY(service.update(QStringLiteral("Alpha"), alpha, false));
+    release.release();
+    QTest::qWait(50);
+    QCOMPARE(changed.count(), 0);
+    QCOMPARE(service.currentGameName(), QStringLiteral("Alpha"));
+
+    // And the ignored answer does not block the next check.
+    service.update(QStringLiteral("Page"), offlineGameExecutable(QStringLiteral("Browser")), false);
+    QVERIFY(started.tryAcquire(1, 5000));
+    release.release();
+    QTRY_COMPARE(changed.count(), 1);
+}
+
+void GameSessionPresetTest::aRunningProcessCheckIsFinishedBeforeTheServiceGoes()
+{
+    QVERIFY(capturedGame(QStringLiteral("Alpha"), offlineGameExecutable(QStringLiteral("Alpha"))) > 0);
+    QSemaphore started;
+    std::atomic_bool finished{false};
+    auto service = std::make_unique<CurrentGameService>(db.get(), [&](const QVector<GameEntry>& games, int) {
+        started.release();
+        QThread::msleep(100);
+        finished = true;
+        return games.value(0).id;
+    });
+    service->update(QStringLiteral("Page"), offlineGameExecutable(QStringLiteral("Browser")), false);
+    QVERIFY(started.tryAcquire(1, 5000));
+    service.reset();
+    QVERIFY(finished.load());
+    QCoreApplication::processEvents();   // the posted answer has no receiver left
 }
 
 QTEST_MAIN(GameSessionPresetTest)

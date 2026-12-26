@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic as QC
 import GameHQ
+import "../helpers/RowLabel.js" as RowLabel
 
 // Reusable Settings slider bound to a config.json key, storing an integer.
 // The handle follows a drag live, but the value is persisted only when the
@@ -58,9 +59,12 @@ Row {
 
     QC.Slider {
         id: slider
+        readonly property bool showsFocus: activeFocus && Theme.focusVisible(slider.Window.window)
         anchors.verticalCenter: parent.verticalCenter
         width: Theme.s48 * 3 + Theme.s16   // match SettingsCombo
         focusPolicy: Qt.StrongFocus
+        Accessible.name: RowLabel.of(root)
+        Accessible.description: root.formatValue(slider.value)
 
         onMoved: if (!pressed) root.commit()
         onPressedChanged: if (!pressed) root.commit()
@@ -92,7 +96,7 @@ Row {
             border.width: Theme.borderWidthHairline
             // Same focus affordance as SettingsToggle: a pad or Tab lands here
             // without pressing, and an unlit control reads as unreachable.
-            border.color: slider.activeFocus ? Theme.accent2 : Theme.borderLight
+            border.color: slider.showsFocus ? Theme.accent2 : Theme.borderLight
         }
     }
 }

@@ -19,6 +19,10 @@
 
 namespace
 {
+// settings keys of the one-time repairs that already ran.
+const QString kGameRepairsKey = QStringLiteral("internal.repairs_v1_done");
+const QString kScreenshotOriginKey = QStringLiteral("internal.screenshot_origin_done");
+
 // Every schema step ends the same way: `PRAGMA user_version = N` inside the
 // step's own transaction, then the commit. The stamp is the step's completion
 // marker, so a failed write fails the step and the guard rolls it back; the
@@ -128,30 +132,40 @@ bool CaptureDatabase::migrate()
             return abortRepair(QStringLiteral("brand-path migration: ") + q.lastError().text());
     }
 
+    // Path repair. Only rows whose stored value changes are written, so an
+    // unchanged library starts without a single write, and the repairer looks at
+    // the disk only for a path that points into another copy of the data folder.
+    const Paths::MovedPathRepairer paths;
+    const auto repairedPath = [&paths](const QString& stored) {
+        return Paths::toStoredPath(paths.repair(stored));
+    };
+
     // Collapse rows that became the same physical capture after a portable
     // folder rename. Keep the best thumbnail and preserve favorite state.
-    struct CapturePathRow { int id; QString path; QString thumbnail; bool favorite; };
+    struct CapturePathRow { int id; QString path; QString canonical; QString thumbnail; bool favorite; };
     QHash<QString, QVector<CapturePathRow>> captureGroups;
     QSqlQuery captureSelect(QStringLiteral(
         "SELECT id, file_path, thumbnail_path, is_favorite FROM captures WHERE deleted_at IS NULL"), m_db);
     if (captureSelect.lastError().isValid())
         return abortRepair(QStringLiteral("could not list captures: ") + captureSelect.lastError().text());
     while (captureSelect.next()) {
-        CapturePathRow row{captureSelect.value(0).toInt(), captureSelect.value(1).toString(),
-                           captureSelect.value(2).toString(), captureSelect.value(3).toBool()};
-        const QString repaired = Paths::toStoredPath(Paths::repairMovedPath(row.path));
-        captureGroups[repaired.toCaseFolded()].append(row);
+        const QString path = captureSelect.value(1).toString();
+        const CapturePathRow row{captureSelect.value(0).toInt(), path, repairedPath(path),
+                                 captureSelect.value(2).toString(), captureSelect.value(3).toBool()};
+        captureGroups[row.canonical.toCaseFolded()].append(row);
     }
     captureSelect.finish();
     for (auto it = captureGroups.cbegin(); it != captureGroups.cend(); ++it) {
         const QVector<CapturePathRow>& rows = it.value();
+        const QString canonicalPath = rows.first().canonical;
+        if (rows.size() == 1 && rows.first().path == canonicalPath)
+            continue;
         int winnerIndex = 0;
-        const QString canonicalPath = Paths::toStoredPath(Paths::repairMovedPath(rows.first().path));
         bool winnerIsCanonical = rows.first().path.compare(canonicalPath, Qt::CaseInsensitive) == 0;
         for (int i = 1; i < rows.size(); ++i) {
             const bool candidateIsCanonical = rows[i].path.compare(canonicalPath, Qt::CaseInsensitive) == 0;
-            const bool candidateHasThumb = QFileInfo::exists(Paths::repairMovedPath(rows[i].thumbnail));
-            const bool winnerHasThumb = QFileInfo::exists(Paths::repairMovedPath(rows[winnerIndex].thumbnail));
+            const bool candidateHasThumb = QFileInfo::exists(paths.repair(rows[i].thumbnail));
+            const bool winnerHasThumb = QFileInfo::exists(paths.repair(rows[winnerIndex].thumbnail));
             if ((candidateIsCanonical && !winnerIsCanonical)
                 || (candidateIsCanonical == winnerIsCanonical && candidateHasThumb && !winnerHasThumb)) {
                 winnerIndex = i;
@@ -162,8 +176,8 @@ bool CaptureDatabase::migrate()
         QString thumbnail;
         for (int i = 0; i < rows.size(); ++i) {
             favorite = favorite || rows[i].favorite;
-            if (thumbnail.isEmpty() && QFileInfo::exists(Paths::repairMovedPath(rows[i].thumbnail)))
-                thumbnail = Paths::toStoredPath(Paths::repairMovedPath(rows[i].thumbnail));
+            if (thumbnail.isEmpty() && QFileInfo::exists(paths.repair(rows[i].thumbnail)))
+                thumbnail = repairedPath(rows[i].thumbnail);
             if (i == winnerIndex)
                 continue;
             QSqlQuery tombstone(m_db);
@@ -217,7 +231,7 @@ bool CaptureDatabase::migrate()
             return abortRepair(QStringLiteral("could not read stored paths: ") + select.lastError().text());
         while (select.next()) {
             const QString oldValue = select.value(1).toString();
-            const QString newValue = Paths::toStoredPath(Paths::repairMovedPath(oldValue));
+            const QString newValue = repairedPath(oldValue);
             if (newValue == oldValue)
                 continue;
             // folders.path is UNIQUE: when the repaired path is already
@@ -266,7 +280,7 @@ bool CaptureDatabase::migrate()
     // completion sentinel so they run once after an upgrade, then skip forever.
     // The sentinel is written inside this same repair transaction, so it only
     // sticks if the repairs themselves commit.
-    if (!repairsV1Done()) {
+    if (!repairDone(kGameRepairsKey)) {
         qInfo() << "DB: running one-time game-row/metadata repairs (repairs_v1)";
         // The sentinel is only written once every repair above it succeeded, so
         // a failed pass is retried on the next start instead of being skipped
@@ -275,10 +289,18 @@ bool CaptureDatabase::migrate()
             return abortRepair(QStringLiteral("duplicate game-row repair failed"));
         if (!GameMetadataBackfill::run(m_db))
             return abortRepair(QStringLiteral("game metadata backfill failed"));
-        if (!markRepairsV1Done())
+        if (!markRepairDone(kGameRepairsKey))
             return abortRepair(QStringLiteral("could not record the repair sentinel"));
     } else {
         qInfo() << "DB: one-time game-row/metadata repairs already done, skipping (repairs_v1)";
+    }
+    if (!repairDone(kScreenshotOriginKey)) {
+        QStringList logDirectories{ Paths::logsDir(), Paths::defaultLogsDir() };
+        logDirectories.removeDuplicates();
+        if (!GameMetadataBackfill::claimLoggedScreenshots(m_db, logDirectories))
+            return abortRepair(QStringLiteral("screenshot origin repair failed"));
+        if (!markRepairDone(kScreenshotOriginKey))
+            return abortRepair(QStringLiteral("could not record the repair sentinel"));
     }
     if (!refreshIconsForExtractorFormat())
         return abortRepair(QStringLiteral("icon refresh failed"));
@@ -317,23 +339,23 @@ bool CaptureDatabase::ensureGameMetadataColumns()
     return true;
 }
 
-bool CaptureDatabase::repairsV1Done() const
+bool CaptureDatabase::repairDone(const QString& key) const
 {
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("SELECT value FROM settings WHERE key = :k"));
-    q.bindValue(QStringLiteral(":k"), QStringLiteral("internal.repairs_v1_done"));
+    q.bindValue(QStringLiteral(":k"), key);
     return q.exec() && q.next() && q.value(0).toString() == QLatin1String("1");
 }
 
-bool CaptureDatabase::markRepairsV1Done()
+bool CaptureDatabase::markRepairDone(const QString& key)
 {
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
         "INSERT INTO settings (key, value) VALUES (:k, '1') "
         "ON CONFLICT(key) DO UPDATE SET value = '1'"));
-    q.bindValue(QStringLiteral(":k"), QStringLiteral("internal.repairs_v1_done"));
+    q.bindValue(QStringLiteral(":k"), key);
     if (!q.exec()) {
-        qWarning() << "DB: could not record repairs_v1 sentinel:" << q.lastError().text();
+        qWarning() << "DB: could not record" << key << q.lastError().text();
         return false;
     }
     return true;
@@ -378,7 +400,7 @@ bool CaptureDatabase::refreshIconsForExtractorFormat()
             continue;   // extractor already logged why
         QSqlQuery update(m_db);
         update.prepare(QStringLiteral("UPDATE games SET icon_path = :icon WHERE id = :id"));
-        update.bindValue(QStringLiteral(":icon"), iconPath);
+        update.bindValue(QStringLiteral(":icon"), Paths::toStoredPath(iconPath));
         update.bindValue(QStringLiteral(":id"), candidate.id);
         if (update.exec())
             ++refreshed;

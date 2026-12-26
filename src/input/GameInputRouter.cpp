@@ -5,11 +5,11 @@
 #include "gameinput/StandardControlMap.h"
 #include "input/ControlId.h"
 #include "input/ActionCatalog.h"
-#include "input/BindingPattern.h"
 #include "input/InputDiagnostics.h"
 #include "input/ExtraButtonCatalog.h"
 #include "input/CapabilityEventRouter.h"
 #include "input/ProviderIntegration.h"
+#include "input/StoredControllerBindings.h"
 #include "storage/CaptureDatabase.h"
 
 #include <algorithm>
@@ -133,6 +133,7 @@ void GameInputRouter::detachFromRegistry(const QString& reason)
     for (auto it = m_deviceLogicalIds.cbegin(); it != m_deviceLogicalIds.cend(); ++it) {
         if (!resetLogicalIds.contains(it.value())) {
             resetLogicalIds.insert(it.value());
+            emit inputInterrupted(it.value());
             const QStringList releases =
                 routerRef().resetLogicalController(it.value());
             for (const QString& control : releases) {
@@ -148,7 +149,6 @@ void GameInputRouter::detachFromRegistry(const QString& reason)
     m_observedDescriptors.clear();
     m_deviceExtraStates.clear();
     m_deviceExtraControls.clear();
-    m_deviceStandardButtons.clear();
     m_deviceNames.clear();
 }
 
@@ -304,7 +304,7 @@ void GameInputRouter::handleDeviceInactive(const GameInputEvent& event, const QS
     m_heldSystemControls.remove(event.deviceId);
     m_deviceExtraStates.remove(event.deviceId);
     m_deviceExtraControls.remove(event.deviceId);
-    m_deviceStandardButtons.remove(event.deviceId);
+    emit inputInterrupted(logicalId);
     for (const QString& control
          : routerRef().resetLogicalController(logicalId)) {
         emit systemControlReleased(control, logicalId,
@@ -343,8 +343,6 @@ void GameInputRouter::handleReading(const GameInputEvent& event, const QString& 
     // same registry and cross-provider dedup is proven end to end
     // (plan t25). System Share/Guide and extra buttons are
     // GameInput-exclusive and keep routing.
-    ++m_shadowReadingCount;
-    m_deviceStandardButtons.insert(event.deviceId, event.standardButtons);
     if (!event.buttonStates.isEmpty()) {
         const auto layout = m_extraButtons->observe(
             logicalId, event.buttonStates.size(), event.device.buttons);
@@ -591,16 +589,9 @@ QStringList GameInputRouter::staleAssignmentsFor(
     const QStringList& oldControls) const
 {
     QStringList assignments;
-    if (!m_database)
-        return assignments;
-    for (const BindingOverrideRow& row : m_database->listBindingOverrides()) {
-        if (row.deviceGroup != QLatin1String("controller") || row.unbound)
-            continue;
-        const auto parsed = TriggerSpec::parse(row.triggerCode);
-        if (!parsed.ok)
-            continue;
+    for (const StoredControllerBinding& binding : storedControllerBindings(m_database)) {
         bool stale = false;
-        for (const QString& control : parsed.trigger.controls) {
+        for (const QString& control : binding.controls) {
             const bool belongsToController = ControlId::isDeviceButton(control)
                 && control.startsWith(QStringLiteral("gamepad.device.%1.layout.")
                                           .arg(logicalId));
@@ -612,9 +603,9 @@ QStringList GameInputRouter::staleAssignmentsFor(
         }
         if (!stale)
             continue;
-        const auto* action = ActionCatalog::find(row.actionId);
-        const QString label = action ? action->label : row.actionId;
-        const QString slot = row.slot == 2 ? QStringLiteral("Secondary")
+        const auto* action = ActionCatalog::find(binding.actionId);
+        const QString label = action ? action->label : binding.actionId;
+        const QString slot = binding.slot == 2 ? QStringLiteral("Secondary")
                                            : QStringLiteral("Primary");
         const QString item = QStringLiteral("%1 (%2)").arg(label, slot);
         if (!assignments.contains(item))

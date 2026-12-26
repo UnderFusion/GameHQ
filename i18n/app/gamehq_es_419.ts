@@ -4,23 +4,23 @@
   <context>
     <name>GameHQ</name>
     <message id="gamehq.about.enjoying_gamehq">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="895"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="897"></location>
       <source>Enjoying GameHQ?</source>
       <translation>¿Te gusta GameHQ?</translation>
     </message>
     <message id="gamehq.about.full_release_notes">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="829"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="831"></location>
       <source>View full release notes</source>
       <translation>Ver las notas de la versión completas</translation>
     </message>
     <message id="gamehq.about.github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="854"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1218"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="856"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1220"></location>
       <source>GitHub</source>
       <translation>GitHub</translation>
     </message>
     <message id="gamehq.about.license">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="866"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="868"></location>
       <source>License</source>
       <translation>Licencia</translation>
     </message>
@@ -35,23 +35,23 @@
       <translation>Portátil</translation>
     </message>
     <message id="gamehq.about.more_improvements">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="819"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="821"></location>
       <source>Plus more improvements and fixes.</source>
       <translation>Más mejoras y correcciones.</translation>
     </message>
     <message id="gamehq.about.product_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="774"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="776"></location>
       <source>A controller-friendly screenshot, replay, and media gallery for PC games.</source>
       <translation>Una galería de capturas de pantalla, repeticiones y contenido multimedia para juegos de PC, pensada para usarse con un control.</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="98"></location>
+      <location filename="src/ui/qml/Main.qml" line="92"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 actualizado</translation>
     </message>
     <message id="gamehq.about.project_links">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="838"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="840"></location>
       <source>PROJECT LINKS</source>
       <translation>Enlaces del proyecto</translation>
     </message>
@@ -61,66 +61,67 @@
       <translation>Acciones rápidas</translation>
     </message>
     <message id="gamehq.about.report_issue">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="860"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="862"></location>
       <source>Report issue</source>
       <translation>Informar de un problema</translation>
     </message>
     <message id="gamehq.about.star_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="904"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="906"></location>
       <source>A GitHub star helps more players discover the project.</source>
       <translation>Una estrella en GitHub ayuda a que más jugadores descubran el proyecto.</translation>
     </message>
     <message id="gamehq.about.star_on_github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="915"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="917"></location>
       <source>Star on GitHub</source>
       <translation>Dar una estrella en GitHub</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="100"></location>
+      <location filename="src/ui/qml/Main.qml" line="94"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="933"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="935"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
       <source>Version %1</source>
       <translation>Versión %1</translation>
     </message>
     <message id="gamehq.about.whats_new_in">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="784"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="786"></location>
       <source>WHAT'S NEW IN %1</source>
       <translation>NOVEDADES DE %1</translation>
     </message>
     <message id="gamehq.action.back">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="720"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="722"></location>
       <source>Back</source>
       <translation>Atrás</translation>
     </message>
     <message id="gamehq.action.back_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="717"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="719"></location>
       <source>%1  Back</source>
       <translation>%1  Atrás</translation>
     </message>
     <message id="gamehq.action.cancel">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="638"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="644"></location>
       <location filename="src/ui/qml/components/BindingCompatibilityDialog.qml" line="21"></location>
       <location filename="src/ui/qml/components/BindingConflictDialog.qml" line="28"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="15"></location>
       <location filename="src/ui/qml/components/MappingPresetActionsDialog.qml" line="34"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="35"></location>
       <location filename="src/ui/qml/components/MappingPresetNameDialog.qml" line="23"></location>
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="152"></location>
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="441"></location>
-      <location filename="src/ui/qml/components/UpdateBanner.qml" line="168"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="166"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="472"></location>
+      <location filename="src/ui/qml/components/UpdateBanner.qml" line="176"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="202"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="580"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="587"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="389"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="179"></location>
       <source>Cancel</source>
       <translation>Cancelar</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1330"></location>
-      <location filename="src/ui/qml/Main.qml" line="1349"></location>
-      <location filename="src/ui/qml/Main.qml" line="1389"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1143"></location>
+      <location filename="src/ui/qml/Main.qml" line="1403"></location>
+      <location filename="src/ui/qml/Main.qml" line="1424"></location>
+      <location filename="src/ui/qml/Main.qml" line="1465"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1160"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
@@ -170,6 +171,7 @@
     </message>
     <message id="gamehq.action.desktop.favorite.label">
       <location filename="src/input/ActionCatalog.cpp" line="234"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="202"></location>
       <source>Toggle Favorite</source>
       <translation>Agregar o quitar de favoritos</translation>
     </message>
@@ -294,13 +296,13 @@
       <translation>Reducir</translation>
     </message>
     <message id="gamehq.action.dismiss">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="216"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="223"></location>
       <source>Dismiss</source>
       <translation>Descartar</translation>
     </message>
     <message id="gamehq.action.done">
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="87"></location>
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="175"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="189"></location>
       <source>Done</source>
       <translation>Listo</translation>
     </message>
@@ -346,7 +348,7 @@
     </message>
     <message id="gamehq.action.not_now">
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="108"></location>
-      <location filename="src/ui/qml/components/UpdateBanner.qml" line="195"></location>
+      <location filename="src/ui/qml/components/UpdateBanner.qml" line="203"></location>
       <source>Not now</source>
       <translation>Ahora no</translation>
     </message>
@@ -477,6 +479,7 @@
     </message>
     <message id="gamehq.action.playback.play_pause.label">
       <location filename="src/input/ActionCatalog.cpp" line="305"></location>
+      <location filename="src/ui/qml/components/PlayerControls.qml" line="218"></location>
       <source>Play / Pause</source>
       <translation>Reproducir / Pausar</translation>
     </message>
@@ -487,6 +490,7 @@
     </message>
     <message id="gamehq.action.playback.seek_back.label">
       <location filename="src/input/ActionCatalog.cpp" line="312"></location>
+      <location filename="src/ui/qml/components/PlayerControls.qml" line="208"></location>
       <source>Seek Back</source>
       <translation>Retroceder</translation>
     </message>
@@ -497,18 +501,19 @@
     </message>
     <message id="gamehq.action.playback.seek_forward.label">
       <location filename="src/input/ActionCatalog.cpp" line="319"></location>
+      <location filename="src/ui/qml/components/PlayerControls.qml" line="231"></location>
       <source>Seek Forward</source>
       <translation>Avanzar</translation>
     </message>
     <message id="gamehq.action.record">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="299"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="375"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="439"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="305"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="381"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="445"></location>
       <source>Record</source>
       <translation>Grabar</translation>
     </message>
     <message id="gamehq.action.remove">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="151"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="153"></location>
       <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="98"></location>
       <location filename="src/ui/qml/settings/CaptureSettingsPage.qml" line="104"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="194"></location>
@@ -521,29 +526,30 @@
       <translation>Sustituir</translation>
     </message>
     <message id="gamehq.action.restore">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="114"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="115"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="310"></location>
       <source>Restore</source>
       <translation>Restaurar</translation>
     </message>
     <message id="gamehq.action.restore_defaults">
-      <location filename="src/ui/qml/SettingsView.qml" line="511"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="528"></location>
-      <location filename="src/ui/qml/SettingsView.qml" line="542"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="440"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="824"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="554"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="574"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="588"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="260"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="447"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="831"></location>
       <source>Restore defaults</source>
       <translation>Restablecer valores predeterminados</translation>
     </message>
     <message id="gamehq.action.revert">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="117"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="118"></location>
       <source>Revert</source>
       <translation>Revertir</translation>
     </message>
     <message id="gamehq.action.save">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="644"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="650"></location>
       <location filename="src/ui/qml/components/MappingPresetNameDialog.qml" line="25"></location>
-      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="168"></location>
+      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="172"></location>
       <location filename="src/ui/qml/settings/TelegramAccountSection.qml" line="101"></location>
       <source>Save</source>
       <translation>Guardar</translation>
@@ -559,21 +565,21 @@
       <translation>Seleccionar todo</translation>
     </message>
     <message id="gamehq.action.stop">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="292"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="298"></location>
       <source>Stop</source>
       <translation>Detener</translation>
     </message>
     <message id="gamehq.common.action.change">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="296"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="372"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="436"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="302"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="378"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="442"></location>
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="27"></location>
       <source>Change</source>
       <translation>Cambiar</translation>
     </message>
     <message id="gamehq.common.action.close">
       <location filename="src/ui/qml/components/DialogCloseButton.qml" line="9"></location>
-      <location filename="src/ui/qml/components/HelpDialog.qml" line="119"></location>
+      <location filename="src/ui/qml/components/HelpDialog.qml" line="121"></location>
       <source>Close</source>
       <translation>Cerrar</translation>
     </message>
@@ -585,6 +591,7 @@
     </message>
     <message id="gamehq.common.action.use_default">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="21"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="290"></location>
       <source>Use default</source>
       <translation>Usar valor predeterminado</translation>
     </message>
@@ -622,11 +629,11 @@
       <translation>%1 ms (flexible)</translation>
     </message>
     <message id="gamehq.duration.minutes" numerus="yes">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="68"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="70"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="72"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="74"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="76"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="122"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="124"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="126"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="128"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="130"></location>
       <source>%n minute(s)</source>
       <translation>
         <numerusform>%n minuto</numerusform>
@@ -634,7 +641,7 @@
       </translation>
     </message>
     <message id="gamehq.duration.seconds" numerus="yes">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="66"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="120"></location>
       <source>%n second(s)</source>
       <translation>
         <numerusform>%n segundo</numerusform>
@@ -642,47 +649,47 @@
       </translation>
     </message>
     <message id="gamehq.duration.seconds_short">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="549"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="551"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="553"></location>
       <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="555"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="557"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="559"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="561"></location>
       <source>%1 s</source>
       <translation>%1 s</translation>
     </message>
     <message id="gamehq.error.capture_location.create_failed">
-      <location filename="src/config/CaptureLocations.cpp" line="132"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="146"></location>
       <source>The selected folder could not be created.</source>
       <translation>No se pudo crear la carpeta seleccionada.</translation>
     </message>
     <message id="gamehq.error.capture_location.folder_invalid">
-      <location filename="src/config/CaptureLocations.cpp" line="116"></location>
-      <location filename="src/config/CaptureLocations.cpp" line="124"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="130"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="138"></location>
       <source>The selected folder is invalid.</source>
       <translation>La carpeta seleccionada no es válida.</translation>
     </message>
     <message id="gamehq.error.capture_location.local_folder_required">
-      <location filename="src/ui/AppController_Settings.cpp" line="69"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="94"></location>
       <source>Choose a local folder.</source>
       <translation>Elige una carpeta local.</translation>
     </message>
     <message id="gamehq.error.capture_location.not_writable">
-      <location filename="src/config/CaptureLocations.cpp" line="142"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="156"></location>
       <source>The selected folder is not writable.</source>
       <translation>La carpeta seleccionada no permite escritura.</translation>
     </message>
     <message id="gamehq.error.capture_location.restore_default_failed">
-      <location filename="src/config/CaptureLocations.cpp" line="208"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="222"></location>
       <source>GameHQ could not restore the default folder.</source>
       <translation>GameHQ no pudo restaurar la carpeta predeterminada.</translation>
     </message>
     <message id="gamehq.error.capture_location.save_failed">
-      <location filename="src/config/CaptureLocations.cpp" line="181"></location>
+      <location filename="src/config/CaptureLocations.cpp" line="195"></location>
       <source>GameHQ could not save the selected folder.</source>
       <translation>GameHQ no pudo guardar la carpeta seleccionada.</translation>
     </message>
     <message id="gamehq.error.capture_location.type_invalid">
-      <location filename="src/ui/AppController_Settings.cpp" line="63"></location>
-      <location filename="src/ui/AppController_Settings.cpp" line="97"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="88"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="122"></location>
       <source>The capture type is invalid.</source>
       <translation>El tipo de captura no es válido.</translation>
     </message>
@@ -702,17 +709,17 @@
       <translation>No se pudo guardar la configuración de la carpeta de registros.</translation>
     </message>
     <message id="gamehq.error.portable_import.backup_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="313"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="329"></location>
       <source>The interrupted portable-import backup is missing.</source>
       <translation>No se encuentra la copia de seguridad de la importación portátil interrumpida.</translation>
     </message>
     <message id="gamehq.error.portable_import.capture_history_value_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="375"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="391"></location>
       <source>Capture-root history contains a non-string value.</source>
       <translation>El historial de carpetas raíz de captura contiene un valor que no es una cadena.</translation>
     </message>
     <message id="gamehq.error.portable_import.commit_staged_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="192"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="191"></location>
       <source>Cannot commit staged file %1.</source>
       <translation>No se puede guardar el archivo preparado %1.</translation>
     </message>
@@ -722,7 +729,7 @@
       <translation>El archivo config.json portátil no tiene un formato válido.</translation>
     </message>
     <message id="gamehq.error.portable_import.config_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="401"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="417"></location>
       <source>Unsupported portable path in config key %1.</source>
       <translation>La clave de configuración %1 contiene una ruta portátil no compatible.</translation>
     </message>
@@ -732,72 +739,72 @@
       <translation>No se puede leer el config.json portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_array">
-      <location filename="src/config/PortableProfileImporter.cpp" line="366"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="382"></location>
       <source>%1 must be an array.</source>
       <translation>%1 debe ser un arreglo.</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_string">
-      <location filename="src/config/PortableProfileImporter.cpp" line="348"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="364"></location>
       <source>%1 must be a string.</source>
       <translation>%1 debe ser una cadena.</translation>
     </message>
     <message id="gamehq.error.portable_import.data_directory_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="782"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="840"></location>
       <source>The portable data directory escapes the selected package root.</source>
       <translation>El directorio de datos portátil queda fuera de la raíz del paquete seleccionado.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_foreign_key_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="722"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="738"></location>
       <source>The staged database failed its foreign-key check.</source>
       <translation>La base de datos preparada no superó la comprobación de claves foráneas.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_integrity_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="711"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="727"></location>
       <source>The staged database failed its integrity check.</source>
       <translation>La base de datos preparada no superó la comprobación de integridad.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="804"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="865"></location>
       <source>The portable profile has no gamehq.db.</source>
       <translation>El perfil portátil no tiene gamehq.db.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_open_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="638"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="654"></location>
       <source>The staged portable database cannot be opened: %1</source>
       <translation>No se puede abrir la base de datos portátil preparada: %1</translation>
     </message>
     <message id="gamehq.error.portable_import.database_operation_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="38"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="39"></location>
       <source>A portable-profile database operation failed: %1</source>
       <translation>Ha fallado una operación de la base de datos del perfil portátil: %1</translation>
     </message>
     <message id="gamehq.error.portable_import.database_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="690"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="706"></location>
       <source>Unsupported portable path in database setting %1.</source>
       <translation>La configuración de base de datos %1 contiene una ruta portátil no compatible.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="646"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="662"></location>
       <source>The portable database schema cannot be read.</source>
       <translation>No se puede leer el esquema de la base de datos portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="652"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="668"></location>
       <source>The portable database schema is unsupported.</source>
       <translation>El esquema de base de datos portátil no es compatible.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="876"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="909"></location>
       <source>The portable database cannot be staged.</source>
       <translation>No se puede preparar la base de datos portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.database_transaction_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="658"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="674"></location>
       <source>The portable database transaction cannot begin.</source>
       <translation>La transacción de base de datos portátil no puede comenzar.</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_backup_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="945"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="977"></location>
       <source>The empty installed profile cannot be backed up for import.</source>
       <translation>No se puede crear una copia de seguridad del perfil instalado vacío para la importación.</translation>
     </message>
@@ -813,7 +820,7 @@
     </message>
     <message id="gamehq.error.portable_import.destination_data_unsupported">
       <location filename="src/config/PortableProfileDestination.cpp" line="150"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="441"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="457"></location>
       <source>The installed profile contains unsupported data: %1.</source>
       <translation>El perfil instalado contiene datos no compatibles: %1.</translation>
     </message>
@@ -836,7 +843,7 @@
       <translation>El perfil instalado no está vacío.</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="302"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="318"></location>
       <source>The interrupted portable import could not restore its destination backup.</source>
       <translation>La importación portátil interrumpida no pudo restaurar su copia de seguridad de destino.</translation>
     </message>
@@ -846,12 +853,12 @@
       <translation>La raíz del perfil instalado no puede ser un enlace simbólico ni un punto de unión.</translation>
     </message>
     <message id="gamehq.error.portable_import.game_path_scheme_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="493"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="509"></location>
       <source>A game executable path incorrectly uses portable:/.</source>
       <translation>La ruta del ejecutable de un juego utiliza incorrectamente portable:/.</translation>
     </message>
     <message id="gamehq.error.portable_import.hash_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="169"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="168"></location>
       <source>Cannot hash %1.</source>
       <translation>No se puede calcular el hash de %1.</translation>
     </message>
@@ -876,7 +883,7 @@
       <translation>No se puede leer el registro de la importación portátil interrumpida.</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_remove_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="325"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="341"></location>
       <source>The recovered portable-import journal could not be removed.</source>
       <translation>No se pudo eliminar el registro recuperado de la importación portátil.</translation>
     </message>
@@ -891,27 +898,27 @@
       <translation>La carpeta seleccionada no contiene un paquete portátil de GameHQ válido.</translation>
     </message>
     <message id="gamehq.error.portable_import.package_root_canonicalize_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="66"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="65"></location>
       <source>The portable package root cannot be canonicalized.</source>
       <translation>No se puede normalizar la ruta raíz del paquete portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="83"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="82"></location>
       <source>A portable path escapes the selected package root.</source>
       <translation>Una ruta portátil queda fuera de la raíz del paquete seleccionado.</translation>
     </message>
     <message id="gamehq.error.portable_import.path_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="116"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="115"></location>
       <source>A portable:/ path is empty or absolute.</source>
       <translation>Una ruta portable:/ está vacía o es absoluta.</translation>
     </message>
     <message id="gamehq.error.portable_import.path_scheme_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="103"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="102"></location>
       <source>Imported paths must be absolute or use portable:/.</source>
       <translation>Las rutas importadas deben ser absolutas o utilizar portable:/.</translation>
     </message>
     <message id="gamehq.error.portable_import.portable_path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="127"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="126"></location>
       <source>A portable:/ path escapes the selected package root.</source>
       <translation>Una ruta portable:/ queda fuera de la raíz del paquete seleccionado.</translation>
     </message>
@@ -926,421 +933,425 @@
       <translation>GameHQ no pudo iniciar el proceso de importación portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.publish_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="969"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="999"></location>
       <source>The staged profile cannot be published.</source>
       <translation>No se pudo finalizar el perfil preparado.</translation>
     </message>
     <message id="gamehq.error.portable_import.published_destination_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="289"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="307"></location>
       <source>The published portable-import destination is missing.</source>
       <translation>No se encuentra el destino final de la importación portátil.</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_remove_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="213"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="212"></location>
       <source>Portable-import recovery could not remove a transaction directory.</source>
       <translation>La recuperación de la importación portátil no pudo eliminar un directorio de transacción.</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="862"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="791"></location>
       <source>%1 Recovery required: %2</source>
       <translation>%1 Se requiere recuperación: %2</translation>
     </message>
     <message id="gamehq.error.portable_import.rollback_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="850"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="779"></location>
       <source>The installed profile backup could not be restored.</source>
       <translation>No se pudo restaurar la copia de seguridad del perfil instalado.</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="595"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="611"></location>
       <source>A referenced portable sound file is missing.</source>
       <translation>No se encuentra un archivo de sonido portátil al que se hace referencia.</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="607"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="623"></location>
       <source>A referenced sound file could not be staged.</source>
       <translation>No se pudo preparar un archivo de sonido al que se hace referencia.</translation>
     </message>
     <message id="gamehq.error.portable_import.source_changed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="901"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="931"></location>
       <source>The portable source changed during import.</source>
       <translation>El origen portátil cambió durante la importación.</translation>
     </message>
     <message id="gamehq.error.portable_import.source_destination_overlap">
-      <location filename="src/config/PortableProfileImporter.cpp" line="790"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="848"></location>
       <source>Source and destination profiles must be separate.</source>
       <translation>Los perfiles de origen y destino deben estar separados.</translation>
     </message>
     <message id="gamehq.error.portable_import.source_package_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="773"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="831"></location>
       <source>Select a valid GameHQ portable package root.</source>
       <translation>Selecciona una raíz válida de un paquete portátil de GameHQ.</translation>
     </message>
     <message id="gamehq.error.portable_import.source_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="160"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="446"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="159"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="462"></location>
       <source>Cannot read %1 for source verification.</source>
       <translation>No se puede leer %1 para verificar el origen.</translation>
     </message>
     <message id="gamehq.error.portable_import.stage_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="183"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="461"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="917"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="182"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="477"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="945"></location>
       <source>Cannot stage %1.</source>
       <translation>No se puede preparar %1.</translation>
     </message>
     <message id="gamehq.error.portable_import.staging_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="828"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="889"></location>
       <source>The import staging directory cannot be created.</source>
       <translation>No se puede crear el directorio de preparación de la importación.</translation>
     </message>
     <message id="gamehq.error.portable_import.transaction_running">
-      <location filename="src/config/PortableProfileImporter.cpp" line="761"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="819"></location>
       <source>Another portable-profile import is already running.</source>
       <translation>Otra importación de perfil portátil ya está en ejecución.</translation>
     </message>
     <message id="gamehq.error.update.capture_quiescence_timeout">
-      <location filename="src/app/App_UpdateWiring.cpp" line="153"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="176"></location>
       <source>The update was canceled because capture work did not finish safely in time.</source>
       <translation>La actualización se canceló porque las tareas de captura no terminaron de forma segura a tiempo.</translation>
     </message>
     <message id="gamehq.error.update.check_failed">
-      <location filename="src/updates/UpdateService.cpp" line="589"></location>
+      <location filename="src/updates/UpdateService.cpp" line="590"></location>
       <source>Update check failed: %1</source>
       <translation>No se pudo buscar actualizaciones: %1</translation>
     </message>
     <message id="gamehq.error.update.check_rate_limited">
-      <location filename="src/updates/UpdateService.cpp" line="291"></location>
+      <location filename="src/updates/UpdateService.cpp" line="292"></location>
       <source>GitHub temporarily limited update checks. GameHQ will try again later.</source>
       <translation>GitHub ha limitado temporalmente las comprobaciones de actualizaciones. GameHQ volverá a intentarlo más tarde.</translation>
     </message>
     <message id="gamehq.error.update.check_rate_limited_until">
-      <location filename="src/updates/UpdateService.cpp" line="285"></location>
+      <location filename="src/updates/UpdateService.cpp" line="286"></location>
       <source>GitHub temporarily limited update checks. GameHQ will try again after %1.</source>
       <translation>GitHub ha limitado temporalmente las comprobaciones de actualizaciones. GameHQ volverá a intentarlo a partir de %1.</translation>
     </message>
     <message id="gamehq.error.update.download.checksum_calculation_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="535"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="557"></location>
       <source>GameHQ could not calculate the update checksum.</source>
       <translation>GameHQ no pudo calcular la suma de comprobación de la actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.checksum_entry_count">
-      <location filename="src/updates/UpdateDownloader.cpp" line="477"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="496"></location>
       <source>The update checksum file must contain exactly one entry.</source>
       <translation>El archivo de suma de comprobación de actualización debe contener exactamente una entrada.</translation>
     </message>
     <message id="gamehq.error.update.download.checksum_format_invalid">
-      <location filename="src/updates/UpdateDownloader.cpp" line="489"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="508"></location>
       <source>The update checksum file has an invalid format.</source>
       <translation>El archivo de suma de comprobación de actualización tiene un formato no válido.</translation>
     </message>
     <message id="gamehq.error.update.download.checksum_package_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="498"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="517"></location>
       <source>The update checksum names a different package.</source>
       <translation>La suma de comprobación de la actualización indica otro paquete.</translation>
     </message>
     <message id="gamehq.error.update.download.evidence_incomplete">
-      <location filename="src/updates/UpdateDownloader.cpp" line="324"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="343"></location>
       <source>The verified update evidence is incomplete.</source>
       <translation>Los datos de verificación de la actualización están incompletos.</translation>
     </message>
     <message id="gamehq.error.update.download.flush_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="212"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="218"></location>
       <source>GameHQ could not flush the update download to disk.</source>
       <translation>GameHQ no pudo volcar al disco la descarga de la actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.http_status">
-      <location filename="src/updates/UpdateDownloader.cpp" line="257"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="263"></location>
       <source>Update download failed with HTTP status %1.</source>
       <translation>La descarga de la actualización falló con el estado HTTP %1.</translation>
     </message>
     <message id="gamehq.error.update.download.https_required">
-      <location filename="src/updates/UpdateDownloader.cpp" line="80"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="81"></location>
       <source>The update download must use HTTPS.</source>
       <translation>La descarga de actualizaciones debe utilizar HTTPS.</translation>
     </message>
     <message id="gamehq.error.update.download.insecure_redirect">
-      <location filename="src/updates/UpdateDownloader.cpp" line="240"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="246"></location>
       <source>The update download redirected away from HTTPS.</source>
       <translation>La descarga de la actualización se redirigió fuera de HTTPS.</translation>
     </message>
     <message id="gamehq.error.update.download.manifest_hash_malformed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="301"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="305"></location>
       <source>The signed manifest artifact hash is malformed.</source>
       <translation>El hash del artefacto del manifiesto firmado tiene un formato incorrecto.</translation>
     </message>
     <message id="gamehq.error.update.download.manifest_length_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="313"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="332"></location>
       <source>The update package length did not match the signed manifest.</source>
       <translation>La longitud del paquete de actualización no coincide con el manifiesto firmado.</translation>
     </message>
     <message id="gamehq.error.update.download.manifest_read_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="346"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="365"></location>
       <source>GameHQ could not read the downloaded release manifest.</source>
       <translation>GameHQ no pudo leer el manifiesto de la versión descargado.</translation>
     </message>
     <message id="gamehq.error.update.download.manifest_version_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="396"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="415"></location>
       <source>The signed manifest describes a different version than the release.</source>
       <translation>El manifiesto firmado describe una versión distinta de la publicada.</translation>
     </message>
     <message id="gamehq.error.update.download.network_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="248"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="254"></location>
       <source>Update download failed: %1</source>
       <translation>La descarga de la actualización falló: %1</translation>
     </message>
     <message id="gamehq.error.update.download.package_name_invalid">
-      <location filename="src/updates/UpdateDownloader.cpp" line="71"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="72"></location>
       <source>The update package name is invalid.</source>
       <translation>El nombre del paquete de actualización no es válido.</translation>
     </message>
     <message id="gamehq.error.update.download.package_name_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="415"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="434"></location>
       <source>The signed manifest names a different update package.</source>
       <translation>El manifiesto firmado indica otro paquete de actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.package_not_authorised">
-      <location filename="src/updates/UpdateDownloader.cpp" line="405"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="424"></location>
       <source>The signed manifest does not authorize an update package.</source>
       <translation>El manifiesto firmado no autoriza ningún paquete de actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.package_read_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="514"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="534"></location>
       <source>GameHQ could not read the downloaded update package.</source>
       <translation>GameHQ no pudo leer el paquete de actualización descargado.</translation>
     </message>
     <message id="gamehq.error.update.download.package_size_invalid">
-      <location filename="src/updates/UpdateDownloader.cpp" line="96"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="97"></location>
       <source>The update package size is missing or exceeds the safety limit.</source>
       <translation>El tamaño del paquete de actualización no está disponible o excede el límite de seguridad.</translation>
     </message>
     <message id="gamehq.error.update.download.partial_create_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="150"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="156"></location>
       <source>GameHQ could not create the partial update file.</source>
       <translation>GameHQ no pudo crear el archivo parcial de actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.publish_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="222"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="228"></location>
       <source>GameHQ could not publish the completed update download.</source>
       <translation>GameHQ no pudo guardar la descarga de la actualización finalizada en su ubicación definitiva.</translation>
     </message>
     <message id="gamehq.error.update.download.release_size_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="265"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="271"></location>
       <source>The update download size did not match the release metadata.</source>
       <translation>El tamaño de la actualización no coincide con los metadatos de la versión.</translation>
     </message>
     <message id="gamehq.error.update.download.sha256_mismatch">
-      <location filename="src/updates/UpdateDownloader.cpp" line="545"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="567"></location>
       <source>The update package failed SHA-256 verification and was rejected.</source>
       <translation>El paquete de actualización no superó la verificación SHA-256 y se rechazó.</translation>
     </message>
     <message id="gamehq.error.update.download.signature_noncanonical">
-      <location filename="src/updates/UpdateDownloader.cpp" line="454"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="473"></location>
       <source>The release signature is not in its canonical form.</source>
       <translation>La firma de la versión no tiene su forma canónica.</translation>
     </message>
     <message id="gamehq.error.update.download.signature_read_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="357"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="376"></location>
       <source>GameHQ could not read the downloaded release signature.</source>
       <translation>GameHQ no pudo leer la firma de la versión descargada.</translation>
     </message>
     <message id="gamehq.error.update.download.signature_untrusted">
-      <location filename="src/updates/UpdateDownloader.cpp" line="387"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="406"></location>
       <source>This release is not authorized by a trusted signature: %1</source>
       <translation>Esta versión no está autorizada por una firma de confianza: %1</translation>
     </message>
     <message id="gamehq.error.update.download.signed_manifest_missing">
-      <location filename="src/updates/UpdateDownloader.cpp" line="88"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="89"></location>
       <source>This release has no signed manifest, so it cannot be installed.</source>
       <translation>Esta versión no tiene un manifiesto firmado, por lo que no se puede instalar.</translation>
     </message>
     <message id="gamehq.error.update.download.signed_size_invalid">
-      <location filename="src/updates/UpdateDownloader.cpp" line="423"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="442"></location>
       <source>The signed update package size is out of range.</source>
       <translation>El tamaño firmado del paquete de actualización está fuera del intervalo permitido.</translation>
     </message>
     <message id="gamehq.error.update.download.size_limit_exceeded">
-      <location filename="src/updates/UpdateDownloader.cpp" line="190"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="196"></location>
       <source>The update download exceeded its safety size limit.</source>
       <translation>La descarga de la actualización superó el límite de tamaño seguro.</translation>
     </message>
     <message id="gamehq.error.update.download.staging_create_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="104"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="105"></location>
       <source>GameHQ could not create the update staging directory.</source>
       <translation>GameHQ no pudo crear el directorio de preparación de la actualización.</translation>
     </message>
     <message id="gamehq.error.update.download.trust_state_read_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="375"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="394"></location>
       <source>GameHQ could not read its release trust state: %1</source>
       <translation>GameHQ no pudo leer el estado de confianza de sus versiones: %1</translation>
     </message>
     <message id="gamehq.error.update.download.trust_state_write_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="434"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="453"></location>
       <source>GameHQ could not record the release trust state: %1</source>
       <translation>GameHQ no pudo registrar el estado de confianza de sus versiones: %1</translation>
     </message>
     <message id="gamehq.error.update.download.write_failed">
-      <location filename="src/updates/UpdateDownloader.cpp" line="198"></location>
+      <location filename="src/updates/UpdateDownloader.cpp" line="204"></location>
       <source>GameHQ could not write the update download to disk.</source>
       <translation>GameHQ no pudo escribir en el disco la actualización descargada.</translation>
     </message>
     <message id="gamehq.error.update.install.handshake_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="183"></location>
-      <location filename="src/updates/UpdateInstaller.cpp" line="207"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="212"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="236"></location>
       <source>GameHQ could not prepare the updater handshake.</source>
       <translation>GameHQ no pudo preparar el protocolo de enlace con el actualizador.</translation>
     </message>
     <message id="gamehq.error.update.install.helper_missing">
-      <location filename="src/updates/UpdateInstaller.cpp" line="173"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="202"></location>
       <source>%1 is missing or cannot run.</source>
       <translation>%1 falta o no se puede ejecutar.</translation>
     </message>
     <message id="gamehq.error.update.install.helper_rejected">
-      <location filename="src/updates/UpdateInstaller.cpp" line="215"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="244"></location>
       <source>The updater helper rejected the update before it became ready.</source>
       <translation>El programa auxiliar de actualización rechazó la actualización antes de estar listo.</translation>
     </message>
     <message id="gamehq.error.update.install.helper_start_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="194"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="223"></location>
       <source>GameHQ could not start the updater helper.</source>
       <translation>GameHQ no pudo iniciar el programa auxiliar de actualización.</translation>
     </message>
     <message id="gamehq.error.update.install.helper_timeout">
-      <location filename="src/updates/UpdateInstaller.cpp" line="220"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="249"></location>
       <source>The updater helper did not confirm it is ready in time.</source>
       <translation>El programa auxiliar de actualización no confirmó a tiempo que estaba listo.</translation>
     </message>
     <message id="gamehq.error.update.install.manifest_mismatch">
-      <location filename="src/updates/UpdateInstaller.cpp" line="76"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="103"></location>
       <source>The staged package no longer matches the signed manifest.</source>
       <translation>El paquete preparado ya no coincide con el manifiesto firmado.</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_incomplete">
-      <location filename="src/updates/UpdateInstaller.cpp" line="33"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="60"></location>
       <source>The verified update metadata is incomplete.</source>
       <translation>Los metadatos de actualización verificados están incompletos.</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_invalid">
-      <location filename="src/updates/UpdateInstaller.cpp" line="67"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="94"></location>
       <source>The verified update metadata is invalid.</source>
       <translation>Los metadatos de actualización verificados no son válidos.</translation>
     </message>
     <message id="gamehq.error.update.install.package_changed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="86"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="113"></location>
       <source>The update package changed before installation: %1</source>
       <translation>El paquete de actualización cambió antes de la instalación: %1</translation>
     </message>
     <message id="gamehq.error.update.install.package_outside_staging">
-      <location filename="src/updates/UpdateInstaller.cpp" line="58"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="85"></location>
       <source>The verified update package is outside GameHQ's staging directory.</source>
       <translation>El paquete de actualización verificado está fuera del directorio de preparación de GameHQ.</translation>
     </message>
     <message id="gamehq.error.update.install.process_identity_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="110"></location>
-      <location filename="src/updates/UpdateInstaller.cpp" line="119"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="137"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="146"></location>
       <source>GameHQ could not identify its own process for the update.</source>
       <translation>GameHQ no pudo identificar su propio proceso para realizar la actualización.</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_directory_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="95"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="122"></location>
       <source>GameHQ could not create the update transaction directory.</source>
       <translation>GameHQ no pudo crear el directorio de transacción de la actualización.</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_publish_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="157"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="186"></location>
       <source>GameHQ could not publish the update transaction.</source>
       <translation>GameHQ no pudo aplicar la transacción de actualización al estado final.</translation>
     </message>
     <message id="gamehq.error.update.maintenance_handoff_failed">
-      <location filename="src/app/App_UpdateWiring.cpp" line="128"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="148"></location>
       <source>GameHQ could not begin update maintenance: %1</source>
       <translation>GameHQ no pudo iniciar el mantenimiento de la actualización: %1</translation>
     </message>
     <message id="gamehq.error.update.preflight.disk_space_insufficient">
-      <location filename="src/updates/UpdatePreflight.cpp" line="119"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="137"></location>
       <source>There is not enough free space for download, staging and rollback backup.</source>
       <translation>No hay espacio libre suficiente para la descarga, la preparación y la copia de seguridad de reversión.</translation>
     </message>
     <message id="gamehq.error.update.preflight.filesystem_unsupported">
-      <location filename="src/updates/UpdatePreflight.cpp" line="69"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="87"></location>
       <source>Automatic updating currently requires NTFS or ReFS; use the release page on this drive.</source>
       <translation>La actualización automática requiere actualmente NTFS o ReFS; usa la página de la versión en esta unidad.</translation>
     </message>
     <message id="gamehq.error.update.preflight.network_share">
-      <location filename="src/updates/UpdatePreflight.cpp" line="21"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="39"></location>
       <source>Automatic updating is not supported from a network share. Use the release page instead.</source>
       <translation>La actualización automática no funciona desde una carpeta compartida de red. Usa la página de la versión.</translation>
     </message>
     <message id="gamehq.error.update.preflight.package_incomplete">
-      <location filename="src/updates/UpdatePreflight.cpp" line="41"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="59"></location>
       <source>Automatic updating is available only in a complete packaged GameHQ installation.</source>
       <translation>La actualización automática solo está disponible en una instalación empaquetada completa de GameHQ.</translation>
     </message>
     <message id="gamehq.error.update.preflight.path_too_long">
-      <location filename="src/updates/UpdatePreflight.cpp" line="29"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="47"></location>
       <source>This installation path is too long for safe automatic replacement. Use a shorter local path.</source>
       <translation>La ruta de instalación es demasiado larga para sustituir archivos automáticamente de forma segura. Usa una ruta local más corta.</translation>
     </message>
     <message id="gamehq.error.update.preflight.recovery_pending">
-      <location filename="src/updates/UpdatePreflight.cpp" line="51"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="69"></location>
       <source>A previous update must finish recovery before another update can start.</source>
       <translation>Una actualización anterior debe terminar la recuperación antes de que pueda comenzar otra actualización.</translation>
     </message>
     <message id="gamehq.error.update.preflight.staging_create_failed">
-      <location filename="src/updates/UpdatePreflight.cpp" line="77"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="95"></location>
       <source>GameHQ cannot create its update staging directory here.</source>
       <translation>GameHQ no puede crear aquí su directorio de preparación de actualizaciones.</translation>
     </message>
     <message id="gamehq.error.update.preflight.volume_not_writable">
-      <location filename="src/updates/UpdatePreflight.cpp" line="60"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="78"></location>
       <source>The GameHQ installation is not on a writable local volume.</source>
       <translation>La instalación de GameHQ no está en una unidad local con permisos de escritura.</translation>
     </message>
     <message id="gamehq.error.update.preflight.write_failed">
-      <location filename="src/updates/UpdatePreflight.cpp" line="88"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="106"></location>
       <source>GameHQ cannot safely write update files in this installation.</source>
       <translation>GameHQ no puede escribir archivos de actualización de forma segura en esta instalación.</translation>
     </message>
     <message id="gamehq.error.update.release_changed">
-      <location filename="src/updates/UpdateService.cpp" line="453"></location>
+      <location filename="src/updates/UpdateService.cpp" line="454"></location>
       <source>The release changed after download. Check again before installing.</source>
       <translation>La versión cambió después de la descarga. Revisa antes de instalar.</translation>
     </message>
     <message id="gamehq.error.update.release_withdrawn">
-      <location filename="src/updates/UpdateService.cpp" line="525"></location>
+      <location filename="src/updates/UpdateService.cpp" line="526"></location>
       <source>The downloaded release was withdrawn before installation.</source>
       <translation>La versión descargada fue retirada antes de la instalación.</translation>
     </message>
     <message id="gamehq.error.update.revalidation_failed">
-      <location filename="src/updates/UpdateService.cpp" line="581"></location>
+      <location filename="src/updates/UpdateService.cpp" line="582"></location>
       <source>The release could not be revalidated: %1</source>
       <translation>No se pudo volver a validar la versión: %1</translation>
     </message>
     <message id="gamehq.error.update.revalidation_not_fresh">
-      <location filename="src/updates/UpdateService.cpp" line="486"></location>
+      <location filename="src/updates/UpdateService.cpp" line="487"></location>
       <source>The release could not be freshly revalidated before installation.</source>
       <translation>No se pudo volver a validar la versión justo antes de instalarla.</translation>
     </message>
     <message id="gamehq.error.update.revalidation_rate_limited">
-      <location filename="src/updates/UpdateService.cpp" line="558"></location>
+      <location filename="src/updates/UpdateService.cpp" line="559"></location>
       <source>GitHub could not revalidate this release before installation. Try again later.</source>
       <translation>GitHub no pudo volver a validar esta versión antes de instalarla. Inténtalo de nuevo más tarde.</translation>
     </message>
     <message id="gamehq.format.fps">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="96"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="98"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="292"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="296"></location>
       <source>%1 fps</source>
       <translation>%1 fps</translation>
     </message>
     <message id="gamehq.format.megabits_per_second">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="123"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="125"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="127"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="177"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="181"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="294"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="298"></location>
       <source>%1 Mbps</source>
       <translation>%1 Mbps</translation>
     </message>
     <message id="gamehq.format.percent">
-      <location filename="src/ui/qml/components/SettingsSlider.qml" line="21"></location>
+      <location filename="src/ui/qml/components/SettingsSlider.qml" line="22"></location>
       <source>%1%</source>
       <translation>%1 %</translation>
     </message>
@@ -1360,9 +1371,9 @@
       <translation>%1 MB</translation>
     </message>
     <message id="gamehq.format.version_short">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="207"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="213"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="216"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="179"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="185"></location>
+      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="204"></location>
       <source>v%1</source>
       <translation>v%1</translation>
     </message>
@@ -1372,32 +1383,34 @@
       <translation>Agregar carpeta…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1391"></location>
+      <location filename="src/ui/qml/Main.qml" line="1467"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>Selección múltiple</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1385"></location>
+      <location filename="src/ui/qml/Main.qml" line="1461"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Compartir</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1387"></location>
+      <location filename="src/ui/qml/Main.qml" line="1463"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>Mostrar en carpeta</translation>
     </message>
     <message id="gamehq.gallery.capture_caption">
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="188"></location>
-      <location filename="src/ui/qml/components/Lightbox.qml" line="279"></location>
-      <location filename="src/ui/qml/components/OverlayViewer.qml" line="179"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="223"></location>
+      <location filename="src/ui/qml/components/Lightbox.qml" line="290"></location>
+      <location filename="src/ui/qml/components/OverlayViewer.qml" line="196"></location>
       <source>%1 · %2</source>
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1318"></location>
+      <location filename="src/ui/qml/Main.qml" line="1391"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1406,13 +1419,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 El archivo se moverá a la Papelera de reciclaje. Los archivos de las carpetas supervisadas no se modifican.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1328"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1141"></location>
+      <location filename="src/ui/qml/Main.qml" line="1401"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1158"></location>
       <source>Delete capture?</source>
       <translation>¿Eliminar la captura?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="576"></location>
+      <location filename="src/ui/qml/Main.qml" line="613"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1425,7 +1438,7 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1347"></location>
+      <location filename="src/ui/qml/Main.qml" line="1422"></location>
       <source>Delete selected captures?</source>
       <translation>¿Eliminar las capturas seleccionadas?</translation>
     </message>
@@ -1478,344 +1491,344 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       <translation>Visor de %1</translation>
     </message>
     <message id="gamehq.hdr.detail.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="187"></location>
+      <location filename="src/ui/HdrStatusMonitor.cpp" line="230"></location>
       <source>Check the current HDR state of every display.</source>
       <translation>Comprobar el estado actual de HDR de cada pantalla.</translation>
     </message>
     <message id="gamehq.hdr.status.active">
-      <location filename="src/ui/AppController_Hdr.cpp" line="173"></location>
+      <location filename="src/ui/HdrStatusMonitor.cpp" line="216"></location>
       <source>Windows HDR is active</source>
       <translation>El HDR de Windows está activo</translation>
     </message>
     <message id="gamehq.hdr.status.inactive">
-      <location filename="src/ui/AppController_Hdr.cpp" line="178"></location>
+      <location filename="src/ui/HdrStatusMonitor.cpp" line="221"></location>
       <source>Windows HDR is inactive</source>
       <translation>El HDR de Windows está inactivo</translation>
     </message>
     <message id="gamehq.hdr.status.no_displays">
-      <location filename="src/ui/AppController_Hdr.cpp" line="167"></location>
+      <location filename="src/ui/HdrStatusMonitor.cpp" line="210"></location>
       <source>No displays reported by the graphics driver</source>
       <translation>El controlador gráfico no ha detectado ninguna pantalla</translation>
     </message>
     <message id="gamehq.hdr.status.not_checked">
-      <location filename="src/ui/AppController_Hdr.cpp" line="161"></location>
+      <location filename="src/ui/HdrStatusMonitor.cpp" line="204"></location>
       <source>Not checked yet</source>
       <translation>No se ha comprobado todavía</translation>
     </message>
     <message id="gamehq.help.binding.select_mode">
-      <location filename="src/ui/qml/HelpView.qml" line="89"></location>
-      <location filename="src/ui/qml/HelpView.qml" line="235"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="98"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="244"></location>
       <source>Select mode</source>
       <translation>Seleccionar modo</translation>
     </message>
     <message id="gamehq.help.feature.gallery.description">
-      <location filename="src/ui/qml/HelpView.qml" line="321"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="330"></location>
       <source>All captures in one grid — filter by category or game. Grid navigation works with keyboard, mouse, and controller.</source>
       <translation>Todas las capturas en una sola cuadrícula; filtra por categoría o juego. Puedes recorrerla con teclado, mouse o control.</translation>
     </message>
     <message id="gamehq.help.feature.gallery.title">
-      <location filename="src/ui/qml/HelpView.qml" line="319"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="328"></location>
       <source>Gallery</source>
       <translation>Galería</translation>
     </message>
     <message id="gamehq.help.feature.lightbox.description">
-      <location filename="src/ui/qml/HelpView.qml" line="333"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="342"></location>
       <source>Full-screen viewer for screenshots and videos. Opens from both the main window and the overlay.</source>
       <translation>Visor de pantalla completa para capturas de pantalla y videos. Se abre desde la ventana principal y desde la superposición.</translation>
     </message>
     <message id="gamehq.help.feature.lightbox.title">
-      <location filename="src/ui/qml/HelpView.qml" line="331"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="340"></location>
       <source>Lightbox</source>
       <translation>Visor</translation>
     </message>
     <message id="gamehq.help.feature.overlay.description">
-      <location filename="src/ui/qml/HelpView.qml" line="327"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="336"></location>
       <source>Transparent fullscreen HUD. View and manage captures from inside a game without alt-tabbing. Includes its own gallery grid, lightbox, and toast notifications.</source>
       <translation>HUD transparente a pantalla completa. Consulta y gestiona capturas desde el juego sin usar Alt+Tab. Incluye su propia cuadrícula de galería, visor y notificaciones emergentes.</translation>
     </message>
     <message id="gamehq.help.feature.overlay.title">
-      <location filename="src/ui/qml/HelpView.qml" line="325"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="334"></location>
       <source>Overlay</source>
       <translation>Superposición</translation>
     </message>
     <message id="gamehq.help.feature.replay.description">
-      <location filename="src/ui/qml/HelpView.qml" line="309"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="318"></location>
       <source>When enabled, the replay buffer arms automatically and records in the background while a game is in focus. Hold Share (or Ctrl+Shift+E) to save the last few seconds as a clip. Turn always-on recording on or off in Settings → Replay.</source>
       <translation>Cuando está activado, el búfer de repetición se prepara automáticamente y graba en segundo plano mientras un juego tiene el foco. Mantén presionado Share (o Ctrl+Shift+E) para guardar los últimos segundos como clip. Activa o desactiva la grabación continua en Configuración → Repetición.</translation>
     </message>
     <message id="gamehq.help.feature.replay.title">
-      <location filename="src/ui/qml/HelpView.qml" line="307"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="316"></location>
       <source>Replay buffer</source>
       <translation>Búfer de repetición</translation>
     </message>
     <message id="gamehq.help.feature.screenshots.description">
-      <location filename="src/ui/qml/HelpView.qml" line="315"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="324"></location>
       <source>Captures the active game window through GDI, saves a PNG to your captures folder, and provides immediate shutter feedback.</source>
       <translation>Captura mediante GDI la ventana del juego activo, guarda un PNG en la carpeta de capturas y ofrece una respuesta inmediata del obturador.</translation>
     </message>
     <message id="gamehq.help.feature.screenshots.title">
-      <location filename="src/ui/qml/HelpView.qml" line="313"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="322"></location>
       <source>Screenshots</source>
       <translation>Capturas de pantalla</translation>
     </message>
     <message id="gamehq.help.feature.watched_folders.description">
-      <location filename="src/ui/qml/HelpView.qml" line="339"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="348"></location>
       <source>Add any folder (Game Bar, Steam, NVIDIA ShadowPlay) — %1 scans it for new captures automatically.</source>
       <translation>Agrega cualquier carpeta (Game Bar, Steam o NVIDIA ShadowPlay) y %1 buscará automáticamente nuevas capturas en ella.</translation>
     </message>
     <message id="gamehq.help.feature.watched_folders.title">
-      <location filename="src/ui/qml/HelpView.qml" line="337"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="346"></location>
       <source>Watched folders</source>
       <translation>Carpetas supervisadas</translation>
     </message>
     <message id="gamehq.help.features">
-      <location filename="src/ui/qml/HelpView.qml" line="283"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="292"></location>
       <source>Features</source>
       <translation>Funciones</translation>
     </message>
     <message id="gamehq.help.gamepad.button_combination">
-      <location filename="src/ui/qml/HelpView.qml" line="188"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="197"></location>
       <source>Button combination</source>
       <translation>Combinación de botones</translation>
     </message>
     <message id="gamehq.help.gamepad.button_combination_action">
-      <location filename="src/ui/qml/HelpView.qml" line="190"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="199"></location>
       <source>Press the ordered pair within the configured combination window</source>
       <translation>Presiona los dos botones en ese orden dentro del intervalo configurado para la combinación</translation>
     </message>
     <message id="gamehq.help.gamepad.circle">
-      <location filename="src/ui/qml/HelpView.qml" line="217"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="226"></location>
       <source>Circle</source>
       <translation>Círculo</translation>
     </message>
     <message id="gamehq.help.gamepad.circle_action">
-      <location filename="src/ui/qml/HelpView.qml" line="219"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="228"></location>
       <source>Back / close overlay</source>
       <translation>Volver / cerrar la superposición</translation>
     </message>
     <message id="gamehq.help.gamepad.cross">
-      <location filename="src/ui/qml/HelpView.qml" line="211"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="220"></location>
       <source>Cross</source>
       <translation>Cruz</translation>
     </message>
     <message id="gamehq.help.gamepad.cross_action">
-      <location filename="src/ui/qml/HelpView.qml" line="213"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="222"></location>
       <source>Open selected capture / confirm</source>
       <translation>Abrir la captura seleccionada / confirmar</translation>
     </message>
     <message id="gamehq.help.gamepad.navigation_controls">
-      <location filename="src/ui/qml/HelpView.qml" line="205"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="214"></location>
       <source>D-pad / Left Stick</source>
       <translation>Cruceta / stick izquierdo</translation>
     </message>
     <message id="gamehq.help.gamepad.ps_button">
-      <location filename="src/ui/qml/HelpView.qml" line="194"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="203"></location>
       <source>PS button</source>
       <translation>Botón PS</translation>
     </message>
     <message id="gamehq.help.gamepad.select_mode">
-      <location filename="src/ui/qml/HelpView.qml" line="237"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="246"></location>
       <source>Cross toggles, Triangle selects all, Square deletes, Circle exits</source>
       <translation>Cruz alterna, Triángulo selecciona todo, Cuadrado elimina y Círculo sale</translation>
     </message>
     <message id="gamehq.help.gamepad.share_hold">
-      <location filename="src/ui/qml/HelpView.qml" line="176"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="185"></location>
       <source>Share (hold)</source>
       <translation>Share (mantener presionado)</translation>
     </message>
     <message id="gamehq.help.gamepad.share_hold_action">
-      <location filename="src/ui/qml/HelpView.qml" line="178"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="187"></location>
       <source>Save replay clip; hold consumes the tap</source>
       <translation>Guardar clip de repetición; mantener presionado anula la pulsación breve</translation>
     </message>
     <message id="gamehq.help.gamepad.share_multi_tap">
-      <location filename="src/ui/qml/HelpView.qml" line="182"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="191"></location>
       <source>Share (2× / 3×)</source>
       <translation>Share (2× / 3×)</translation>
     </message>
     <message id="gamehq.help.gamepad.share_multi_tap_action">
-      <location filename="src/ui/qml/HelpView.qml" line="184"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="193"></location>
       <source>Exact double/triple tap; lower counts wait only for the configured interval</source>
       <translation>Doble o triple pulsación exacta; las secuencias con menos pulsaciones solo esperan el intervalo configurado</translation>
     </message>
     <message id="gamehq.help.gamepad.square">
-      <location filename="src/ui/qml/HelpView.qml" line="223"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="232"></location>
       <source>Square</source>
       <translation>Cuadrado</translation>
     </message>
     <message id="gamehq.help.gamepad.square_action">
-      <location filename="src/ui/qml/HelpView.qml" line="225"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="234"></location>
       <source>Action menu (Share / Show in folder / Delete)</source>
       <translation>Menú de acción (Compartir / Mostrar en carpeta / Eliminar)</translation>
     </message>
     <message id="gamehq.help.gamepad.switch_panel">
-      <location filename="src/ui/qml/HelpView.qml" line="201"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="210"></location>
       <source>Switch panel: sidebar ↔ grid (app) / flip captures (overlay)</source>
       <translation>Cambiar de panel: barra lateral ↔ cuadrícula (aplicación) / cambiar de captura (superposición)</translation>
     </message>
     <message id="gamehq.help.gamepad.system_share_action">
-      <location filename="src/ui/qml/HelpView.qml" line="172"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="181"></location>
       <source>Take screenshot; distinct from Xbox View / Back</source>
       <translation>Hacer una captura de pantalla; no confundir con View / Atrás de Xbox</translation>
     </message>
     <message id="gamehq.help.gamepad.system_share_tap">
-      <location filename="src/ui/qml/HelpView.qml" line="170"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="179"></location>
       <source>System Share (tap)</source>
       <translation>Share del sistema (pulsación breve)</translation>
     </message>
     <message id="gamehq.help.gamepad.triangle">
-      <location filename="src/ui/qml/HelpView.qml" line="229"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="238"></location>
       <source>Triangle</source>
       <translation>Triángulo</translation>
     </message>
     <message id="gamehq.help.gamepad_shortcuts">
-      <location filename="src/ui/qml/HelpView.qml" line="146"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="155"></location>
       <source>DualSense / gamepad</source>
       <translation>DualSense / control</translation>
     </message>
     <message id="gamehq.help.keyboard.open_capture">
-      <location filename="src/ui/qml/HelpView.qml" line="85"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="94"></location>
       <source>Open selected capture</source>
       <translation>Abrir la captura seleccionada</translation>
     </message>
     <message id="gamehq.help.keyboard.open_overlay">
-      <location filename="src/ui/qml/HelpView.qml" line="70"></location>
-      <location filename="src/ui/qml/HelpView.qml" line="196"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="79"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="205"></location>
       <source>Open / close overlay</source>
       <translation>Abrir / cerrar la superposición</translation>
     </message>
     <message id="gamehq.help.keyboard.save_replay">
-      <location filename="src/ui/qml/HelpView.qml" line="80"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="89"></location>
       <source>Save last N seconds as clip</source>
       <translation>Guardar los últimos N segundos como clip</translation>
     </message>
     <message id="gamehq.help.keyboard.select_mode">
-      <location filename="src/ui/qml/HelpView.qml" line="91"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="100"></location>
       <source>Enter / Space toggles selection, Ctrl+A selects all, Delete removes selected items</source>
       <translation>Enter / Space alterna la selección, Ctrl+A selecciona todo y Delete elimina los elementos seleccionados</translation>
     </message>
     <message id="gamehq.help.keyboard.show_in_explorer">
-      <location filename="src/ui/qml/HelpView.qml" line="101"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="110"></location>
       <source>Show selected in Explorer</source>
       <translation>Mostrar la selección en el Explorador</translation>
     </message>
     <message id="gamehq.help.keyboard.take_screenshot">
-      <location filename="src/ui/qml/HelpView.qml" line="75"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="84"></location>
       <source>Take screenshot</source>
       <translation>Hacer una captura de pantalla</translation>
     </message>
     <message id="gamehq.help.keyboard.toggle_favorite">
-      <location filename="src/ui/qml/HelpView.qml" line="96"></location>
-      <location filename="src/ui/qml/HelpView.qml" line="231"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="105"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="240"></location>
       <source>Favorite / unfavorite selected</source>
       <translation>Agregar / quitar de favoritos la selección</translation>
     </message>
     <message id="gamehq.help.keyboard_shortcuts">
-      <location filename="src/ui/qml/HelpView.qml" line="45"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="54"></location>
       <source>Keyboard shortcuts</source>
       <translation>Atajos de teclado</translation>
     </message>
     <message id="gamehq.help.navigate_gallery">
-      <location filename="src/ui/qml/HelpView.qml" line="106"></location>
-      <location filename="src/ui/qml/HelpView.qml" line="207"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="115"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="216"></location>
       <source>Navigate gallery grid</source>
       <translation>Recorrer la cuadrícula de la galería</translation>
     </message>
     <message id="gamehq.help.open_controller_guide">
-      <location filename="src/ui/qml/HelpView.qml" line="269"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="278"></location>
       <source>Open the controller compatibility guide</source>
       <translation>Abrir la guía de compatibilidad de controles</translation>
     </message>
     <message id="gamehq.input.assignment.capture_active">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="232"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="238"></location>
       <source>Controller capture active · Dialog navigation is paused</source>
       <translation>Captura de entrada del control activa · Navegación del diálogo en pausa</translation>
     </message>
     <message id="gamehq.input.assignment.combination_gesture">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="519"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="525"></location>
       <source>Press · fixed for combinations</source>
       <translation>Pulsación · fija para combinaciones</translation>
     </message>
     <message id="gamehq.input.assignment.default_duration">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="547"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="553"></location>
       <source>Default</source>
       <translation>Predeterminada</translation>
     </message>
     <message id="gamehq.input.assignment.detected">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="351"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="357"></location>
       <source>%1 detected</source>
       <translation>%1 detectado</translation>
     </message>
     <message id="gamehq.input.assignment.first_button">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="319"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="325"></location>
       <source>First button</source>
       <translation>Primer botón</translation>
     </message>
     <message id="gamehq.input.assignment.gesture">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="473"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="503"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="479"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="509"></location>
       <source>Gesture</source>
       <translation>Gesto</translation>
     </message>
     <message id="gamehq.input.assignment.hold_duration">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="537"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="543"></location>
       <source>Hold duration</source>
       <translation>Duración de la pulsación prolongada</translation>
     </message>
     <message id="gamehq.input.assignment.listening_button">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="274"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="280"></location>
       <source>Listening… Press a controller button</source>
       <translation>Escuchando… Presiona un botón del control</translation>
     </message>
     <message id="gamehq.input.assignment.listening_first">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="346"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="352"></location>
       <source>Listening… Hold the first button</source>
       <translation>Escuchando… Mantén presionado el primer botón</translation>
     </message>
     <message id="gamehq.input.assignment.listening_second">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="411"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="417"></location>
       <source>Listening… Press the second button</source>
       <translation>Escuchando… Presiona el segundo botón</translation>
     </message>
     <message id="gamehq.input.assignment.not_set">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="279"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="357"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="420"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="285"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="363"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="426"></location>
       <source>Not set</source>
       <translation>Sin configurar</translation>
     </message>
     <message id="gamehq.input.assignment.notice.attention">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="600"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="606"></location>
       <source>Assignment needs attention</source>
       <translation>La asignación necesita atención</translation>
     </message>
     <message id="gamehq.input.assignment.notice.compatibility">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="608"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="614"></location>
       <source>Compatibility change required</source>
       <translation>Se requiere un cambio de compatibilidad</translation>
     </message>
     <message id="gamehq.input.assignment.notice.default">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="611"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="617"></location>
       <source>Assignment note</source>
       <translation>Nota de asignación</translation>
     </message>
     <message id="gamehq.input.assignment.notice.not_verified">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="604"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="610"></location>
       <source>Button not verified this session</source>
       <translation>Botón no verificado en esta sesión</translation>
     </message>
     <message id="gamehq.input.assignment.pattern">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="201"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="207"></location>
       <source>Type</source>
       <translation>Tipo</translation>
     </message>
     <message id="gamehq.input.assignment.pattern.combination">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="213"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="219"></location>
       <source>Combination</source>
       <translation>Combinación</translation>
     </message>
     <message id="gamehq.input.assignment.pattern.single">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="211"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="217"></location>
       <source>Single button</source>
       <translation>Botón único</translation>
     </message>
@@ -1825,52 +1838,52 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       <translation>Mantén pulsado %1 durante al menos %2 ms para guardar una repetición.</translation>
     </message>
     <message id="gamehq.input.assignment.scope_slot">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="185"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="191"></location>
       <source>%1 · Slot %2</source>
       <translation>%1 · Ranura %2</translation>
     </message>
     <message id="gamehq.input.assignment.second_button">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="384"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="390"></location>
       <source>Second button</source>
       <translation>Segundo botón</translation>
     </message>
     <message id="gamehq.input.assignment.waiting_first">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="417"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="423"></location>
       <source>Waiting for first button</source>
       <translation>Esperando el primer botón</translation>
     </message>
     <message id="gamehq.input.binding_card.add">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="257"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="260"></location>
       <source>Add  ›</source>
       <translation>Agregar  ›</translation>
     </message>
     <message id="gamehq.input.binding_card.add_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="198"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="201"></location>
       <source>Add %1 assignment</source>
       <translation>Agregar asignación de %1</translation>
     </message>
     <message id="gamehq.input.binding_card.add_input">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="217"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="220"></location>
       <source>+ Add input</source>
       <translation>+ Agregar control</translation>
     </message>
     <message id="gamehq.input.binding_card.add_status_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="194"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="197"></location>
       <source>Add %1 assignment, status %2</source>
       <translation>Agregar asignación de %1, estado %2</translation>
     </message>
     <message id="gamehq.input.binding_card.edit">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="254"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="257"></location>
       <source>Edit  ›</source>
       <translation>Editar  ›</translation>
     </message>
     <message id="gamehq.input.binding_card.edit_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="189"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="192"></location>
       <source>Edit %1 assignment: %2, %3</source>
       <translation>Editar asignación de %1: %2, %3</translation>
     </message>
     <message id="gamehq.input.binding_card.edit_status_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="183"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="186"></location>
       <source>Edit %1 assignment: %2, %3, status %4</source>
       <translation>Editar asignación de %1: %2, %3, estado %4</translation>
     </message>
@@ -1880,22 +1893,22 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       <translation>Asignación de %1</translation>
     </message>
     <message id="gamehq.input.binding_card.remove_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="144"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="146"></location>
       <source>Remove %1 assignment</source>
       <translation>Eliminar asignación de %1</translation>
     </message>
     <message id="gamehq.input.binding_card.restore_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="101"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="102"></location>
       <source>Restore %1 assignment</source>
       <translation>Restaurar asignación de %1</translation>
     </message>
     <message id="gamehq.input.binding_card.revert_accessible">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="104"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="105"></location>
       <source>Revert %1 assignment</source>
       <translation>Revertir asignación de %1</translation>
     </message>
     <message id="gamehq.input.binding_card.unassigned">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="214"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="217"></location>
       <source>Unassigned</source>
       <translation>No asignado</translation>
     </message>
@@ -1911,7 +1924,7 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       <translation>Convertir y agregar</translation>
     </message>
     <message id="gamehq.input.compatibility.convert_press">
-      <location filename="src/input/BindingEditorModel.cpp" line="564"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="605"></location>
       <source>%1 currently activates %2 immediately when the button is pressed.
 
 To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
@@ -1924,7 +1937,7 @@ Para usar también %1 para %3, GameHQ debe cambiar %2 de Pulsación a Pulsación
 A partir de entonces, %2 se activará al soltar el botón.</translation>
     </message>
     <message id="gamehq.input.compatibility.convert_press_with_wait">
-      <location filename="src/input/BindingEditorModel.cpp" line="556"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="597"></location>
       <source>%1 currently activates %2 immediately when the button is pressed.
 
 To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
@@ -1942,12 +1955,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>¿Hacer compatibles estas asignaciones?</translation>
     </message>
     <message id="gamehq.input.conflict.already_assigned">
-      <location filename="src/input/BindingEditorModel.cpp" line="540"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="581"></location>
       <source>%1 · %2 is already assigned to %3 in this context.</source>
       <translation>%1 · %2 ya está asignado a %3 en este contexto.</translation>
     </message>
     <message id="gamehq.input.conflict.press_timed">
-      <location filename="src/input/BindingEditorModel.cpp" line="533"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="574"></location>
       <source>%1 uses Press for %2. It cannot be distinguished from %3 in this context without changing its button-down behavior.</source>
       <translation>%1 usa Pulsación para %2. En este contexto no puede distinguirse de %3 sin cambiar su comportamiento al presionar el botón.</translation>
     </message>
@@ -1958,38 +1971,38 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.input.gesture.double_tap">
       <location filename="src/input/BindingPattern.cpp" line="106"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="487"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="493"></location>
       <source>Double tap</source>
       <translation>Doble pulsación</translation>
     </message>
     <message id="gamehq.input.gesture.hold">
       <location filename="src/input/BindingPattern.cpp" line="121"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="491"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="497"></location>
       <source>Hold</source>
       <translation>Pulsación prolongada</translation>
     </message>
     <message id="gamehq.input.gesture.press">
       <location filename="src/input/BindingPattern.cpp" line="101"></location>
       <location filename="src/input/BindingPattern.cpp" line="125"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="483"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="521"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="489"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="527"></location>
       <source>Press</source>
       <translation>Pulsación</translation>
     </message>
     <message id="gamehq.input.gesture.tap">
       <location filename="src/input/BindingPattern.cpp" line="117"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="485"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="491"></location>
       <source>Tap</source>
       <translation>Pulsación breve</translation>
     </message>
     <message id="gamehq.input.gesture.triple_tap">
       <location filename="src/input/BindingPattern.cpp" line="112"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="489"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="495"></location>
       <source>Triple tap</source>
       <translation>Triple pulsación</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="458"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="460"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 está conectado a Windows, pero las aplicaciones no lo ven: un controlador de filtro HID lo está ocultando.</translation>
     </message>
@@ -2014,62 +2027,62 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>No se pudo permitir automáticamente (código %1). Agrega GameHQ.exe en la pestaña "Applications" de HidHide Configuration Client.</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="449"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="451"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 está conectado, pero el controlador HidHide (instalado con DSX, DS4Windows o reWASD) lo oculta a las aplicaciones.</translation>
     </message>
     <message id="gamehq.input.model.capture.controller">
-      <location filename="src/input/BindingEditorModel.cpp" line="383"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="424"></location>
       <source>Press a controller button for %1 · Slot %2 · %3</source>
       <translation>Presiona un botón del control para %1 · Ranura %2 · %3</translation>
     </message>
     <message id="gamehq.input.model.capture.keyboard">
-      <location filename="src/input/BindingEditorModel.cpp" line="390"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="431"></location>
       <source>Press a key or shortcut for %1 · Slot %2</source>
       <translation>Presiona una tecla o un atajo para %1 · Ranura %2</translation>
     </message>
     <message id="gamehq.input.model.capture.mouse">
-      <location filename="src/input/BindingEditorModel.cpp" line="397"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="438"></location>
       <source>Press the middle, Back, or Forward mouse button for %1 · Slot %2</source>
       <translation>Presiona el botón central, Back o Forward del mouse para %1 · Ranura %2</translation>
     </message>
     <message id="gamehq.input.model.combination">
-      <location filename="src/input/BindingEditorModel.cpp" line="238"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="252"></location>
       <source>Combination</source>
       <translation>Combinación</translation>
     </message>
     <message id="gamehq.input.model.hold_default">
-      <location filename="src/input/BindingEditorModel.cpp" line="249"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="263"></location>
       <source>Hold · Default</source>
       <translation>Pulsación prolongada · Predeterminada</translation>
     </message>
     <message id="gamehq.input.model.hold_seconds">
-      <location filename="src/input/BindingEditorModel.cpp" line="254"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="268"></location>
       <source>Hold · %1 s</source>
       <translation>Pulsación prolongada · %1 s</translation>
     </message>
     <message id="gamehq.input.model.no_action_fired">
-      <location filename="src/input/BindingEditorModel.cpp" line="851"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="893"></location>
       <source>No action fired yet</source>
       <translation>Aún no se ha activado ninguna acción</translation>
     </message>
     <message id="gamehq.input.model.scope.gallery">
-      <location filename="src/input/BindingEditorModel.cpp" line="201"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="200"></location>
       <source>Gallery</source>
       <translation>Galería</translation>
     </message>
     <message id="gamehq.input.model.scope.global">
-      <location filename="src/input/BindingEditorModel.cpp" line="193"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="192"></location>
       <source>Global</source>
       <translation>Global</translation>
     </message>
     <message id="gamehq.input.model.scope.overlay">
-      <location filename="src/input/BindingEditorModel.cpp" line="197"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="196"></location>
       <source>Overlay</source>
       <translation>Superposición</translation>
     </message>
     <message id="gamehq.input.model.scope.playback">
-      <location filename="src/input/BindingEditorModel.cpp" line="205"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="204"></location>
       <source>Playback</source>
       <translation>Reproducción</translation>
     </message>
@@ -2089,8 +2102,9 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Eliminado</translation>
     </message>
     <message id="gamehq.input.model.unassigned">
-      <location filename="src/input/BindingEditorModel.cpp" line="225"></location>
-      <location filename="src/input/BindingEditorModel.cpp" line="325"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="239"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="367"></location>
+      <location filename="src/ui/qml/HelpView.qml" line="17"></location>
       <source>Unassigned</source>
       <translation>No asignado</translation>
     </message>
@@ -2100,7 +2114,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Esta acción espera hasta %1 ms porque este botón inicia una combinación.</translation>
     </message>
     <message id="gamehq.input.relation.context_override">
-      <location filename="src/input/BindingEditorModel.cpp" line="662"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="703"></location>
       <source>%1 replaces %2 while %3 is active. Both are saved.</source>
       <translation>%1 reemplaza a %2 mientras %3 está activo. Ambas asignaciones se guardan.</translation>
     </message>
@@ -2110,12 +2124,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Esta acción espera hasta %1 ms porque el mismo botón tiene otra asignación que requiere más pulsaciones.</translation>
     </message>
     <message id="gamehq.input.relation.redundant">
-      <location filename="src/input/BindingEditorModel.cpp" line="671"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="712"></location>
       <source>%1 already does the same thing here. The duplicate has no effect.</source>
       <translation>%1 ya hace lo mismo aquí. El duplicado no tiene efecto.</translation>
     </message>
     <message id="gamehq.input.relation.shared_gesture">
-      <location filename="src/input/BindingEditorModel.cpp" line="678"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="719"></location>
       <source>%1 is shared: %2 = %3, %4 = %5.</source>
       <translation>%1 se comparte: %2 = %3, %4 = %5.</translation>
     </message>
@@ -2135,7 +2149,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Windows reserva F12 para la depuración. Prueba con F10 o Ctrl+Mayús+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1298"></location>
+      <location filename="src/ui/qml/Main.qml" line="1372"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Elegir una carpeta para supervisar</translation>
@@ -2143,169 +2157,163 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     <message id="gamehq.navigation.about">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="174"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="206"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="216"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="496"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="188"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="439"></location>
       <source>About</source>
       <translation>Acerca de</translation>
     </message>
     <message id="gamehq.navigation.category.all">
-      <location filename="src/ui/qml/Main.qml" line="213"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="160"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="31"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="131"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="16"></location>
       <source>All</source>
       <translation>Todos</translation>
     </message>
     <message id="gamehq.navigation.category.clips">
-      <location filename="src/ui/qml/Main.qml" line="221"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="39"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="24"></location>
       <source>Clips</source>
       <translation>Clips</translation>
     </message>
     <message id="gamehq.navigation.category.favorites">
-      <location filename="src/ui/qml/Main.qml" line="217"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="35"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="36"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="20"></location>
       <source>Favorites</source>
       <translation>Favoritos</translation>
     </message>
     <message id="gamehq.navigation.category.game">
-      <location filename="src/ui/qml/Main.qml" line="223"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="41"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="26"></location>
       <source>Game</source>
       <translation>Juego</translation>
     </message>
     <message id="gamehq.navigation.category.game_favorites">
-      <location filename="src/ui/qml/Main.qml" line="225"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="43"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="28"></location>
       <source>Game favorites</source>
       <translation>Favoritos del juego</translation>
     </message>
     <message id="gamehq.navigation.category.recent">
-      <location filename="src/ui/qml/Main.qml" line="215"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="33"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="18"></location>
       <source>Recent</source>
       <translation>Recientes</translation>
     </message>
     <message id="gamehq.navigation.category.screenshots">
-      <location filename="src/ui/qml/Main.qml" line="219"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="37"></location>
+      <location filename="src/ui/qml/components/SidebarRows.qml" line="22"></location>
       <source>Screenshots</source>
       <translation>Capturas de pantalla</translation>
     </message>
     <message id="gamehq.navigation.game.pin">
-      <location filename="src/ui/qml/components/SidebarItem.qml" line="224"></location>
+      <location filename="src/ui/qml/components/SidebarItem.qml" line="236"></location>
       <source>Pin game</source>
       <translation>Fijar juego</translation>
     </message>
     <message id="gamehq.navigation.game.unpin">
-      <location filename="src/ui/qml/components/SidebarItem.qml" line="226"></location>
+      <location filename="src/ui/qml/components/SidebarItem.qml" line="238"></location>
       <source>Unpin game</source>
       <translation>Dejar de fijar juego</translation>
     </message>
     <message id="gamehq.navigation.games">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="308"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="115"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="281"></location>
+      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="101"></location>
       <source>Games</source>
       <translation>Juegos</translation>
     </message>
     <message id="gamehq.navigation.help">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="478"></location>
-      <location filename="src/ui/qml/components/HelpDialog.qml" line="97"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="421"></location>
+      <location filename="src/ui/qml/components/HelpDialog.qml" line="99"></location>
       <source>Help</source>
       <translation>Ayuda</translation>
     </message>
     <message id="gamehq.navigation.settings">
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="467"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="410"></location>
       <source>Settings</source>
       <translation>Configuración</translation>
     </message>
     <message id="gamehq.navigation.sidebar_mode.auto">
-      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="22"></location>
+      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="25"></location>
       <source>Sidebar: Auto</source>
       <translation>Barra lateral: automática</translation>
     </message>
     <message id="gamehq.navigation.sidebar_mode.collapsed">
-      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="26"></location>
+      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="29"></location>
       <source>Sidebar: Collapsed</source>
       <translation>Barra lateral: contraída</translation>
     </message>
     <message id="gamehq.navigation.sidebar_mode.expanded">
-      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="24"></location>
+      <location filename="src/ui/qml/components/SidebarModeButton.qml" line="27"></location>
       <source>Sidebar: Expanded</source>
       <translation>Barra lateral: expandida</translation>
     </message>
     <message id="gamehq.navigation.support_gamehq">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="176"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="208"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="524"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="467"></location>
       <source>Support GameHQ</source>
       <translation>Apoyar a GameHQ</translation>
     </message>
     <message id="gamehq.navigation.tools.hide">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="406"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="346"></location>
       <source>Hide tools</source>
       <translation>Ocultar herramientas</translation>
     </message>
     <message id="gamehq.navigation.tools.show">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="404"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
       <source>Show tools</source>
       <translation>Mostrar herramientas</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="104"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="139"></location>
       <source>Some files couldn't be deleted. They may be in use by other programs. Close any programs using them and try again.</source>
       <translation>No se pudieron eliminar algunos archivos. Puede que otros programas los estén usando. Cierra los programas que los estén usando y vuelve a intentarlo.</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="111"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="146"></location>
       <source>The file couldn't be deleted. It may be in use by another program. Close any program using it and try again.</source>
       <translation>No se pudo eliminar el archivo. Puede que otro programa lo esté usando. Cierra el programa que lo esté usando y vuelve a intentarlo.</translation>
     </message>
     <message id="gamehq.notification.capture_delete_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="117"></location>
-      <location filename="src/app/App_CaptureWiring.cpp" line="148"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="152"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="183"></location>
       <source>Couldn't delete</source>
       <translation>No se pudo eliminar</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_many">
-      <location filename="src/app/App_CaptureWiring.cpp" line="135"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="170"></location>
       <source>Some files are in watched folders. GameHQ doesn't delete originals there, so they were left untouched.</source>
       <oldsource>Some files are in imported folders. GameHQ doesn't delete originals there, so they were left untouched.</oldsource>
       <translation>Algunos archivos están en carpetas supervisadas. GameHQ no elimina los originales de esas carpetas, así que no se modificaron.</translation>
     </message>
     <message id="gamehq.notification.capture_delete_kept_imported.body_one">
-      <location filename="src/app/App_CaptureWiring.cpp" line="142"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="177"></location>
       <source>This file is in a watched folder. GameHQ doesn't delete originals there, so it was left untouched.</source>
       <oldsource>This file is in an imported folder. GameHQ doesn't delete originals there, so it was left untouched.</oldsource>
       <translation>Este archivo está en una carpeta supervisada. GameHQ no elimina los originales de esas carpetas, así que no se modificó.</translation>
     </message>
     <message id="gamehq.notification.capture_failed.resume_game">
-      <location filename="src/app/App_CaptureWiring.cpp" line="277"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="285"></location>
       <source>Resume the game and try again. No game frame is available for this screenshot.</source>
       <translation>Reanuda el juego y vuelve a intentarlo. No hay ningún fotograma del juego disponible para esta captura.</translation>
     </message>
     <message id="gamehq.notification.capture_lost.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="205"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="114"></location>
       <source>It was not added to the library and the file is not on disk.</source>
       <translation>No se agregó a la biblioteca y el archivo no está en el disco.</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.body">
-      <location filename="src/app/App_CaptureWiring.cpp" line="199"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="108"></location>
       <source>The file is in your captures folder, but it could not be added to the library.</source>
       <translation>El archivo está en su carpeta de capturas, pero no se pudo agregar a la biblioteca.</translation>
     </message>
     <message id="gamehq.notification.capture_media_only.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="189"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="98"></location>
       <source>Saved to disk, not in library</source>
       <translation>Guardado en el disco, no en la biblioteca</translation>
     </message>
     <message id="gamehq.notification.capture_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="319"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="327"></location>
       <source>Capture request received</source>
       <translation>Solicitud de captura recibida</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason">
-      <location filename="src/app/App_CaptureWiring.cpp" line="389"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="399"></location>
       <source>Reason: %1</source>
       <translation>Motivo: %1</translation>
     </message>
@@ -2315,92 +2323,94 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation type="vanished">No se pudo grabar el audio del sistema, así que no se guardó ningún clip. Revisa la salida de sonido de Windows o desactiva Audio del sistema en la configuración de Repetición</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_buffer_failed">
-      <location filename="src/app/App_CaptureWiring.cpp" line="49"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="50"></location>
       <source>Replay buffer failed; no clip was saved</source>
       <translation>El búfer de repetición falló; no se guardó ningún clip</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_collecting">
-      <location filename="src/app/App_CaptureWiring.cpp" line="43"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="44"></location>
       <source>Replay buffer is collecting footage; try saving again in a few seconds</source>
       <translation>El búfer de repetición está acumulando grabación; intenta guardar de nuevo en unos segundos</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_desktop_audio">
-      <location filename="src/app/App_CaptureWiring.cpp" line="55"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="56"></location>
       <source>Desktop audio could not be recorded, so no clip was saved. Check the Windows sound output or change the audio source in Replay settings</source>
       <translation>No se pudo grabar el audio del escritorio, así que no se guardó ningún clip. Revisa la salida de sonido de Windows o cambia la fuente de audio en la configuración de Repetición</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_empty">
-      <location filename="src/app/App_CaptureWiring.cpp" line="79"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="80"></location>
       <source>Replay buffer is empty</source>
       <translation>El búfer de repetición está vacío</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_game_audio">
-      <location filename="src/app/App_CaptureWiring.cpp" line="61"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="62"></location>
       <source>Game audio could not be recorded, so no clip was saved. Choose Desktop audio or Off as the audio source in Replay settings</source>
       <translation>No se pudo grabar el audio del juego, así que no se guardó ningún clip. Elige Audio del escritorio o Desactivado como fuente de audio en la configuración de Repetición</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_game_audio_unsupported">
-      <location filename="src/app/App_CaptureWiring.cpp" line="67"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="68"></location>
       <source>Game audio needs Windows 11, so no clip was saved. Choose Desktop audio or Off as the audio source in Replay settings</source>
       <translation>El audio del juego requiere Windows 11, así que no se guardó ningún clip. Elige Audio del escritorio o Desactivado como fuente de audio en la configuración de Repetición</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_not_running">
-      <location filename="src/app/App_CaptureWiring.cpp" line="73"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="74"></location>
       <source>Replay buffer is not running</source>
       <translation>El búfer de repetición no está en ejecución</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason_starting">
-      <location filename="src/app/App_CaptureWiring.cpp" line="37"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="38"></location>
       <source>Replay buffer is starting; try saving again in a few seconds</source>
       <translation>El búfer de repetición se está iniciando; intenta guardar de nuevo en unos segundos</translation>
     </message>
     <message id="gamehq.notification.replay_failed.resume_game">
-      <location filename="src/app/App_CaptureWiring.cpp" line="31"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="32"></location>
       <source>There is no replay ready to save. Resume the game to collect footage.</source>
       <translation>No hay ninguna repetición lista para guardar. Reanuda el juego para grabar más imágenes.</translation>
     </message>
     <message id="gamehq.notification.replay_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="221"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="226"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="67"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="60"></location>
       <source>Replay failed</source>
       <translation>Error al guardar la repetición</translation>
     </message>
     <message id="gamehq.notification.replay_low_space">
-      <location filename="src/app/App_CaptureWiring.cpp" line="25"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="26"></location>
       <source>Replay recording paused. Free up disk space to resume recording.</source>
       <translation>Se pausó la grabación de repeticiones. Libera espacio en disco para reanudarla.</translation>
     </message>
     <message id="gamehq.notification.replay_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="314"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="322"></location>
       <source>Replay save requested</source>
       <translation>Guardado de repetición solicitado</translation>
     </message>
     <message id="gamehq.notification.replay_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="370"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="379"></location>
       <source>Replay saved</source>
       <translation>Repetición guardada</translation>
     </message>
     <message id="gamehq.notification.screenshot_failed.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="214"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="219"></location>
       <source>Screenshot failed</source>
       <translation>Error en la captura de pantalla</translation>
     </message>
     <message id="gamehq.notification.screenshot_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="256"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="263"></location>
       <source>Screenshot saved</source>
       <translation>Captura de pantalla guardada</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="320"></location>
+      <location filename="src/app/App.cpp" line="328"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ se inició con la configuración predeterminada. Se conservó el archivo de configuración anterior para que no se perdiera nada.</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="315"></location>
+      <location filename="src/app/App.cpp" line="323"></location>
       <source>Settings could not be read</source>
       <translation>No se pudo leer la configuración</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="347"></location>
+      <location filename="src/app/App.cpp" line="355"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>Algunos sonidos de la interfaz no están disponibles</translation>
     </message>
@@ -2415,12 +2425,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Notificaciones de %1</translation>
     </message>
     <message id="gamehq.overlay.capture_actions">
-      <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="64"></location>
+      <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="67"></location>
       <source>Capture actions</source>
       <translation>Acciones de captura</translation>
     </message>
     <message id="gamehq.overlay.focus_warning">
-      <location filename="src/ui/qml/OverlayWindow.qml" line="341"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="350"></location>
       <source>The game still has focus and may react to controller input</source>
       <translation>El juego sigue teniendo el foco y puede responder a las entradas del control</translation>
     </message>
@@ -2520,13 +2530,14 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Espacio entre paneles</translation>
     </message>
     <message id="gamehq.overlay.layout.thumbnail_size">
+      <location filename="src/ui/qml/components/DesktopGalleryFooter.qml" line="84"></location>
       <location filename="src/ui/qml/components/OverlayLayoutPanel.qml" line="39"></location>
       <source>Thumbnail size</source>
       <translation>Tamaño de las miniaturas</translation>
     </message>
     <message id="gamehq.overlay.layout.title">
       <location filename="src/ui/qml/components/OverlayLayoutPanel.qml" line="100"></location>
-      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="149"></location>
+      <location filename="src/ui/qml/components/OverlaySidebar.qml" line="137"></location>
       <source>Overlay options</source>
       <translation>Opciones de la superposición</translation>
     </message>
@@ -2536,12 +2547,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Superposición de %1</translation>
     </message>
     <message id="gamehq.player.position_duration">
-      <location filename="src/ui/qml/components/PlayerControls.qml" line="234"></location>
+      <location filename="src/ui/qml/components/PlayerControls.qml" line="243"></location>
       <source>%1 / %2</source>
       <translation>%1 / %2</translation>
     </message>
     <message id="gamehq.release_notes.title">
-      <location filename="src/ui/AppController.cpp" line="140"></location>
+      <location filename="src/ui/ReleaseNotesProvider.cpp" line="24"></location>
       <source>Release notes</source>
       <translation>Notas de la versión</translation>
     </message>
@@ -2621,7 +2632,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Informar de un problema</translation>
     </message>
     <message id="gamehq.settings.about.security_privacy">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="872"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="874"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="279"></location>
       <source>Security &amp; privacy</source>
       <translation>Seguridad y privacidad</translation>
@@ -2668,244 +2679,248 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Consulta el estado del sistema, abre recursos de diagnóstico y restablece la configuración.</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.copy.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="181"></location>
       <source>Version, profile mode, and managed paths.</source>
       <translation>Versión, modo de perfil y rutas gestionadas.</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.copy.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="271"></location>
       <source>Copy diagnostic summary</source>
       <translation>Copiar resumen de diagnóstico</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="170"></location>
       <source>Collect support information or refresh hardware status without changing settings.</source>
       <translation>Recopilar información de soporte o actualizar el estado del hardware sin cambiar la configuración.</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="137"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="166"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="247"></location>
       <source>Diagnostics</source>
       <translation>Diagnóstico</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.import.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="169"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="198"></location>
       <source>Validate, stage, and import a fresh portable profile.</source>
       <translation>Validar, preparar e importar un perfil portátil nuevo.</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.import.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="167"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="196"></location>
       <source>Import portable profile</source>
       <translation>Importar perfil portátil</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.refresh.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="160"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="189"></location>
       <source>Recheck HDR and capture capabilities.</source>
       <translation>Volver a comprobar HDR y las funciones de captura.</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.refresh.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="158"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="187"></location>
       <source>Refresh display status</source>
       <translation>Actualizar el estado de la pantalla</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.title">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="454"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="139"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="397"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="168"></location>
       <source>Tools</source>
       <translation>Herramientas</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.active">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="63"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="86"></location>
       <source>HDR active</source>
       <translation>HDR activo</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="213"></location>
       <source>Technical adapter and fallback details are available when troubleshooting capture output.</source>
       <translation>Los detalles técnicos del adaptador y de las alternativas están disponibles para diagnosticar problemas con las capturas.</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.disclosure">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="186"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="216"></location>
       <source>Technical HDR details</source>
       <translation>Detalles técnicos de HDR</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="177"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="206"></location>
       <source>Display capture</source>
       <translation>Captura de pantalla</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.inactive">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="65"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="88"></location>
       <source>HDR inactive</source>
       <translation>HDR inactivo</translation>
     </message>
     <message id="gamehq.settings.advanced.hdr.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="208"></location>
       <source>HDR details</source>
       <translation>Detalles de HDR</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="59"></location>
       <source>A concise view of the environment GameHQ is currently using.</source>
       <translation>Una vista resumida del entorno que utiliza GameHQ actualmente.</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="40"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="55"></location>
       <source>Overview</source>
       <translation>Resumen general</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.storage">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="72"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="260"></location>
       <source>Storage</source>
       <translation>Almacenamiento</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.system">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="49"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="64"></location>
       <source>System</source>
       <translation>Sistema</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="42"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="57"></location>
       <source>System status</source>
       <translation>Estado del sistema</translation>
     </message>
     <message id="gamehq.settings.advanced.overview.version">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="80"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="109"></location>
       <source>Version</source>
       <translation>Versión</translation>
     </message>
     <message id="gamehq.settings.advanced.portable_folder.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="312"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="342"></location>
       <source>Select the GameHQ portable folder</source>
       <translation>Seleccionar la carpeta portátil de GameHQ</translation>
     </message>
     <message id="gamehq.settings.advanced.profile.installed">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="56"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="78"></location>
       <source>Installed profile</source>
       <translation>Perfil instalado</translation>
     </message>
     <message id="gamehq.settings.advanced.profile.portable">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="54"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="76"></location>
       <source>Portable profile</source>
       <translation>Perfil portátil</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.action">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="292"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="322"></location>
       <source>Restore all</source>
       <translation>Restaurar todo</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="288"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="318"></location>
       <source>Return every configuration category to its default values.</source>
       <translation>Restablece todas las categorías de configuración a sus valores predeterminados.</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.all.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="286"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="316"></location>
       <source>Restore all settings</source>
       <translation>Restablecer toda la configuración</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.category.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="244"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="274"></location>
       <source>Return only the selected category to its defaults.</source>
       <translation>Restablecer solo los valores predeterminados de la categoría seleccionada.</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.category.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="242"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="272"></location>
       <source>Restore one category</source>
       <translation>Restaurar una categoría</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="236"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="266"></location>
       <source>Restoring settings never deletes captures, favorites, watched media, or database records.</source>
       <translation>Restablecer la configuración nunca elimina capturas, favoritos, contenido supervisado ni registros de la base de datos.</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="231"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="261"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="305"></location>
       <source>Recovery</source>
       <translation>Recuperación</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.feedback">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="266"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="296"></location>
       <source>Feedback</source>
       <translation>Notificaciones y sonido</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.action">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="278"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="308"></location>
       <source>Restore input</source>
       <translation>Restablecer controles</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="275"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="305"></location>
       <source>Return controller, keyboard, and mouse overrides to built-in defaults.</source>
       <translation>Restablecer los valores integrados de las personalizaciones de control, teclado y mouse.</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.input.label">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="273"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="303"></location>
       <source>Restore input bindings</source>
       <translation>Restablecer asignaciones de controles</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.options">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="239"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="269"></location>
       <source>Restore options</source>
       <translation>Opciones para restablecer</translation>
     </message>
     <message id="gamehq.settings.advanced.recovery.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="233"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="263"></location>
       <source>Restore</source>
       <translation>Restaurar</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.choose_logs">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="305"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="335"></location>
       <source>Choose the logs folder</source>
       <translation>Elegir la carpeta de registros</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.data">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="128"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="157"></location>
       <source>Data folder</source>
       <translation>Carpeta de datos</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.description">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="124"></location>
       <source>Open GameHQ-owned folders used for logs, configuration, database, and support data.</source>
       <translation>Abrir las carpetas de GameHQ utilizadas para registros, configuración, base de datos y datos de soporte.</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.eyebrow">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="120"></location>
       <source>Resources</source>
       <translation>Recursos</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.logs">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="98"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="127"></location>
       <source>Logs folder</source>
       <translation>Carpeta de registros</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.logs_pending">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="110"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="139"></location>
       <source>Selected folder: %1. Restart GameHQ to use it if available.</source>
       <translation>Carpeta seleccionada: %1. Reinicia GameHQ para usarla si está disponible.</translation>
     </message>
     <message id="gamehq.settings.advanced.resources.title">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="122"></location>
       <source>Locations</source>
       <translation>Ubicaciones</translation>
     </message>
     <message id="gamehq.settings.advanced.status.healthy">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="74"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="100"></location>
       <source>Healthy</source>
       <translation>Correcto</translation>
     </message>
     <message id="gamehq.settings.advanced.status.ready">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="51"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="766"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="72"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="773"></location>
       <source>Ready</source>
       <translation>Listo</translation>
     </message>
     <message id="gamehq.settings.advanced.storage.available">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="76"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="104"></location>
       <source>Managed folders available</source>
       <translation>Carpetas gestionadas disponibles</translation>
     </message>
     <message id="gamehq.settings.advanced.version.current">
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="83"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="112"></location>
       <source>Current installation</source>
       <translation>Instalación actual</translation>
     </message>
@@ -3129,54 +3144,54 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Captura</translation>
     </message>
     <message id="gamehq.settings.category.about">
-      <location filename="src/ui/qml/SettingsView.qml" line="29"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="37"></location>
       <source>About</source>
       <translation>Acerca de</translation>
     </message>
     <message id="gamehq.settings.category.advanced">
-      <location filename="src/ui/qml/SettingsView.qml" line="27"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="35"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="10"></location>
       <source>Advanced</source>
       <translation>Avanzado</translation>
     </message>
     <message id="gamehq.settings.category.capture">
-      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="60"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="254"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="23"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="82"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="284"></location>
       <source>Capture</source>
       <translation>Captura</translation>
     </message>
     <message id="gamehq.settings.category.general">
-      <location filename="src/ui/qml/SettingsView.qml" line="13"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="248"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="21"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="278"></location>
       <source>General</source>
       <translation>General</translation>
     </message>
     <message id="gamehq.settings.category.input">
-      <location filename="src/ui/qml/SettingsView.qml" line="19"></location>
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="249"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="27"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="255"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="9"></location>
       <source>Input</source>
       <translation>Controles</translation>
     </message>
     <message id="gamehq.settings.category.library">
-      <location filename="src/ui/qml/SettingsView.qml" line="21"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="29"></location>
       <source>Library</source>
       <translation>Biblioteca</translation>
     </message>
     <message id="gamehq.settings.category.notifications_sound">
-      <location filename="src/ui/qml/SettingsView.qml" line="23"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="31"></location>
       <source>Notifications &amp; sound</source>
       <translation>Notificaciones y sonido</translation>
     </message>
     <message id="gamehq.settings.category.replay">
-      <location filename="src/ui/qml/SettingsView.qml" line="17"></location>
-      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="260"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="25"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="290"></location>
       <source>Replay</source>
       <translation>Repetición</translation>
     </message>
     <message id="gamehq.settings.category.sharing">
-      <location filename="src/ui/qml/SettingsView.qml" line="25"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="33"></location>
       <source>Sharing</source>
       <translation>Compartir</translation>
     </message>
@@ -3186,12 +3201,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Ver detalles técnicos</translation>
     </message>
     <message id="gamehq.settings.disclosure.hide">
-      <location filename="src/ui/qml/components/SettingsDisclosure.qml" line="55"></location>
+      <location filename="src/ui/qml/components/SettingsDisclosure.qml" line="59"></location>
       <source>Hide</source>
       <translation>Ocultar</translation>
     </message>
     <message id="gamehq.settings.disclosure.show">
-      <location filename="src/ui/qml/components/SettingsDisclosure.qml" line="58"></location>
+      <location filename="src/ui/qml/components/SettingsDisclosure.qml" line="62"></location>
       <source>Show</source>
       <translation>Mostrar</translation>
     </message>
@@ -3532,54 +3547,54 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>General</translation>
     </message>
     <message id="gamehq.settings.input.bindings.action_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="428"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="435"></location>
       <source>%1 · %2</source>
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.settings.input.bindings.assignment_heading">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="469"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="476"></location>
       <source>Input assignments</source>
       <translation>Asignaciones de controles</translation>
     </message>
     <message id="gamehq.settings.input.bindings.assignment_hint">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="478"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="485"></location>
       <source>Both slots can be active. Select one to edit.</source>
       <translation>Ambas ranuras pueden estar activas. Selecciona una para editarla.</translation>
     </message>
     <message id="gamehq.settings.input.bindings.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="373"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="380"></location>
       <source>Primary and secondary slots are independent. Contexts can reuse the same input safely.</source>
       <translation>Las ranuras principal y secundaria son independientes. Los contextos pueden reutilizar el mismo control con seguridad.</translation>
     </message>
     <message id="gamehq.settings.input.bindings.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="369"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="376"></location>
       <source>Bindings</source>
       <translation>Asignaciones</translation>
     </message>
     <message id="gamehq.settings.input.bindings.fixed">
-      <location filename="src/ui/qml/components/BindingCard.qml" line="250"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="503"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="520"></location>
+      <location filename="src/ui/qml/components/BindingCard.qml" line="253"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="510"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="527"></location>
       <source>Fixed</source>
       <translation>Fija</translation>
     </message>
     <message id="gamehq.settings.input.bindings.primary">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="497"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="504"></location>
       <source>Primary</source>
       <translation>Principal</translation>
     </message>
     <message id="gamehq.settings.input.bindings.secondary">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="514"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="521"></location>
       <source>Secondary</source>
       <translation>Secundaria</translation>
     </message>
     <message id="gamehq.settings.input.bindings.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="371"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="378"></location>
       <source>Assignments</source>
       <translation>Asignaciones</translation>
     </message>
     <message id="gamehq.settings.input.capture.waiting">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="565"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="572"></location>
       <source>Waiting for input</source>
       <translation>Esperando un control</translation>
     </message>
@@ -3589,47 +3604,47 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Configurar los atajos de control, teclado y mouse sin cambiar el comportamiento de navegación.</translation>
     </message>
     <message id="gamehq.settings.input.devices.controller">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="53"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="60"></location>
       <source>Controller</source>
       <translation>Control</translation>
     </message>
     <message id="gamehq.settings.input.devices.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="35"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="42"></location>
       <source>Choose a device type, then select either assignment slot to capture a new input.</source>
       <translation>Elegir un tipo de dispositivo y después una ranura de asignación para detectar un nuevo control.</translation>
     </message>
     <message id="gamehq.settings.input.devices.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="31"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="38"></location>
       <source>Devices</source>
       <translation>Dispositivos</translation>
     </message>
     <message id="gamehq.settings.input.devices.keyboard">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="55"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="62"></location>
       <source>Keyboard</source>
       <translation>Teclado</translation>
     </message>
     <message id="gamehq.settings.input.devices.keyboard_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="51"></location>
       <source>Focused shortcuts and global key combinations</source>
       <translation>Atajos activos cuando la aplicación tiene el foco y combinaciones de teclas globales</translation>
     </message>
     <message id="gamehq.settings.input.devices.mouse">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="57"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="64"></location>
       <source>Mouse</source>
       <translation>Mouse</translation>
     </message>
     <message id="gamehq.settings.input.devices.mouse_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="47"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="54"></location>
       <source>Middle, Back, and Forward mouse buttons</source>
       <translation>Botones central, Back y Forward del mouse</translation>
     </message>
     <message id="gamehq.settings.input.devices.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="33"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="40"></location>
       <source>Input devices</source>
       <translation>Dispositivos de entrada</translation>
     </message>
     <message id="gamehq.settings.input.devices.type">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="38"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="45"></location>
       <source>Device type</source>
       <translation>Tipo de dispositivo</translation>
     </message>
@@ -3679,387 +3694,388 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Duración de los gestos</translation>
     </message>
     <message id="gamehq.settings.input.hidden.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="126"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="133"></location>
       <source>Attention</source>
       <translation>Atención</translation>
     </message>
     <message id="gamehq.settings.input.hidden.fix">
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="94"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="142"></location>
       <source>Fix automatically</source>
       <translation>Corregir automáticamente</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="179"></location>
+      <location filename="src/ui/qml/Main.qml" line="186"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="128"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>
       <translation>Control oculto</translation>
     </message>
     <message id="gamehq.settings.input.modern.auto">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="729"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="736"></location>
       <source>Auto</source>
       <translation>Automático</translation>
     </message>
     <message id="gamehq.settings.input.modern.device_layout_changed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="740"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="747"></location>
       <source>%1 button layout changed</source>
       <translation>Ha cambiado la distribución de botones de %1</translation>
     </message>
     <message id="gamehq.settings.input.modern.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="712"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="719"></location>
       <source>Modern controllers</source>
       <translation>Controles modernos</translation>
     </message>
     <message id="gamehq.settings.input.modern.guide.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="790"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="797"></location>
       <source>Learn about View and true Share buttons, probe results, reconnects, gestures, and combinations.</source>
       <translation>Consultar información sobre View y los botones Share reales, los resultados de pruebas, las reconexiones, los gestos y las combinaciones.</translation>
     </message>
     <message id="gamehq.settings.input.modern.guide.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="788"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="795"></location>
       <source>Controller compatibility guide</source>
       <translation>Guía de compatibilidad de controles</translation>
     </message>
     <message id="gamehq.settings.input.modern.layout_warning">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="717"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="724"></location>
       <source>A controller layout changed. Review its extra-button assignments before using them.</source>
       <translation>Ha cambiado la distribución de un control. Revisa sus asignaciones de botones adicionales antes de usarlas.</translation>
     </message>
     <message id="gamehq.settings.input.modern.legacy_fallback">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="763"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="770"></location>
       <source>Legacy fallback</source>
       <translation>Modo alternativo heredado</translation>
     </message>
     <message id="gamehq.settings.input.modern.off">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="731"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="738"></location>
       <source>Off</source>
       <translation>Desactivado</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.copy">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="780"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="787"></location>
       <source>Copy report</source>
       <translation>Copiar informe</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="777"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="784"></location>
       <source>Copies anonymous identity, providers, Share/Guide availability, extra buttons, and layout state—never serials or full device paths.</source>
       <translation>Copia la identidad anónima, los proveedores, la disponibilidad de Share/Guide, los botones adicionales y el estado de la distribución; nunca copia números de serie ni rutas completas de dispositivos.</translation>
     </message>
     <message id="gamehq.settings.input.modern.report.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="775"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="782"></location>
       <source>Compatibility report</source>
       <translation>Informe de compatibilidad</translation>
     </message>
     <message id="gamehq.settings.input.modern.review_buttons">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="744"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="751"></location>
       <source>Review buttons</source>
       <translation>Revisar botones</translation>
     </message>
     <message id="gamehq.settings.input.modern.runtime">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="757"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="764"></location>
       <source>GameInput runtime</source>
       <translation>Entorno de ejecución de GameInput</translation>
     </message>
     <message id="gamehq.settings.input.modern.support.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="724"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="731"></location>
       <source>Auto uses the bundled GameInput runtime with a safe legacy fallback; Off disables GameInput.</source>
       <translation>Automático usa el entorno de ejecución de GameInput incluido, con un modo alternativo seguro al sistema heredado; Desactivado deshabilita GameInput.</translation>
     </message>
     <message id="gamehq.settings.input.modern.support.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="722"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="729"></location>
       <source>Modern controller support</source>
       <translation>Compatibilidad con controles modernos</translation>
     </message>
     <message id="gamehq.settings.input.modern.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="714"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="721"></location>
       <source>GameInput support</source>
       <translation>Compatibilidad con GameInput</translation>
     </message>
     <message id="gamehq.settings.input.modern.use_current_layout">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="750"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="757"></location>
       <source>Use current layout</source>
       <translation>Usar la distribución actual</translation>
     </message>
     <message id="gamehq.settings.input.profile.all_controllers">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="79"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="87"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="86"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="94"></location>
       <source>All controllers</source>
       <translation>Todos los controles</translation>
     </message>
     <message id="gamehq.settings.input.profile.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="65"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="72"></location>
       <source>Controller profile</source>
       <translation>Perfil del control</translation>
     </message>
     <message id="gamehq.settings.input.profile.shared_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="72"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="79"></location>
       <source>Position-based assignments work across PlayStation, Xbox, Nintendo, and generic pads.</source>
       <translation>Las asignaciones por posición funcionan con controles PlayStation, Xbox, Nintendo y genéricos.</translation>
     </message>
     <message id="gamehq.settings.input.profile.specific_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="69"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="76"></location>
       <source>Changes apply only to %1.</source>
       <translation>Los cambios solo se aplican a %1.</translation>
     </message>
     <message id="gamehq.settings.input.profile.this_controller">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="83"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="90"></location>
       <source>This controller</source>
       <translation>Este control</translation>
     </message>
     <message id="gamehq.settings.input.relation.compatibility">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="161"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="168"></location>
       <source>Compatibility</source>
       <translation>Compatibilidad</translation>
     </message>
     <message id="gamehq.settings.input.relation.compatibility_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="186"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="193"></location>
       <source>Assignment conversion required</source>
       <translation>Hay que convertir la asignación</translation>
     </message>
     <message id="gamehq.settings.input.relation.context">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="158"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="165"></location>
       <source>Context</source>
       <translation>Contexto</translation>
     </message>
     <message id="gamehq.settings.input.relation.context_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="190"></location>
       <source>This button changes meaning</source>
       <translation>Este botón cambia de función</translation>
     </message>
     <message id="gamehq.settings.input.relation.duplicate">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="180"></location>
       <source>Duplicate</source>
       <translation>Duplicada</translation>
     </message>
     <message id="gamehq.settings.input.relation.duplicate_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="198"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="205"></location>
       <source>Already assigned</source>
       <translation>Ya asignada</translation>
     </message>
     <message id="gamehq.settings.input.relation.in_use">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="167"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="174"></location>
       <source>In use</source>
       <translation>En uso</translation>
     </message>
     <message id="gamehq.settings.input.relation.in_use_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="192"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="199"></location>
       <source>Shortcut already taken</source>
       <translation>Atajo ya asignado</translation>
     </message>
     <message id="gamehq.settings.input.relation.not_available">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="98"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="171"></location>
       <source>Not available</source>
       <translation>No está disponible</translation>
     </message>
     <message id="gamehq.settings.input.relation.not_reported_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="189"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="196"></location>
       <source>Button not reported</source>
       <translation>Botón no detectado</translation>
     </message>
     <message id="gamehq.settings.input.relation.not_saved">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="177"></location>
       <source>Not saved</source>
       <translation>No se ha guardado</translation>
     </message>
     <message id="gamehq.settings.input.relation.not_saved_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="195"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="202"></location>
       <source>Could not save this binding</source>
       <translation>No se pudo guardar esta asignación</translation>
     </message>
     <message id="gamehq.settings.input.relation.shared_button">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="183"></location>
       <source>Shared button</source>
       <translation>Botón compartido</translation>
     </message>
     <message id="gamehq.settings.input.relation.shared_button_title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="201"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="208"></location>
       <source>One button, several gestures</source>
       <translation>Un botón, varios gestos</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="526"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="572"></location>
       <source>All controller, keyboard, and mouse overrides return to their built-in defaults.</source>
       <translation>Todas las personalizaciones de control, teclado y mouse vuelven a sus valores integrados.</translation>
     </message>
     <message id="gamehq.settings.input.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="524"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="570"></location>
       <source>Restore all input bindings?</source>
       <translation>¿Restablecer todas las asignaciones de controles?</translation>
     </message>
     <message id="gamehq.settings.input.restore_displayed.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="822"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="829"></location>
       <source>Only the currently displayed device/profile overrides will be removed.</source>
       <translation>Solo se eliminarán las personalizaciones del dispositivo o perfil mostrado actualmente.</translation>
     </message>
     <message id="gamehq.settings.input.restore_displayed.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="820"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="827"></location>
       <source>Restore displayed bindings?</source>
       <translation>¿Restablecer las asignaciones mostradas?</translation>
     </message>
     <message id="gamehq.settings.input.steam.capture.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="665"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="672"></location>
       <source>If Steam Input is on for this game, remove the Steam binding on this button in the game's controller layout.</source>
       <translation>Si Steam Input está activado para este juego, quita la asignación de Steam de este botón en la configuración del control del juego.</translation>
     </message>
     <message id="gamehq.settings.input.steam.capture.open">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="668"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="675"></location>
       <source>Open Steam controller layout</source>
       <translation>Abrir configuración del control en Steam</translation>
     </message>
     <message id="gamehq.settings.input.steam.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="629"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="636"></location>
       <source>Steam Input may also send a GameHQ controller shortcut to a Steam game, so one press can trigger both. GameHQ never changes Steam settings.</source>
       <translation>Steam Input también puede enviar un atajo de control de GameHQ a un juego de Steam, así que una sola pulsación puede activar ambos. GameHQ nunca cambia la configuración de Steam.</translation>
     </message>
     <message id="gamehq.settings.input.steam.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="625"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="632"></location>
       <source>Steam</source>
       <translation>Steam</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="642"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="649"></location>
       <source>Current game</source>
       <translation>Juego actual</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.none">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="647"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="654"></location>
       <source>No Steam game is in session.</source>
       <translation>No hay ningún juego de Steam en curso.</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.pending">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="655"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="662"></location>
       <source>%1: Steam Input may also send this GameHQ shortcut to the game.</source>
       <translation>%1: Steam Input también puede enviar este atajo de GameHQ al juego.</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.reviewed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="658"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="665"></location>
       <source>%1: reviewed. This help returns if these shortcuts change.</source>
       <translation>%1: revisado. Esta ayuda volverá si cambian estos atajos.</translation>
     </message>
     <message id="gamehq.settings.input.steam.game.unbound">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="651"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="658"></location>
       <source>%1: no GameHQ shortcut uses Create / Share or PS.</source>
       <translation>%1: ningún atajo de GameHQ usa Create / Share ni PS.</translation>
     </message>
     <message id="gamehq.settings.input.steam.guide.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="677"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="684"></location>
       <source>Steam sets this button for all games. In Steam's controller settings, review the Guide Button Chord Layout.</source>
       <translation>Steam define este botón para todos los juegos. En la configuración de controles de Steam, revisa el "Guide Button Chord Layout".</translation>
     </message>
     <message id="gamehq.settings.input.steam.guide.open">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="680"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="687"></location>
       <source>Open Steam controller settings</source>
       <translation>Abrir configuración de controles de Steam</translation>
     </message>
     <message id="gamehq.settings.input.steam.help.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="636"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="643"></location>
       <source>Explain when a Create / Share or PS shortcut may also reach the game through Steam Input.</source>
       <translation>Explica cuándo un atajo en Create / Share o PS también puede llegar al juego a través de Steam Input.</translation>
     </message>
     <message id="gamehq.settings.input.steam.help.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="634"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="641"></location>
       <source>Steam Input conflict help</source>
       <translation>Ayuda con conflictos de Steam Input</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="691"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="698"></location>
       <source>Mark this game as reviewed, or hide this help for it.</source>
       <translation>Marca este juego como revisado u oculta esta ayuda para él.</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.done">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="696"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="703"></location>
       <source>I've reviewed it</source>
       <translation>Ya lo revisé</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.hide">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="702"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="709"></location>
       <source>Don't show for this game</source>
       <translation>No mostrar para este juego</translation>
     </message>
     <message id="gamehq.settings.input.steam.review.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="689"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="696"></location>
       <source>Reviewed in Steam?</source>
       <translation>¿Ya lo revisaste en Steam?</translation>
     </message>
     <message id="gamehq.settings.input.steam.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="627"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="634"></location>
       <source>Steam Input</source>
       <translation>Steam Input</translation>
     </message>
     <message id="gamehq.settings.input.test.adopt_bindings">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="261"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="268"></location>
       <source>Adopt per-slot bindings</source>
       <translation>Adoptar asignaciones por ranura</translation>
     </message>
     <message id="gamehq.settings.input.test.adopt_bindings_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="263"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="270"></location>
       <source>Copy bindings saved for any controller in this slot to this specific controller. The originals are kept.</source>
       <translation>Copiar a este control concreto las asignaciones guardadas para cualquier control en esta ranura. Se conservarán las originales.</translation>
     </message>
     <message id="gamehq.settings.input.test.copy_to_controller">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="266"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="273"></location>
       <source>Copy to this controller</source>
       <translation>Copiar a este control</translation>
     </message>
     <message id="gamehq.settings.input.test.eyebrow">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="225"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="232"></location>
       <source>Profile</source>
       <translation>Perfil</translation>
     </message>
     <message id="gamehq.settings.input.test.identify_button">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="273"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="280"></location>
       <source>Identify a controller button</source>
       <translation>Identificar un botón del control</translation>
     </message>
     <message id="gamehq.settings.input.test.last_input">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="231"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="238"></location>
       <source>Last input</source>
       <translation>Último control</translation>
     </message>
     <message id="gamehq.settings.input.test.probe_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="277"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="284"></location>
       <source>Records the next 3 seconds of raw button changes — including buttons GameHQ does not recognize — into the diagnostics you can copy from Advanced.</source>
       <translation>Registra en el diagnóstico los siguientes 3 segundos de cambios de estado sin procesar de los botones, incluidos los que GameHQ no reconoce. Puedes copiarlo desde Avanzado.</translation>
     </message>
     <message id="gamehq.settings.input.test.restore_displayed">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="242"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="249"></location>
       <source>Restore displayed bindings</source>
       <translation>Restablecer las asignaciones mostradas</translation>
     </message>
     <message id="gamehq.settings.input.test.restore_shared_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="249"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="256"></location>
       <source>Remove overrides for the selected device type and shared profile.</source>
       <translation>Eliminar las personalizaciones del tipo de dispositivo seleccionado y del perfil compartido.</translation>
     </message>
     <message id="gamehq.settings.input.test.restore_specific_description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="246"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="253"></location>
       <source>Remove overrides for this controller only.</source>
       <translation>Eliminar las personalizaciones solo de este control.</translation>
     </message>
     <message id="gamehq.settings.input.test.start_probe">
-      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="462"></location>
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="280"></location>
+      <location filename="src/ui/qml/components/BindingAssignmentDialog.qml" line="468"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="287"></location>
       <source>Start 3-second probe</source>
       <translation>Iniciar prueba de 3 segundos</translation>
     </message>
     <message id="gamehq.settings.input.test.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="227"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="234"></location>
       <source>Test and restore</source>
       <translation>Probar y restablecer</translation>
     </message>
     <message id="gamehq.settings.input.view_fallback.description">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="102"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="109"></location>
       <source>Applies only to %1. Turn off to keep Back/View for the game; dedicated Share buttons are unchanged.</source>
       <translation>Solo se aplica a %1. Desactívalo para reservar Back/View para el juego; los botones Share dedicados no cambian.</translation>
     </message>
     <message id="gamehq.settings.input.view_fallback.label">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="100"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="107"></location>
       <source>Use Back/View as Share</source>
       <translation>Usar Back/View como Share</translation>
     </message>
     <message id="gamehq.settings.input.view_fallback.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="97"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="104"></location>
       <source>Back/View capture fallback</source>
       <translation>Captura alternativa con Back/View</translation>
     </message>
@@ -4074,6 +4090,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Idioma</translation>
     </message>
     <message id="gamehq.settings.language.label">
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="521"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="30"></location>
       <source>Display language</source>
       <translation>Idioma mostrado</translation>
@@ -4084,7 +4101,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Los cambios se aplican de inmediato en todo GameHQ.</translation>
     </message>
     <message id="gamehq.settings.language.system">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="579"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="536"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="40"></location>
       <source>System language</source>
       <translation>Idioma del sistema</translation>
@@ -4150,7 +4167,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Limpiar importaciones de carpetas no vigiladas</translation>
     </message>
     <message id="gamehq.settings.library.cleanup.working">
-      <location filename="src/ui/AppController_Settings.cpp" line="48"></location>
+      <location filename="src/ui/AppController_Settings.cpp" line="50"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="79"></location>
       <source>Import cleanup in progress…</source>
       <translation>Limpiando importaciones…</translation>
@@ -4260,6 +4277,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     <message id="gamehq.settings.library.storage.replay_clips">
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="307"></location>
       <source>Replay clips</source>
       <translation>Clips de repetición</translation>
     </message>
@@ -4280,22 +4298,22 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Biblioteca</translation>
     </message>
     <message id="gamehq.settings.portable_import.confirm">
-      <location filename="src/ui/qml/SettingsView.qml" line="491"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="534"></location>
       <source>Import and restart</source>
       <translation>Importar y reiniciar</translation>
     </message>
     <message id="gamehq.settings.portable_import.failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="496"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="539"></location>
       <source>Portable import failed</source>
       <translation>Error al importar el perfil portátil</translation>
     </message>
     <message id="gamehq.settings.portable_import.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="489"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="532"></location>
       <source>Import is available only into a clean installed profile. Portable captures stay where they are, the source is never modified, and GameHQ restarts to complete the import.</source>
       <translation>La importación solo está disponible en un perfil instalado limpio. Las capturas portátiles permanecen donde están, el origen nunca se modifica y GameHQ se reinicia para completar la importación.</translation>
     </message>
     <message id="gamehq.settings.portable_import.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="487"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="530"></location>
       <source>Import this portable profile?</source>
       <translation>¿Importar este perfil portátil?</translation>
     </message>
@@ -4395,12 +4413,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Valores predeterminados integrados</translation>
     </message>
     <message id="gamehq.settings.presets.delete.confirm">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="360"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="367"></location>
       <source>"%1" will be deleted. This cannot be undone.</source>
       <translation>“%1” se eliminará. Esta acción no se puede deshacer.</translation>
     </message>
     <message id="gamehq.settings.presets.delete.in_use">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="357"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="364"></location>
       <source>"%1" is used elsewhere. Pick the preset that takes over its users.</source>
       <translation>“%1” se usa en otros lugares. Elige el preajuste que asuma sus asignaciones.</translation>
     </message>
@@ -4420,7 +4438,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>No hay otro preajuste en este grupo que pueda asumir sus asignaciones. Crea uno primero.</translation>
     </message>
     <message id="gamehq.settings.presets.delete.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="354"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="361"></location>
       <source>Delete preset</source>
       <translation>Eliminar preajuste</translation>
     </message>
@@ -4430,22 +4448,22 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Los preajustes son perfiles de asignaciones reutilizables. Puedes asignar un preajuste a un dispositivo o a un juego.</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="326"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="333"></location>
       <source>Name the copy.</source>
       <translation>Ponle nombre a la copia.</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="324"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="331"></location>
       <source>Duplicate preset</source>
       <translation>Duplicar preajuste</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate_target.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="336"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="343"></location>
       <source>Name the copy that this controller will use.</source>
       <translation>Ponle nombre a la copia que usará este control.</translation>
     </message>
     <message id="gamehq.settings.presets.duplicate_target.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="334"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="341"></location>
       <source>Duplicate for this controller</source>
       <translation>Duplicar para este control</translation>
     </message>
@@ -4526,33 +4544,33 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Termina o cancela la edición actual antes de cambiar de preajuste.</translation>
     </message>
     <message id="gamehq.settings.presets.more.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="296"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="303"></location>
       <source>Choose what to do with "%1".</source>
       <translation>Elige qué hacer con “%1”.</translation>
     </message>
     <message id="gamehq.settings.presets.more.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="294"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="301"></location>
       <source>Preset actions</source>
       <translation>Acciones del preajuste</translation>
     </message>
     <message id="gamehq.settings.presets.name_label">
       <location filename="src/ui/qml/components/MappingPresetNameDialog.qml" line="21"></location>
-      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="109"></location>
+      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="110"></location>
       <source>Name</source>
       <translation>Nombre</translation>
     </message>
     <message id="gamehq.settings.presets.new.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="306"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="313"></location>
       <source>Name the new preset. You can rename it later.</source>
       <translation>Ponle nombre al nuevo preajuste. Podrás cambiarlo más adelante.</translation>
     </message>
     <message id="gamehq.settings.presets.new.suggested">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="309"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="316"></location>
       <source>My mappings</source>
       <translation>Mis asignaciones</translation>
     </message>
     <message id="gamehq.settings.presets.new.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="304"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="311"></location>
       <source>New preset</source>
       <translation>Nuevo preajuste</translation>
     </message>
@@ -4627,12 +4645,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>No se ha podido guardar ese cambio. No se ha modificado nada.</translation>
     </message>
     <message id="gamehq.settings.presets.rename.message">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="317"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="324"></location>
       <source>Enter the new name for this preset.</source>
       <translation>Escribe el nuevo nombre de este preajuste.</translation>
     </message>
     <message id="gamehq.settings.presets.rename.title">
-      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="315"></location>
+      <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="322"></location>
       <source>Rename preset</source>
       <translation>Cambiar nombre del preajuste</translation>
     </message>
@@ -4682,122 +4700,122 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Preajustes de asignaciones</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.cursor.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="55"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="109"></location>
       <source>Include the Windows mouse pointer in replays. A change applies to newly recorded video. Cursors and crosshairs drawn by the game are always kept.</source>
       <translation>Incluir el puntero del mouse de Windows en las repeticiones. El cambio se aplica al video grabado a partir de ese momento. Los cursores y las miras que dibuja el juego siempre se conservan.</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.cursor.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="51"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="105"></location>
       <source>Show mouse cursor</source>
       <translation>Mostrar el cursor del mouse</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="41"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="95"></location>
       <source>Recording changes restart an active buffer so new values apply immediately.</source>
       <translation>Los cambios de grabación reinician un búfer activo para aplicar de inmediato los valores nuevos.</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.enabled.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="46"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="100"></location>
       <source>Record a rolling buffer whenever an eligible game is active.</source>
       <translation>Grabar un búfer continuo siempre que haya un juego compatible activo.</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.enabled.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="98"></location>
       <source>Automatic buffer</source>
       <translation>Búfer automático</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="37"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="91"></location>
       <source>Buffer</source>
       <translation>Búfer</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.length">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="60"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="114"></location>
       <source>Replay length</source>
       <translation>Duración de la repetición</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="39"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="93"></location>
       <source>Automatic recording</source>
       <translation>Grabación automática</translation>
     </message>
     <message id="gamehq.settings.replay.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="9"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="46"></location>
       <source>Manage the rolling buffer used for instant replay clips.</source>
       <translation>Gestionar el búfer continuo utilizado para crear clips de repetición instantánea.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.desktop">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="171"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="225"></location>
       <source>Desktop audio</source>
       <translation>Audio del escritorio</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.desktop_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="206"></location>
       <source>Records everything on the default Windows output, including chat and music apps.</source>
       <translation>Graba todo lo que suena en la salida predeterminada de Windows, incluidas las apps de chat y música.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="165"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="219"></location>
       <source>Game audio</source>
       <translation>Audio del juego</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="155"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="209"></location>
       <source>Records only the current game, whichever output device it plays on.</source>
       <translation>Graba solo el juego actual, sin importar en qué dispositivo de salida suene.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game_unsupported">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="167"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="221"></location>
       <source>Game audio (needs Windows 11)</source>
       <translation>Audio del juego (requiere Windows 11)</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="140"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="194"></location>
       <source>Audio source</source>
       <translation>Fuente de audio</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.off">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="173"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="227"></location>
       <source>Off</source>
       <translation>Desactivado</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.off_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="144"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="198"></location>
       <source>Replay clips are saved without sound.</source>
       <translation>Los clips de repetición se guardan sin sonido.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.unsupported_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="148"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="202"></location>
       <source>Game audio needs Windows 11. Desktop audio records everything on the default Windows output.</source>
       <translation>El audio del juego requiere Windows 11. El audio del escritorio graba todo lo que suena en la salida predeterminada de Windows.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.bitrate">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="116"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="170"></location>
       <source>Video bitrate</source>
       <translation>Tasa de bits de video</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.bitrate_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="118"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="172"></location>
       <source>Higher values improve motion detail but use more storage and encoder bandwidth.</source>
       <translation>Los valores más altos mejoran el detalle del movimiento, pero consumen más almacenamiento y ancho de banda del codificador.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="88"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="142"></location>
       <source>Balance motion detail, resolution, storage use, and encoder load.</source>
       <translation>Equilibrar el detalle del movimiento, la resolución, el uso del almacenamiento y la carga del codificador.</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="84"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="138"></location>
       <source>Encoding</source>
       <translation>Codificación</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.frame_rate">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="145"></location>
       <source>Frame rate</source>
       <translation>Frecuencia de fotogramas</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.resolution">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="104"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="158"></location>
       <source>Resolution</source>
       <translation>Resolución</translation>
     </message>
@@ -4812,94 +4830,97 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation type="vanished">Audio del sistema</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="86"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="140"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="279"></location>
       <source>Recording quality</source>
       <translation>Calidad de grabación</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="197"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="327"></location>
       <source>Saved replays go to %1. Failures always notify you.</source>
       <translation>Las repeticiones guardadas se almacenan en %1. Los errores siempre generan una notificación.</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="193"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="323"></location>
       <source>Feedback</source>
       <translation>Avisos</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.notification">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="205"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="335"></location>
       <source>Clip saved notification</source>
       <translation>Notificación de clip guardado</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.sound">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="200"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="330"></location>
       <source>Clip saved sound</source>
       <translation>Sonido al guardar un clip</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="195"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="325"></location>
       <source>After saving a clip</source>
       <translation>Después de guardar un clip</translation>
     </message>
     <message id="gamehq.settings.replay.status.active_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="28"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="82"></location>
       <source>Recording %1; the temporary ring is written only when you save a replay.</source>
       <translation>Grabando %1; el búfer temporal solo se escribe al guardar una repetición.</translation>
     </message>
     <message id="gamehq.settings.replay.status.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="13"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="50"></location>
       <source>Current status</source>
       <translation>Estado actual</translation>
     </message>
     <message id="gamehq.settings.replay.status.idle">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="23"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="75"></location>
       <source>Idle</source>
       <translation>Inactivo</translation>
     </message>
     <message id="gamehq.settings.replay.status.idle_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="31"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="85"></location>
       <source>Not recording. The buffer arms automatically when an eligible game is active.</source>
       <translation>No se está grabando. El búfer se prepara automáticamente cuando hay un juego compatible activo.</translation>
     </message>
     <message id="gamehq.settings.replay.status.recording">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="20"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="72"></location>
       <source>Recording</source>
       <translation>Grabando</translation>
     </message>
     <message id="gamehq.settings.replay.status.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="15"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="52"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="249"></location>
       <source>Replay buffer</source>
       <translation>Búfer de repetición</translation>
     </message>
     <message id="gamehq.settings.replay.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="7"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="44"></location>
       <source>Replay</source>
       <translation>Repetición</translation>
     </message>
     <message id="gamehq.settings.restore_all.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="509"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="552"></location>
       <source>Window preferences, capture behavior, replay options, notifications, and sound settings return to defaults. Captures and library data are not deleted.</source>
       <translation>Las preferencias de ventana, el comportamiento de captura, las opciones de repetición, las notificaciones y el sonido vuelven a sus valores predeterminados. No se eliminan las capturas ni los datos de la biblioteca.</translation>
     </message>
     <message id="gamehq.settings.restore_all.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="507"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="550"></location>
       <source>Restore all settings?</source>
       <translation>¿Restablecer toda la configuración?</translation>
     </message>
-    <message id="gamehq.settings.save_failed">
-      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
-      <source>Could not save settings</source>
-      <translation>No se pudo guardar la configuración</translation>
-    </message>
     <message id="gamehq.settings.restore_category.message">
-      <location filename="src/ui/qml/SettingsView.qml" line="540"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="586"></location>
       <source>%1 options return to defaults. Captures and library data are not deleted.</source>
       <translation>Las opciones de %1 vuelven a los valores predeterminados. No se borran las capturas y los datos de la biblioteca.</translation>
     </message>
     <message id="gamehq.settings.restore_category.title">
-      <location filename="src/ui/qml/SettingsView.qml" line="538"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="584"></location>
       <source>Restore %1 settings?</source>
       <translation>¿Restablecer la configuración de %1?</translation>
+    </message>
+    <message id="gamehq.settings.save_failed">
+      <location filename="src/app/App_UpdateWiring.cpp" line="80"></location>
+      <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
+      <source>Could not save settings</source>
+      <translation>No se pudo guardar la configuración</translation>
     </message>
     <message id="gamehq.settings.sharing.auth.connected">
       <location filename="src/ui/qml/settings/SharingSettingsPage.qml" line="25"></location>
@@ -5238,17 +5259,17 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Complementos para compartir</translation>
     </message>
     <message id="gamehq.share.close">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="164"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="178"></location>
       <source>Close</source>
       <translation>Cerrar</translation>
     </message>
     <message id="gamehq.share.discord_desktop.not_installed">
-      <location filename="src/share/providers/DiscordDesktopProvider.cpp" line="137"></location>
+      <location filename="src/share/providers/DiscordDesktopProvider.cpp" line="87"></location>
       <source>Discord Desktop isn't installed.</source>
       <translation>Discord Desktop no está instalado.</translation>
     </message>
     <message id="gamehq.share.discord_desktop.privacy">
-      <location filename="src/share/providers/DiscordDesktopProvider.cpp" line="146"></location>
+      <location filename="src/share/providers/DiscordDesktopProvider.cpp" line="96"></location>
       <source>Copies the file and opens Discord so you can paste it. GameHQ never signs in to Discord.</source>
       <translation>Copia el archivo y abre Discord para que lo pegues. GameHQ nunca inicia sesión en Discord.</translation>
     </message>
@@ -5268,52 +5289,52 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Publica en el canal mediante un webhook, no desde tu cuenta de Discord. Todos los miembros del canal pueden verlo.</translation>
     </message>
     <message id="gamehq.share.error.capture_changed">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="210"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="224"></location>
       <source>This capture changed on disk after you opened Share. Open Share again.</source>
       <translation>Esta captura cambió en el disco después de que abriste Compartir. Vuelve a abrir Compartir.</translation>
     </message>
     <message id="gamehq.share.error.capture_missing">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="207"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="221"></location>
       <source>This capture is no longer on disk.</source>
       <translation>Esta captura ya no está en el disco.</translation>
     </message>
     <message id="gamehq.share.error.generic">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="235"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="250"></location>
       <source>This capture could not be shared.</source>
       <translation>No se pudo compartir esta captura.</translation>
     </message>
     <message id="gamehq.share.error.network_error">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="232"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="247"></location>
       <source>GameHQ couldn't reach the service. Check your connection.</source>
       <translation>GameHQ no pudo conectarse al servicio. Revisa tu conexión.</translation>
     </message>
     <message id="gamehq.share.error.not_connected">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="219"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="233"></location>
       <source>Connect this account in Settings first.</source>
       <translation>Primero conecta esta cuenta en Configuración.</translation>
     </message>
     <message id="gamehq.share.error.provider_disabled">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="216"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="230"></location>
       <source>That destination is turned off in Settings &gt; Sharing.</source>
       <translation>Ese destino está desactivado en Configuración &gt; Compartir.</translation>
     </message>
     <message id="gamehq.share.error.rate_limited">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="222"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="236"></location>
       <source>Discord is limiting uploads right now. Wait a moment and try again.</source>
       <translation>Discord está limitando las subidas en este momento. Espera un momento e inténtalo de nuevo.</translation>
     </message>
     <message id="gamehq.share.error.sharing_disabled">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="213"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="227"></location>
       <source>Sharing is turned off. Turn it on in Settings &gt; Sharing.</source>
       <translation>La función Compartir está desactivada. Actívala en Configuración &gt; Compartir.</translation>
     </message>
     <message id="gamehq.share.error.too_large">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="225"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="239"></location>
       <source>This capture is too large for that channel.</source>
       <translation>Esta captura es demasiado grande para ese canal.</translation>
     </message>
     <message id="gamehq.share.error.webhook_revoked">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="229"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="243"></location>
       <source>That channel's webhook no longer works. Remove it in Settings and add it again.</source>
       <translation>El webhook de ese canal ya no funciona. Elimínalo en Configuración y vuelve a agregarlo.</translation>
     </message>
@@ -5328,47 +5349,47 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Complemento de otro programa en esta PC. Recibe la captura que elijas compartir.</translation>
     </message>
     <message id="gamehq.share.loading">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="134"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="136"></location>
       <source>Loading…</source>
       <translation>Cargando…</translation>
     </message>
     <message id="gamehq.share.no_destinations">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="119"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="120"></location>
       <source>No share destinations are available yet.</source>
       <translation>Todavía no hay destinos para compartir.</translation>
     </message>
     <message id="gamehq.share.no_targets">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="137"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="139"></location>
       <source>No recipients found.</source>
       <translation>No se encontraron destinatarios.</translation>
     </message>
     <message id="gamehq.share.outcome.cancelled">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="195"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="209"></location>
       <source>Sharing cancelled. Nothing was sent.</source>
       <translation>Se canceló la acción de compartir. No se envió nada.</translation>
     </message>
     <message id="gamehq.share.outcome.copied">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="192"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="206"></location>
       <source>Copied. Paste it wherever you want to share it.</source>
       <translation>Copiada. Pégala donde quieras compartirla.</translation>
     </message>
     <message id="gamehq.share.outcome.handed_off">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="189"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="203"></location>
       <source>Opened in %1. Finish sending there.</source>
       <translation>Se abrió en %1. Termina el envío allí.</translation>
     </message>
     <message id="gamehq.share.outcome.handed_off_paste">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="187"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="201"></location>
       <source>Copied and opened %1. Paste it into a chat to send it.</source>
       <translation>Se copió y se abrió %1. Pégala en un chat para enviarla.</translation>
     </message>
     <message id="gamehq.share.outcome.sent">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="183"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="197"></location>
       <source>Sent.</source>
       <translation>Enviada.</translation>
     </message>
     <message id="gamehq.share.outcome.unconfirmed">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="198"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="212"></location>
       <source>GameHQ couldn't confirm whether it was sent. Check before sharing again.</source>
       <translation>GameHQ no pudo confirmar si se envió. Revísalo antes de volver a compartir.</translation>
     </message>
@@ -5378,17 +5399,17 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Copiar al portapapeles</translation>
     </message>
     <message id="gamehq.share.resend_confirm">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="150"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="164"></location>
       <source>Share again</source>
       <translation>Compartir de nuevo</translation>
     </message>
     <message id="gamehq.share.resend_question">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="147"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="161"></location>
       <source>You already shared this capture here. Share it again?</source>
       <translation>Ya compartiste esta captura aquí. ¿Quieres compartirla de nuevo?</translation>
     </message>
     <message id="gamehq.share.sending">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="243"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="258"></location>
       <source>Sharing…</source>
       <translation>Compartiendo…</translation>
     </message>
@@ -5433,17 +5454,17 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Dejar de fijar</translation>
     </message>
     <message id="gamehq.share.settings.webhook_label">
-      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="132"></location>
+      <location filename="src/ui/qml/components/ShareDestinationsSection.qml" line="135"></location>
       <source>Webhook link</source>
       <translation>Enlace del webhook</translation>
     </message>
     <message id="gamehq.share.telegram_desktop.not_installed">
-      <location filename="src/share/providers/TelegramDesktopProvider.cpp" line="125"></location>
+      <location filename="src/share/providers/TelegramDesktopProvider.cpp" line="80"></location>
       <source>Telegram Desktop isn't installed.</source>
       <translation>Telegram Desktop no está instalado.</translation>
     </message>
     <message id="gamehq.share.telegram_desktop.privacy">
-      <location filename="src/share/providers/TelegramDesktopProvider.cpp" line="134"></location>
+      <location filename="src/share/providers/TelegramDesktopProvider.cpp" line="89"></location>
       <source>Opens Telegram to choose the chat. GameHQ never signs in to Telegram.</source>
       <translation>Abre Telegram para elegir el chat. GameHQ nunca inicia sesión en Telegram.</translation>
     </message>
@@ -5468,7 +5489,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Inicia sesión en tu cuenta de Telegram dentro de GameHQ. GameHQ solo envía la captura que elijas y nunca muestra tus chats ni mensajes.</translation>
     </message>
     <message id="gamehq.share.title">
-      <location filename="src/ui/qml/components/ShareDialog.qml" line="347"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="377"></location>
       <source>Share</source>
       <translation>Compartir</translation>
     </message>
@@ -5595,11 +5616,14 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.tray.status.capture.paused">
       <location filename="src/tray/TrayStatus.cpp" line="202"></location>
+      <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="70"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="63"></location>
       <source>Paused</source>
       <translation>En pausa</translation>
     </message>
     <message id="gamehq.tray.status.capture.ready">
       <location filename="src/tray/TrayStatus.cpp" line="207"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="69"></location>
       <source>Ready</source>
       <translation>Listo</translation>
     </message>
@@ -5610,6 +5634,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.tray.status.capture.starting">
       <location filename="src/tray/TrayStatus.cpp" line="212"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="66"></location>
       <source>Starting</source>
       <translation>Iniciando</translation>
     </message>
@@ -5773,7 +5798,8 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.update.check_again">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="379"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1167"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1169"></location>
+      <location filename="src/ui/qml/components/ShareDialog.qml" line="153"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="209"></location>
       <source>Check again</source>
       <translation>Volver a comprobar</translation>
@@ -5867,7 +5893,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     <message id="gamehq.update.install_and_restart">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="362"></location>
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="368"></location>
-      <location filename="src/ui/qml/components/UpdateBanner.qml" line="171"></location>
+      <location filename="src/ui/qml/components/UpdateBanner.qml" line="179"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="205"></location>
       <source>Install and restart</source>
       <translation>Instalar y reiniciar</translation>
@@ -5899,12 +5925,12 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Última comprobación: %1</translation>
     </message>
     <message id="gamehq.update.last_checked_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="699"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="701"></location>
       <source>%1  %2</source>
       <translation>%1  %2</translation>
     </message>
     <message id="gamehq.update.new_version_available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="728"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="730"></location>
       <source>New version available</source>
       <translation>Nueva versión disponible</translation>
     </message>
@@ -5961,7 +5987,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Publicado el %1</translation>
     </message>
     <message id="gamehq.update.remind_later">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1018"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1020"></location>
       <source>Remind me later</source>
       <translation>Recordármelo más tarde</translation>
     </message>
@@ -5978,7 +6004,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Reintentar descarga</translation>
     </message>
     <message id="gamehq.update.see_whats_new">
-      <location filename="src/ui/qml/components/UpdateBanner.qml" line="184"></location>
+      <location filename="src/ui/qml/components/UpdateBanner.qml" line="192"></location>
       <source>See what's new</source>
       <translation>Ver qué hay de nuevo</translation>
     </message>
@@ -5993,7 +6019,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>SHA-256 detecta daños en los datos, pero no una cuenta de GitHub comprometida.</translation>
     </message>
     <message id="gamehq.update.skip_this_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1032"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1034"></location>
       <source>Skip this version</source>
       <translation>Omitir esta versión</translation>
     </message>
@@ -6021,7 +6047,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.update.status.update_available">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="297"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="211"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="183"></location>
       <source>Update available</source>
       <translation>Actualización disponible</translation>
     </message>
@@ -6057,7 +6083,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>GameHQ %1 está disponible.</translation>
     </message>
     <message id="gamehq.update.versions">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1068"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1070"></location>
       <source>VERSIONS</source>
       <translation>VERSIONES</translation>
     </message>
@@ -6067,7 +6093,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Ver notas de la versión</translation>
     </message>
     <message id="gamehq.update.view_update">
-      <location filename="src/ui/qml/components/UpdateBanner.qml" line="187"></location>
+      <location filename="src/ui/qml/components/UpdateBanner.qml" line="195"></location>
       <source>View update</source>
       <translation>Ver actualización</translation>
     </message>

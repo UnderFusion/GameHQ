@@ -66,6 +66,17 @@ offscreen mode. In addition to the targets above, build
 `tst_capturedatabaserepair` and `tst_processidentity`. Use
 `--profile concurrency --output-dir out-evidence/concurrency-receipt`.
 
+The `release` profile decides whether a commit may be published. It runs the
+headless suites plus the application-mutex, download, preflight, install,
+capture wiring and release notes tests. Also build `tst_applicationmutex`,
+`tst_updatedownloader`, `tst_updatepreflight`, `tst_updateinstaller`,
+`tst_capturewiring` and `tst_releasenotes`. Run it on a machine with a
+hardware encoder and with GameHQ closed. Any skipped case in a test listed in
+`RELEASE_REQUIRED` (`tools/testing/run_regression.py`) ends the run with status
+`critical_skips` and a nonzero exit; the console and the receipt's
+`criticalSkips` name each test and its reason. `validate-release.ps1
+-ManifestMode production` applies the same no-skip rule to the candidate build.
+
 ## What the receipts prove
 
 | Run type | Evidence |
@@ -91,7 +102,8 @@ entries and expose native skips that a passing CTest exit cannot show.
 A native failure stays nonzero. A CTest timeout is identified separately.
 Missing, mismatched, invalid or incomplete reports cannot produce a passing
 receipt. Explicit skips produce `passed_with_skips` when the remaining
-execution succeeds. A cancelled job may retain a `running` receipt and a
+execution succeeds, except that the `release` profile fails when a required
+test skipped anything. A cancelled job may retain a `running` receipt and a
 partial log. Its planned entries without a result were unverified.
 
 ## Full updater lifecycle

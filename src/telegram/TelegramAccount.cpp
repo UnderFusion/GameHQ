@@ -27,13 +27,16 @@ Account::Account(Config config, QObject* parent)
 {
     m_idle.setSingleShot(true);
     connect(&m_idle, &QTimer::timeout, this, [this] {
-        // Nobody used the account for a while: stop the client (and with it any
-        // background traffic). The session on disk stays; the next use resumes it.
-        if (m_state == State::Connected && !m_closing) {
+        // Nobody used the account for a while, or a sign-in was left unfinished:
+        // stop the client (and with it any background traffic). The session on
+        // disk stays; the next use resumes it.
+        if (m_transport && !m_closing) {
             qInfo() << "Telegram: closing idle client";
             closeClient();
         }
     });
+    m_closeGrace.setSingleShot(true);
+    connect(&m_closeGrace, &QTimer::timeout, this, &Account::finishClose);
 }
 
 Account::~Account()
@@ -169,12 +172,15 @@ bool Account::connectAccount()
 {
     if (m_state != State::Disconnected && m_state != State::Error)
         return m_state == State::Connected;
+    // A failed client may still be running or closing: retire it first, so
+    // nothing it still reports reaches the new one.
+    if (m_transport)
+        releaseClient();
     if (!hasCredentials()) {
         fail(QStringLiteral("no_credentials"));
         return false;
     }
     setState(State::Starting);
-    m_closing = false;
     if (!startClient())
         return false;
     touch();
@@ -221,6 +227,7 @@ void Account::submitPhone(const QString& phoneNumber)
 {
     if (m_state != State::WaitPhone || !m_transport)
         return;
+    touch();
     m_lastAuthStep = QStringLiteral("phone");
     QJsonObject o{ { QStringLiteral("@type"), QStringLiteral("setAuthenticationPhoneNumber") },
                    { QStringLiteral("phone_number"), phoneNumber.trimmed() } };
@@ -234,6 +241,7 @@ void Account::submitCode(const QString& code)
 {
     if (m_state != State::WaitCode || !m_transport)
         return;
+    touch();
     m_lastAuthStep = QStringLiteral("code");
     QJsonObject o{ { QStringLiteral("@type"), QStringLiteral("checkAuthenticationCode") },
                    { QStringLiteral("code"), code.trimmed() } };
@@ -247,6 +255,7 @@ void Account::submitPassword(const QString& password)
 {
     if (m_state != State::WaitPassword || !m_transport)
         return;
+    touch();
     m_lastAuthStep = QStringLiteral("password");
     QJsonObject o{ { QStringLiteral("@type"), QStringLiteral("checkAuthenticationPassword") },
                    { QStringLiteral("password"), password } };
@@ -278,10 +287,7 @@ void Account::disconnectAndRemoveSession(bool forgetToo)
         setState(State::LoggingOut);
         m_closing = true;
         m_transport->send(QJsonObject{ { QStringLiteral("@type"), QStringLiteral("logOut") } });
-        QTimer::singleShot(kLogoutGraceMs, this, [this] {
-            if (m_transport)
-                finishClose();
-        });
+        m_closeGrace.start(kLogoutGraceMs);
         return;
     }
     closeClient();
@@ -298,16 +304,15 @@ void Account::closeClient()
     m_closing = true;
     m_idle.stop();
     m_transport->send(QJsonObject{ { QStringLiteral("@type"), QStringLiteral("close") } });
-    QTimer::singleShot(kCloseGraceMs, this, [this] {
-        if (m_transport)
-            finishClose();
-    });
+    m_closeGrace.start(kCloseGraceMs);
 }
 
-void Account::finishClose()
+void Account::releaseClient()
 {
     m_idle.stop();
+    m_closeGrace.stop();
     if (m_transport) {
+        m_transport->disconnect(this);
         m_transport->stop();
         m_transport.release()->deleteLater();
     }
@@ -322,6 +327,11 @@ void Account::finishClose()
     }
     m_removeAfterClose = false;
     m_forgetAfterClose = false;
+}
+
+void Account::finishClose()
+{
+    releaseClient();
     const bool wasError = m_state == State::Error;
     if (!wasError)
         setState(State::Disconnected);
@@ -331,7 +341,7 @@ void Account::finishClose()
 
 void Account::touch()
 {
-    if (m_state == State::Connected && m_cfg.idleCloseMs > 0)
+    if (m_transport && !m_closing && m_cfg.idleCloseMs > 0)
         m_idle.start(m_cfg.idleCloseMs);
 }
 
@@ -380,6 +390,7 @@ void Account::onReceived(const QJsonObject& object)
 void Account::onAuthorizationState(const QJsonObject& state)
 {
     const QString type = state.value(QLatin1String("@type")).toString();
+    touch();
     if (type == QLatin1String("authorizationStateWaitTdlibParameters")) {
         sendParameters();
     } else if (type == QLatin1String("authorizationStateWaitPhoneNumber")) {
@@ -399,7 +410,6 @@ void Account::onAuthorizationState(const QJsonObject& state)
                                QJsonObject{ { QStringLiteral("@type"), QStringLiteral("optionValueBoolean") },
                                             { QStringLiteral("value"), false } } } },
                 nullptr);
-        touch();
     } else if (type == QLatin1String("authorizationStateLoggingOut")) {
         m_closing = true;
         setState(State::LoggingOut);

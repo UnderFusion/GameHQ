@@ -31,9 +31,15 @@ Item {
     // alone instead and re-sources it when playback is focused.
     property bool stopOnEmptySource: false
 
+    // The box stills are decoded to fit, in pixels; by default the full image,
+    // which a zoomed view needs. A 4K still takes about 33 MB decoded.
+    property size decodeSize: Qt.size(-1, -1)
+
     // The already-decoded still on screen. Writable so a caller can commit a
     // capture eagerly (Lightbox.openAt) or drop it on close.
     property url committedUrl: ""
+    // The box `committedUrl` was decoded for.
+    property size _committedSize: Qt.size(-1, -1)
 
     // True once the current clip source has advanced past its first frame.
     property bool _videoStarted: false
@@ -53,14 +59,39 @@ Item {
     signal playbackStarted()
     signal playbackEnded()
 
+    // Paints `url` as decoded for `size` at once: from the image cache when
+    // some view already shows it like that, otherwise decoded here and now.
+    function commitNow(url, size) {
+        // Emptied in between, so the outgoing still is not decoded once more
+        // just to change its size.
+        if (root._committedSize != size)
+            root.committedUrl = ""
+        root._committedSize = size
+        root.committedUrl = url
+    }
+    // Promotes what the loader holds, if it is done.
+    function commitLoaded() {
+        if (loader.status !== Image.Ready || loader.source.toString() === "")
+            return
+        root.commitNow(loader.source, root.decodeSize)
+        root.committed(loader.source)
+    }
+
     Image {
         id: still
-        anchors.fill: parent
+        // Fitted by its own size: with PreserveAspectFit, sourceSize would be
+        // the least to decode rather than the most, and small stills would be
+        // enlarged to it. The loader must decode alike to share the cache.
+        readonly property real fit: implicitWidth > 0 && implicitHeight > 0
+            ? Math.min(root.width / implicitWidth, root.height / implicitHeight) : 0
+        anchors.centerIn: parent
+        width: implicitWidth * fit
+        height: implicitHeight * fit
         // Stays up under a starting clip until the player has produced its
         // first frame; hiding it earlier flashed an empty stage on play.
         visible: root.stillVisible || (root.videoVisible && !root._videoStarted)
         source: root.committedUrl
-        fillMode: Image.PreserveAspectFit
+        sourceSize: root._committedSize
         cache: true
     }
 
@@ -69,6 +100,7 @@ Item {
         anchors.fill: parent
         visible: false
         source: root.targetUrl
+        sourceSize: root.decodeSize
         asynchronous: true
         cache: true
         // An empty targetUrl means there is genuinely nothing to paint, so the
@@ -81,12 +113,9 @@ Item {
                 root.cleared()
             }
         }
-        onStatusChanged: {
-            if (status === Image.Ready && source.toString() !== "") {
-                root.committedUrl = source
-                root.committed(source)
-            }
-        }
+        onStatusChanged: root.commitLoaded()
+        // An image that is in the cache at the new size never leaves Ready.
+        onSourceSizeChanged: Qt.callLater(root.commitLoaded)
     }
 
     // QML Image can't decode video — clips play through the player rather than

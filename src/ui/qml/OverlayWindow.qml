@@ -73,9 +73,18 @@ Window {
             content.stopVideoFocus()
             content.collapseAutoSidebar()
             content.sidebarPointerHold = false
-        } else if (!content.restoreSelection()) {
-            content.selectDefaultSection()
+        } else {
+            if (!content.restoreSelection())
+                content.selectDefaultSection()
+            previewStage.showThumbnail()
         }
+    }
+
+    // Alt+F4 or any other native close takes the same route as Circle, so the
+    // controller goes back to the game and nothing keeps playing.
+    onClosing: function(close) {
+        close.accepted = false
+        overlay.hide()
     }
 
     // Tracks which input source was used last so the footer, strip and
@@ -356,7 +365,7 @@ Window {
         focus: true
 
         property bool menuOpen: false
-        property int sidebarIndex: 0
+        property alias sidebarIndex: sidebarRows.index
         property int menuIndex: 0
         property bool videoFocused: false   // X (Cross) enters clip-player mode in the big preview
         // A non-repeat key is down; see overlayWindow.notePadInput().
@@ -370,8 +379,13 @@ Window {
             && !deleteDialog.visible
             && (content.videoFocused || (viewer.open && viewer.currentIsVideo))
         onPlaybackActiveChanged: input.setPlaybackActive(content.playbackActive)
-        property var categories: SidebarCategories.categories(app.currentGameAvailable)
-        function totalSidebarCount() { return content.categories.length + app.games.length }
+        readonly property alias categories: sidebarRows.categories
+        SidebarRows {
+            id: sidebarRows
+            // The highlight always names the filter the strip shows. A hidden
+            // overlay picks its section when it opens.
+            onRowLost: if (overlayWindow.visible) content.selectDefaultSection()
+        }
 
         // Sidebar presentation (ui.overlay_sidebar_mode): expanded (default) |
         // auto | collapsed. Auto opens on the icon rail, widens while Up/Down walks
@@ -457,7 +471,7 @@ Window {
                 if (app.currentGameAvailable)
                     app.navigation.rememberOverlayCategory(app.currentGameId, f.category)
             } else {
-                const game = app.games[idx - content.categories.length]
+                const game = sidebarRows.games[idx - content.categories.length]
                 if (!game)
                     return
                 overlayGallery.setFilter("all", game.id)
@@ -492,7 +506,7 @@ Window {
             const newest = overlayGallery.get(0)
             content.savedSelection = {
                 gameId: app.currentGameAvailable ? app.currentGameId : -1,
-                sidebarIndex: content.sidebarIndex,
+                sidebarKey: sidebarRows.key,
                 category: overlayGallery.category,
                 filterGameId: overlayGallery.gameId,
                 selectedPath: current.filePath || "",
@@ -503,11 +517,11 @@ Window {
             const saved = content.savedSelection
             content.savedSelection = null
             const gameId = app.currentGameAvailable ? app.currentGameId : -1
-            if (!saved || saved.gameId !== gameId
-                    || saved.sidebarIndex >= content.totalSidebarCount())
+            const sidebarRow = saved ? sidebarRows.rowOf(saved.sidebarKey) : -1
+            if (sidebarRow < 0 || saved.gameId !== gameId)
                 return false
             overlayGallery.setFilter(saved.category, saved.filterGameId)
-            content.sidebarIndex = saved.sidebarIndex
+            content.sidebarIndex = sidebarRow
             const newestNow = overlayGallery.get(0).filePath || ""
             const row = newestNow === saved.newestPath ? overlayGallery.rowOf(saved.selectedPath) : -1
             strip.currentIndex = Math.max(0, row)
@@ -515,7 +529,7 @@ Window {
         }
 
         function sidebarStep(direction) {
-            const count = content.totalSidebarCount()
+            const count = sidebarRows.firstExtraRow
             if (count <= 0)
                 return
             content.noteSidebarNavigation()
@@ -905,8 +919,7 @@ Window {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                categories: content.categories
-                sidebarIndex: content.sidebarIndex
+                rows: sidebarRows
                 mode: content.sidebarMode
                 expanded: content.sidebarExpanded
                 modeFocused: content.modeToggleFocused
@@ -961,6 +974,7 @@ Window {
             }
             OverlayPreview {
                 id: previewStage
+                objectName: "overlayPreview"
                 anchors.top: strip.bottom
                 anchors.topMargin: layoutPrefs.spacing
                 anchors.bottom: parent.bottom
@@ -970,7 +984,8 @@ Window {
                 galleryModel: overlayGallery
                 currentIndex: strip.currentIndex
                 videoFocused: content.videoFocused
-                suspended: !overlayWindow.galleryActive
+                // A hidden overlay keeps no full-size image in memory.
+                suspended: !overlayWindow.galleryActive || !overlayWindow.visible
                 onPlayPauseRequested: content.toggleVideoPlayback()
                 onSeekRequested: function(deltaMs) { content.seekVideo(deltaMs) }
                 onBackRequested: content.handleBack()
@@ -1068,6 +1083,8 @@ Window {
     OverlayViewer {
         parent: uiSurface.contentItem
         id: viewer
+        objectName: "overlayViewer"
+        previewDecodeSize: previewStage.decodeSize
         anchors.fill: parent
         z: 5
         galleryModel: overlayGallery

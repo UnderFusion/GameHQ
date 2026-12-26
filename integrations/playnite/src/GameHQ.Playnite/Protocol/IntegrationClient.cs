@@ -29,6 +29,9 @@ namespace GameHQ.Playnite.Protocol
         private const int MinBackoffMs = 500;
         private const int MaxBackoffMs = 30000;
         private const int OutgoingQueueCapacity = 64;
+        private const int DefaultProbeIntervalMs = 15000;
+        private const int DefaultProbeTimeoutMs = 10000;
+        private const string StatusCapability = "status.v1";
         private static readonly ILogger Logger = LogManager.GetLogger(nameof(IntegrationClient));
 
         private sealed class Worker : IDisposable
@@ -51,6 +54,8 @@ namespace GameHQ.Playnite.Protocol
         private readonly object _gate = new object();
         private readonly string _clientVersion;
         private readonly string _pipeName;
+        private readonly int _probeIntervalMs;
+        private readonly int _probeTimeoutMs;
         private Worker _worker;
         private Task _completion = Task.CompletedTask;
         private bool _startRequested;
@@ -59,15 +64,20 @@ namespace GameHQ.Playnite.Protocol
         private DateTime _suspendedUntilUtc;
         private volatile string _remoteAppVersion;
         private int? _protocolSelected;
+        private bool _canProbe;
+        private int _framesReceived;
         private volatile string _lastError;
 
         public event Action<IntegrationConnectionState> StateChanged;
         public event Action<IntegrationMessage> MessageReceived;
 
-        public IntegrationClient(string clientVersion, string pipeName = PipeName)
+        public IntegrationClient(string clientVersion, string pipeName = PipeName,
+            int probeIntervalMs = DefaultProbeIntervalMs, int probeTimeoutMs = DefaultProbeTimeoutMs)
         {
             _clientVersion = clientVersion;
             _pipeName = pipeName;
+            _probeIntervalMs = probeIntervalMs;
+            _probeTimeoutMs = probeTimeoutMs;
         }
 
         public IntegrationConnectionState State => _state;
@@ -199,13 +209,13 @@ namespace GameHQ.Playnite.Protocol
                                 {
                                     attempt.Token.ThrowIfCancellationRequested();
                                     // Pump awaits both halves before another handshake. Retire the
-                        // old session's messages and matching semaphore permits together.
-                        lock (_gate)
-                        {
-                            worker.Outgoing.Clear();
-                            while (worker.Messages.Wait(0)) { }
-                            SetState(IntegrationConnectionState.Connected);
-                        }
+                                    // old session's messages and matching semaphore permits together.
+                                    lock (_gate)
+                                    {
+                                        worker.Outgoing.Clear();
+                                        while (worker.Messages.Wait(0)) { }
+                                        SetState(IntegrationConnectionState.Connected);
+                                    }
                                     await Pump(worker, pipe, attempt.Token);
                                 }
                             }
@@ -264,6 +274,7 @@ namespace GameHQ.Playnite.Protocol
             {
                 _remoteAppVersion = reply.GetString("appVersion");
                 lock (_gate) _protocolSelected = reply.GetInt("protocolSelected");
+                _canProbe = reply.ListContains("capabilities", StatusCapability);
                 _lastError = null;
                 return true;
             }
@@ -285,15 +296,56 @@ namespace GameHQ.Playnite.Protocol
             {
                 var writer = WriteOutgoing(worker, pipe, session.Token);
                 var reader = ReadIncoming(pipe, session.Token);
-                var first = await Task.WhenAny(reader, writer);
+                var monitor = MonitorPeer(worker, session.Token);
+                var first = await Task.WhenAny(reader, writer, monitor);
                 try { await first; }
                 finally
                 {
                     session.Cancel();
-                    var other = first == reader ? writer : reader;
-                    try { await other; }
-                    catch (Exception ex) when (IsPipeInterruption(ex)) { }
+                    foreach (var other in new[] { reader, writer, monitor })
+                    {
+                        if (other == first) continue;
+                        try { await other; }
+                        catch (Exception ex) when (IsPipeInterruption(ex)) { }
+                    }
                 }
+            }
+        }
+
+        // A GameHQ that hangs keeps its end of the pipe open, so neither half of
+        // the pump notices. After a quiet interval, ask for its status and end
+        // the session when nothing at all arrives in time. A GameHQ that does
+        // not advertise the status request is never probed.
+        private async Task MonitorPeer(Worker worker, CancellationToken token)
+        {
+            if (!_canProbe) await Task.Delay(Timeout.Infinite, token);
+            while (true)
+            {
+                int seen = Volatile.Read(ref _framesReceived);
+                await Task.Delay(_probeIntervalMs, token);
+                if (Volatile.Read(ref _framesReceived) != seen) continue;
+                bool probed;
+                lock (_gate)
+                {
+                    probed = worker.Outgoing.Count < OutgoingQueueCapacity;
+                    if (probed)
+                    {
+                        worker.Outgoing.Enqueue(new IntegrationMessage("status.request"));
+                        worker.Messages.Release();
+                    }
+                }
+                await Task.Delay(_probeTimeoutMs, token);
+                if (Volatile.Read(ref _framesReceived) != seen) continue;
+                // A short burst can fill the queue without a stalled peer.
+                // If it drained, give the next probe a chance to be sent.
+                if (!probed)
+                {
+                    lock (_gate)
+                        if (worker.Outgoing.Count < OutgoingQueueCapacity) continue;
+                }
+                _lastError = "GameHQ stopped responding";
+                Logger.Warn("GameHQ integration: no answer to a status request, reconnecting");
+                return;
             }
         }
 
@@ -317,6 +369,7 @@ namespace GameHQ.Playnite.Protocol
             {
                 var payload = await PipeFraming.ReadFrameAsync(pipe, token);
                 if (payload == null) break;
+                Interlocked.Increment(ref _framesReceived);
                 token.ThrowIfCancellationRequested();
                 var message = IntegrationMessage.FromUtf8Json(payload);
                 if (message.Type == "app.maintenance")

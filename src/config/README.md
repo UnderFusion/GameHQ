@@ -16,7 +16,8 @@ Settings storage, data paths and one-time migrations.
 - `Brand.h.in` — generated from `src/ui/qml/Brand.qml`.
 
 ## Threading
-GUI thread. `PortableProfileImporter` runs before `App` exists. Workers
+GUI thread, except the stateless `CaptureLocations::isUsable`, which any thread
+may call. `PortableProfileImporter` runs before `App` exists. Workers
 receive plain path values, never a `ConfigManager`.
 
 ## Dependencies

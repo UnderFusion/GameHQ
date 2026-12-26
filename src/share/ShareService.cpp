@@ -14,6 +14,8 @@ namespace share
 
 namespace
 {
+constexpr int kMaxHistory = 256;
+
 QString newId()
 {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -130,8 +132,17 @@ QVariantList Service::providerSettings() const
 Service::Service(QObject* parent)
     : QObject(parent)
     , m_registry(new ProviderRegistry(this))
+    , m_targetsTimer(new QTimer(this))
     , m_watchdog(new QTimer(this))
 {
+    m_targetsTimer->setSingleShot(true);
+    connect(m_targetsTimer, &QTimer::timeout, this, [this] {
+        // Forgetting the query id makes an answer that still arrives stale.
+        m_pendingQueryId.clear();
+        qInfo() << "Share: provider" << m_targetsProviderId << "did not answer with targets";
+        setLastError(QStringLiteral("timeout"));
+        emit targetsChanged();
+    });
     m_watchdog->setSingleShot(true);
     connect(m_watchdog, &QTimer::timeout, this, [this] {
         if (!m_hasActive)
@@ -204,9 +215,7 @@ bool Service::open(const QString& filePath, const QString& gameName)
         return false;
     }
     m_request = request;
-    m_targets.clear();
-    m_targetsProviderId.clear();
-    m_pendingQueryId.clear();
+    clearTargets();
     m_lastResult.clear();
     setLastError({});
     setPhase(Phase::Choosing);
@@ -225,13 +234,19 @@ bool Service::close()
         return false;
     }
     m_request = Request();
-    m_targets.clear();
-    m_targetsProviderId.clear();
-    m_pendingQueryId.clear();
+    clearTargets();
     setPhase(Phase::Idle);
     emit sessionChanged();
     emit targetsChanged();
     return true;
+}
+
+void Service::clearTargets()
+{
+    m_targetsTimer->stop();
+    m_targets.clear();
+    m_targetsProviderId.clear();
+    m_pendingQueryId.clear();
 }
 
 QVariantList Service::providers() const
@@ -281,6 +296,7 @@ bool Service::requestTargets(const QString& providerId, const QString& query)
     m_targets.clear();
     m_pendingQueryId = newId();
     setLastError({});
+    m_targetsTimer->start(p->targetsTimeoutMs());
     emit targetsChanged();
     p->requestTargets(m_pendingQueryId, m_request, query);
     return true;
@@ -306,6 +322,7 @@ void Service::onTargetsReady(Provider* provider, const QString& queryId,
 {
     if (queryId.isEmpty() || queryId != m_pendingQueryId || provider->id() != m_targetsProviderId)
         return;   // stale answer for a superseded query or another provider
+    m_targetsTimer->stop();
     m_pendingQueryId.clear();
     m_targets.clear();
     const Capability needed = m_request.requiredCapability();
@@ -330,6 +347,15 @@ QString Service::dedupeKey(const QString& providerId, const QString& targetId) c
         + QString::number(m_request.sizeBytes()) + QLatin1Char('|')
         + QString::number(m_request.modifiedUtc().toMSecsSinceEpoch()) + QLatin1Char('|')
         + providerId + QLatin1Char('|') + targetId;
+}
+
+void Service::rememberDelivery(const QString& key, Outcome outcome)
+{
+    m_historyOrder.removeOne(key);
+    m_historyOrder.append(key);
+    m_history.insert(key, outcome);
+    while (m_historyOrder.size() > kMaxHistory)
+        m_history.remove(m_historyOrder.takeFirst());
 }
 
 QString Service::share(const QString& providerId, const QString& targetId, bool confirmResend)
@@ -550,7 +576,7 @@ void Service::finishActive(Result result)
     // The detail is shown to the user and may echo server text.
     result.detail = redactSecrets(result.detail);
     if (result.outcome == Outcome::Sent || result.outcome == Outcome::Unconfirmed)
-        m_history.insert(m_active.dedupeKey, result.outcome);
+        rememberDelivery(m_active.dedupeKey, result.outcome);
     m_active.job.state = JobState::Finished;
     m_lastResult = resultToVariant(result);
     qInfo() << "Share: job" << result.jobId << "ended" << outcomeName(result.outcome)

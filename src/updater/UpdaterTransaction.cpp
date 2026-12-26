@@ -287,8 +287,10 @@ bool dataDirAllowed(const updater::Transaction &tx)
     return false;
 }
 
-bool readTransactionFields(const std::map<std::string, JsonValue> &values,
-                           updater::Transaction &out, std::string &error)
+// Everything needed to put the previous version back: no package, no release
+// evidence, no caller.
+bool readRestoreFields(const std::map<std::string, JsonValue> &values,
+                       updater::Transaction &out, std::string &error)
 {
     const auto schema = values.find("schemaVersion");
     if (schema == values.end() || !std::holds_alternative<long long>(schema->second)
@@ -297,17 +299,23 @@ bool readTransactionFields(const std::map<std::string, JsonValue> &values,
         return false;
     }
     out.schemaVersion = static_cast<int>(std::get<long long>(schema->second));
-    if (!getString(values, "productId", out.productId, error)
-        || !getString(values, "expectedVersion", out.expectedVersion, error)
-        || !getString(values, "expectedSha256", out.expectedSha256, error)
-        || !getPath(values, "packageRoot", out.packageRoot, error)
+    return getString(values, "productId", out.productId, error)
+        && getString(values, "expectedVersion", out.expectedVersion, error)
+        && getPath(values, "packageRoot", out.packageRoot, error)
+        && getPath(values, "stagingDir", out.stagingDir, error)
+        && getPath(values, "backupDir", out.backupDir, error)
+        && getPath(values, "restartExecutable", out.restartExecutable, error)
+        && getPath(values, "healthTokenPath", out.healthTokenPath, error)
+        && getPath(values, "dataDir", out.dataDir, error)
+        && getPath(values, "dataSnapshotDir", out.dataSnapshotDir, error);
+}
+
+// What an installing mode needs on top of that. Requires readRestoreFields.
+bool readInstallFields(const std::map<std::string, JsonValue> &values,
+                       updater::Transaction &out, std::string &error)
+{
+    if (!getString(values, "expectedSha256", out.expectedSha256, error)
         || !getPath(values, "packagePath", out.packagePath, error)
-        || !getPath(values, "stagingDir", out.stagingDir, error)
-        || !getPath(values, "backupDir", out.backupDir, error)
-        || !getPath(values, "restartExecutable", out.restartExecutable, error)
-        || !getPath(values, "healthTokenPath", out.healthTokenPath, error)
-        || !getPath(values, "dataDir", out.dataDir, error)
-        || !getPath(values, "dataSnapshotDir", out.dataSnapshotDir, error)
         || !getPath(values, "manifestPath", out.manifestPath, error)
         || !getPath(values, "signaturePath", out.signaturePath, error)
         || !getString(values, "manifestSha256", out.manifestSha256, error)
@@ -356,7 +364,7 @@ bool readTransactionFields(const std::map<std::string, JsonValue> &values,
     return true;
 }
 
-bool validateTransactionMetadata(updater::Transaction &out, std::string &error)
+bool validateTransactionIdentity(const updater::Transaction &out, std::string &error)
 {
     if (out.productId != "underfusion.gamehq") {
         error = "transaction product does not match GameHQ";
@@ -366,6 +374,11 @@ bool validateTransactionMetadata(updater::Transaction &out, std::string &error)
         error = "transaction contains an invalid target version";
         return false;
     }
+    return true;
+}
+
+bool validatePackageMetadata(updater::Transaction &out, std::string &error)
+{
     if (!std::regex_match(out.expectedSha256, std::regex(R"([0-9A-Fa-f]{64})"))) {
         error = "transaction contains an invalid SHA-256 digest";
         return false;
@@ -388,7 +401,6 @@ bool normalizeAndValidateTransactionPaths(const std::filesystem::path &transacti
         return false;
     }
     std::filesystem::path transaction = normalizedPath(transactionPath, error);
-    out.packagePath = normalizedPath(out.packagePath, error);
     out.stagingDir = normalizedPath(out.stagingDir, error);
     out.backupDir = normalizedPath(out.backupDir, error);
     out.restartExecutable = normalizedPath(out.restartExecutable, error);
@@ -397,7 +409,7 @@ bool normalizeAndValidateTransactionPaths(const std::filesystem::path &transacti
     out.dataSnapshotDir = normalizedPath(out.dataSnapshotDir, error);
     if (!error.empty())
         return false;
-    for (const auto &candidate : { transaction, out.packagePath, out.stagingDir, out.backupDir,
+    for (const auto &candidate : { transaction, out.stagingDir, out.backupDir,
                                    out.restartExecutable, out.healthTokenPath, out.dataSnapshotDir }) {
         if (!pathWithin(out.packageRoot, candidate, false)) {
             error = "transaction path escapes the package root: " + updater::pathToUtf8(candidate);
@@ -415,8 +427,15 @@ bool normalizeAndValidateTransactionPaths(const std::filesystem::path &transacti
     return true;
 }
 
-bool validateTransactionEvidence(const updater::Transaction &out, std::string &error)
+bool validateTransactionEvidence(updater::Transaction &out, std::string &error)
 {
+    out.packagePath = normalizedPath(out.packagePath, error);
+    if (out.packagePath.empty())
+        return false;
+    if (!pathWithin(out.packageRoot, out.packagePath, false)) {
+        error = "transaction path escapes the package root: " + updater::pathToUtf8(out.packagePath);
+        return false;
+    }
     const std::string expectedName = "GameHQ-" + out.expectedVersion + "-win64-update.zip";
     if (updater::pathToUtf8(out.packagePath.filename()) != expectedName) {
         error = "transaction package name does not match the target version";
@@ -464,8 +483,8 @@ std::string pathToUtf8(const std::filesystem::path &path)
     return result;
 }
 
-bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
-                                Transaction &out, std::string &error)
+static bool parseTransactionFile(const std::filesystem::path &transactionPath,
+                                 std::map<std::string, JsonValue> &values, std::string &error)
 {
     // Several later checks only fill in a default reason when error is still
     // empty, so a message left over from a previous call would be reported as
@@ -488,11 +507,29 @@ bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
         return false;
     }
 
+    return FlatJsonParser(json).parse(values, error);
+}
+
+bool loadTransactionForRestore(const std::filesystem::path &transactionPath,
+                               Transaction &out, std::string &error)
+{
+    out = {};
     std::map<std::string, JsonValue> values;
-    if (!FlatJsonParser(json).parse(values, error))
-        return false;
-    if (!readTransactionFields(values, out, error)
-        || !validateTransactionMetadata(out, error)
+    return parseTransactionFile(transactionPath, values, error)
+        && readRestoreFields(values, out, error)
+        && validateTransactionIdentity(out, error)
+        && normalizeAndValidateTransactionPaths(transactionPath, out, error);
+}
+
+bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
+                                Transaction &out, std::string &error)
+{
+    std::map<std::string, JsonValue> values;
+    if (!parseTransactionFile(transactionPath, values, error)
+        || !readRestoreFields(values, out, error)
+        || !readInstallFields(values, out, error)
+        || !validateTransactionIdentity(out, error)
+        || !validatePackageMetadata(out, error)
         || !normalizeAndValidateTransactionPaths(transactionPath, out, error)
         || !validateTransactionEvidence(out, error))
         return false;

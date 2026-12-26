@@ -16,7 +16,7 @@ public:
     using Work = std::function<void(const SegmentLease&)>;
 
     ReplayExportTask(SegmentLease lease, Work work)
-        : m_lease(std::move(lease)), m_work(std::move(work)) {}
+        : m_lease(std::move(lease)), m_work(std::move(work)) { setObjectName(QStringLiteral("GameHQ replay export")); }
     ~ReplayExportTask() override { finish(); }
 
     // A slow muxer is not cancellable. After the normal grace period, keep

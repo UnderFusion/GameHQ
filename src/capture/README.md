@@ -9,8 +9,11 @@ mapping, H.264 segment recording, WASAPI audio and MP4 export.
   owns WGC, D3D11, the recorder and audio.
 - `ScreenshotService`, `CapturePublisher`, `CaptureRequest` — encode pool,
   crash-safe `.part` publish journal, per-press request chain.
-- `SegmentRecorder`, `HwH264Encoder`, `SegmentLease` — fMP4 ring, reused
-  hardware encoder (BGRA → NV12 on the GPU), export pins.
+- `SegmentRecorder` — segment writers; joins `SegmentTimeline` (frame and audio
+  timing), `SegmentRing` (footage files, `SegmentLease` export pins),
+  `GpuFrameReader` (GPU scale and readback) and one of two video backends:
+  `ReusedEncoderVideo` (one `HwH264Encoder`, BGRA → NV12 on the GPU) or
+  `SinkWriterVideo` (a new encoder per segment).
 - `ReplayBufferState`, `ReplayBufferOwners`, `ReplayEncodeLimits` — buffer
   state machine, owners and encoder size gate (GUI thread).
 - `ReplayExportTask`, `ReplayExporter`, `Fmp4Index` — export thread,
@@ -22,7 +25,7 @@ mapping, H.264 segment recording, WASAPI audio and MP4 export.
 WGC/D3D/MF/WASAPI calls run on the frame-pump worker (`QThread`, MTA). Extra
 threads: segment-writer prep, game-audio drain, one replay export at a time,
 and the 2-thread screenshot encode pool. Results reach the GUI thread through
-queued signals. `HdrCapabilities::query` is run on `AppController`'s HDR pool.
+queued signals. `HdrCapabilities::query` is run on `HdrStatusMonitor`'s pool.
 
 ## Dependencies
 `config/` (paths, capture locations, keys), `core/`, `games/` (window and

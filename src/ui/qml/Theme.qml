@@ -146,6 +146,10 @@ QtObject {
     readonly property color dangerSoft: Qt.rgba(skin.danger.r, skin.danger.g, skin.danger.b, 0.10)
     readonly property color successSoft: Qt.rgba(skin.success.r, skin.success.g, skin.success.b, 0.10)
     readonly property color focusRing: skin.accent
+    // Focus rings belong to keyboard/controller navigation: the gallery window
+    // exposes navCursorVisible and hides them after a mouse press. Windows
+    // without that property (overlay, lightbox) always show their ring.
+    function focusVisible(win) { return !win || win.navCursorVisible !== false }
     readonly property color divider: skin.stroke
 
     // Video play badge — the circular ▶ marker drawn over a video thumbnail

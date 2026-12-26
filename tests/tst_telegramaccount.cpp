@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -187,6 +188,71 @@ private slots:
         QTRY_COMPARE(a->stateName(), QStringLiteral("disconnected"));
         QVERIFY(a->hasSavedSession());
         QVERIFY(a->hasCredentials());
+    }
+
+    void unfinishedLoginIsClosedWhenIdle()
+    {
+        auto a = makeAccount({}, 200);
+        a->setCredentials(kId, kHash);
+        a->connectAccount();
+        QTRY_COMPARE(a->stateName(), QStringLiteral("wait_phone"));
+        QTest::qWait(120);
+        a->submitPhone("+48123456789");   // activity starts a fresh window
+        QTRY_COMPARE(a->stateName(), QStringLiteral("wait_code"));
+        QTest::qWait(120);
+        QCOMPARE(a->stateName(), QStringLiteral("wait_code"));
+        QTRY_COMPARE(a->stateName(), QStringLiteral("disconnected"));
+        QVERIFY(!a->transport());
+        QVERIFY(a->connectAccount());     // and it can be started again
+        QTRY_COMPARE(a->stateName(), QStringLiteral("wait_phone"));
+    }
+
+    void failedClientIsReleasedWhenIdle()
+    {
+        auto a = makeAccount({ .savedSession = true }, 150);
+        a->setCredentials(kId, kHash);
+        a->connectAccount();
+        QTRY_COMPARE(a->stateName(), QStringLiteral("connected"));
+        m_fake->push(QJsonObject{ { "@type", "error" }, { "code", 401 }, { "message", "X" } });
+        QTRY_COMPARE(a->stateName(), QStringLiteral("error"));
+        QTRY_VERIFY(!a->transport());
+        QCOMPARE(a->errorCode(), QStringLiteral("auth_failed"));   // the reason stays visible
+    }
+
+    void oldCloseTimerCannotEndANewLogin()
+    {
+        auto a = makeAccount({});
+        a->setCredentials(kId, kHash);
+        a->connectAccount();
+        QTRY_COMPARE(a->stateName(), QStringLiteral("wait_phone"));
+        a->cancelLogin();
+        QTRY_COMPARE(a->stateName(), QStringLiteral("disconnected"));
+        QVERIFY(a->connectAccount());
+        QTRY_COMPARE(a->stateName(), QStringLiteral("wait_phone"));
+        FakeTdTransport* second = m_fake;
+        QTest::qWait(3300);   // past the first client's close grace
+        QCOMPARE(a->stateName(), QStringLiteral("wait_phone"));
+        QCOMPARE(a->transport(), second);
+    }
+
+    void retryAfterAnErrorRetiresTheClosingClient()
+    {
+        // The unsupported step fails the login while its client hangs in close.
+        auto a = makeAccount({ .unsupportedStep = true, .swallowClose = true });
+        a->setCredentials(kId, kHash);
+        a->connectAccount();
+        QTRY_COMPARE(a->errorCode(), QStringLiteral("unsupported_auth"));
+        QPointer<FakeTdTransport> first = m_fake;
+        // A late "closed" from the first client is already on its way.
+        first->push(QJsonObject{ { "@type", "updateAuthorizationState" },
+                                 { "authorization_state",
+                                   QJsonObject{ { "@type", "authorizationStateClosed" } } } });
+        QSignalSpy closed(a.get(), &Account::clientClosed);
+        QVERIFY(a->connectAccount());
+        QVERIFY(first->stopped);
+        QTRY_VERIFY(!first);
+        QCOMPARE(closed.count(), 0);
+        QCOMPARE(a->transport(), m_fake);
     }
 
     void touchKeepsAnActiveClientAlive()

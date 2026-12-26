@@ -307,6 +307,8 @@ void InputEngine::createGameInput()
                                  control, primaryScope(), fallbackScope(),
                                  control == ControlId::Capture || control == ControlId::Guide);
             });
+    connect(m_gameInput.get(), &ModernInput::GameInputRouter::inputInterrupted,
+            this, &InputEngine::cancelLostController);
     connect(m_gameInput.get(), &ModernInput::GameInputRouter::systemControlReleased,
             this, [this, gameInputProfile](const QString& control, const QString& logicalId,
                          const QString&) {
@@ -340,9 +342,7 @@ void InputEngine::createGameInput()
                     m_systemControlReleases.remove(key);
                 }
                 traceProviderLifecycle(QStringLiteral("reset-after: ") + reason);
-                stopNavRepeat();
-                m_runtime->cancelAll();
-                m_legacyViewFallbackHeld.clear();
+                cancelLostController(logicalId);
             });
     connect(m_gameInput.get(), &ModernInput::GameInputRouter::logicalControllerRekeyed,
             this, [this](const QString& previous, const QString& logicalId) {
@@ -381,6 +381,7 @@ void InputEngine::wireSonyBackend()
         m_xinputPad->rescan();
         m_winmmPad->rescanAfterTopologyChange();
         updateXInputIdentity();
+        updateWinMMStandby();
     });
 
     // Production selective Raw HID path (t26): a bound button usage on a
@@ -422,15 +423,16 @@ void InputEngine::wireSonyBackend()
                     stopNavRepeatOnRelease(control);
                 }
             });
+    connect(m_sonyPad, &DualSenseDevice::rawHidInterrupted, this,
+            [this](const QString& identity) {
+                cancelLostController(m_providers.registry().logicalIdFor(
+                    ModernInput::ControllerProvider::RawHid, identity));
+            });
     connect(m_sonyPad, &DualSenseDevice::rawHidDeviceRemoved, this,
             [this](const QString& identity) {
-                const QString logicalId = m_providers.registry().logicalIdFor(
-                    ModernInput::ControllerProvider::RawHid, identity);
-                const QStringList releases = m_providers.removeRawHid(identity);
-                for (const QString& control : releases) {
-                    m_runtime->release(QStringLiteral("controller"), logicalId, control);
-                    stopNavRepeatOnRelease(control);
-                }
+                cancelLostController(m_providers.registry().logicalIdFor(
+                    ModernInput::ControllerProvider::RawHid, identity));
+                m_providers.removeRawHid(identity);
             });
 
     // Surface cloaked pads (present in Windows, hidden from apps by a HID

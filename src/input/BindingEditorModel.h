@@ -19,6 +19,7 @@ class BindingEditorModel : public QObject
     Q_OBJECT
     Q_PROPERTY(QString deviceGroup READ deviceGroup WRITE setDeviceGroup NOTIFY deviceGroupChanged)
     Q_PROPERTY(QVariantList rows READ rows NOTIFY rowsChanged)
+    Q_PROPERTY(bool pageOpen READ pageOpen WRITE setPageOpen NOTIFY pageOpenChanged)
     Q_PROPERTY(bool controllerSpecific READ controllerSpecific WRITE setControllerSpecific NOTIFY controllerSpecificChanged)
     Q_PROPERTY(bool controllerSpecificAvailable READ controllerSpecificAvailable NOTIFY controllerProfileChanged)
     Q_PROPERTY(QString controllerName READ controllerName NOTIFY controllerProfileChanged)
@@ -121,13 +122,13 @@ public:
     using EditSourceProvider = std::function<EditSource(const QString& deviceGroup,
                                                         const QString& deviceProfile)>;
     void setEditSourceProvider(EditSourceProvider provider);
-    // Rebuilds the rows after the edited preset changed outside the editor.
-    void refreshRows() { rebuildRows(); }
+    // The edited preset or the served tables changed outside the editor.
+    void refreshRows() { invalidateRows(); }
     // The cpo-c05 pin as the preset layer sees it: the explicitly selected
     // controller profile, or empty while editing is shared (group-wide).
     QString pinnedProfile() const
     {
-        return m_controllerSpecific ? m_controllerFingerprint : QString();
+        return m_controllerSpecific ? m_controller.fingerprint : QString();
     }
     // True while an open draft or an active capture would be lost by a preset
     // operation, so MappingPresetModel refuses instead of discarding it.
@@ -135,12 +136,17 @@ public:
 
     QString deviceGroup() const { return m_deviceGroup; }
     void setDeviceGroup(const QString& group);
-    QVariantList rows() const { return m_rows; }
+    // Built on demand, so rows nobody looks at cost no database read.
+    QVariantList rows() const;
+    // The page that shows the rows is on screen. While it is not, a change is
+    // only remembered; opening the page announces it.
+    bool pageOpen() const { return m_pageOpen; }
+    void setPageOpen(bool open);
     bool controllerSpecific() const { return m_controllerSpecific; }
     void setControllerSpecific(bool specific);
-    bool controllerSpecificAvailable() const { return !m_controllerFingerprint.isEmpty(); }
-    QString controllerName() const { return m_controllerName; }
-    QString displayedControllerProfile() const { return m_controllerFingerprint; }
+    bool controllerSpecificAvailable() const { return !m_controller.fingerprint.isEmpty(); }
+    QString controllerName() const { return m_controller.displayName; }
+    QString displayedControllerProfile() const { return m_controller.fingerprint; }
     bool captureActive() const { return m_captureActive; }
     QString capturePrompt() const { return m_capturePrompt; }
     bool conflictPending() const { return m_conflictPending; }
@@ -202,6 +208,9 @@ public:
     // guessing from a hardware list that is always out of date.
     Q_INVOKABLE bool controlWasObserved(const QString& controlId) const;
     void noteObservedControl(const QString& controlId);
+    // The keyboard shortcuts in effect now, by action id; an action without one
+    // is left out. Unlike `rows` this never shows a preset being edited.
+    Q_INVOKABLE QVariantMap keyboardShortcuts() const;
 
     bool captureInput(const QString& deviceGroup, const QString& triggerCode,
                       const QString& displayLabel);
@@ -223,6 +232,7 @@ signals:
     void editorChanged();
     void deviceGroupChanged();
     void rowsChanged();
+    void pageOpenChanged();
     void controllerSpecificChanged();
     void controllerProfileChanged();
     void captureChanged();
@@ -252,7 +262,8 @@ private:
     // False while the open preset is not what the runtime serves: nothing live
     // changes, so no OS hotkey may be claimed or released for it.
     bool editTargetIsLive() const;
-    void rebuildRows();
+    void invalidateRows();
+    QVariantList buildRows() const;
     void refreshCapturePrompt();
     void refreshLastFiredAction();
     PendingChange pendingChangeFor(const BindingResolver::Binding& target) const;
@@ -309,11 +320,12 @@ private:
     PresetSink m_presetSink;
     EditSourceProvider m_editSourceProvider;
     QString m_deviceGroup = QStringLiteral("controller");
-    QVariantList m_rows;
+    bool m_pageOpen = false;
+    mutable QVariantList m_rows;
+    mutable bool m_rowsStale = true;
+    bool m_rowsChangePending = false;   // rows changed while the page was closed
     bool m_controllerSpecific = false;
-    QString m_controllerFingerprint;
-    QString m_controllerName;
-    ControlId::ControllerFamily m_controllerFamily = ControlId::ControllerFamily::Generic;
+    ControlId::DeviceProfile m_controller;   // the controller the editor shows
     bool m_captureActive = false;
     QString m_captureActionId;
     int m_captureSlot = 1;

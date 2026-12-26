@@ -63,8 +63,16 @@ bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &err
 void *openAuthorisingCaller(const Transaction &transaction, bool &alreadyExitedOut,
                             std::string &errorOut);
 
+// Full check for every mode that reads the package: all fields, the package
+// itself and the signed manifest that authorises it.
 bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
                                 Transaction &transactionOut, std::string &errorOut);
+// For --recover and --confirm-health only. They put back or confirm what is
+// already on disk, so a lost download must not stop them. Validates product,
+// version and every path they touch, and leaves the package, evidence and
+// caller fields empty: a transaction loaded this way can never install.
+bool loadTransactionForRestore(const std::filesystem::path &transactionPath,
+                               Transaction &transactionOut, std::string &errorOut);
 std::vector<std::string> plannedOperations(const Transaction &transaction);
 std::string pathToUtf8(const std::filesystem::path &path);
 } // namespace updater

@@ -143,13 +143,14 @@ def scan_literals(root):
 
 
 def declared_tokens(root):
-    """Every property name Theme.qml exposes."""
+    """Every property and function name Theme.qml exposes."""
     path = os.path.join(root, 'src', 'ui', 'qml', 'Theme.qml')
     names = set()
     for line in _read(path):
-        match = re.match(r'\s*(?:readonly\s+)?property\s+\w+\s+(\w+)\s*:', line)
+        match = re.match(r'\s*(?:(?:readonly\s+)?property\s+\w+\s+(\w+)\s*:|function\s+(\w+)\s*\()',
+                         line)
         if match:
-            names.add(match.group(1))
+            names.add(match.group(1) or match.group(2))
     return names
 
 

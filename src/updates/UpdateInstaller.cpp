@@ -1,6 +1,8 @@
 #include "updates/UpdateInstaller.h"
 #include "updates/UpdateDownloader.h"
+#include "updates/UpdateFileWork.h"
 #include "core/PathContainment.h"
+#include "core/UpdateMaintenance.h"
 #include "core/UpdaterHandshake.h"
 #include "localization/NativeText.h"
 
@@ -15,9 +17,34 @@
 #include <QRegularExpression>
 #include <QUuid>
 
+#include <filesystem>
 #include <limits>
 
 #include <windows.h>
+
+namespace
+{
+// Cleared exactly once: explicitly before a failure is reported, or when work
+// that was cancelled before it started is dropped.
+class MaintenanceMarker
+{
+public:
+    explicit MaintenanceMarker(const QString &packageRoot) : m_root(packageRoot.toStdWString()) {}
+    ~MaintenanceMarker() { clear(); }
+    Q_DISABLE_COPY_MOVE(MaintenanceMarker)
+    void handOver() { m_owned = false; }
+    void clear()
+    {
+        if (m_owned)
+            maintenance::finish(m_root);
+        m_owned = false;
+    }
+
+private:
+    std::filesystem::path m_root;
+    bool m_owned = true;
+};
+} // namespace
 
 namespace UpdateInstaller
 {
@@ -164,7 +191,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
 }
 
 bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
-                    QString &error)
+                    QString &error, const std::atomic_bool *cancelled)
 {
     const QString root = QFileInfo(packageRoot).absoluteFilePath();
     const QString helper = QDir(root).filePath(QStringLiteral("GameHQUpdater.exe"));
@@ -198,7 +225,7 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
         return false;
     }
     HANDLE helperProcess = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(processId));
-    const auto decision = attempt.waitAndDecide(helperProcess, 15000);
+    const auto decision = attempt.waitAndDecide(helperProcess, 15000, cancelled);
     if (helperProcess)
         CloseHandle(helperProcess);
     if (decision == handshake::Decision::Committed)
@@ -222,5 +249,23 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
               QT_TRID_NOOP("gamehq.error.update.install.helper_timeout"),
               "The updater helper did not confirm it is ready in time.");
     return false;
+}
+
+void launchPreparedAsync(QObject *receiver, std::shared_ptr<std::atomic_bool> cancelled,
+                         const QString &packageRoot, const QString &transactionPath,
+                         std::function<void(bool, const QString &)> done)
+{
+    struct Launch { QString error; bool ok = false; };
+    UpdateFileWork::run(receiver, cancelled,
+                        [marker = std::make_shared<MaintenanceMarker>(packageRoot), cancelled,
+                         packageRoot, transactionPath] {
+        Launch result;
+        result.ok = launchPrepared(packageRoot, transactionPath, result.error, cancelled.get());
+        if (result.ok)
+            marker->handOver();
+        else
+            marker->clear();
+        return result;
+    }, [done = std::move(done)](const Launch &result) { done(result.ok, result.error); });
 }
 }

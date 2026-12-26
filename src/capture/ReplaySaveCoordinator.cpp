@@ -31,7 +31,9 @@
 // Preflight: refuse when the buffer is not running or an export is in flight.
 bool FramePumpWorker::saveGuard(const QString& saveId)
 {
-    if (m_pipe && (m_pipe->paused || !GameDetector::onInputDesktop()
+    using CaptureSession::State;
+    if (m_pipe && (m_pipe->state == State::Hidden || m_pipe->state == State::TargetLost
+        || !GameDetector::onInputDesktop()
         || !GameDetector::captureWindowAvailable(m_pipe->hwnd)
         || !GameDetector::windowMatchesProcess(m_pipe->hwnd, m_pipe->pid, m_pipe->processStarted))) {
         emit clipFailed(m_pipe->gameName, QStringLiteral("The game window is unavailable for replay capture"));
@@ -77,6 +79,7 @@ SegmentLease FramePumpWorker::freezeRing(const QString& saveId)
 {
     QElapsedTimer snapshotTimer;
     snapshotTimer.start();
+    holdPicture();   // a still window: the clip ends now, not at the last change
     SegmentLease lease = m_pipe->recorder->snapshotForSave();
     checkReplayReadiness();
     if (m_pipe->recorder->hasSegmentFailure()) {

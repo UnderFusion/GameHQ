@@ -10282,6 +10282,17 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -12826,7 +12837,7 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
+          "total": 1166,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -13763,6 +13774,7 @@
             "gamehq.settings.restore_all.title",
             "gamehq.settings.restore_category.message",
             "gamehq.settings.restore_category.title",
+            "gamehq.settings.save_failed",
             "gamehq.settings.sharing.auth.connected",
             "gamehq.settings.sharing.auth.connecting",
             "gamehq.settings.sharing.auth.disconnected",
@@ -24290,6 +24302,17 @@
           },
           "updated_at": "2026-09-04T12:00:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "6cbfa8c4a5d6f0f99fc091b51780dc80f16a7c9762e8e9f72667a212bf9deabc",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -26834,8 +26857,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -37132,6 +37155,17 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "1bf0bce5539a09fc37b4f804b616c59206bad4ddbd722202e2df45d9e9fb5d05",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -39676,8 +39710,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -49974,6 +50008,17 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "0bfbe5c04b3cdbac59e6e6b5bd53715ca43f1817483cc1eb99dc85a4ea7348d1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -52518,8 +52563,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -62816,6 +62861,17 @@
           },
           "updated_at": "2026-09-04T02:45:50Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "0bfbe5c04b3cdbac59e6e6b5bd53715ca43f1817483cc1eb99dc85a4ea7348d1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -65360,8 +65416,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -75658,6 +75714,17 @@
           },
           "updated_at": "2026-09-04T16:30:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "4b2668606c19d836a939ebc58838e9ac6ef6b291eba26b20d128271cd366df38",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -78202,8 +78269,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -88500,6 +88567,17 @@
           },
           "updated_at": "2026-09-04T13:20:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "2bda820c53549ada5e74bee62bab69858827c2989c29e7156fa6b969680df7c4",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -91044,8 +91122,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -101342,6 +101420,17 @@
           },
           "updated_at": "2026-09-04T14:30:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "71b52ef97e807b993d1436ad53648085dcf0a6b5dd40cb6a9feff1128aa2aaf5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -103886,8 +103975,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -114184,6 +114273,17 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "b615be1f98193d1d2329ba2be390747906cb4337aa4c3860689b0377c72eca91",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -116728,8 +116828,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -127026,6 +127126,17 @@
           },
           "updated_at": "2026-09-03T22:45:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "24ad82db98de3d0699b6adccd56325581da82ce45f295fc5d45647dbad6c81fd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -129570,8 +129681,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -139868,6 +139979,17 @@
           },
           "updated_at": "2026-09-04T03:19:03Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "c2caf83e42f16ab3c6fbacee3736b8173eace73f16a04f7785cbb2daba07aa83",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -142412,8 +142534,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -152710,6 +152832,17 @@
           },
           "updated_at": "2026-09-04T04:00:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "c808cec480525ed11e06bfdc8e8f100888f71087cb09048de6fb98792d7dd426",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -155254,8 +155387,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -165552,6 +165685,17 @@
           },
           "updated_at": "2026-09-04T17:00:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "bb78801e7b884f28b4c334934045531534ab6a4b0f36ef2200d8952dc352beef",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -168096,8 +168240,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -178394,6 +178538,17 @@
           },
           "updated_at": "2026-09-04T08:11:57Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "53be93f1dcf8f99e5ebc8c1610eeb3d084b6797be282338769d6559ab346ce46",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -180938,8 +181093,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -191236,6 +191391,17 @@
           },
           "updated_at": "2026-09-04T11:59:30Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "1cbea2aaa302fe55d20ddc1ddba9fd35e95f1973bb12db42d61dd7cdddbbc59d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -193780,8 +193946,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -204078,6 +204244,17 @@
           },
           "updated_at": "2026-09-04T03:10:00Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "8d00f1cd4f037b9b76234db0d37f7768a141d90b24a4a77936ab9af88bdec273",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -206622,8 +206799,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },
@@ -216920,6 +217097,17 @@
           },
           "updated_at": "2026-09-04T06:45:28Z"
         },
+        "gamehq.settings.save_failed": {
+          "domain": "application",
+          "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
+          "translation_hash": "fe032dadb857271c56d87390bc4ccbda02d2adccdde2f886233b2798f8340e6e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-settings-save-failed-contextual-review"
+          },
+          "updated_at": "2026-12-26T20:00:00Z"
+        },
         "gamehq.settings.sharing.auth.connected": {
           "domain": "application",
           "source_hash": "ef84505a860c279a95b6ac08da88873cef00d3e8f62d5fbf6c1995501add844d",
@@ -219464,8 +219652,8 @@
       },
       "completeness": {
         "application": {
-          "total": 1165,
-          "current": 1165,
+          "total": 1166,
+          "current": 1166,
           "missing": [],
           "stale": []
         },

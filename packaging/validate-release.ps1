@@ -286,10 +286,17 @@ if ($TrustMode -in @('unsigned-beta', 'unsigned-stable')) {
 }
 if (-not $SkipTests) {
     $previousPath = $env:PATH
+    $requiredTests = @('tst_releasenotes','tst_updatedownloader','tst_updatepreflight','tst_updateinstaller','tst_updatertransaction')
+    # A published build must also prove recording and library import on this
+    # machine. Hosted runners have no hardware encoder, so test-key validation
+    # leaves them out. A skipped case fails validation and names the test.
+    if ($ManifestMode -eq 'production') {
+        $requiredTests += @('tst_applicationmutex','tst_portableprofileimporter','tst_segmentrecorder_synthetic',
+                            'tst_capturewiring','tst_releasemanifest','tst_releasetrust')
+    }
     try {
         $env:PATH = "$($qt.CompilerBin);$($qt.Bin);$previousPath"
-        Invoke-CandidateNativeTests -Root $root -BuildDirectory $buildRoot `
-            -RequiredTests @('tst_releasenotes','tst_updatedownloader','tst_updatepreflight','tst_updateinstaller','tst_updatertransaction')
+        Invoke-CandidateNativeTests -Root $root -BuildDirectory $buildRoot -RequiredTests $requiredTests
         & (Join-Path $PSScriptRoot 'test-installer-language-acceptance.ps1') -SetupPath $setup
         if ($LASTEXITCODE -ne 0) { throw 'Installer localization acceptance failed.' }
     } finally { $env:PATH = $previousPath }

@@ -25,8 +25,6 @@
 #include "input/MappingPresetMaterializer.h"
 #include "input/MappingPresetModel.h"
 #include "input/MouseHookDevice.h"
-#include "input/RawHidBindingCatalog.h"
-#include "input/SelectiveRawHidFallback.h"
 #include "storage/CaptureDatabase.h"
 
 #include <QDebug>
@@ -66,6 +64,9 @@ InputEngine::InputEngine(ConfigManager* config, CaptureDatabase* db,
     connect(m_bindingEditor.get(), &BindingEditorModel::controllerProfileChanged,
             this, &InputEngine::viewBackFallbackChanged);
     connect(m_bindingEditor.get(), &BindingEditorModel::controllerSpecificChanged,
+            this, &InputEngine::viewBackFallbackChanged);
+    // A provider that joins the shown controller can add a real Share button.
+    connect(this, &InputEngine::modernControllerChanged,
             this, &InputEngine::viewBackFallbackChanged);
     migrateLegacyHoldSetting();
     applyGestureTiming();
@@ -176,13 +177,10 @@ void InputEngine::reloadBindings()
     // cpo-p05: an installed preset table survives a reload of binding_overrides
     // (its content does not come from there), but the inherited tables every
     // other chain serves just changed - and so did the p03 bridge state. A
-    // refresh is a no-op unless a chain actually resolves differently now.
-    refreshResolvedPreset();
+    // switch is a no-op unless a chain actually resolves differently now.
+    switchResolvedPreset();
+    applyMappingTables();
     emit mappingTablesChanged();
-    syncMouseMonitoring();
-    ModernInput::SelectiveRawHidFallback::instance().setBoundControls(
-        ModernInput::persistedRawHidControls(*m_runtime, m_db));
-    syncKeyboardHotkeys();
 }
 
 bool InputEngine::hasExplicitViewBinding(const QString& logicalProfile) const

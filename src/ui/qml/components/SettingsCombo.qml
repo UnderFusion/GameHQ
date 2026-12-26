@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic as QC
 import QtQuick.Effects
 import GameHQ
+import "../helpers/RowLabel.js" as RowLabel
 
 // Reusable Settings dropdown bound to a config.json key.
 //
@@ -26,6 +27,7 @@ QC.ComboBox {
     // Controller cursor on a frameless combo (the sidebar language selector),
     // which has no focus frame of its own to light.
     property bool padFocused: false
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(combo.Window.window)
     signal valueCommitted(var value)
 
     model: options
@@ -33,6 +35,8 @@ QC.ComboBox {
     implicitWidth: Theme.s48 * 3 + Theme.s16
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontBody
+    Accessible.name: RowLabel.of(combo)
+    Accessible.description: displayText
 
     function commit(index) {
         // Close first: committing the language selector retranslates the live
@@ -61,13 +65,37 @@ QC.ComboBox {
     function padStep(direction) {
         if (options.length === 0)
             return
-        padHighlight = (padHighlight + direction + options.length) % options.length
+        // A list opened with the mouse has no pad highlight yet: start on the
+        // current value.
+        const from = padHighlight < 0 ? currentIndex : padHighlight
+        padHighlight = (from + direction + options.length) % options.length
     }
     function padCommitHighlighted() {
         if (padHighlight >= 0 && padHighlight < options.length)
             commit(padHighlight)
         padHighlight = -1
     }
+    // ComboBox opens its list with Space only; Enter does the same here. With
+    // the list open, Enter stays with ComboBox, which picks the row. Like
+    // Space it acts on release: ComboBox closes an open list there.
+    property bool _enterHeld: false
+    function pressEnter(event) {
+        event.accepted = !popup.visible
+        if (event.accepted && !event.isAutoRepeat)
+            _enterHeld = true
+    }
+    Keys.onReturnPressed: (event) => combo.pressEnter(event)
+    Keys.onEnterPressed: (event) => combo.pressEnter(event)
+    Keys.onReleased: function(event) {
+        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        event.accepted = enter && _enterHeld
+        if (!event.accepted || event.isAutoRepeat)
+            return
+        _enterHeld = false
+        popup.open()
+    }
+    onActiveFocusChanged: if (!activeFocus) _enterHeld = false
+
     onVisibleChanged: if (!visible) padHighlight = -1
     Component.onCompleted: refresh()
     onOptionsChanged: refresh()
@@ -99,11 +127,11 @@ QC.ComboBox {
         radius: Theme.radiusM
         color: Theme.surfaceAlt
         border.width: combo.frameVisible
-                      ? (combo.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidth)
+                      ? (combo.showsFocus ? Theme.borderWidth + 1 : Theme.borderWidth)
                       : (combo.padFocused || combo.popup.visible ? Theme.borderWidth + 1 : 0)
         // activeFocus matters as much as pressed/open: a pad or Tab lands here
         // without ever pressing it, and an unlit control reads as unreachable.
-        border.color: (combo.pressed || combo.popup.visible || combo.activeFocus || combo.padFocused)
+        border.color: (combo.pressed || combo.popup.visible || combo.showsFocus || combo.padFocused)
                       ? Theme.accent : Theme.stroke
         Behavior on border.color { ColorAnimation { duration: Theme.durFast } }
     }
@@ -169,6 +197,9 @@ QC.ComboBox {
     delegate: QC.ItemDelegate {
         id: optionDelegate
         width: combo.popup.width - 2
+        Accessible.name: modelData.label
+        Accessible.selectable: true
+        Accessible.selected: checked
         checked: combo.currentIndex === index
         highlighted: combo.padHighlight >= 0 ? combo.padHighlight === index
                                              : combo.highlightedIndex === index

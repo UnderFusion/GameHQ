@@ -86,6 +86,15 @@ private slots:
         QVERIFY(!GameIdentity::isInsideRoot(root, root + QStringLiteral("/a/../../x")));
         QVERIFY(!GameIdentity::isInsideRoot(root, QStringLiteral("D:/CapturesOther/x")));
         QVERIFY(!GameIdentity::isInsideRoot(QString(), QStringLiteral("D:/x")));
+        QVERIFY(!GameIdentity::isInsideRoot(root, QString()));
+        QVERIFY(GameIdentity::isInsideRoot(QStringLiteral("D:/"), QStringLiteral("D:/Hades/Clips")));
+        QVERIFY(GameIdentity::isInsideRoot(QStringLiteral("//nas/share/Captures"),
+                                           QStringLiteral("//NAS/share/Captures/Hades")));
+        // Windows opens "D:/Captures/. " as the root itself, and a relative
+        // path depends on the working directory: neither is inside.
+        QVERIFY(!GameIdentity::isInsideRoot(root, root + QStringLiteral("/. ")));
+        QVERIFY(!GameIdentity::isInsideRoot(QStringLiteral("Captures"),
+                                            QStringLiteral("Captures/x")));
         // Every component pathComponent() can produce stays inside.
         for (const QString& name : { QStringLiteral(".."), QStringLiteral("."),
                                      QStringLiteral("../.."), QStringLiteral("CON") }) {

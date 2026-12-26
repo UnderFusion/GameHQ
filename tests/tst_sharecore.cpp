@@ -29,6 +29,7 @@ public:
     AuthState authState() const override { return auth; }
     Availability availability() const override { return availabilityValue; }
     int jobTimeoutMs() const override { return timeoutMs; }
+    int targetsTimeoutMs() const override { return targetsLimitMs; }
     bool userToggleable() const override { return toggleable; }
 
     void requestTargets(const QString& queryId, const Request&, const QString&) override
@@ -66,6 +67,7 @@ public:
     AuthState auth = AuthState::NotRequired;
     Availability availabilityValue = Availability::Available;
     int timeoutMs = 120000;
+    int targetsLimitMs = 15000;
     bool toggleable = true;
     bool answerTargets = true;
     std::optional<Outcome> finishWith;
@@ -190,6 +192,54 @@ private slots:
         QCOMPARE(s.lastError(), QStringLiteral("unknown_target"));
         QCOMPARE(s.share("prov", "stale"), QString());
         QCOMPARE(p.starts, 0);
+    }
+
+    void silentTargetQueryTimesOutAndCanBeRetried()
+    {
+        Service s;
+        FakeProvider p(QStringLiteral("prov"), Capability::Image | Capability::DirectSend);
+        p.targets = { target("a") };
+        p.answerTargets = false;
+        p.targetsLimitMs = 50;
+        s.registry()->add(&p);
+        ready(s, p, writeFile("wait.png"));
+        QVERIFY(s.targetsLoading());
+        const QString lost = p.lastQueryId;
+        QTRY_VERIFY(!s.targetsLoading());
+        QCOMPARE(s.lastError(), QStringLiteral("timeout"));
+        emit p.targetsReady(lost, p.targets, {});   // too late: the query is over
+        QVERIFY(s.targets().isEmpty());
+
+        p.answerTargets = true;
+        QVERIFY(s.requestTargets("prov"));
+        QCOMPARE(s.targets().size(), 1);
+        QTest::qWait(120);                          // an answered query has no timer left
+        QCOMPARE(s.lastError(), QString());
+
+        p.answerTargets = false;
+        QVERIFY(s.requestTargets("prov"));
+        QVERIFY(s.close());
+        QTest::qWait(120);                          // neither has a closed session
+        QCOMPARE(s.lastError(), QString());
+    }
+
+    void deliveryHistoryIsBounded()
+    {
+        Service s;
+        FakeProvider p(QStringLiteral("prov"), Capability::Image | Capability::DirectSend);
+        for (int i = 0; i < 257; ++i)
+            p.targets.append(target(QStringLiteral("t%1").arg(i)));
+        p.finishWith = Outcome::Sent;
+        s.registry()->add(&p);
+        const QString file = writeFile("many.png");
+        ready(s, p, file);
+        for (const Target& t : p.targets)
+            QVERIFY(!s.share("prov", t.id).isEmpty());
+        QVERIFY(s.close());
+        ready(s, p, file);
+        QCOMPARE(s.share("prov", "t1"), QString());   // survives closing the window
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
+        QVERIFY(!s.share("prov", "t0").isEmpty());    // only the oldest was dropped
     }
 
     void sentOnlyWithDirectSendAndCorrectFile()

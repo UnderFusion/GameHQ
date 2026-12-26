@@ -41,12 +41,12 @@ private slots:
             QStringLiteral("\"C:\\Users\\me\\AppData\\Roaming\\Telegram Desktop\\Telegram.exe\" -- \"%1\""));
         QCOMPARE(parsed.executable,
                  QStringLiteral("C:/Users/me/AppData/Roaming/Telegram Desktop/Telegram.exe"));
-        QVERIFY(parsed.profileArgs.isEmpty());
+        QVERIFY(parsed.launchArgs.isEmpty());
 
         parsed = TelegramDesktopProvider::parseHandlerCommand(
             QStringLiteral("\"D:\\Portable\\Telegram.exe\" -workdir \"D:\\Portable\\data\" -- \"%1\""));
         QCOMPARE(parsed.executable, QStringLiteral("D:/Portable/Telegram.exe"));
-        QCOMPARE(parsed.profileArgs,
+        QCOMPARE(parsed.launchArgs,
                  (QStringList{ QStringLiteral("-workdir"), QStringLiteral("D:\\Portable\\data") }));
 
         QVERIFY(!TelegramDesktopProvider::parseHandlerCommand(QString()).isValid());

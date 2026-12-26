@@ -8,13 +8,15 @@ and game icons.
   `gamehq.db` facade, mutations, numbered migrations.
 - `CaptureQueries` — read-only listings; `SqlTransaction` — scoped guard.
 - `CaptureScanner`, `CaptureFolderWatcher` — async scan and per-root watch.
-- `ThumbnailScheduler`, `ThumbnailService` — bounded live thumbnails, cache.
+- `ThumbnailScheduler`, `ThumbnailService` — bounded live thumbnails, cache;
+  `ThumbnailGate` — failure memory and recording throttle shared with the scan.
 - `GameIconCache`, `GameMetadataBackfill`, `GameRowRepair` — icons and
   startup repairs.
 
 ## Threading
 One named connection, used on the GUI thread only. The scanner walks
-directories on a one-thread pool and returns a delta; the thumbnail scheduler
+directories on a one-thread pool and returns a delta; the folder watcher opens
+roots on a pool of its own; the thumbnail scheduler
 decodes on two threads; video thumbnails use a short-lived MTA thread.
 
 ## Dependencies

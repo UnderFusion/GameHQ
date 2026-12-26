@@ -20,9 +20,9 @@ class TestGameInputWrapper : public QObject
     Q_OBJECT
 
 private slots:
-    void discreteOrderAndStateCoalescing();
+    void eventOrderWithoutUnchangedReadings();
     void quickTapSurvivesOneDrain();
-    void staleReadingIsDroppedWhenDeviceRemoved();
+    void noReadingTrailsItsDevicesRemoval();
     void overflowRequestsRecovery();
     void callbacksArriveOnQtThread();
     void backgroundFocusPolicyIsAppliedBeforeCallbackRegistration();
@@ -36,7 +36,7 @@ private slots:
     void concurrentProducersDrainAndShutdownStayConsistent();
 };
 
-void TestGameInputWrapper::discreteOrderAndStateCoalescing()
+void TestGameInputWrapper::eventOrderWithoutUnchangedReadings()
 {
     GameInputEventQueue queue(8, 4);
     GameInputEvent state1;
@@ -45,7 +45,7 @@ void TestGameInputWrapper::discreteOrderAndStateCoalescing()
     state1.standardButtons = 1;
     // First reading is a button transition (unknown -> 1): ordered/discrete.
     QVERIFY(queue.push(state1));
-    // Button-stable repeats coalesce into one latest-state entry.
+    // Button-stable repeats carry nothing the consumer acts on.
     QVERIFY(queue.push(state1));
     QVERIFY(queue.push(state1));
 
@@ -59,13 +59,12 @@ void TestGameInputWrapper::discreteOrderAndStateCoalescing()
     }
 
     const GameInputEventBatch batch = queue.take();
-    QCOMPARE(batch.events.size(), 5);
+    QCOMPARE(batch.events.size(), 4);
     QCOMPARE(batch.events[0].kind, GameInputEventKind::Reading);
     QCOMPARE(batch.events[0].standardButtons, quint32(1));
     QCOMPARE(batch.events[1].controlId, QStringLiteral("control-0"));
     QCOMPARE(batch.events[2].controlId, QStringLiteral("control-1"));
     QCOMPARE(batch.events[3].controlId, QStringLiteral("control-2"));
-    QCOMPARE(batch.events[4].kind, GameInputEventKind::Reading);
     QVERIFY(batch.events[1].sequence < batch.events[2].sequence);
     QVERIFY(batch.events[2].sequence < batch.events[3].sequence);
     QVERIFY(!batch.forceResync);
@@ -74,7 +73,7 @@ void TestGameInputWrapper::discreteOrderAndStateCoalescing()
 void TestGameInputWrapper::quickTapSurvivesOneDrain()
 {
     // A press-then-release arriving before a single drain must deliver both
-    // edges in order — coalescing here would erase the whole tap.
+    // edges in order — keeping only the newest state would erase the whole tap.
     GameInputEventQueue queue(8, 4);
     GameInputEvent reading;
     reading.kind = GameInputEventKind::Reading;
@@ -96,7 +95,7 @@ void TestGameInputWrapper::quickTapSurvivesOneDrain()
     QVERIFY(!batch.forceResync);
 }
 
-void TestGameInputWrapper::staleReadingIsDroppedWhenDeviceRemoved()
+void TestGameInputWrapper::noReadingTrailsItsDevicesRemoval()
 {
     GameInputEventQueue queue(8, 4);
     GameInputEvent reading;
@@ -104,15 +103,15 @@ void TestGameInputWrapper::staleReadingIsDroppedWhenDeviceRemoved()
     reading.deviceId = QStringLiteral("pad-gone");
     reading.standardButtons = 1;
     QVERIFY(queue.push(reading)); // discrete transition
-    QVERIFY(queue.push(reading)); // coalesced latest state
+    QVERIFY(queue.push(reading)); // unchanged: dropped
 
     GameInputEvent removed;
     removed.kind = GameInputEventKind::DeviceRemoved;
     removed.deviceId = reading.deviceId;
     QVERIFY(queue.push(removed));
 
-    // The pending coalesced reading predates the removal; delivering it after
-    // DeviceRemoved would let the consumer re-observe a dead device.
+    // A reading delivered after DeviceRemoved would let the consumer re-observe
+    // a dead device.
     const GameInputEventBatch batch = queue.take();
     QCOMPARE(batch.events.size(), 2);
     QCOMPARE(batch.events[0].kind, GameInputEventKind::Reading);
