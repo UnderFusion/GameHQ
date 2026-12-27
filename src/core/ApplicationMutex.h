@@ -20,6 +20,11 @@ public:
     static bool isHeld();
 
 private:
+    // The test can exercise the same lifetime while a live instance owns Name.
+    friend class ApplicationMutexTest;
+    explicit ApplicationMutex(const wchar_t *name);
+    static bool isHeld(const wchar_t *name);
+
     HANDLE m_handle = nullptr;
     bool m_firstOwner = false;
 };
