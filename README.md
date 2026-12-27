@@ -36,7 +36,7 @@ overlay, and Settings - can be driven from the controller alone.</p>
 
 Keep the last game recording in the background, pin a capture target from the tray, and choose whether screenshots and replays show the Windows pointer. The library can now clear imports from unwatched folders without touching the original files. See the [stable notes and full beta changelog](docs/releases/0.8.2.md).
 
-The current beta is **0.8.3 Beta 2**: recording diagnostics, per-game recording presets, and safer clip recovery. See the [0.8.3 Beta 2 notes](docs/releases/0.8.3-beta2.md). Which version is current is recorded in one place, [docs/versioning.md](docs/versioning.md).
+The latest published beta is [0.8.3 Beta 2](docs/releases/0.8.3-beta2.md). The [Beta 3 candidate](docs/releases/0.8.3-beta3.md) restores screenshot confirmations and gallery updates, improves replay recovery and reduces background work. See [release status](docs/versioning.md) for availability.
 
 ## Highlights
 

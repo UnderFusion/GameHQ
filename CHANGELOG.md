@@ -4,6 +4,12 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
+## [0.8.3 Beta 3] - Release candidate
+
+[Beta 3 release notes](docs/releases/0.8.3-beta3.md)
+
+### Changed
+
 - Mouse, keyboard and controller share one position in the gallery window. A click selects without the blue frame, and the next key or controller move continues from the last click. Hovering a capture no longer moves the selection.
 - The sidebar cursor stays on its row when a game starts or quits instead of jumping to another entry.
 - Themes show their own window background again, such as the purple fade and fine lines of Synthwave.
@@ -13,6 +19,10 @@ Public release history and the current local release candidate.
 
 ### Fixed
 
+- A completed replay can be restored after a failed rename or an unavailable drive. Retrying recovery avoids duplicate library entries.
+- Deletion checks keep the gallery responsive on slow drives. The overlay checks the original capture again before deleting it.
+- Resetting a shortcut restores both slots if a write fails. A timed-out share no longer blocks the next request.
+- Replay settings discover storage in the background. Update cleanup keeps files needed by a new download or an interrupted installation.
 - Screenshots are added to the gallery and confirmed on screen again. 0.8.3 Beta 2 saved the file but did neither. Beta 2 screenshots listed as imported can be deleted in GameHQ again when its log proves it took them.
 - Replay keeps recording, and keeps its footage, while the picture stands still. Repeated recording failures wait longer between tries. Desktop sound follows a change of the Windows output, and windows with an odd size no longer risk a slanted picture.
 - Importing a portable profile works again for profiles opened by recent versions, including controller presets.

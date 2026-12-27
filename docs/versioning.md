@@ -1,6 +1,6 @@
 # Versioning & Documentation Rules
 
-> **Release status — the one place that says what is current** (checked 2026-12-25 against `VERSION` and the local tags): `VERSION` holds **0.8.3**. The latest build is **0.8.3 Beta 2** (`v0.8.3-beta2`); **0.8.2** (`v0.8.2`) is the latest stable release. Published pre-releases: 0.8.2 Beta 1-11 (`v0.8.2-beta1` … `v0.8.2-beta11`) and 0.8.3 Beta 1, Beta 2. `packaging/release-sequence.txt` holds the last used release sequence. Release notes: `docs/releases/0.8.3-beta2.md` is current; the rest are indexed in [docs/README.md](README.md). Unreleased work sits in the `CHANGELOG.md` `[Unreleased]` section. Other documents record versions only as shipped history and point here for the current status. The owner-policy entries below are kept as history.
+> **Release status (2026-12-27)** — The current candidate is **0.8.3 Beta 3** (`GAMEHQ_PRERELEASE=beta3`, sequence **54**). The latest published beta is [0.8.3 Beta 2](releases/0.8.3-beta2.md) (sequence 53) and the latest stable release is [0.8.2](releases/0.8.2.md). `VERSION` stays at `0.8.3`. See the [Beta 3 candidate notes](releases/0.8.3-beta3.md), [release history](README.md) and [changelog](../CHANGELOG.md). The owner policies below describe earlier releases.
 
 > **Owner policy (2026-10-30, 0.8.2 Beta 1):** Preserve the accepted native Share/Guide and update-dialog changes, build and verify the full application, and publish **GameHQ 0.8.2 Beta 1** with production Ed25519 release sequence **40**. Set `VERSION=0.8.2`, compile `GAMEHQ_PRERELEASE=beta1`, use `v0.8.2-beta1`, and mark it as a pre-release with `Latest=false`. Keep **0.8.1 as Latest Stable** and preserve existing releases and tags. After verification, ask the issue #32 reporter to test native Share without the DS4Windows keyboard macro. Keep the issue open; 0.8.2 Stable requires hardware confirmation and a later owner publication decision.
 
@@ -53,7 +53,7 @@ local files does not publish or tag a release.
 
 ## Release Checklist
 
-1. Use the owner-designated release version in `VERSION` (currently 0.8.2); never add a `-betaN` suffix to it. A beta is packaged with `-GitTag v<VERSION>-betaN -TrustMode unsigned-beta`; the source offer and release validation accept that tag form only with beta trust.
+1. Use the owner-designated release version in `VERSION`; never add a `-betaN` suffix to it. A beta is packaged with `-GitTag v<VERSION>-betaN -TrustMode unsigned-beta`; the source offer and release validation accept that tag form only with beta trust.
    The build must be configured with `-DGAMEHQ_PRERELEASE=betaN` (empty for a stable tag); `validate-release.ps1` refuses a mismatch, because the in-app beta channel ranks installs by that suffix.
    Every published build, beta or stable, needs a new `packaging/release-sequence.txt` value. Betas of one version used to share a sequence (Beta 1 and Beta 2 of 0.7.10 both used 34); the updater rejects a reused sequence with different manifest bytes, so in-app beta-to-beta updates require a fresh one.
 2. Add a `CHANGELOG.md` entry with Added/Changed/Fixed/Removed sections as needed.
