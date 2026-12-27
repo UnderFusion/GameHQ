@@ -515,6 +515,9 @@ BOOL CALLBACK collectGameWindow(HWND hwnd, LPARAM param)
     return TRUE;
 }
 
+QDateTime processStartedUtc(quint64 fileTime);
+integration::ReportedProcess lookupReportedProcess(quint32 pid);
+
 // Xbox mode can keep its own shell window in front of a game Playnite
 // launched. Hand capture to that game only when Windows confirms the window
 // belongs to the launched process tree and covers its monitor; anything
@@ -531,7 +534,10 @@ bool playniteGameBehindShell(const integration::ExternalGameContext& context,
         ForegroundGame candidate;
         candidate.valid = true;
         describeWindow(search.best, candidate);
-        if (!candidate.isGame)
+        if (!candidate.isGame || !integration::matchesLaunchedProcess(
+                session, candidate.pid,
+                [&](quint32 child, quint32) { return search.pids.contains(child); },
+                processStartedUtc(candidate.processStarted), lookupReportedProcess))
             continue;
         candidate.viaShellFallback = true;
         candidate.hasExternalIdentity = true;

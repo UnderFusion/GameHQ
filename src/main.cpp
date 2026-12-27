@@ -26,7 +26,10 @@
 #include "core/DllSearchPolicy.h"
 #include "core/PathContainment.h"
 #include "core/ProcessIdentity.h"
+#include "core/ShutdownWait.h"
 #include "core/UpdateMaintenance.h"
+#include "updates/UpdateFileWork.h"
+#include "updates/UpdatePreflight.h"
 #include "diagnostics/CrashDump.h"
 #include "diagnostics/Logger.h"
 #include "security/ReleaseTrust.h"
@@ -53,16 +56,6 @@ QString updatePhase()
     if (!file.open(QIODevice::ReadOnly))
         return {};
     return QString::fromUtf8(file.readLine()).trimmed();
-}
-
-void cleanCompletedUpdateArtifacts()
-{
-    std::string error;
-    if (maintenance::cleanupCompleted(Paths::packageRoot().toStdWString(), error))
-        qInfo() << "Previous update recovery artifacts cleaned after a second healthy start";
-    else
-        qWarning().noquote() << "Completed update cleanup will be retried on the next start:"
-                             << QString::fromStdString(error);
 }
 
 // A start that cannot continue used to exit with no word at all. Record why,
@@ -429,13 +422,19 @@ int main(int argc, char* argv[])
                 // Retain rollback material through the first validation run. Only a
                 // subsequent start that also survives seven seconds may discard it.
                 QTimer::singleShot(7000, &app, [] {
-                    cleanCompletedUpdateArtifacts();
+                    UpdatePreflight::queueCompletedCleanup(Paths::packageRoot());
                 });
             }
 
             exitCode = qtApp.exec();
         }
     }
+    // Keep ownership of the installation until any queued retirement has
+    // finished. A new process must not inherit a worker deleting old files.
+    if (completedUpdateAtStart)
+        ShutdownWait::untilDone("update file cleanup", [](int ms) {
+            return UpdateFileWork::pool().waitForDone(ms);
+        });
     // Reported only after App and its windows are gone; init() has already
     // logged the specific reason.
     if (initFailed)

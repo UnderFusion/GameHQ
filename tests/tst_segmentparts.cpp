@@ -156,6 +156,38 @@ private slots:
         QVERIFY(!t.audioSegmentPts(hour));
     }
 
+    // The device endpoint was rebuilt and its clock came back 600 ms behind:
+    // the packets that follow must be stamped after those already written into
+    // the open segment, never before.
+    void audioStaysInOrderWhenTheDeviceClockJumpsBack()
+    {
+        SegmentTimeline t = timeline();
+        record(t, kOrigin);
+        constexpr long long kPacket = kSecond / 100;   // 10 ms at 48 kHz
+        long long silence = 0;
+        long long lastSegPts = -1;
+        const auto packet = [&](long long wall, const char* what) {
+            QVERIFY2(t.audioArrived(kOrigin + wall, &silence), what);
+            QCOMPARE(silence, -1LL);   // nothing here is a gap to fill
+            const long long gpts = t.advanceAudio(480, 48000);
+            const long long segPts = t.audioSegmentPts(gpts).value_or(-1);
+            QVERIFY2(segPts > lastSegPts, what);
+            lastSegPts = segPts;
+        };
+        // One second of packets delivered the way the device hands them over.
+        long long wall = 0;
+        for (int i = 1; i <= 100; ++i) {
+            wall = i * kPacket;
+            packet(wall, "ordinary packets stay in order");
+        }
+        // 600 ms back, then on as before: the sample clock keeps running.
+        wall -= 6 * kSecond / 10;
+        for (int i = 0; i < 20; ++i) {
+            wall += kPacket;
+            packet(wall, "a clock jump back must not rewind audio");
+        }
+    }
+
     void timelinePlacesBoundaryAudioInTheNewSegment()
     {
         SegmentTimeline t = timeline();

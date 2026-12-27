@@ -37,9 +37,18 @@ function(gamehq_add_test name)
     gamehq_set_qt_test_defaults(${name})
 endfunction()
 
+function(gamehq_test_library name)
+    add_library(${name} STATIC ${ARGN})
+    target_include_directories(${name} PRIVATE
+        "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated")
+    target_link_libraries(${name} PRIVATE Qt6::Test)
+    target_compile_definitions(${name} PRIVATE UNICODE _UNICODE)
+    gamehq_enable_warnings(${name})
+endfunction()
+
 # Keep these includes in the tests directory context for relative sources,
-# fixture paths and generated resources. CaptureMediaTests reads target
-# properties from InputBindingTests for the controller-clip suite.
+# fixture paths and generated resources. CaptureMediaTests uses the input
+# support library from InputBindingTests for the controller-clip suite.
 include(cmake/CoreTests.cmake)
 include(cmake/UiTests.cmake)
 include(cmake/InputDeviceTests.cmake)
@@ -58,7 +67,6 @@ foreach(target IN ITEMS
         tst_actioncatalog
         tst_bindingeditor
         tst_bindingmigration
-        tst_captureacknowledgement
         tst_capturecommitoutcome
         tst_capturedatabaserepair
         tst_capturefilesync
@@ -66,8 +74,6 @@ foreach(target IN ITEMS
         tst_captureiconrefresh
         tst_capturelibrarydeletion
         tst_controlleracceptance
-        tst_controllerclip_e2e
-        tst_controllerstatelifetime
         tst_galleryscale
         tst_gamedetectorpolicy
         tst_gameidentity
@@ -75,16 +81,11 @@ foreach(target IN ITEMS
         tst_gamemetadatabackfill
         tst_gamepins
         tst_gamerowrepair
-        tst_gamesessionpresets
-        tst_inputengineshutdown
-        tst_inputreleasehandoff
         tst_mappingassignmentresolver
         tst_mappingpresetmodel
         tst_mappingpresetsection
         tst_mappingpresetstorage
         tst_presetmaterializer
-        tst_presetswitch
-        tst_replaythumbnail
         tst_thumbnailscheduler
     )
     target_link_libraries(${target} PRIVATE gamehq_game_identity)

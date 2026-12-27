@@ -764,7 +764,7 @@ private slots:
         worker.stopPumpForGeneration(7);
         QCOMPARE(worker.m_pipe, current);
         QCOMPARE(worker.m_pumpGeneration, 8ULL);
-        QVERIFY(!worker.m_screenshotPending);
+        QVERIFY(worker.m_pipe->screenshot.idle());
         QCOMPARE(shotFailed.size(), 1);
         QCOMPARE(shotFailed.first().at(1).toULongLong(), 11ULL);
         QCOMPARE(replayFailed.size(), 1);
@@ -843,8 +843,9 @@ private slots:
         ShowWindow(s.window, SW_HIDE);
         s.run(50, false);
         QVERIFY(pipe->state == CaptureSession::State::Hidden);
+        QVERIFY(pipe->screenshot.start(21, CaptureUtil::qpcNow100ns() / 10000, true)
+                == ScreenshotRequest::Phase::Still);
         pipe->still = new FramePumpWorker::Pipeline::StillCapture;
-        pipe->still->requestId = 21;
         pipe->still->framePool = &stillPool;
         ShowWindow(s.window, SW_SHOWNOACTIVATE);
         QSignalSpy pausedChanged(&s.worker, &FramePumpWorker::capturePausedChanged);
@@ -873,6 +874,152 @@ private slots:
         QCOMPARE(pausedChanged.constFirst().at(1).toBool(), false);
         QCOMPARE(restart.size(), 1);
         QCOMPARE(restart.constFirst().at(0).toULongLong(), 5ULL);
+    }
+
+    // One press, one outcome (#aud6). ScreenshotRequest owns the pending and
+    // one-shot phases, so every edge — a fresh live frame, the still session's
+    // frame, the timeout, a cancel, a teardown (generation change) — ends the
+    // request once; a late edge finds nothing left to complete.
+    //
+    // Event tokens: start:<id>, start-still:<id>, still (FramePollPolicy moved
+    // it to the one-shot session), frame, still-frame, advance:<ms>, timeout,
+    // fail, cancel:<id>, teardown. A rejected second start is not an outcome.
+    void screenshotRequestEvents_data()
+    {
+        QTest::addColumn<QStringList>("events");
+        QTest::addColumn<QStringList>("outcomes");
+        QTest::addColumn<int>("endPhase");   // 0 idle, 1 pending, 2 still
+
+        QTest::newRow("fresh live frame completes once")
+            << QStringList{"start:7", "frame", "frame", "advance:5000", "timeout", "teardown"}
+            << QStringList{"ready:7"} << 0;
+        QTest::newRow("still session completes on its own frame")
+            << QStringList{"start-still:7", "frame", "still-frame", "still-frame", "frame"}
+            << QStringList{"ready:7"} << 0;
+        QTest::newRow("policy moves pending to still")
+            << QStringList{"start:7", "still", "frame", "still-frame"}
+            << QStringList{"ready:7"} << 0;
+        QTest::newRow("still timeout fails once and frees the session")
+            << QStringList{"start:7", "still", "advance:1999", "timeout", "advance:2000", "timeout",
+                           "still-frame", "frame"}
+            << QStringList{"failed:7"} << 0;
+        QTest::newRow("pending is FramePollPolicy's to escalate")
+            << QStringList{"start:7", "advance:5000", "timeout"} << QStringList{} << 1;
+        QTest::newRow("cancel is silent and ignores a late frame")
+            << QStringList{"start:7", "cancel:9", "cancel:7", "frame", "still-frame", "teardown"}
+            << QStringList{"silent:7"} << 0;
+        QTest::newRow("generation change ends pending once")
+            << QStringList{"start:7", "teardown", "frame", "teardown", "cancel:7"}
+            << QStringList{"failed:7"} << 0;
+        QTest::newRow("generation change ends a still session")
+            << QStringList{"start-still:7", "teardown", "still-frame", "advance:5000", "timeout"}
+            << QStringList{"failed:7"} << 0;
+        QTest::newRow("second press is rejected while one is in flight")
+            << QStringList{"start:7", "start:8", "frame"}
+            << QStringList{"ready:7"} << 0;
+        QTest::newRow("a failed one-shot start completes once")
+            << QStringList{"start-still:7", "fail", "fail", "still-frame"}
+            << QStringList{"failed:7"} << 0;
+        QTest::newRow("a later press starts cleanly after completion")
+            << QStringList{"start:7", "frame", "start:8", "still", "still-frame"}
+            << QStringList{"ready:7", "ready:8"} << 0;
+        QTest::newRow("cancel ends a still session without reporting")
+            << QStringList{"start:7", "still", "cancel:7", "still-frame", "advance:5000", "timeout"}
+            << QStringList{"silent:7"} << 0;
+    }
+
+    void screenshotRequestEvents()
+    {
+        QFETCH(QStringList, events);
+        QFETCH(QStringList, outcomes);
+        QFETCH(int, endPhase);
+        ScreenshotRequest request;
+        qint64 nowMs = 1000;   // arbitrary monotonic clock for this table
+        QStringList seen;
+        for (const QString& token : events) {
+            if (token.startsWith(QLatin1String("start-still:"))) {
+                QCOMPARE(int(request.start(token.mid(12).toULongLong(), nowMs, true)),
+                         int(ScreenshotRequest::Phase::Still));
+                continue;
+            }
+            if (token.startsWith(QLatin1String("start:"))) {
+                if (request.start(token.mid(6).toULongLong(), nowMs, false)
+                    == ScreenshotRequest::Phase::Idle)
+                    QVERIFY(!request.idle());   // rejected; the request in flight stays
+                continue;
+            }
+            if (token.startsWith(QLatin1String("advance:"))) {
+                nowMs += token.mid(8).toLongLong();
+                continue;
+            }
+            if (token == QLatin1String("still")) {
+                QVERIFY(request.beginStill(nowMs));
+                continue;
+            }
+            ScreenshotRequest::Outcome outcome;
+            if (token == QLatin1String("frame"))
+                outcome = request.frame();
+            else if (token == QLatin1String("still-frame"))
+                outcome = request.stillFrame();
+            else if (token == QLatin1String("timeout"))
+                outcome = request.timeout(nowMs);
+            else if (token == QLatin1String("fail"))
+                outcome = request.failed(QStringLiteral("could not start the one-shot capture"));
+            else if (token.startsWith(QLatin1String("cancel:")))
+                outcome = request.cancel(token.mid(7).toULongLong());
+            else if (token == QLatin1String("teardown"))
+                outcome = request.teardown(QStringLiteral("capture target changed"));
+            else
+                QFAIL(qPrintable(token));
+            if (!outcome.completed())
+                continue;
+            const QString kind = outcome.kind == ScreenshotRequest::OutcomeKind::Ready
+                ? QStringLiteral("ready")
+                : outcome.kind == ScreenshotRequest::OutcomeKind::Failed
+                    ? QStringLiteral("failed") : QStringLiteral("silent");
+            seen << QStringLiteral("%1:%2").arg(kind).arg(outcome.requestId);
+        }
+        QCOMPARE(seen, outcomes);
+        QCOMPARE(int(request.phase()), endPhase);
+        QVERIFY(request.idle() == (endPhase == 0));
+    }
+
+    // A generation change ends the in-flight press once; every late edge of
+    // the old pipeline (another stop, a cancel, a teardown) reports nothing.
+    void generationChangeCompletesAnInFlightScreenshotOnce()
+    {
+        FramePumpWorker worker;
+        worker.m_pumpGeneration = 8;
+        worker.m_pipe = new FramePumpWorker::Pipeline;
+        worker.m_pipe->sessionCursor = -1;   // no pointer control: live session path
+        QSignalSpy shotFailed(&worker, &FramePumpWorker::windowScreenshotFailed);
+        QSignalSpy shotReady(&worker, &FramePumpWorker::windowScreenshotReady);
+        worker.captureScreenshotOnWorker(8, 11);
+        QVERIFY(worker.m_pipe->screenshot.pending());
+        QCOMPARE(worker.m_pipe->screenshot.requestId(), 11ULL);
+
+        // A second press is refused without touching the request in flight.
+        worker.captureScreenshotOnWorker(8, 12);
+        QCOMPARE(shotFailed.size(), 1);
+        QCOMPARE(shotFailed.constLast().at(1).toULongLong(), 12ULL);
+        QVERIFY(worker.m_pipe->screenshot.pending());
+        QCOMPARE(worker.m_pipe->screenshot.requestId(), 11ULL);
+
+        worker.stopPumpForGeneration(9);
+        QVERIFY(!worker.m_pipe);
+        QCOMPARE(worker.m_pumpGeneration, 9ULL);
+        QCOMPARE(shotFailed.size(), 2);
+        QCOMPARE(shotFailed.constLast().at(0).toULongLong(), 8ULL);
+        QCOMPARE(shotFailed.constLast().at(1).toULongLong(), 11ULL);
+        QVERIFY(shotFailed.constLast().at(2).toString()
+                    .contains(QStringLiteral("capture target changed")));
+
+        // The old press is gone: late edges report nothing.
+        worker.cancelScreenshotOnWorker(11);
+        worker.stopPump();
+        worker.teardown();
+        QCOMPARE(shotFailed.size(), 2);
+        QVERIFY(shotReady.isEmpty());
     }
 
     // The worker names the fault and stops; it never restarts itself. While the

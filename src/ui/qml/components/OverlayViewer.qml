@@ -16,15 +16,15 @@ Item {
     property size previewDecodeSize: Qt.size(-1, -1)
 
     readonly property bool open: root.index >= 0
-    property int index: -1
-    property int _modelRevision: 0
-    property int _beforeReset: -1
-
-    readonly property var current: {
-        root._modelRevision
-        return (root.index >= 0 && root.galleryModel && root.index < root.galleryModel.rowCount())
-            ? root.galleryModel.get(root.index) : ({})
+    property alias index: viewerCursor.index
+    readonly property var current: viewerCursor.current
+    ViewerCursor {
+        id: viewerCursor
+        galleryModel: root.galleryModel
+        active: root.open
+        onEmptied: root.close()
     }
+
     readonly property bool currentIsVideo: root.current.captureType === "video"
     readonly property int seekStepMs: playerControls.seekStepMs
 
@@ -99,48 +99,6 @@ Item {
     function revealControls() {
         if (root.currentIsVideo)
             playerControls.revealControls()
-    }
-
-    Connections {
-        target: root.galleryModel
-        function onModelAboutToBeReset() {
-            root._beforeReset = root.current.captureId || -1
-        }
-        function onModelReset() {
-            if (root.index >= 0) {
-                const row = root.galleryModel.rowForCapture(root._beforeReset)
-                if (row >= 0)
-                    root.index = row
-            }
-            root._modelRevision += 1
-            root._clampIndex()
-        }
-        // Live disk sync inserts/removes rows around the open capture; shift
-        // the index so the viewer keeps showing the same one.
-        function onRowsInserted(parent, first, last) {
-            if (root.open && first <= root.index)
-                root.index += last - first + 1
-            root._modelRevision += 1
-        }
-        function onRowsRemoved(parent, first, last) {
-            if (root.open && last < root.index)
-                root.index -= last - first + 1
-            root._modelRevision += 1
-            root._clampIndex()
-        }
-        function onRowsMoved() { root._modelRevision += 1 }
-        function onDataChanged() { root._modelRevision += 1 }
-    }
-    // A delete (or filter reset) under the open viewer keeps it on a valid
-    // row, and closes it once nothing is left to show.
-    function _clampIndex() {
-        if (!root.open)
-            return
-        const count = root.galleryModel ? root.galleryModel.rowCount() : 0
-        if (count <= 0)
-            root.close()
-        else if (root.index >= count)
-            root.index = count - 1
     }
 
     // Opaque enough to hide the strip behind it; a click on bare background
@@ -248,7 +206,7 @@ Item {
         label: root.usingGamepad ? "R1" : "→"
         direction: 1
         available: {
-            root._modelRevision
+            viewerCursor.revision
             return root.galleryModel && root.index < root.galleryModel.rowCount() - 1
         }
     }

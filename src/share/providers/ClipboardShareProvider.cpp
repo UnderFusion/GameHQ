@@ -12,12 +12,21 @@
 #include <QUrl>
 
 #include <memory>
+#include <utility>
 
 namespace share
 {
 
 ClipboardShareProvider::ClipboardShareProvider(QObject* parent)
     : Provider(parent)
+{
+}
+
+ClipboardShareProvider::ClipboardShareProvider(Decoder decoder, ClipboardWriter writer,
+                                               QObject* parent)
+    : Provider(parent)
+    , m_decoder(std::move(decoder))
+    , m_writer(std::move(writer))
 {
 }
 
@@ -57,6 +66,18 @@ bool putOnClipboard(const QString& filePath, const QImage& image)
     clipboard->setMimeData(mime);   // takes ownership
     return true;
 }
+
+QFuture<QImage> decodeOnPool(const QString& filePath)
+{
+    auto promise = std::make_shared<QPromise<QImage>>();
+    QFuture<QImage> decoded = promise->future();
+    promise->start();
+    QThreadPool::globalInstance()->start([promise, filePath] {
+        promise->addResult(QImage(filePath));
+        promise->finish();
+    });
+    return decoded;
+}
 } // namespace
 
 bool ClipboardShareProvider::copyCapture(const Request& request)
@@ -72,10 +93,27 @@ void ClipboardShareProvider::start(const Job& job, const Request& request, const
     Q_UNUSED(target);
     const QString jobId = job.id;
     const QString filePath = request.filePath();
-    auto finish = [this, jobId, filePath](const QImage& image) {
+    auto pending = std::make_shared<PendingJob>();
+    // A repeated job id invalidates the earlier job, so only the latest one
+    // can ever write.
+    if (const auto previous = m_pending.value(jobId))
+        previous->cancelled = true;
+    m_pending.insert(jobId, pending);
+
+    auto finish = [this, jobId, filePath, pending](const QImage& image) {
+        const auto it = m_pending.find(jobId);
+        const bool current = it != m_pending.end() && it.value() == pending;
+        if (current)
+            m_pending.remove(jobId);
+        // Cancelled (or superseded) before the write: never touch the clipboard
+        // and do not report a result (Provider contract: cancel came first).
+        if (!current || pending->cancelled)
+            return;
         Result r;
         r.jobId = jobId;
-        if (putOnClipboard(filePath, image)) {
+        const bool written = m_writer ? m_writer(filePath, image)
+                                      : putOnClipboard(filePath, image);
+        if (written) {
             r.outcome = Outcome::Copied;
         } else {
             r.outcome = Outcome::Failed;
@@ -83,7 +121,8 @@ void ClipboardShareProvider::start(const Job& job, const Request& request, const
         }
         emit jobFinished(r);
     };
-    if (request.mediaKind() != MediaKind::Image || !QGuiApplication::clipboard()) {
+    const bool clipboardAvailable = m_writer ? true : QGuiApplication::clipboard() != nullptr;
+    if (request.mediaKind() != MediaKind::Image || !clipboardAvailable) {
         finish(QImage());
         return;
     }
@@ -92,14 +131,18 @@ void ClipboardShareProvider::start(const Job& job, const Request& request, const
     // thread-safe, so it runs on the pool; only the clipboard write comes back.
     // The continuation is bound to `this`: if the provider is destroyed first,
     // Qt cancels it instead of calling into a dead object.
-    auto promise = std::make_shared<QPromise<QImage>>();
-    QFuture<QImage> decoded = promise->future();
-    promise->start();
-    QThreadPool::globalInstance()->start([promise, filePath] {
-        promise->addResult(QImage(filePath));
-        promise->finish();
-    });
+    const Decoder decode = m_decoder ? m_decoder : Decoder(decodeOnPool);
+    QFuture<QImage> decoded = decode(filePath);
     decoded.then(this, [finish](const QImage& image) { finish(image); });
+}
+
+void ClipboardShareProvider::cancel(const QString& jobId)
+{
+    const auto it = m_pending.find(jobId);
+    if (it == m_pending.end())
+        return;
+    (*it)->cancelled = true;
+    m_pending.remove(jobId);
 }
 
 } // namespace share

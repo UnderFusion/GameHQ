@@ -213,6 +213,10 @@ public:
     bool upsertBindingOverridesAtomically(const QVector<BindingOverrideRow>& rows);
     bool clearBindingOverride(const QString& deviceGroup, const QString& deviceProfile,
                                const QString& actionId, int slot);
+    // Removes several slots of one target in a single transaction: either every
+    // listed override is gone or none is.
+    bool clearBindingOverridesAtomically(const QString& deviceGroup, const QString& deviceProfile,
+                                         const QString& actionId, const QVector<int>& slotNumbers);
     bool clearBindingOverridesForGroup(const QString& deviceGroup);
     bool clearBindingOverridesForProfile(const QString& deviceGroup, const QString& deviceProfile);
     bool clearAllBindingOverrides();

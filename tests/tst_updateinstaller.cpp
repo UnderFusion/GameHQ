@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include "TestReleaseSigner.h"
+#include "core/UpdateLayout.h"
 #include "core/UpdateMaintenance.h"
 #include "core/UpdaterHandshake.h"
 #include "updates/UpdateInstaller.h"
@@ -86,7 +87,8 @@ StagedRelease stageRelease(const QString &root, const QString &version,
 {
     StagedRelease staged;
     staged.root = root;
-    staged.downloads = QDir(root).filePath(QStringLiteral(".update/downloads"));
+    staged.downloads = QString::fromStdWString(update_layout::downloadsDir(
+        std::filesystem::path(root.toStdWString())).wstring());
     staged.data = QDir(root).filePath(QStringLiteral("gamehq-data"));
     QDir().mkpath(staged.downloads);
     QDir().mkpath(staged.data);
@@ -159,6 +161,7 @@ private Q_SLOTS:
     }
     void writesHelperValidatedTransaction();
     void rejectsExternalOrChangedPackage();
+    void rejectsExtractionStagingPackage();
     void rejectsUnsignedOrMismatchedManifest();
     void helperRejectsTamperedEvidence();
     void aSlowHelperLeavesTheWindowResponsive();
@@ -223,6 +226,42 @@ void UpdateInstallerTest::rejectsExternalOrChangedPackage()
     incomplete.keyId.clear();
     QVERIFY(!UpdateInstaller::prepareTransaction(dir.path(), staged.data, incomplete,
                                                  transactionPath, error));
+}
+
+void UpdateInstallerTest::rejectsExtractionStagingPackage()
+{
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-installer-staging-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const StagedRelease staged = stageRelease(dir.path(), QStringLiteral("1.2.3"),
+                                              QByteArrayLiteral("signed package bytes"));
+    QVERIFY(!staged.root.isEmpty());
+    QString transactionPath;
+    QString error;
+
+    // The extraction staging folder is the helper's unpack target, never a
+    // download location: packages copied there must not be installable.
+    const QString extraction = QString::fromStdWString(update_layout::stagingDir(
+        std::filesystem::path(dir.path().toStdWString())).wstring());
+    QVERIFY(QDir().mkpath(extraction));
+    const QString stagedPackage = QDir(extraction).filePath(
+        QStringLiteral("GameHQ-1.2.3-win64-update.zip"));
+    const QString stagedManifest = QDir(extraction).filePath(QStringLiteral("gamehq-release.json"));
+    const QString stagedSignature = QDir(extraction).filePath(QStringLiteral("gamehq-release.sig"));
+    QVERIFY(QFile::copy(staged.packagePath, stagedPackage));
+    QVERIFY(QFile::copy(staged.verified.manifestPath, stagedManifest));
+    QVERIFY(QFile::copy(staged.verified.signaturePath, stagedSignature));
+    VerifiedUpdate inExtraction = staged.verified;
+    inExtraction.packagePath = stagedPackage;
+    inExtraction.manifestPath = stagedManifest;
+    inExtraction.signaturePath = stagedSignature;
+    QVERIFY(!UpdateInstaller::prepareTransaction(dir.path(), staged.data, inExtraction,
+                                                 transactionPath, error));
+    QVERIFY(error.contains(QStringLiteral("staging")));
+    QVERIFY(!QFile::exists(dir.filePath(QStringLiteral(".update/transaction.json"))));
+
+    // The same package in the intended downloads folder is accepted.
+    QVERIFY2(UpdateInstaller::prepareTransaction(dir.path(), staged.data, staged.verified,
+                                                 transactionPath, error), qPrintable(error));
 }
 
 void UpdateInstallerTest::rejectsUnsignedOrMismatchedManifest()

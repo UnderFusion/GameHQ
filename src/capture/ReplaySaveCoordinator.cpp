@@ -81,6 +81,7 @@ SegmentLease FramePumpWorker::freezeRing(const QString& saveId)
     snapshotTimer.start();
     holdPicture();   // a still window: the clip ends now, not at the last change
     SegmentLease lease = m_pipe->recorder->snapshotForSave();
+    m_pipe->timings.snapshotRoll.add(snapshotTimer.elapsed());
     checkReplayReadiness();
     if (m_pipe->recorder->hasSegmentFailure()) {
         emit clipFailed(m_pipe->gameName, ReplayBufferState::saveRejection(ReplayBufferState::Failed));
@@ -141,19 +142,19 @@ void FramePumpWorker::runExport(SegmentLease lease,
     struct ExportResult {
         bool ok = false;
         QString finalThumb;
+        qint64 remuxMs = -1;
+        qint64 publishMs = -1;
     };
     auto result = std::make_shared<ExportResult>();
     m_exportBusy = true;
     emit exportBusyChanged(true);
     const quint64 generation = ++m_exportGeneration;
+    const quint64 pumpGeneration = m_pumpGeneration;
 
     m_exportTask = std::make_unique<ReplayExportTask>(std::move(lease),
         [reservation, outPath, partialPath, thumbPath, saveId, result, requireAudio]
         (const SegmentLease& snapshot) {
-            const auto discardOnFailure = qScopeGuard([&] {
-                if (!result->ok)
-                    CapturePublisher::discard(reservation);
-            });
+            auto discardIncomplete = qScopeGuard([&] { CapturePublisher::discard(reservation); });
             if (!snapshot.filesMatchFinalizedSizes()) {
                 qWarning() << "ReplaySave: finalized segment changed before export" << saveId;
                 return;
@@ -168,12 +169,14 @@ void FramePumpWorker::runExport(SegmentLease lease,
             t.start();
             // The reserved .part already exists and the MP4 sink writer
             // truncates it, so the name stays claimed for the whole export.
-            if (ReplayExporter::concat(segs, partialPath, saveId, // remux, no re-encode
+            const bool remuxed = ReplayExporter::concat(segs, partialPath, saveId,
                                        requireAudio ? ReplayExporter::Audio::Required
-                                                    : ReplayExporter::Audio::Any)) {
+                                                    : ReplayExporter::Audio::Any); // remux, no re-encode
+            result->remuxMs = t.elapsed();
+            if (remuxed) {
                 qInfo().noquote() << QStringLiteral(
                     "ReplaySave[%1]: remux ok output=%2 segments=%3 elapsedMs=%4 bytes=%5")
-                    .arg(saveId).arg(partialPath).arg(segs.size()).arg(t.elapsed())
+                    .arg(saveId).arg(partialPath).arg(segs.size()).arg(result->remuxMs)
                     .arg(QFileInfo(partialPath).size());
                 // Publish only a completely finalized file. A crash before
                 // this point leaves an ignored *.part, never a gallery MP4.
@@ -183,9 +186,15 @@ void FramePumpWorker::runExport(SegmentLease lease,
                     qWarning() << "ReplaySave: finalized segment changed during export" << saveId;
                     return;
                 }
+                // A failed rename is recoverable. From here on a journal or
+                // publication error must never discard the complete video.
+                discardIncomplete.dismiss();
+                QElapsedTimer publishTimer;
+                publishTimer.start();
                 CapturePublisher::markFinalized(reservation);
                 QString publishError;
                 result->ok = CapturePublisher::publish(reservation, &publishError);
+                result->publishMs = publishTimer.elapsed();
                 if (!result->ok)
                     qWarning() << "ReplaySave: could not publish finalized clip" << outPath
                                << publishError;
@@ -196,7 +205,7 @@ void FramePumpWorker::runExport(SegmentLease lease,
             } else {
                 qWarning().noquote() << QStringLiteral(
                     "ReplaySave[%1]: failed - remux failed output=%2 elapsedMs=%3")
-                    .arg(saveId).arg(outPath).arg(t.elapsed());
+                    .arg(saveId).arg(outPath).arg(result->remuxMs);
             }
         });
 
@@ -204,12 +213,18 @@ void FramePumpWorker::runExport(SegmentLease lease,
     // recorder access needs no locking; the connection dissolves safely if
     // the worker is destroyed first.
     connect(m_exportTask.get(), &QThread::finished, this,
-            [this, result, outPath, game, exePath, saveId, generation, requestId] {
+            [this, result, outPath, game, exePath, saveId, generation, pumpGeneration, requestId] {
                 if (generation != m_exportGeneration)
                     return;
                 m_exportTask.reset(); // finished; join and destroy on its owner thread
                 m_exportBusy = false;
                 emit exportBusyChanged(false);
+                // Only count stages for the session that started this save; a
+                // new pipeline never inherits another session's worst values.
+                if (m_pipe && pumpGeneration == m_pumpGeneration) {
+                    m_pipe->timings.remux.add(result->remuxMs);
+                    m_pipe->timings.publish.add(result->publishMs);
+                }
                 if (m_pipe && m_pipe->recorder)
                     m_pipe->recorder->trimRing();
                 if (result->ok) {

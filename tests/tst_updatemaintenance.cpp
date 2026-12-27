@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "core/UpdateMaintenance.h"
+#include "core/UpdateLayout.h"
 
 #include <QTemporaryDir>
 
@@ -178,6 +179,7 @@ void UpdateMaintenanceTest::completedCleanupFailure_data()
     QTest::addColumn<QByteArray>("phase");
     for (const QByteArray phase : {QByteArray("healthy"), QByteArray("rolled_back")}) {
         for (const QString relative : {QStringLiteral("backup/sentinel"),
+                                        QStringLiteral("downloads/sentinel"),
                                         QStringLiteral("swap.manifest"),
                                         QStringLiteral("healthy.token"),
                                         QStringLiteral("transaction.json"),
@@ -222,6 +224,13 @@ void UpdateMaintenanceTest::completedCleanupFailure()
     QVERIFY(!std::filesystem::exists(update / L"backup"));
     QVERIFY(std::filesystem::exists(update / L"updater.log"));
     QVERIFY(!maintenance::recoveryRequired(root));
+    // A second caller may remember the old terminal phase. Cleanup must
+    // re-read it before removing a download from a later attempt.
+    const auto downloads = update_layout::downloadsDir(root);
+    std::filesystem::create_directories(downloads);
+    std::ofstream(downloads / L"new.zip") << "later attempt";
+    QVERIFY(!maintenance::cleanupCompleted(root, error));
+    QVERIFY(std::filesystem::exists(downloads / L"new.zip"));
 }
 
 void UpdateMaintenanceTest::refusesIncompleteCleanup()

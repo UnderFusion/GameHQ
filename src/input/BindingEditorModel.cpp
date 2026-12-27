@@ -523,6 +523,9 @@ BindingEditorModel::PendingChange BindingEditorModel::pendingChangeFor(
 {
     PendingChange change;
     change.target = target;
+    const EditSource source = editSource(target.deviceGroup, target.deviceProfile);
+    change.presetId = source.presetId;
+    change.live = source.presetId.isEmpty() || source.live;
     const auto effective = editedBindings(target.deviceGroup, target.deviceProfile);
     for (const auto& binding : effective) {
         if (binding.actionId == target.actionId && binding.slot == target.slot)
@@ -553,6 +556,18 @@ BindingEditorModel::PendingChange BindingEditorModel::pendingChangeFor(
         change.conversionTarget = {};
     }
     return change;
+}
+
+bool BindingEditorModel::pendingContextMatches(const PendingChange& change) const
+{
+    if (m_deviceGroup != change.target.deviceGroup)
+        return false;
+    if (selectedProfile() != change.target.deviceProfile)
+        return false;
+    const EditSource source = editSource(change.target.deviceGroup, change.target.deviceProfile);
+    if (source.presetId != change.presetId)
+        return false;
+    return (source.presetId.isEmpty() || source.live) == change.live;
 }
 
 QString BindingEditorModel::conflictMessageFor(
@@ -780,6 +795,14 @@ void BindingEditorModel::retryConflictCapture()
 {
     if (!m_conflictPending)
         return;
+    if (!pendingContextMatches(m_pending)) {
+        // The draft belongs to a context that is no longer current: cancelling
+        // it beats re-arming capture for another group's or preset's table.
+        dismissConflict();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString actionId = m_pending.target.actionId;
     const int slot = m_pending.target.slot;
     const bool dialogDraft = m_editorOpen && m_editorActionId == actionId && m_editorSlot == slot;
@@ -795,6 +818,15 @@ void BindingEditorModel::confirmCompatibility()
     if (!m_compatibilityPending)
         return;
     const PendingChange change = m_pending;
+    if (!pendingContextMatches(change)) {
+        // Device group, profile or open preset moved after the prompt opened.
+        // Writing this draft now would change another preset's table, so the
+        // stale draft is cancelled instead.
+        dismissCompatibility();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString triggerLabel = formatTrigger(change.conversionSource);
     const auto* convertedAction = ActionCatalog::find(change.conversionSource.actionId);
     const auto* targetAction = ActionCatalog::find(change.target.actionId);
@@ -825,6 +857,12 @@ void BindingEditorModel::retryCompatibilityCapture()
 {
     if (!m_compatibilityPending)
         return;
+    if (!pendingContextMatches(m_pending)) {
+        dismissCompatibility();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString actionId = m_pending.target.actionId;
     const int slot = m_pending.target.slot;
     const bool dialogDraft = m_editorOpen && m_editorActionId == actionId && m_editorSlot == slot;

@@ -1,6 +1,7 @@
 #include "capture/FramePumpService.h"
 #include "core/ShutdownWait.h"
 #include "core/MainThreadScope.h"
+#include "core/GameIdentity.h"
 
 #include "capture/AudioCapture.h"
 #include "capture/AudioSourcePolicy.h"
@@ -27,6 +28,9 @@
 #include <QImage>
 #include <QIODevice>
 #include <QMetaObject>
+#include <QFuture>
+#include <QPromise>
+#include <QThreadPool>
 #include <QScopeGuard>
 #include <QSize>
 #include <QString>
@@ -533,6 +537,26 @@ qint64 FramePumpService::estimatedReplayMiB(int rate, int seconds) const
         / ReplayPerformance::MiB;
 }
 
+QVariantMap FramePumpService::replayPreset(int profile) const
+{
+    const auto preset = ReplayPerformance::Quality::preset(profile);
+    return {{QStringLiteral("fps"), preset.fps},
+            {QStringLiteral("bitrateMbps"), preset.bitrateMbps}};
+}
+
+QVariantMap FramePumpService::replayQuality(int profile) const
+{
+    const auto defaults = ReplayPerformance::Quality::Default;
+    const int fps = m_config ? m_config->value(ConfigKeys::ReplayFps, defaults.fps).toInt()
+                             : defaults.fps;
+    const int bitrate = m_config
+        ? m_config->value(ConfigKeys::ReplayBitrateMbps, defaults.bitrateMbps).toInt()
+        : defaults.bitrateMbps;
+    const auto quality = ReplayPerformance::Quality::resolve(profile, fps, bitrate);
+    return {{QStringLiteral("fps"), quality.fps},
+            {QStringLiteral("bitrateMbps"), quality.bitrateMbps}};
+}
+
 QVariantMap FramePumpService::resourceSnapshot() const
 {
     QVariantMap snapshot = m_metrics;
@@ -553,10 +577,42 @@ QVariantMap FramePumpService::resourceSnapshot() const
     return snapshot;
 }
 
-int FramePumpService::recoverClips(bool publishFiles) const
+quint64 FramePumpService::scanRecoverableClips()
 {
-    return m_locations && !m_preparingForUpdate && !m_exitRequested
-        ? CapturePublisher::recoverFinalized(m_locations->clipsBaseRoot(), publishFiles) : 0;
+    const auto generation = ++m_recoveryGeneration;
+    if (!m_locations || m_preparingForUpdate || m_exitRequested)
+        return 0;
+    const auto root = m_locations->clipsBaseRoot();
+    if (root.isEmpty())
+        return 0;
+
+    // The disk probe owns only values. The continuation runs on this object's
+    // thread and is dropped automatically if the service has gone away.
+    QPromise<int> result;
+    result.start();
+    result.future().then(this, [this, root, generation](int count) {
+        if (generation == m_recoveryGeneration && !m_preparingForUpdate && !m_exitRequested
+            && m_locations && root == m_locations->clipsBaseRoot())
+            emit recoverableClipsScanned(count, QDir::toNativeSeparators(root), generation);
+    });
+    QThreadPool::globalInstance()->start([root, result = std::move(result)]() mutable {
+        result.addResult(CapturePublisher::recoverFinalized(root, false));
+        result.finish();
+    });
+    return generation;
+}
+
+int FramePumpService::recoverClips(bool publishFiles)
+{
+    if (publishFiles)
+        ++m_recoveryGeneration;
+    if (!m_locations || m_preparingForUpdate || m_exitRequested
+        || (publishFiles && !m_recoveredClipHandler))
+        return 0;
+    const auto root = m_locations->clipsBaseRoot();
+    return CapturePublisher::recoverFinalized(root, publishFiles, [&](const QString& path) {
+        return m_recoveredClipHandler(path, GameIdentity::inferFromPath(root, path));
+    });
 }
 
 void FramePumpService::copyReplayMetrics() const
@@ -852,20 +908,26 @@ void FramePumpService::startBuffer(const ForegroundGame& g, bool recordReplay)
     m_noGameTicks = 0;
     // Hand-edited config must not reach the encoder unchecked: bitrate is
     // multiplied by 1e6 into an unsigned, and segment/length drive the ring.
-    int fps  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayFps, 30).toInt() : 30, 240);
-    int mbps = qBound(1, m_config ? m_config->value(ConfigKeys::ReplayBitrateMbps, 14).toInt() : 14, 500);
+    const auto qualityDefaults = ReplayPerformance::Quality::Default;
+    const int configuredFps = m_config
+        ? m_config->value(ConfigKeys::ReplayFps, qualityDefaults.fps).toInt()
+        : qualityDefaults.fps;
+    const int configuredBitrate = m_config
+        ? m_config->value(ConfigKeys::ReplayBitrateMbps, qualityDefaults.bitrateMbps).toInt()
+        : qualityDefaults.bitrateMbps;
+    int preset = ReplayPerformance::Quality::DefaultProfile;
     if (recordReplay && !g.executablePath.isEmpty()) {
         const auto path = QDir::cleanPath(QDir::fromNativeSeparators(g.executablePath)).toCaseFolded();
         m_profileKey = QStringLiteral("replay.profile.") + QString::fromLatin1(
             QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha256).toHex());
         m_profileName = gameName;
-        const int preset = m_config ? m_config->value(m_profileKey, 0).toInt() : 0;
-        if (preset == 1 || preset == 2) {
-            fps = preset == 1 ? 30 : 60;
-            mbps = preset == 1 ? 8 : 20;
-        }
+        preset = m_config ? m_config->value(m_profileKey, 0).toInt() : 0;
         emit metricsChanged();
     }
+    // The same resolver the settings page uses to display the effective values.
+    const auto quality = ReplayPerformance::Quality::resolve(preset, configuredFps, configuredBitrate);
+    const int fps = quality.fps;
+    const int mbps = quality.bitrateMbps;
     const int seg  = qBound(1, m_config ? m_config->value(ConfigKeys::ReplaySegmentSeconds, 5).toInt() : 5, 60);
     const int len  = qBound(5, m_config ? m_config->value(ConfigKeys::ReplayLengthSeconds, 300).toInt() : 300, 7200);
     const QSize res = replayResolution();

@@ -58,6 +58,13 @@ ApplicationWindow {
     BulkSelection {
         id: bulkSelection
         galleryModel: app.gallery
+        onSelectedChanged: app.gallery.cancelDeletionPreview()
+    }
+    onBulkModeChanged: if (!bulkMode) app.gallery.cancelDeletionPreview()
+    onVisibleChanged: if (!visible) app.gallery.cancelDeletionPreview()
+    Connections {
+        target: app.gallery
+        function onDeletionPreviewReady(targets) { window.showBulkPreview(targets) }
     }
 
     onWidthChanged: window.persistGeometry()
@@ -603,8 +610,12 @@ ApplicationWindow {
     function bulkAskDelete() {
         if (window.confirmDialogOpen())
             return
-        var rows = window.bulkRows()
-        var paths = app.gallery.deletionTargets(rows)
+        app.gallery.previewDeletion(window.bulkRows())
+    }
+
+    function showBulkPreview(paths) {
+        if (!window.visible || !window.bulkMode || window.confirmDialogOpen() || window.settingsOpen)
+            return
         var n = paths.length
         if (n === 0)
             return

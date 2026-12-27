@@ -134,3 +134,19 @@ candidate release version in both commands. The preflight checks identity
 and digests. The updater performs signature and anti-rollback verification
 during the actual transaction. Test-trust results are local or CI evidence.
 Production package checks use the production helper and trust table.
+
+## Idle CPU comparisons
+
+For `tools/testing/gameplay_budget.py`, use the same hardware and idle workload
+for both builds. Include `logicalProcessors` and the measured wall time
+`elapsedSeconds` in each report. Set `idleCpuUnit` to match the measurement.
+
+| Unit | Metric | Conversion to percent of one logical core |
+|---|---|---|
+| `machine-percent` | `metrics.idleCpuPct` | Multiply by the logical processor count |
+| `core-percent` | `metrics.idleCpuPct` | Use directly |
+| `process-seconds` | `metrics.idleCpuSeconds` | Divide the CPU time **delta** by elapsed seconds and multiply by 100 |
+
+The comparison uses `idleCpuCorePct`. Retain original evidence without unit
+metadata separately. A cumulative CPU reading alone cannot establish the idle
+load during an interval. The 1% budget is a target until verified in a matched run.

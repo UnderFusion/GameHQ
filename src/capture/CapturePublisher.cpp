@@ -10,6 +10,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSaveFile>
+#include <QScopeGuard>
 #include <QSet>
 
 namespace CapturePublisher
@@ -31,6 +32,7 @@ constexpr int kMaxNameAttempts = 1000;
 QMutex g_mutex;
 QString g_journalPath;
 QSet<QString> g_active;
+const QString kUnfinished = QStringLiteral("|pending:");
 
 QString normalized(const QString& path)
 {
@@ -68,17 +70,44 @@ void writeJournalLocked(const QStringList& entries)
         qWarning() << "Capture: could not write the pending-file journal" << g_journalPath;
 }
 
-void recordReservation(const QString& pendingPath)
+void recordReservation(const QString& pendingPath, const QString& identity)
 {
     QMutexLocker lock(&g_mutex);
     g_active.insert(normalized(pendingPath));
     if (g_journalPath.isEmpty())
         return;
     QFile file(g_journalPath);
-    if (file.open(QIODevice::Append | QIODevice::Text))
-        file.write(QDir::fromNativeSeparators(pendingPath).toUtf8() + '\n');
-    else
+    const auto line = (QDir::fromNativeSeparators(pendingPath) + kUnfinished + identity).toUtf8() + '\n';
+    if (!file.open(QIODevice::Append | QIODevice::Text) || file.write(line) != line.size())
         qWarning() << "Capture: could not record" << pendingPath << "in the pending-file journal";
+}
+
+bool removeAbandoned(const QString& path, const QString& identity)
+{
+#ifdef Q_OS_WIN
+    if (identity.isEmpty() || !QDir::isAbsolutePath(path))
+        return false;
+    const auto native = QDir::toNativeSeparators(path);
+    HANDLE source = CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()), DELETE | FILE_READ_ATTRIBUTES,
+                                FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (source == INVALID_HANDLE_VALUE)
+        return false;
+    const auto close = qScopeGuard([&] { CloseHandle(source); });
+    if (MediaIdentity::identity(source, false) != identity)
+        return false;
+    // A nonempty MP4 may have finished just before its final journal write
+    // failed. Do not infer that the media is incomplete from the name.
+    LARGE_INTEGER size{};
+    if (path.endsWith(QStringLiteral(".mp4.part"), Qt::CaseInsensitive)
+        && (!GetFileSizeEx(source, &size) || size.QuadPart != 0))
+        return false;
+    FILE_DISPOSITION_INFO disposition{TRUE};
+    return SetFileInformationByHandle(source, FileDispositionInfo, &disposition, sizeof(disposition));
+#else
+    Q_UNUSED(path)
+    Q_UNUSED(identity)
+    return false;
+#endif
 }
 
 // The reservation is no longer being written. A .part still on disk keeps its
@@ -125,6 +154,7 @@ Reservation reserve(const QString& dir, const QString& stampFormat, const QStrin
             qWarning() << "Capture: reservation failed in" << dir << pending.errorString();
             return {};
         }
+        const auto identity = MediaIdentity::snapshot(pending.fileName(), false);
         pending.close();
         // A previous writer may have published between the first existence
         // check and acquisition of the now-free pending name.
@@ -132,7 +162,7 @@ Reservation reserve(const QString& dir, const QString& stampFormat, const QStrin
             QFile::remove(pending.fileName());
             continue;
         }
-        recordReservation(pending.fileName());
+        recordReservation(pending.fileName(), identity);
         return { finalPath, pending.fileName() };
     }
     qWarning() << "Capture: could not reserve a capture name in" << dir;
@@ -152,7 +182,9 @@ bool publish(const Reservation& reservation, QString* error)
     if (!pending.rename(reservation.finalPath)) {
         if (error)
             *error = pending.errorString();
-        releaseReservation(reservation.pendingPath, QFileInfo::exists(reservation.pendingPath));
+        // The drive may have gone offline. A failed stat is not evidence
+        // that this reservation's recovery record can be retired.
+        releaseReservation(reservation.pendingPath, true);
         return false;
     }
     releaseReservation(reservation.pendingPath, false);
@@ -187,65 +219,90 @@ void markFinalized(const Reservation& reservation)
         return;
     auto entries = readJournalLocked();
     for (auto& entry : entries) {
-        if (normalized(entry) == key) {
-            entry += QLatin1Char('|') + identity;
+        if (normalized(entry.section(QLatin1Char('|'), 0, 0)) == key
+            && entry.endsWith(kUnfinished + MediaIdentity::snapshot(reservation.pendingPath, false))) {
+            entry = reservation.pendingPath + QLatin1Char('|') + identity;
             writeJournalLocked(entries);
             break;
         }
     }
 }
 
-int recoverFinalized(const QString& root, bool publishFiles)
+int recoverFinalized(const QString& root, bool publishFiles, const CommitRecovered& commit)
 {
     if (root.isEmpty())
         return 0;
-    QMutexLocker lock(&g_mutex);
-    auto entries = readJournalLocked();
+    QStringList entries;
+    QSet<QString> active;
+    {
+        QMutexLocker lock(&g_mutex);
+        entries = readJournalLocked();
+        active = g_active;
+    }
     const QString prefix = normalized(root) + QLatin1Char('/');
     int count = 0;
-    entries.removeIf([&](const QString& entry) {
+    QSet<QString> completed;
+    const auto recover = [&](const QString& entry) {
         const auto parts = entry.split(QLatin1Char('|'));
-        if (parts.size() != 2 || parts.last().isEmpty())
+        if (parts.size() != 2 || parts.last().isEmpty() || entry.contains(kUnfinished))
             return false;
         const QString path = parts.first();
         const QString key = normalized(path);
         if (!key.startsWith(prefix) || !key.endsWith(QStringLiteral(".mp4.part"))
-            || g_active.contains(key) || !QDir::isAbsolutePath(path))
+            || active.contains(key) || !QDir::isAbsolutePath(path))
             return false;
         const QString final = path.chopped(kPendingSuffix.size());
-        const QFileInfo info(path);
-        if (!info.isFile() || !info.size() || QFileInfo::exists(final)
-            || normalized(info.canonicalFilePath()) != key)
+        // A crash or failed database write after the rename may leave only
+        // the final path. Its identity must still match the journal exactly.
+        const bool published = !QFileInfo::exists(path);
+        const QString candidate = published ? final : path;
+        const QFileInfo info(candidate);
+        if (!info.isFile() || !info.size() || (!published && QFileInfo::exists(final))
+            || normalized(info.canonicalFilePath()) != normalized(candidate))
             return false;
 #ifdef Q_OS_WIN
         // Deny replacement or writes between identity check and rename.
-        const auto native = QDir::toNativeSeparators(path);
-        HANDLE source = CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()), DELETE | FILE_READ_ATTRIBUTES,
+        const auto native = QDir::toNativeSeparators(candidate);
+        HANDLE source = CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()),
+                                    FILE_READ_ATTRIBUTES | (published ? 0 : DELETE),
                                     FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
         if (source == INVALID_HANDLE_VALUE)
             return false;
-        const bool matches = MediaIdentity::snapshot(path) == parts.last();
-        bool renamed = false;
-        if (matches && publishFiles) {
+        const auto close = qScopeGuard([&] { CloseHandle(source); });
+        if (MediaIdentity::identity(source, true) != parts.last())
+            return false;
+        if (!publishFiles)
+            return true;
+        if (!published) {
             const QString target = QDir::toNativeSeparators(final);
             const auto bytes = DWORD(target.size() * sizeof(wchar_t));
             QByteArray storage(int(sizeof(FILE_RENAME_INFO) + bytes), '\0');
             auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(storage.data());
             rename->FileNameLength = bytes;
             memcpy(rename->FileName, target.utf16(), bytes);
-            renamed = SetFileInformationByHandle(source, FileRenameInfo, rename, DWORD(storage.size()));
+            if (!SetFileInformationByHandle(source, FileRenameInfo, rename, DWORD(storage.size())))
+                return false;
         }
-        CloseHandle(source);
-        if (matches && (!publishFiles || renamed))
-            ++count;
-        return renamed;
+        return !commit || commit(final);
 #else
         Q_UNUSED(publishFiles)
         return false;
 #endif
-    });
-    if (publishFiles && count)
-        writeJournalLocked(entries);
+    };
+    for (const auto& entry : entries) {
+        if (!completed.contains(entry) && recover(entry)) {
+            ++count;
+            completed.insert(entry);
+        }
+    }
+    if (publishFiles && count) {
+        // Never hold the journal lock while probing a drive or notifying
+        // the library. Merge only confirmed records into the latest state.
+        QMutexLocker lock(&g_mutex);
+        auto current = readJournalLocked();
+        if (current.removeIf([&](const QString& entry) { return completed.contains(entry); }))
+            writeJournalLocked(current);
+    }
     return count;
 }
 
@@ -265,30 +322,31 @@ int sweepStale(const QString& root, qint64 maxAgeSecs)
     QStringList kept;
     int removed = 0;
     for (const QString& entry : entries) {
-        if (entry.contains(QLatin1Char('|'))) {
-            // Never sweep a finalized clip or a replacement for it.
-            if (QFileInfo::exists(entry.section(QLatin1Char('|'), 0, 0)))
-                kept.append(entry);
-            continue;
-        }
-        const QString key = normalized(entry);
-        if (!key.startsWith(rootPrefix) || g_active.contains(key)) {
+        const QString path = entry.section(QLatin1Char('|'), 0, 0);
+        const QString key = normalized(path);
+        if (!key.startsWith(rootPrefix) || g_active.contains(key)
+            || !entry.contains(kUnfinished)) {
+            // Only successful publication may retire a finalized record.
+            // Legacy path-only records cannot prove ownership.
             kept.append(entry);   // another root's, or still being written
             continue;
         }
         if (!key.endsWith(pendingSuffix))
             continue;   // never a reservation: drop the entry, keep the file
-        const QFileInfo info(entry);
-        if (!info.exists() || info.isSymLink() || !info.isFile())
-            continue;   // published, discarded or replaced by something else
+        const QFileInfo info(path);
+        if (!info.exists() || info.isSymLink() || !info.isFile()
+            || normalized(info.canonicalFilePath()) != key) {
+            kept.append(entry);
+            continue;
+        }
         if (info.lastModified().secsTo(now) < maxAgeSecs) {
             kept.append(entry);   // another instance may still be encoding it
             continue;
         }
-        if (QFile::remove(info.absoluteFilePath())) {
+        const auto identity = entry.section(kUnfinished, 1);
+        if (removeAbandoned(path, identity)) {
             ++removed;
         } else {
-            qWarning() << "Capture: could not remove the stale" << info.absoluteFilePath();
             kept.append(entry);
         }
     }

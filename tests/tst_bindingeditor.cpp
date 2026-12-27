@@ -9,6 +9,8 @@
 #include "storage/CaptureDatabase.h"
 
 #include <QSignalSpy>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTranslator>
@@ -242,6 +244,187 @@ private slots:
                       .value(QStringLiteral("modified")).toBool());
     }
 
+    // Reset both slots of one action together: one preset batch, or one legacy
+    // transaction. On refusal neither slot changes and the error is surfaced.
+    void resetActionSubmitsBothRemovalsInOneBatch()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        m_editor->dismissRelationNotice();
+        int sinkCalls = 0;
+        QVector<QVector<BindingEditorModel::PresetEdit>> batches;
+        m_editor->setPresetSink([&](const QVector<BindingEditorModel::PresetEdit> &edits) {
+            ++sinkCalls;
+            batches.append(edits);
+            return true;
+        });
+        const int reloadsBefore = m_legacyReloads;
+
+        m_editor->resetAction(QStringLiteral("global.screenshot"));
+
+        QCOMPARE(sinkCalls, 1);
+        QCOMPARE(batches.size(), 1);
+        const QVector<BindingEditorModel::PresetEdit> batch = batches.first();
+        QCOMPARE(batch.size(), 2);
+        QCOMPARE(batch.at(0).actionId, QStringLiteral("global.screenshot"));
+        QCOMPARE(batch.at(0).slot, 1);
+        QVERIFY(batch.at(0).remove);
+        QCOMPARE(batch.at(1).actionId, QStringLiteral("global.screenshot"));
+        QCOMPARE(batch.at(1).slot, 2);
+        QVERIFY(batch.at(1).remove);
+        QVERIFY(m_editor->validationError().isEmpty());
+        QCOMPARE(m_legacyReloads, reloadsBefore);
+    }
+
+    void resetActionPresetFailureKeepsBothSlotsAndShowsError()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.screenshot"), 1,
+             QStringLiteral("Ctrl+Alt+1"), QStringLiteral("press"), 0, false}));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.screenshot"), 2,
+             QStringLiteral("Ctrl+Alt+2"), QStringLiteral("press"), 0, false}));
+        m_runtime->reload();
+
+        // The single sink call is the whole preset transaction; when it refuses
+        // (as if the second removal failed) nothing may be reset.
+        int sinkCalls = 0;
+        int batchSize = 0;
+        m_editor->setPresetSink([&](const QVector<BindingEditorModel::PresetEdit> &edits) {
+            ++sinkCalls;
+            batchSize = edits.size();
+            return false;
+        });
+        const int reloadsBefore = m_legacyReloads;
+
+        m_editor->resetAction(QStringLiteral("global.screenshot"));
+
+        QCOMPARE(sinkCalls, 1);
+        QCOMPARE(batchSize, 2);
+        QCOMPARE(m_legacyReloads, reloadsBefore);
+        QCOMPARE(m_editor->relationKind(), QStringLiteral("persistence_error"));
+        QVERIFY(!m_editor->validationError().isEmpty());
+
+        // Reopening the page still shows both custom triggers.
+        m_editor->refreshRows();
+        QCOMPARE(rowFor(*m_editor, QStringLiteral("global.screenshot"))
+                     .value(QStringLiteral("primary")).toString(),
+                 QStringLiteral("Ctrl+Alt+1"));
+        QCOMPARE(rowFor(*m_editor, QStringLiteral("global.screenshot"))
+                     .value(QStringLiteral("secondary")).toString(),
+                 QStringLiteral("Ctrl+Alt+2"));
+        QCOMPARE(m_database->listBindingOverrides().size(), 2);
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("global.screenshot"), 1, QStringLiteral("Ctrl+Alt+1")));
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("global.screenshot"), 2, QStringLiteral("Ctrl+Alt+2")));
+    }
+
+    void resetActionLegacyFailureRollsBackBothSlots()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.screenshot"), 1,
+             QStringLiteral("Ctrl+Alt+1"), QStringLiteral("press"), 0, false}));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.screenshot"), 2,
+             QStringLiteral("Ctrl+Alt+2"), QStringLiteral("press"), 0, false}));
+        m_runtime->reload();
+
+        // Make the second DELETE fail inside the legacy transaction.
+        const QString connectionName = QStringLiteral("reset_action_failure");
+        struct TriggerGuard
+        {
+            QString connectionName;
+            ~TriggerGuard()
+            {
+                {
+                    QSqlDatabase injector = QSqlDatabase::database(connectionName, false);
+                    if (injector.isOpen()) {
+                        QSqlQuery drop(injector);
+                        drop.exec(QStringLiteral("DROP TRIGGER IF EXISTS reset_action_block_slot2"));
+                        injector.close();
+                    }
+                }
+                QSqlDatabase::removeDatabase(connectionName);
+            }
+        } guard{connectionName};
+        {
+            QSqlDatabase injector =
+                QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            injector.setDatabaseName(m_dir.filePath(QStringLiteral("gamehq.db")));
+            QVERIFY(injector.open());
+            QSqlQuery trigger(injector);
+            QVERIFY(trigger.exec(QStringLiteral(
+                "CREATE TRIGGER reset_action_block_slot2 BEFORE DELETE ON binding_overrides "
+                "WHEN OLD.slot = 2 AND OLD.action_id = 'global.screenshot' "
+                "BEGIN SELECT RAISE(ABORT, 'slot 2 refused'); END")));
+        }
+        const int reloadsBefore = m_legacyReloads;
+
+        m_editor->resetAction(QStringLiteral("global.screenshot"));
+
+        QCOMPARE(m_legacyReloads, reloadsBefore);
+        QCOMPARE(m_editor->relationKind(), QStringLiteral("persistence_error"));
+        QVERIFY(!m_editor->validationError().isEmpty());
+
+        // The whole transaction rolled back: both rows survived the refusal.
+        QCOMPARE(m_database->listBindingOverrides().size(), 2);
+        m_editor->refreshRows();
+        QCOMPARE(rowFor(*m_editor, QStringLiteral("global.screenshot"))
+                     .value(QStringLiteral("primary")).toString(),
+                 QStringLiteral("Ctrl+Alt+1"));
+        QCOMPARE(rowFor(*m_editor, QStringLiteral("global.screenshot"))
+                     .value(QStringLiteral("secondary")).toString(),
+                 QStringLiteral("Ctrl+Alt+2"));
+        m_runtime->reload();
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("global.screenshot"), 1, QStringLiteral("Ctrl+Alt+1")));
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("global.screenshot"), 2, QStringLiteral("Ctrl+Alt+2")));
+        Q_UNUSED(guard);
+    }
+
+    void resetActionLegacySuccessRefreshesOnce()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        m_editor->dismissRelationNotice();
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.save_replay"), 1,
+             QStringLiteral("Ctrl+Alt+1"), QStringLiteral("press"), 0, false}));
+        QVERIFY(m_database->upsertBindingOverride(
+            {QStringLiteral("keyboard"), {}, QStringLiteral("global.save_replay"), 2,
+             QStringLiteral("Ctrl+Alt+2"), QStringLiteral("press"), 0, false}));
+        m_runtime->reload();
+        const int reloadsBefore = m_legacyReloads;
+
+        m_editor->resetAction(QStringLiteral("global.save_replay"));
+
+        QCOMPARE(m_legacyReloads, reloadsBefore + 1);
+        QVERIFY(m_editor->validationError().isEmpty());
+        QVERIFY(m_database->listBindingOverrides().isEmpty());
+        m_editor->refreshRows();
+        QCOMPARE(rowFor(*m_editor, QStringLiteral("global.save_replay"))
+                     .value(QStringLiteral("primary")).toString(),
+                 QStringLiteral("Ctrl+Shift+E"));
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("global.save_replay"), 1, QStringLiteral("Ctrl+Shift+E")));
+        QVERIFY(!hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                            QStringLiteral("global.save_replay"), 2, QStringLiteral("Ctrl+Alt+2")));
+    }
+
+    void resetActionRefusesUnknownActionWithoutTouchingTheSink()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        int sinkCalls = 0;
+        m_editor->setPresetSink([&](const QVector<BindingEditorModel::PresetEdit> &) {
+            ++sinkCalls;
+            return true;
+        });
+        m_editor->resetAction(QStringLiteral("does.not.exist"));
+        QCOMPARE(sinkCalls, 0);
+    }
+
     void rawHidAllowlistSurvivesDeviceSpecificReloadAndChords()
     {
         const QString identityA = QStringLiteral("hid.endpoint.persisted-a");
@@ -348,6 +531,112 @@ private slots:
                             QStringLiteral("desktop.navigate_up"), 1, QStringLiteral("Up")));
         QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
                            QStringLiteral("desktop.navigate_down"), 2, QStringLiteral("Up")));
+    }
+
+    // aud6-pending-edit: a row-level capture (assignment editor closed) keeps
+    // its prompt as a pending edit, and confirming after the context moved
+    // cancels the draft instead of writing it into the new context's table.
+    void rowCapturePromptIsPendingAndStaleConfirmCancels()
+    {
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        m_editor->beginCapture(QStringLiteral("desktop.navigate_down"), 2);
+        QVERIFY(m_editor->captureInput(QStringLiteral("keyboard"), QStringLiteral("Up"),
+                                       QStringLiteral("Up")));
+        QVERIFY(m_editor->conflictPending());
+        QVERIFY(!m_editor->editorOpen());
+        QVERIFY(!m_editor->captureActive());
+        QVERIFY(m_editor->pendingEdit());
+
+        // The device group moved before the user confirmed: the prompt belongs
+        // to the keyboard capture and must not resolve in the controller view.
+        m_editor->setDeviceGroup(QStringLiteral("controller"));
+        m_editor->confirmConflict();
+        QVERIFY(!m_editor->conflictPending());
+        QVERIFY(!m_editor->pendingEdit());
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                           QStringLiteral("desktop.navigate_up"), 1, QStringLiteral("Up")));
+        QVERIFY(!hasBinding(*m_runtime, QStringLiteral("keyboard"), {},
+                            QStringLiteral("desktop.navigate_down"), 2, QStringLiteral("Up")));
+        QVERIFY(!hasBinding(*m_runtime, QStringLiteral("controller"), {},
+                            QStringLiteral("desktop.navigate_down"), 2, QStringLiteral("Up")));
+    }
+
+    // aud6-pending-edit: the profile a prompt was raised for is part of its
+    // context. Releasing the controller-specific pin before confirming cancels
+    // the draft instead of writing the row into the shared table.
+    void staleConfirmAfterProfileChangeCancels()
+    {
+        const ControlId::DeviceProfile pad{
+            QStringLiteral("XInput"), QStringLiteral("3537:1004"),
+            ControlId::ControllerFamily::Xbox, QStringLiteral("Xbox-compatible controller")};
+        const QString custom = ControlId::genericButton(21);
+        m_editor->setDeviceGroup(QStringLiteral("controller"));
+        m_editor->setControllerProfile(pad);
+        m_editor->setControllerSpecific(true);
+
+        m_editor->beginCapture(QStringLiteral("desktop.navigate_down"), 2);
+        QVERIFY(m_editor->captureInput(QStringLiteral("controller"), custom,
+                                       QStringLiteral("Button 21")));
+        QVERIFY(!m_editor->conflictPending());
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("controller"), pad.fingerprint,
+                           QStringLiteral("desktop.navigate_down"), 2, custom));
+
+        m_editor->beginCapture(QStringLiteral("desktop.favorite"), 1);
+        QVERIFY(m_editor->captureInput(QStringLiteral("controller"), custom,
+                                       QStringLiteral("Button 21")));
+        QVERIFY(m_editor->conflictPending());
+        QVERIFY(m_editor->pendingEdit());
+
+        m_editor->setControllerSpecific(false);
+        m_editor->confirmConflict();
+        QVERIFY(!m_editor->conflictPending());
+        QVERIFY(!m_editor->pendingEdit());
+        QVERIFY(!hasBinding(*m_runtime, QStringLiteral("controller"), {},
+                            QStringLiteral("desktop.favorite"), 1, custom));
+        QVERIFY(!hasBinding(*m_runtime, QStringLiteral("controller"), pad.fingerprint,
+                            QStringLiteral("desktop.favorite"), 1, custom));
+        QVERIFY(hasBinding(*m_runtime, QStringLiteral("controller"), pad.fingerprint,
+                           QStringLiteral("desktop.navigate_down"), 2, custom));
+    }
+
+    // aud6-pending-edit: confirming resolves in the preset the prompt was
+    // raised for. If the open preset moved meanwhile, the stale draft is
+    // cancelled instead of writing into the newly opened preset.
+    void staleConfirmNeverWritesIntoAnotherPreset()
+    {
+        QString openPreset = QStringLiteral("preset-a");
+        QVector<BindingEditorModel::PresetEdit> written;
+        m_editor->setPresetSink([&written](const QVector<BindingEditorModel::PresetEdit>& edits) {
+            written.append(edits);
+            return true;
+        });
+        m_editor->setEditSourceProvider([&openPreset](const QString&, const QString&) {
+            BindingEditorModel::EditSource source;
+            source.presetId = openPreset;
+            return source;
+        });
+
+        m_editor->setDeviceGroup(QStringLiteral("keyboard"));
+        m_editor->beginCapture(QStringLiteral("desktop.navigate_down"), 2);
+        QVERIFY(m_editor->captureInput(QStringLiteral("keyboard"), QStringLiteral("Up"),
+                                       QStringLiteral("Up")));
+        QVERIFY(m_editor->conflictPending());
+        QVERIFY(m_editor->pendingEdit());
+
+        openPreset = QStringLiteral("preset-b");
+        m_editor->confirmConflict();
+        QVERIFY(!m_editor->conflictPending());
+        QVERIFY(written.isEmpty());
+
+        // With the original preset still open, confirming works as before.
+        openPreset = QStringLiteral("preset-a");
+        m_editor->beginCapture(QStringLiteral("desktop.navigate_down"), 2);
+        QVERIFY(m_editor->captureInput(QStringLiteral("keyboard"), QStringLiteral("Up"),
+                                       QStringLiteral("Up")));
+        QVERIFY(m_editor->conflictPending());
+        m_editor->confirmConflict();
+        QVERIFY(!m_editor->conflictPending());
+        QVERIFY(!written.isEmpty());
     }
 
     void deviceSpecificOverrideDoesNotLeakAndProfileResetIsScoped()

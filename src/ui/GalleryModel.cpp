@@ -3,6 +3,10 @@
 #include "storage/CaptureQueries.h"
 
 #include <QDateTime>
+#include <QFutureWatcher>
+#include <QPromise>
+#include <QThreadPool>
+#include <QList>
 #include <QLocale>
 #include <QSet>
 #include <QUrl>
@@ -15,6 +19,31 @@ QString GalleryModel::formattedDate(const QString& isoDate)
     const QDateTime dateTime = QDateTime::fromString(isoDate, Qt::ISODate).toLocalTime();
     return dateTime.isValid() ? QLocale().toString(dateTime, QLocale::ShortFormat) : isoDate;
 }
+
+namespace
+{
+// Roles whose value differs between the row a view cached and the record it
+// just re-read, so a targeted update announces only what changed.
+QList<int> changedCaptureRoles(const CaptureRecord& before, const CaptureRecord& after)
+{
+    QList<int> roles;
+    if (before.filePath != after.filePath)
+        roles << GalleryModel::FilePathRole << GalleryModel::FileUrlRole;
+    if (before.type != after.type)
+        roles << GalleryModel::TypeRole;
+    if (before.gameName != after.gameName)
+        roles << GalleryModel::GameNameRole;
+    if (before.createdAt != after.createdAt)
+        roles << GalleryModel::DateTextRole;
+    if (before.isFavorite != after.isFavorite)
+        roles << GalleryModel::FavoriteRole;
+    if (before.thumbnailPath != after.thumbnailPath)
+        roles << GalleryModel::ThumbnailRole;
+    if (before.source != after.source)
+        roles << GalleryModel::SourceRole;
+    return roles;
+}
+} // namespace
 
 GalleryModel::GalleryModel(CaptureDatabase* db, QObject* parent, Load load)
     : QAbstractListModel(parent)
@@ -143,10 +172,10 @@ void GalleryModel::sync()
         const CaptureRecord& r = next.at(row);
         if (row < m_items.size() && m_items.at(row).id == r.id) {
             CaptureRecord& current = m_items[row];
-            if (current.thumbnailPath != r.thumbnailPath || current.isFavorite != r.isFavorite
-                || current.gameName != r.gameName) {
+            const QList<int> roles = changedCaptureRoles(current, r);
+            if (!roles.isEmpty()) {
                 current = r;
-                emit dataChanged(index(row), index(row));
+                emit dataChanged(index(row), index(row), roles);
             }
             continue;
         }
@@ -182,9 +211,23 @@ void GalleryModel::addCapture(int captureId)
 {
     if (m_deferred)
         return;
-    for (const CaptureRecord& r : m_items) {
-        if (r.id == captureId)
+    for (int row = 0; row < m_items.size(); ++row) {
+        if (m_items.at(row).id != captureId)
+            continue;
+        // A scan can list the file before its commit lands, and the commit then
+        // promotes that same row by source. Re-read just this record and report
+        // the roles that changed: row identity, selection, favorite state and
+        // valid game metadata stay in place, and nothing is reloaded. A commit
+        // that changed nothing (a repeated publish) emits nothing.
+        const std::optional<CaptureRecord> fresh = m_db->captureInView(captureId, m_category, m_gameId);
+        if (!fresh)
             return;
+        const QList<int> roles = changedCaptureRoles(m_items.at(row), *fresh);
+        if (roles.isEmpty())
+            return;
+        m_items[row] = *fresh;
+        emit dataChanged(index(row), index(row), roles);
+        return;
     }
     const std::optional<CaptureRecord> record = m_db->captureInView(captureId, m_category, m_gameId);
     if (!record)
@@ -277,6 +320,68 @@ QVariantList GalleryModel::deletionTargets(const QVariantList& rows) const
             targets.append(QVariantMap{{"id", r->id}, {"file", r->filePath}, {"identity", identity}});
     }
     return targets;
+}
+
+void GalleryModel::cancelDeletionPreview()
+{
+    ++m_previewGeneration;
+    m_preview.cancel();
+}
+
+void GalleryModel::previewDeletion(const QVariantList& rows)
+{
+    startDeletionPreview(rows, [](const QString& file) { return MediaIdentity::snapshot(file); });
+}
+
+void GalleryModel::startDeletionPreview(const QVariantList& rows,
+                                        std::function<QString(const QString&)> identify)
+{
+    cancelDeletionPreview();
+    // Freeze the selection on the GUI thread. The worker never reads the
+    // model or the database, and can stop between any two filesystem calls.
+    QVector<QPair<int, QString>> selected;
+    selected.reserve(rows.size());
+    QSet<int> seen;
+    for (const auto& value : rows) {
+        bool ok;
+        const auto* item = record(value.toInt(&ok));
+        if (!ok || !item)
+            return;
+        if (!seen.contains(item->id)) {
+            selected.append({item->id, item->filePath});
+            seen.insert(item->id);
+        }
+    }
+    if (selected.isEmpty())
+        return;
+    QPromise<QVariantList> promise;
+    promise.start();
+    m_preview = promise.future();
+    auto* watcher = new QFutureWatcher<QVariantList>(this);
+    connect(watcher, &QFutureWatcher<QVariantList>::finished, this,
+            [this, watcher, generation = m_previewGeneration] {
+        watcher->deleteLater();
+        if (generation == m_previewGeneration && !watcher->isCanceled()
+            && watcher->future().resultCount())
+            emit deletionPreviewReady(watcher->result());
+    });
+    connect(this, &QObject::destroyed, watcher, &QFutureWatcher<QVariantList>::cancel);
+    watcher->setFuture(m_preview);
+    QThreadPool::globalInstance()->start([selected = std::move(selected),
+        identify = std::move(identify), promise = std::move(promise)]() mutable {
+        QVariantList targets;
+        targets.reserve(selected.size());
+        for (const auto& [id, file] : selected) {
+            if (promise.isCanceled())
+                break;
+            // An empty identity is never eligible for deletion. Keep it so
+            // the existing per-file result reports the failed item.
+            targets.append(QVariantMap{{"id", id}, {"file", file}, {"identity", identify(file)}});
+        }
+        if (!promise.isCanceled())
+            promise.addResult(std::move(targets));
+        promise.finish();
+    });
 }
 
 QVariantList GalleryModel::confirmedRows(const QVariantList& targets) const

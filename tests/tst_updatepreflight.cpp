@@ -1,7 +1,14 @@
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QScopeGuard>
+#include <QSemaphore>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
+#include "core/UpdateLayout.h"
+#include "core/UpdateMaintenance.h"
+#include "updates/UpdateFileWork.h"
 #include "updates/UpdatePreflight.h"
 
 class UpdatePreflightTest : public QObject
@@ -13,6 +20,8 @@ private Q_SLOTS:
     void rejectsIncompleteLayoutAndActiveTransaction();
     void retiresOnlyACompletedUpdate_data();
     void retiresOnlyACompletedUpdate();
+    void delayedCleanupSharesPreflightWorker_data();
+    void delayedCleanupSharesPreflightWorker();
 };
 
 void UpdatePreflightTest::acceptsPackagedInstalledAndPortableLayouts_data()
@@ -108,6 +117,98 @@ void UpdatePreflightTest::retiresOnlyACompletedUpdate()
     QCOMPARE(UpdatePreflight::check(dir.path(), 1024, error), completed);
     for (const QString &name : leftovers)
         QCOMPARE(QFileInfo::exists(dir.filePath(name)), !completed);
+}
+
+void UpdatePreflightTest::delayedCleanupSharesPreflightWorker_data()
+{
+    QTest::addColumn<QString>("first");
+    QTest::newRow("download-first") << QStringLiteral("download");
+    QTest::newRow("startup-first-cancelled-download") << QStringLiteral("startup");
+    QTest::newRow("recheck-incomplete-phase") << QStringLiteral("validating");
+}
+
+void UpdatePreflightTest::delayedCleanupSharesPreflightWorker()
+{
+    QFETCH(QString, first);
+    QTemporaryDir dir(QDir::current().filePath(QStringLiteral("tst-retire-XXXXXX")));
+    QVERIFY(dir.isValid());
+    const auto root = dir.path();
+    const auto package = std::filesystem::path(root.toStdWString());
+    const auto downloads = QString::fromStdWString(update_layout::downloadsDir(package).wstring());
+    const auto archive = downloads + QStringLiteral("/package.zip");
+    const auto marker = dir.filePath(QStringLiteral(".update/transaction.phase"));
+    const auto write = [](const QString &fileName, const QByteArray &data) {
+        QFile file(fileName);
+        return QDir().mkpath(QFileInfo(fileName).absolutePath())
+            && file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+    };
+    for (const auto &name : {QStringLiteral("GameHQ.exe"), QStringLiteral("app/GameHQ.exe"),
+                             QStringLiteral("GameHQUpdater.exe")})
+        QVERIFY(write(dir.filePath(name), "fixture"));
+    QVERIFY(write(archive, "previous"));
+    QVERIFY(write(marker, "healthy\n"));
+    for (int i = 0; i < 32; ++i)
+        QVERIFY(write(dir.filePath(QStringLiteral(".update/backup/%1").arg(i)), "old"));
+
+    QSemaphore phaseRead, resume;
+    bool prepared = false;
+    std::atomic_bool cancelledWorkRan{false};
+    auto &pool = UpdateFileWork::pool();
+    const auto drain = qScopeGuard([&] {
+        resume.release();
+        pool.waitForDone();
+    });
+    // Hold the worker immediately after observing the completed phase.
+    // The timer is allowed to fire, but cannot retire anything concurrently.
+    pool.start([&] {
+        const auto previous = maintenance::assessRecovery(package);
+        phaseRead.release();
+        resume.acquire();
+        if (previous.phase != "healthy" || first != QStringLiteral("download"))
+            return;
+        UpdatePreflight::retireCompletedUpdate(root);
+        QString error;
+        prepared = UpdatePreflight::check(root, 1024, error) && write(archive, "new");
+    });
+    QVERIFY(phaseRead.tryAcquire(1, 5000));
+    QElapsedTimer clock;
+    clock.start();
+    UpdatePreflight::queueCompletedCleanup(root);
+    const qint64 dispatchUs = clock.nsecsElapsed() / 1000;
+    QTimer tick;
+    tick.setSingleShot(true);
+    QSignalSpy ticked(&tick, &QTimer::timeout);
+    tick.start(0);
+    QVERIFY(ticked.wait(2000));
+    QVERIFY(QFileInfo::exists(archive));
+    QVERIFY(QFileInfo::exists(marker));
+    if (first == QStringLiteral("validating"))
+        QVERIFY(write(marker, "validating\n"));
+    if (first == QStringLiteral("startup")) {
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        UpdateFileWork::run(this, cancelled, [&] {
+            cancelledWorkRan.store(true);
+            return true;
+        }, [](bool) { QFAIL("Cancelled preflight continued to download"); });
+        cancelled->store(true);
+    }
+    clock.restart();
+    resume.release();
+    QVERIFY(pool.waitForDone(10000));
+    qInfo() << "Cleanup dispatch (us)" << dispatchUs << "worker completion (ms)" << clock.elapsed();
+    QCoreApplication::processEvents();
+    QVERIFY(!cancelledWorkRan.load());
+    const bool incomplete = first == QStringLiteral("validating");
+    QCOMPARE(QFileInfo::exists(marker), incomplete);
+    QCOMPARE(QFileInfo::exists(dir.filePath(QStringLiteral(".update/backup/0"))), incomplete);
+    if (first == QStringLiteral("startup")) {
+        QVERIFY(!QFileInfo::exists(archive));
+    } else {
+        QCOMPARE(prepared, !incomplete);
+        QFile file(archive);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), incomplete ? QByteArray("previous") : QByteArray("new"));
+    }
 }
 
 QTEST_GUILESS_MAIN(UpdatePreflightTest)

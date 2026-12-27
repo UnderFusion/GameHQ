@@ -105,6 +105,19 @@ public:
     // Best effort. The service reports Cancelled itself only if nothing left
     // GameHQ yet; otherwise it waits for the provider's own result.
     virtual void cancel(const QString& jobId) { Q_UNUSED(jobId); }
+    // The service has stopped waiting for a verdict. Providers retaining a
+    // remote job token can now retire it and ignore any later reply.
+    virtual void expire(const QString& jobId) { cancel(jobId); }
+    // True only while nothing of jobId has left GameHQ, so the service may
+    // settle a cancel itself as Cancelled. A provider that handed work to
+    // another process or app must return false from then on, even if it
+    // reports Preparing again: the service then waits for the verdict and
+    // keeps resend protection.
+    virtual bool canCancelLocally(const QString& jobId) const
+    {
+        Q_UNUSED(jobId);
+        return true;
+    }
 
 signals:
     void targetsReady(const QString& queryId, const QVector<share::Target>& targets,

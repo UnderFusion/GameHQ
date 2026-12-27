@@ -329,6 +329,7 @@ qt_add_qml_module(GameHQ
         ui/qml/components/OverlayPreview.qml
         ui/qml/components/OverlayFooter.qml
         ui/qml/components/OverlayViewer.qml
+        ui/qml/components/ViewerCursor.qml
         ui/qml/components/OverlayActionMenu.qml
         ui/qml/components/CaptureTile.qml
         ui/qml/components/AccentButton.qml
@@ -342,6 +343,7 @@ qt_add_qml_module(GameHQ
         ui/qml/components/BindingCompatibilityDialog.qml
         ui/qml/components/TabFence.qml
         ui/qml/components/DialogShell.qml
+        ui/qml/components/DialogPromptText.qml
         ui/qml/components/ConfirmDialog.qml
         ui/qml/components/ShareDialog.qml
         ui/qml/components/MappingPresetNameDialog.qml

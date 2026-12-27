@@ -1,4 +1,5 @@
 #include "updates/UpdatePreflight.h"
+#include "updates/UpdateFileWork.h"
 #include "core/UpdateMaintenance.h"
 #include "localization/NativeText.h"
 
@@ -22,10 +23,18 @@ void retireCompletedUpdate(const QString &packageRoot)
         return;
     std::string error;
     if (maintenance::cleanupCompleted(root, error))
-        qInfo() << "Previous update recovery artifacts cleaned before a new download";
+        qInfo() << "Previous update recovery artifacts cleaned";
     else
-        qWarning().noquote() << "Previous update could not be cleaned before a new download:"
+        qWarning().noquote() << "Previous update cleanup will be retried:"
                              << QString::fromStdString(error);
+}
+
+void queueCompletedCleanup(const QString &packageRoot)
+{
+    // Serialize the entire phase read and retirement with download preflight.
+    // If preflight won, there is no completed marker left and any newly
+    // downloaded files belong to the next transaction.
+    UpdateFileWork::pool().start([packageRoot] { retireCompletedUpdate(packageRoot); });
 }
 
 bool check(const QString &packageRoot, qint64 downloadBytes, QString &error)

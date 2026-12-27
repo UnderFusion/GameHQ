@@ -46,6 +46,10 @@ void InputEngine::wireBindingEditor()
     m_mappingPresets->setPinnedProfileProvider(
         [this] { return m_bindingEditor->pinnedProfile(); });
     m_mappingPresets->setPendingEditProvider([this] { return m_bindingEditor->pendingEdit(); });
+    for (auto signal : {&BindingEditorModel::editorChanged, &BindingEditorModel::captureChanged,
+                        &BindingEditorModel::conflictChanged, &BindingEditorModel::compatibilityChanged})
+        connect(m_bindingEditor.get(), signal, m_mappingPresets.get(),
+                &MappingPresetModel::refreshPendingEdit);
     m_mappingPresets->setTargetProvider([this](const QString& group, const QString& pinned) {
         // Provenance, never key syntax (cpo-p04/p05 reused): durable identity ->
         // `controller`; a weak one may only persist through a real slot alias.

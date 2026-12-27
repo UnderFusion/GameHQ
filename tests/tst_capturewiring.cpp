@@ -1,4 +1,7 @@
 #include "app/CaptureWiring.h"
+#include "capture/CapturePublisher.h"
+#include "core/MediaIdentity.h"
+#include <QScopeGuard>
 #include "capture/FramePumpService.h"
 #include "capture/ScreenshotService.h"
 #include "config/CaptureLocations.h"
@@ -15,6 +18,8 @@
 #include "ui/GalleryModel.h"
 
 #include <QFile>
+#include <QElapsedTimer>
+#include <QSignalSpy>
 #include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
@@ -125,6 +130,125 @@ class CaptureWiringTest : public QObject
     static CaptureRequest request() { return CaptureRequest::create(CaptureRequest::Source::Ui); }
 
 private slots:
+    void restoredClipIsManagedOnce()
+    {
+        Harness h;
+        QVERIFY(h.open());
+        QVERIFY(QDir().mkpath(h.dir.filePath("clips/Recovered/Clips")));
+        const auto path = h.writeFile("clips/Recovered/Clips/test.mp4.part");
+        QVERIFY(!path.isEmpty());
+        QFile log(h.dir.filePath("pending.journal"));
+        CapturePublisher::setOwnershipJournal(log.fileName());
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        log.write(path.toUtf8() + '|' + MediaIdentity::snapshot(path).toUtf8() + '\n');
+        log.close();
+        QCOMPARE(h.framePump->recoverClips(true), 1);
+        QCOMPARE(h.framePump->recoverClips(true), 0);
+        QTRY_COMPARE(h.gallery->rowCount(), 1);
+        const auto row = *h.gallery->record(0);
+        QCOMPARE(row.source, QStringLiteral("GameHQ"));
+        QCOMPARE(row.gameName, QStringLiteral("Recovered"));
+        QCOMPARE(row.type, QStringLiteral("video"));
+        QCOMPARE(row.filePath, path.chopped(5));
+        QCOMPARE(h.toasts(), 0);
+    }
+
+    // The page asks for a recovery count while the drive is slow: the request
+    // must return at once, the answer must be queued, and it must carry the
+    // folder and generation it was made for.
+    void recoverableScanIsOffThreadAndTagged()
+    {
+        Harness h;
+        QVERIFY(h.open());
+        QVERIFY(QDir().mkpath(h.dir.filePath("clips/Recovered/Clips")));
+        const auto path = h.writeFile("clips/Recovered/Clips/test.mp4.part");
+        QVERIFY(!path.isEmpty());
+        QFile log(h.dir.filePath("pending.journal"));
+        CapturePublisher::setOwnershipJournal(log.fileName());
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        log.write(path.toUtf8() + '|' + MediaIdentity::snapshot(path).toUtf8() + '\n');
+        // Delayed fake disk: thousands of stale records the scan has to probe
+        // and reject one by one while the GUI thread stays free.
+        for (int i = 0; i < 4000; ++i) {
+            const QString missing =
+                h.dir.filePath(QStringLiteral("clips/Glacier/Clips/missing%1.mp4.part").arg(i));
+            log.write(missing.toUtf8() + "|0123456789abcdef\n");
+        }
+        log.close();
+
+        QSignalSpy answers(h.framePump.get(), &FramePumpService::recoverableClipsScanned);
+        QElapsedTimer callClock;
+        callClock.start();
+        const quint64 generation = h.framePump->scanRecoverableClips();
+        const qint64 callMs = callClock.elapsed();
+        QVERIFY(generation != 0);
+        qInfo() << "Recovery discovery dispatch (ms)" << callMs;
+        QVERIFY2(answers.isEmpty(), "recovery discovery ran on the calling thread");
+
+        int ticks = 0;
+        QTimer ticker;
+        QObject::connect(&ticker, &QTimer::timeout, [&ticks] { ++ticks; });
+        ticker.start(0);
+        QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 1, 10000);
+        ticker.stop();
+        QVERIFY2(ticks > 0, "event loop stalled while the disk was probed");
+        QTest::qWait(20);
+        QCOMPARE(answers.count(), 1);   // exactly one answer per request
+        QCOMPARE(answers.at(0).at(0).toInt(), 1);
+        QCOMPARE(answers.at(0).at(1).toString(),
+                 QDir::toNativeSeparators(h.locations->clipsBaseRoot()));
+        QCOMPARE(answers.at(0).at(2).toULongLong(), generation);
+
+        // The user-confirmed restore stays synchronous and clears the count.
+        QCOMPARE(h.framePump->recoverClips(true), 1);
+        const quint64 afterRestore = h.framePump->scanRecoverableClips();
+        QVERIFY(afterRestore > generation);
+        QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 2, 10000);
+        QCOMPARE(answers.at(1).at(0).toInt(), 0);
+        QCOMPARE(answers.at(1).at(2).toULongLong(), afterRestore);
+    }
+
+    // Switching the clips folder while a slow discovery is still running: the
+    // answer for the old folder must not become the count of the new one.
+    void recoverableScanDropsAnswerFromOldFolder()
+    {
+        Harness h;
+        QVERIFY(h.open());
+        QVERIFY(QDir().mkpath(h.dir.filePath("clips/Recovered/Clips")));
+        const auto path = h.writeFile("clips/Recovered/Clips/test.mp4.part");
+        QVERIFY(!path.isEmpty());
+        QFile log(h.dir.filePath("pending.journal"));
+        CapturePublisher::setOwnershipJournal(log.fileName());
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        log.write(path.toUtf8() + '|' + MediaIdentity::snapshot(path).toUtf8() + '\n');
+        log.close();
+
+        QSignalSpy answers(h.framePump.get(), &FramePumpService::recoverableClipsScanned);
+        const quint64 first = h.framePump->scanRecoverableClips();
+        QVERIFY(first != 0);
+        const QString elsewhere = h.dir.filePath("elsewhere");
+        QVERIFY(QDir().mkpath(elsewhere));
+        h.config->setValue(ConfigKeys::StorageClipsRoot, elsewhere);
+        QCOMPARE(h.locations->clipsBaseRoot(), QDir::cleanPath(elsewhere));
+        const quint64 second = h.framePump->scanRecoverableClips();
+        QVERIFY(second > first);
+
+        QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 1, 10000);
+        QTest::qWait(50);
+        QCOMPARE(answers.count(), 1);   // the old folder's count never arrives
+        QCOMPARE(answers.at(0).at(0).toInt(), 0);
+        QCOMPARE(answers.at(0).at(1).toString(),
+                 QDir::toNativeSeparators(h.locations->clipsBaseRoot()));
+        QCOMPARE(answers.at(0).at(2).toULongLong(), second);
+
+        // Exit in progress: no new discovery and no answer.
+        h.framePump->shutdownForExit();
+        QCOMPARE(h.framePump->scanRecoverableClips(), 0);
+    }
+
     void screenshotReachesLibraryToastAndSound()
     {
         Harness h;

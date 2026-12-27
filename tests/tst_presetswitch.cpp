@@ -140,6 +140,7 @@ private slots:
     void extraButtonInAPresetStaysObserved();
     void mouseHookFollowsTheGamePreset();
     void openEditorFollowsTheHoldTime();
+    void pendingEditNotifiesPresetControls();
 
 private:
     BindingRuntime& rt() { return *engine->m_runtime; }
@@ -411,6 +412,20 @@ void PresetSwitchTest::mouseHookFollowsTheGamePreset()
     // Another game without a mouse preset does not need it either.
     engine->setRunningGameKey(QStringLiteral("C:\\Games\\Other\\Other.exe"));
     QVERIFY(!mouse->isRunning());
+}
+
+void PresetSwitchTest::pendingEditNotifiesPresetControls()
+{
+    auto* editor = engine->m_bindingEditor.get();
+    auto* presets = engine->m_mappingPresets.get();
+    editor->setPageOpen(true);
+    QSignalSpy changed(presets, &MappingPresetModel::pendingEditChanged);
+    editor->openAssignmentEditor(QStringLiteral("global.screenshot"), 1);
+    QVERIFY(presets->pendingEdit());
+    QCOMPARE(changed.size(), 1);
+    editor->closeAssignmentEditor();
+    QVERIFY(!presets->pendingEdit());
+    QCOMPARE(changed.size(), 2);
 }
 
 // The rows show the configured hold time, so an open page follows it without

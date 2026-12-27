@@ -303,6 +303,10 @@ void CaptureWiring::wireCaptureFeedback()
     // (replay.auto, always-on; Settings → Replay is the master switch). Share-hold
     // (or Ctrl+Shift+E) saves the last N seconds as one clip (below).
     m_framePump = std::make_unique<FramePumpService>(m_config.get(), m_locations.get());
+    m_framePump->setRecoveredClipHandler([controller = m_controller.get()](const QString& path,
+                                                                          const QString& game) {
+        return controller->commitClip(path, game, {}, {}) == CaptureCommitOutcome::Indexed;
+    });
     // Both services acknowledge on this thread before any admission gate or work.
     const auto acknowledgeCapture = [this](const CaptureRequest& request, CaptureRequest::Kind kind) {
         const bool replay = kind == CaptureRequest::Kind::Replay;

@@ -1,7 +1,8 @@
 # Share Platform core (t9): provider contract, target/job/result rules.
 gamehq_add_test(tst_sharecore
-    tst_sharecore.cpp)
-target_link_libraries(tst_sharecore PRIVATE gamehq_share gamehq_config advapi32)
+    tst_sharecore.cpp
+    "${CMAKE_SOURCE_DIR}/src/share/providers/ClipboardShareProvider.cpp")
+target_link_libraries(tst_sharecore PRIVATE gamehq_share gamehq_config Qt6::Gui advapi32)
 
 # Share Platform UI (t10): the real ShareDialog.qml driven by pad calls.
 gamehq_add_test(tst_sharedialog

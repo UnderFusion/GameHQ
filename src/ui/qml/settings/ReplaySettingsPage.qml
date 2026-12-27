@@ -6,23 +6,39 @@ SettingsPage {
     id: replayPage
     property var sample: ({})
     property int recoverable: 0
+    property double recoveryScan: 0
     property int lengthSeconds: 300
-    property int bitrate: 14
     property int preset: 0
+    // Resolved in C++ so labels, storage estimate and recording agree.
+    function presetProfile(index) {
+        return typeof framePump.replayPreset === "function"
+            ? framePump.replayPreset(index)
+            : ({ fps: 0, bitrateMbps: 0 })
+    }
+    function effectiveQuality(profile) {
+        return typeof framePump.replayQuality === "function"
+            ? framePump.replayQuality(profile)
+            : ({ fps: 0, bitrateMbps: 0 })
+    }
+    property var quality: effectiveQuality(0)
+    readonly property var balancedPreset: presetProfile(1)
+    readonly property var highPreset: presetProfile(2)
     readonly property var stats: framePump.metrics || ({})
     readonly property bool failed: framePump.bufferState === ReplayBufferState.Failed
     readonly property bool paused: framePump.capturePaused === true
 
     function readSettings() {
         lengthSeconds = app.config("replay.length_seconds", 300)
-        bitrate = app.config("replay.bitrate_mbps", 14)
         preset = framePump.profileKey ? app.config(framePump.profileKey, 0) : 0
+        quality = effectiveQuality(preset)
     }
     function refresh() {
+        recoveryScan = 0
+        recoverable = 0
         if (!visible) return
         readSettings()
         sample = framePump.resourceSnapshot()
-        recoverable = framePump.recoverClips(false)
+        recoveryScan = framePump.scanRecoverableClips()
     }
     Component.onCompleted: refresh()
     onVisibleChanged: refresh()
@@ -32,6 +48,14 @@ SettingsPage {
             if (key.startsWith("replay.")) replayPage.readSettings()
         }
         function onConfigGroupReset(prefix) { replayPage.readSettings() }
+        function onCaptureLocationsChanged() { replayPage.refresh() }
+    }
+    Connections {
+        target: framePump
+        function onRecoverableClipsScanned(count, root, generation) {
+            if (replayPage.visible && generation === replayPage.recoveryScan && root === app.clipsRoot)
+                replayPage.recoverable = count
+        }
     }
     Timer {
         interval: 3000
@@ -260,8 +284,8 @@ SettingsPage {
             label: qsTrId("gamehq.settings.advanced.overview.storage")
             description: {
                 const s = replayPage.sample
-                const rate = replayPage.preset === 1 ? 8 : replayPage.preset === 2 ? 20 : replayPage.bitrate
-                const ring = framePump.estimatedReplayMiB(rate, replayPage.lengthSeconds)
+                const ring = framePump.estimatedReplayMiB(replayPage.quality.bitrateMbps,
+                                                         replayPage.lengthSeconds)
                 const used = s.totalMiB ? ((s.totalMiB - s.freeMiB) / 1024).toFixed(1) : "—"
                 const total = s.totalMiB ? (s.totalMiB / 1024).toFixed(1) : "—"
                 return "≈ " + ring + " MiB   ·   " + used + " / " + total + " GiB"
@@ -289,13 +313,13 @@ SettingsPage {
                     //% "Use default"
                     { label: qsTrId("gamehq.common.action.use_default"), value: 0 },
                     //% "%1 fps"
-                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(30)) + " · "
+                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(replayPage.balancedPreset.fps)) + " · "
                           //% "%1 Mbps"
-                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(8)), value: 1 },
+                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(replayPage.balancedPreset.bitrateMbps)), value: 1 },
                     //% "%1 fps"
-                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(60)) + " · "
+                    { label: qsTrId("gamehq.format.fps").arg(languageManager.formatInteger(replayPage.highPreset.fps)) + " · "
                           //% "%1 Mbps"
-                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(20)), value: 2 }
+                          + qsTrId("gamehq.format.megabits_per_second").arg(languageManager.formatInteger(replayPage.highPreset.bitrateMbps)), value: 2 }
                 ]
             }
         }
@@ -310,7 +334,6 @@ SettingsPage {
                 label: qsTrId("gamehq.action.restore")
                 onClicked: {
                     const restored = framePump.recoverClips(true)
-                    if (restored > 0) app.rescan()
                     sounds.play(restored === replayPage.recoverable ? "confirm" : "error")
                     replayPage.refresh()
                 }

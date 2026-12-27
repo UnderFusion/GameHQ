@@ -55,9 +55,14 @@ Window {
     onVisibleChanged: {
         if (!overlayWindow.visible) {
             content.keyboardDriving = false
+            // Close the viewer first: it reports the capture it ended on to
+            // the strip, so the remembered selection is the one actually
+            // being viewed when the overlay went away.
+            viewer.close()
             content.rememberSelection()
             content.menuOpen = false
             content.menuIndex = 0
+            content.menuDeleteTargets = []
             content.layoutPanelOpen = false
             content.optionsToggleFocused = false
             // A finished or unstarted Share never survives a hide; a send in
@@ -65,11 +70,9 @@ Window {
             overlayShare.close()
             // A delete confirmation never survives a hide: reopening must not
             // land on a dialog asking about a capture the user left behind.
-            if (deleteDialog.visible) {
+            if (deleteDialog.visible)
                 deleteDialog.close()
-                overlayWindow.pendingDeletePath = []
-            }
-            viewer.close()
+            overlayWindow.pendingDeletePath = []
             content.stopVideoFocus()
             content.collapseAutoSidebar()
             content.sidebarPointerHold = false
@@ -367,6 +370,11 @@ Window {
         property bool menuOpen: false
         property alias sidebarIndex: sidebarRows.index
         property int menuIndex: 0
+        // Deletion snapshot of the capture the menu was opened on: Delete
+        // confirms that target even if a new capture arrives meanwhile.
+        property var menuDeleteTargets: []
+        onMenuOpenChanged: menuDeleteTargets = menuOpen
+            ? overlayGallery.deletionTargets([strip.currentIndex]) : []
         property bool videoFocused: false   // X (Cross) enters clip-player mode in the big preview
         // A non-repeat key is down; see overlayWindow.notePadInput().
         property bool keyboardDriving: false
@@ -559,8 +567,22 @@ Window {
             content.runMenuAction(actionMenu.currentActionId())
         }
 
+        // One confirmed-delete entry point for the strip (mouse) and the
+        // action menu (pad/keyboard). targets is a GalleryModel::deletionTargets
+        // snapshot (id, path, MediaIdentity) of the capture on screen, kept
+        // until the dialog answers so a new capture can never become the one
+        // that gets deleted.
+        function requestDelete(targets) {
+            if (!targets || targets.length === 0)
+                return false
+            overlayWindow.pendingDeletePath = targets
+            deleteDialog.open()
+            return true
+        }
+
         // Acts on the stable action id of a menu entry, never on its position.
         function runMenuAction(actionId) {
+            const deleteTargets = content.menuDeleteTargets
             content.menuOpen = false
             switch (actionId) {
             case "share":
@@ -570,7 +592,8 @@ Window {
                 app.showInFolderFrom(overlayGallery, strip.currentIndex)
                 break
             case "delete":
-                app.deleteCaptureFrom(overlayGallery, strip.currentIndex)
+                if (!content.requestDelete(deleteTargets))
+                    return
                 break
             default:
                 return
@@ -948,6 +971,7 @@ Window {
 
             OverlayCaptureStrip {
                 id: strip
+                objectName: "overlayCaptureStrip"
                 anchors.top: parent.top
                 anchors.left: sidebarPane.right
                 anchors.leftMargin: layoutPrefs.spacing
@@ -957,8 +981,7 @@ Window {
                 videoFocused: content.videoFocused
                 thumbScale: layoutPrefs.thumbScale / 100
                 onDeleteRequested: function(index) {
-                    overlayWindow.pendingDeletePath = overlayGallery.deletionTargets([index])
-                    deleteDialog.open()
+                    content.requestDelete(overlayGallery.deletionTargets([index]))
                 }
                 onShareRequested: function(index) {
                     content.openShare(overlayGallery.get(index))

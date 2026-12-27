@@ -2,6 +2,7 @@
 #include "updates/UpdateDownloader.h"
 #include "updates/UpdateFileWork.h"
 #include "core/PathContainment.h"
+#include "core/UpdateLayout.h"
 #include "core/UpdateMaintenance.h"
 #include "core/UpdaterHandshake.h"
 #include "localization/NativeText.h"
@@ -24,6 +25,11 @@
 
 namespace
 {
+QString toQString(const std::filesystem::path &path)
+{
+    return QString::fromStdWString(path.wstring());
+}
+
 // Cleared exactly once: explicitly before a failure is reported, or when work
 // that was cancelled before it started is dropped.
 class MaintenanceMarker
@@ -65,7 +71,8 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
     const QByteArray sha256 = verified.packageSha256;
     const QString root = QDir::cleanPath(QFileInfo(packageRoot).absoluteFilePath());
     const QString package = QDir::cleanPath(QFileInfo(verified.packagePath).absoluteFilePath());
-    const QString downloads = QDir(root).filePath(QStringLiteral(".update/downloads"));
+    const std::filesystem::path packageRootPath(root.toStdWString());
+    const QString downloads = toQString(update_layout::downloadsDir(packageRootPath));
     // Component-wise: QDir::relativeFilePath returns an absolute path for
     // another drive or share, which slipped past a parent-prefix test.
     const auto insideDownloads = [&downloads](const QString &candidate) {
@@ -114,7 +121,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
             "The update package changed before installation: %1").arg(verifyError);
         return false;
     }
-    const QString update = QDir(root).filePath(QStringLiteral(".update"));
+    const QString update = toQString(update_layout::updateDir(packageRootPath));
     if (!QDir().mkpath(update)) {
         error = NativeText::get(
             //: Update installer handoff filesystem failure.
@@ -156,12 +163,12 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
         { QStringLiteral("expectedSha256"), QString::fromLatin1(sha256.toHex()) },
         { QStringLiteral("packageRoot"), QDir::toNativeSeparators(root) },
         { QStringLiteral("packagePath"), QDir::toNativeSeparators(package) },
-        { QStringLiteral("stagingDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("staging"))) },
-        { QStringLiteral("backupDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("backup"))) },
+        { QStringLiteral("stagingDir"), QDir::toNativeSeparators(toQString(update_layout::stagingDir(packageRootPath))) },
+        { QStringLiteral("backupDir"), QDir::toNativeSeparators(toQString(update_layout::backupDir(packageRootPath))) },
         { QStringLiteral("restartExecutable"), QDir::toNativeSeparators(QDir(root).filePath(QStringLiteral("GameHQ.exe"))) },
         { QStringLiteral("healthTokenPath"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("healthy.token"))) },
         { QStringLiteral("dataDir"), QDir::toNativeSeparators(QFileInfo(dataDir).absoluteFilePath()) },
-        { QStringLiteral("dataSnapshotDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("data-snapshot"))) },
+        { QStringLiteral("dataSnapshotDir"), QDir::toNativeSeparators(toQString(update_layout::snapshotDir(packageRootPath))) },
         { QStringLiteral("callerPid"), static_cast<qint64>(QCoreApplication::applicationPid()) },
         { QStringLiteral("callerCreationTime"), static_cast<qint64>(creationTime) },
         { QStringLiteral("manifestPath"), QDir::toNativeSeparators(manifest) },

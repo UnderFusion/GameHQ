@@ -234,6 +234,10 @@ void FramePumpWorker::finishExport()
 void FramePumpWorker::teardown()
 {
     if (m_pipe) {
+        // A request armed without stopPump() (worker destruction) must not
+        // outlive the pipeline that owns it; stopPump() already reported it.
+        m_pipe->screenshot.teardown(
+            QStringLiteral("Screenshot cancelled because the capture target changed"));
         FinalizedRing ring;
         if (SegmentRecorder* recorder = m_pipe->recorder) {
             // Session-only footage stays on disk until the next start knows
@@ -824,11 +828,10 @@ bool FramePumpWorker::screenshotNeedsStillCapture() const
         && (m_pipe->sessionCursor == 1) != m_screenshotCursor;
 }
 
-bool FramePumpWorker::startStillCapture(quint64 requestId, QString* reason)
+bool FramePumpWorker::startStillCapture(quint64, QString* reason)
 {
     Pipeline* const pipe = m_pipe;
     auto still = std::make_unique<Pipeline::StillCapture>();
-    still->requestId = requestId;
     still->cursor = m_screenshotCursor;
     const auto fail = [reason](const QString& what, HRESULT hr) {
         *reason = QStringLiteral("Could not start the screenshot capture (%1 hr=0x%2)")
@@ -940,20 +943,25 @@ void FramePumpWorker::pollStillCapture()
 
 void FramePumpWorker::finishStillCapture(const QImage& image, const QString& failure)
 {
-    const quint64 requestId = m_pipe->still->requestId;
-    const bool cursor = m_pipe->still->cursor;
-    const qint64 ms = (qpcNow100ns() - m_pipe->still->startQpc100ns) / 10000;
+    Pipeline::StillCapture* const still = m_pipe->still;
+    const bool cursor = still->cursor;
+    const qint64 ms = (qpcNow100ns() - still->startQpc100ns) / 10000;
+    const ScreenshotRequest::Outcome outcome = failure.isEmpty()
+        ? m_pipe->screenshot.stillFrame()
+        : m_pipe->screenshot.failed(failure);
     delete m_pipe->still;
     m_pipe->still = nullptr;
-    if (!failure.isEmpty()) {
-        emit windowScreenshotFailed(m_pumpGeneration, requestId, failure);
+    if (!outcome.completed())
+        return;   // cancelled or torn down meanwhile: already completed once
+    if (outcome.kind != ScreenshotRequest::OutcomeKind::Ready) {
+        emit windowScreenshotFailed(m_pumpGeneration, outcome.requestId, outcome.reason);
         return;
     }
     qInfo().noquote() << QStringLiteral("Screenshot: captured window client %1x%2 from a one-shot "
                                         "session (pointer %3, %4 ms)")
         .arg(image.width()).arg(image.height())
         .arg(cursor ? QStringLiteral("on") : QStringLiteral("off")).arg(ms);
-    emit windowScreenshotReady(m_pumpGeneration, requestId, image, m_pipe->gameName,
+    emit windowScreenshotReady(m_pumpGeneration, outcome.requestId, image, m_pipe->gameName,
                                m_pipe->executablePath);
 }
 
@@ -1125,18 +1133,12 @@ void FramePumpWorker::stopPump(bool sameWindow)
             retireSessionRing();
         return;
     }
-    if (m_screenshotPending) {
-        m_screenshotPending = false;
-        emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId,
-            QStringLiteral("Screenshot cancelled because the capture target changed"));
-    }
-    if (m_pipe->still) {
-        const quint64 requestId = m_pipe->still->requestId;
-        delete m_pipe->still;
-        m_pipe->still = nullptr;
-        emit windowScreenshotFailed(m_pumpGeneration, requestId,
-            QStringLiteral("Screenshot cancelled because the capture target changed"));
-    }
+    // A press still in flight ends once here (pending or one-shot); teardown()
+    // below releases its WGC objects.
+    const ScreenshotRequest::Outcome outcome = m_pipe->screenshot.teardown(
+        QStringLiteral("Screenshot cancelled because the capture target changed"));
+    if (outcome.kind == ScreenshotRequest::OutcomeKind::Failed)
+        emit windowScreenshotFailed(m_pumpGeneration, outcome.requestId, outcome.reason);
     teardown();
     if (!sameWindow)
         retireSessionRing();
@@ -1151,18 +1153,40 @@ void FramePumpWorker::followAudioOutput(const QString& deviceId)
     emit audioOutputChanged();
     if (!m_pipe || !m_pipe->audio || !m_pipe->recorder || deviceId.isEmpty()
         || m_pipe->audio->mode() != AudioCapture::Mode::Desktop
-        || m_pipe->audio->endpointId() == deviceId || !CaptureSession::polls(m_pipe->state))
+        || !CaptureSession::polls(m_pipe->state))
         return;
+    CaptureSession::EndpointFacts facts;
+    facts.sameEndpoint = m_pipe->audio->endpointId() == deviceId;
+    facts.screenshotPending = m_pipe->screenshot.pending();
+    facts.stillCapture = m_pipe->screenshot.still();
+    const auto decision = [&facts] { return CaptureSession::endpointChange(facts); };
+    if (decision() == CaptureSession::Endpoint::Ignore) {
+        if (facts.sameEndpoint)
+            m_pipe->deferredAudioDevice.clear();
+        return;
+    }
     auto next = std::make_unique<AudioCapture>();
-    if (next->start(AudioCapture::Mode::Desktop, m_pipe->pid)
+    facts.formatMatches = next->start(AudioCapture::Mode::Desktop, m_pipe->pid)
         && next->sampleRate() == m_pipe->audio->sampleRate()
-        && next->channels() == m_pipe->audio->channels()) {
+        && next->channels() == m_pipe->audio->channels();
+    switch (decision()) {
+    case CaptureSession::Endpoint::Swap:
         m_pipe->audio->stop();
         delete std::exchange(m_pipe->audio, next.release());
         m_pipe->audioBuf.resize(int(m_pipe->audio->bufferFrames() * m_pipe->audio->channels()));
+        m_pipe->deferredAudioDevice.clear();
         qInfo() << "FramePump: desktop audio moved to the new Windows output";
         return;
+    case CaptureSession::Endpoint::RebuildAfterOneShot:
+        // The picture in flight finishes first (#37); poll() replays this
+        // endpoint once its one-shot session is done (#aud6).
+        m_pipe->deferredAudioDevice = deviceId;
+        return;
+    case CaptureSession::Endpoint::Ignore:   // unreachable: recording, other device
+    case CaptureSession::Endpoint::Rebuild:
+        break;
     }
+    m_pipe->deferredAudioDevice.clear();
     qWarning() << "FramePump: the new Windows output cannot be recorded in place - rebuilding";
     enter(CaptureSession::State::Rebuilding, QStringLiteral("Windows audio endpoint changed"));
 }
@@ -1173,8 +1197,15 @@ void FramePumpWorker::enter(CaptureSession::State state, const QString& reason, 
     if (m_pipe->state == state)
         return;
     const State previous = std::exchange(m_pipe->state, state);
-    if (!CaptureSession::polls(state) && m_pipe->timer)
-        m_pipe->timer->stop();
+    // Time spent across a state transition does not belong to the new state.
+    m_pipe->pollClock.invalidate();
+    if (!CaptureSession::polls(state)) {
+        // A rebuild or an end starts the pipeline's audio from scratch, so no
+        // deferred output device survives it.
+        m_pipe->deferredAudioDevice.clear();
+        if (m_pipe->timer)
+            m_pipe->timer->stop();
+    }
     if (state == State::Hidden) {
         m_pipe->frameClock.invalidate();
         m_pipe->dropLatestFrame();
@@ -1216,7 +1247,8 @@ bool FramePumpWorker::updateState(bool newFrame)
     facts.newFrame = newFrame;
     facts.backForMs = (qpcNow100ns() - m_pipe->resumeAfterQpc) / 10000;
     facts.recording = m_pipe->recorder != nullptr;
-    facts.oneShotBusy = m_pipe->still != nullptr;
+    facts.oneShotBusy = CaptureSession::oneShotBusy(m_pipe->screenshot.pending(),
+                                                    m_pipe->screenshot.still());
     enter(CaptureSession::next(m_pipe->state, facts), QStringLiteral("The game window is back"));
     return CaptureSession::polls(m_pipe->state);
 }
@@ -1361,13 +1393,46 @@ void FramePumpWorker::poll()
     if (!m_pipe || !m_pipe->framePool || thread()->isInterruptionRequested())
         return;
 
+    const qint64 nowMs = qpcNow100ns() / 10000;
+    // A one-shot session that never delivers its frame ends itself here, so a
+    // hidden window cannot hold oneShotBusy() (and the rebuild or output
+    // change waiting on it) for good.
+    if (const ScreenshotRequest::Outcome expired = m_pipe->screenshot.timeout(nowMs);
+        expired.completed()) {
+        if (m_pipe->still) {
+            delete m_pipe->still;
+            m_pipe->still = nullptr;
+        }
+        emit windowScreenshotFailed(m_pumpGeneration, expired.requestId, expired.reason);
+    }
+
+    // An output device the user moved to while a picture was in flight (#aud6):
+    // once the one-shot finished, make the change it was waiting for.
+    if (!m_pipe->deferredAudioDevice.isEmpty()
+        && !CaptureSession::oneShotBusy(m_pipe->screenshot.pending(), m_pipe->screenshot.still()))
+        followAudioOutput(std::exchange(m_pipe->deferredAudioDevice, QString()));
+
+    qint64 pollGapMs = 0;
+    if (m_pipe->pollClock.isValid())
+        pollGapMs = m_pipe->pollClock.restart();
+    else
+        m_pipe->pollClock.start();
     if (!updateState(false))
         return;
     const bool hidden = m_pipe->state == CaptureSession::State::Hidden;
     const bool gone = hidden && !GameDetector::captureWindowAvailable(m_pipe->hwnd);
-    const int interval = gone && !m_screenshotPending && !m_pipe->still ? 100 : 16;
+    const int interval = gone && m_pipe->screenshot.idle() ? 100 : 16;
     if (m_pipe->timer->interval() != interval)
         m_pipe->timer->setInterval(interval);
+    // A gap is only a worker stall while the session is polling; hidden and
+    // static windows are tracked separately instead of looking like a stall.
+    if (m_pipe->pollClock.isValid() && pollGapMs > 0 && CaptureSession::polls(m_pipe->state)) {
+        const auto activity = hidden ? ReplayPerformance::PollActivity::Hidden
+            : m_pipe->state == CaptureSession::State::Still
+                ? ReplayPerformance::PollActivity::Still
+                : ReplayPerformance::PollActivity::Live;
+        m_pipe->timings.observePoll(pollGapMs, activity);
+    }
     if (hidden)
         m_pipe->fpsClock.restart();   // no frames is normal here
     if (gone)
@@ -1434,7 +1499,8 @@ void FramePumpWorker::poll()
         // still what a window that stands still shows, but not fresh.
         if (qpcNow100ns() - frameTime.Duration < kFreshFrameMs * 10000) {
             m_pipe->frameClock.restart();
-            if (m_screenshotPending && frameTime.Duration >= m_pipe->cursorPolicyQpc100ns)
+            if (m_pipe->screenshot.pending()
+                && frameTime.Duration >= m_pipe->cursorPolicyQpc100ns)
                 completeScreenshot();
         }
         const qint64 t100 = frameTime.Duration - m_pipe->encStartQpc100ns;
@@ -1447,7 +1513,8 @@ void FramePumpWorker::poll()
     const auto& resize = m_pipe->pendingResize;
     if (!resize.active()) {
         holdPicture();
-    } else if (!m_pipe->still && !m_screenshotPending && CaptureSession::records(m_pipe->state)
+    } else if (!CaptureSession::oneShotBusy(m_pipe->screenshot.pending(), m_pipe->screenshot.still())
+               && CaptureSession::records(m_pipe->state)
                && resize.due(qpcNow100ns() / 10000)
                && clientCrop(m_pipe->hwnd, resize.content).size() == resize.client) {
         qInfo().noquote() << QStringLiteral(
@@ -1457,21 +1524,24 @@ void FramePumpWorker::poll()
         enter(CaptureSession::State::Rebuilding, QStringLiteral("Game resolution changed"));
         return;
     }
-    if (m_pipe->still)
+    if (m_pipe->still && m_pipe->screenshot.still())
         pollStillCapture();
     // A static window (an idle browser, the desktop, a paused game) presents
     // no new frame, and none after a pointer-setting change either. A fresh
     // session delivers the current content once, with the current setting (#37).
-    const auto decision = FramePollPolicy::screenshot(m_screenshotPending, bool(m_pipe->still),
-        m_screenshotPending ? m_screenshotPendingClock.elapsed() : 0,
+    const auto decision = FramePollPolicy::screenshot(m_pipe->screenshot.pending(),
+        m_pipe->screenshot.still(), m_pipe->screenshot.waitedMs(nowMs),
         m_pipe->state == CaptureSession::State::Hidden,
         m_pipe->frameClock.isValid() ? m_pipe->frameClock.elapsed() : -1,
         m_pipe->lastFrameQpc100ns >= m_pipe->cursorPolicyQpc100ns);
-    if (decision == FramePollPolicy::Screenshot::StillSession) {
-        m_screenshotPending = false;
+    if (decision == FramePollPolicy::Screenshot::StillSession
+        && m_pipe->screenshot.beginStill(nowMs)) {
         QString reason;
-        if (!startStillCapture(m_screenshotRequestId, &reason))
-            emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId, reason);
+        if (!startStillCapture(m_pipe->screenshot.requestId(), &reason)) {
+            const ScreenshotRequest::Outcome outcome = m_pipe->screenshot.failed(reason);
+            if (outcome.kind == ScreenshotRequest::OutcomeKind::Failed)
+                emit windowScreenshotFailed(m_pumpGeneration, outcome.requestId, outcome.reason);
+        }
     }
     if (decision == FramePollPolicy::Screenshot::CachedFrame
         && !m_pipe->lastClientCrop.isEmpty()
@@ -1485,14 +1555,15 @@ void FramePumpWorker::poll()
         if (auto* recorder = m_pipe->recorder; recorder && CaptureSession::records(m_pipe->state)) {
             const bool impaired = m_pipe->health.observe(m_pipe->frameCount, recorder->framesWritten(),
                                                          recorder->hasAudio(), recorder->audioDriftMs());
-            emit metricsReady(m_pumpGeneration, {
-                {QStringLiteral("sourceFps"), qRound(m_pipe->frameCount * 1000.0 / m_pipe->fpsClock.elapsed())},
-                {QStringLiteral("written"), recorder->framesWritten()},
-                {QStringLiteral("dropped"), recorder->framesDropped()},
-                {QStringLiteral("audio"), recorder->hasAudio()},
-                {QStringLiteral("driftMs"), recorder->audioDriftMs()},
-                {QStringLiteral("impaired"), impaired}
-            });
+            QVariantMap sample = m_pipe->timings.report();
+            sample.insert(QStringLiteral("sourceFps"),
+                          qRound(m_pipe->frameCount * 1000.0 / m_pipe->fpsClock.elapsed()));
+            sample.insert(QStringLiteral("written"), recorder->framesWritten());
+            sample.insert(QStringLiteral("dropped"), recorder->framesDropped());
+            sample.insert(QStringLiteral("audio"), recorder->hasAudio());
+            sample.insert(QStringLiteral("driftMs"), recorder->audioDriftMs());
+            sample.insert(QStringLiteral("impaired"), impaired);
+            emit metricsReady(m_pumpGeneration, sample);
         }
         m_pipe->frameCount = 0;
         m_pipe->fpsClock.restart();
@@ -1511,26 +1582,30 @@ void FramePumpWorker::captureScreenshotOnWorker(quint64 generation, quint64 requ
             QStringLiteral("No window capture session is available"));
         return;
     }
-    if (m_screenshotPending || m_pipe->still) {
+    const ScreenshotRequest::Phase phase = m_pipe->screenshot.start(
+        requestId, qpcNow100ns() / 10000, screenshotNeedsStillCapture());
+    if (phase == ScreenshotRequest::Phase::Idle) {
         emit windowScreenshotFailed(m_pumpGeneration, requestId, QStringLiteral("A screenshot is already pending"));
         return;
     }
-    if (screenshotNeedsStillCapture()) {
+    if (phase == ScreenshotRequest::Phase::Still) {
         QString reason;
-        if (!startStillCapture(requestId, &reason))
-            emit windowScreenshotFailed(m_pumpGeneration, requestId, reason);
-        return;
+        if (!startStillCapture(requestId, &reason)) {
+            const ScreenshotRequest::Outcome outcome = m_pipe->screenshot.failed(reason);
+            if (outcome.kind == ScreenshotRequest::OutcomeKind::Failed)
+                emit windowScreenshotFailed(m_pumpGeneration, outcome.requestId, outcome.reason);
+        }
     }
-    m_screenshotRequestId = requestId;
-    m_screenshotPending = true;
-    m_screenshotPendingClock.start();
 }
 
 void FramePumpWorker::cancelScreenshotOnWorker(quint64 requestId)
 {
-    if (m_screenshotPending && m_screenshotRequestId == requestId)
-        m_screenshotPending = false;
-    if (m_pipe && m_pipe->still && m_pipe->still->requestId == requestId) {
+    if (!m_pipe)
+        return;
+    // Silent: the GUI withdrew the press, so no outcome is reported here.
+    if (!m_pipe->screenshot.cancel(requestId).completed())
+        return;
+    if (m_pipe->still) {
         delete m_pipe->still;
         m_pipe->still = nullptr;
     }
@@ -1538,11 +1613,13 @@ void FramePumpWorker::cancelScreenshotOnWorker(quint64 requestId)
 
 void FramePumpWorker::completeScreenshot()
 {
-    m_screenshotPending = false;
+    const ScreenshotRequest::Outcome outcome = m_pipe->screenshot.frame();
+    if (!outcome.completed())
+        return;   // late frame after a cancel or teardown: nothing to complete
     const QImage image = readBgraTexture(refreshPicture(),
                                          m_pipe->d3dDevice, m_pipe->d3dCtx);
     if (image.isNull()) {
-        emit windowScreenshotFailed(m_pumpGeneration, m_screenshotRequestId,
+        emit windowScreenshotFailed(m_pumpGeneration, outcome.requestId,
             QStringLiteral("Could not read pixels from the game window"));
         return;
     }
@@ -1553,6 +1630,6 @@ void FramePumpWorker::completeScreenshot()
             .arg((m_pipe->lastFrameQpc100ns - m_pipe->cursorPolicyQpc100ns) / 10000);
     else
         qInfo() << "Screenshot: captured window client" << image.size();
-    emit windowScreenshotReady(m_pumpGeneration, m_screenshotRequestId, image, m_pipe->gameName,
+    emit windowScreenshotReady(m_pumpGeneration, outcome.requestId, image, m_pipe->gameName,
                             m_pipe->executablePath);
 }

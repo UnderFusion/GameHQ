@@ -4,18 +4,18 @@
   <context>
     <name>GameHQ</name>
     <message id="gamehq.about.enjoying_gamehq">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="897"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="926"></location>
       <source>Enjoying GameHQ?</source>
       <translation>GameHQ を気に入っていただけましたか？</translation>
     </message>
     <message id="gamehq.about.github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="856"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1220"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="885"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1252"></location>
       <source>GitHub</source>
       <translation>GitHub</translation>
     </message>
     <message id="gamehq.about.license">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="868"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="897"></location>
       <source>License</source>
       <translation>ライセンス</translation>
     </message>
@@ -30,66 +30,66 @@
       <translation>ポータブル版</translation>
     </message>
     <message id="gamehq.about.more_improvements">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="821"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="850"></location>
       <source>Plus more improvements and fixes.</source>
       <translation>その他の改善と修正。</translation>
     </message>
     <message id="gamehq.about.product_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="776"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="805"></location>
       <source>A controller-friendly screenshot, replay, and media gallery for PC games.</source>
       <translation>PCゲーム向けの、コントローラーで操作できるスクリーンショット、リプレイ、メディアギャラリー。</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="92"></location>
+      <location filename="src/ui/qml/Main.qml" line="99"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 を更新しました</translation>
     </message>
     <message id="gamehq.about.project_links">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="840"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="869"></location>
       <source>PROJECT LINKS</source>
       <translation>プロジェクトリンク</translation>
     </message>
     <message id="gamehq.about.quick_actions">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="44"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="46"></location>
       <source>QUICK ACTIONS</source>
       <translation>クイック操作</translation>
     </message>
     <message id="gamehq.about.report_issue">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="862"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="891"></location>
       <source>Report issue</source>
       <translation>問題を報告</translation>
     </message>
     <message id="gamehq.about.star_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="906"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="935"></location>
       <source>A GitHub star helps more players discover the project.</source>
       <translation>GitHubでスターを付けると、より多くのプレイヤーがこのプロジェクトを見つけやすくなります。</translation>
     </message>
     <message id="gamehq.about.star_on_github">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="917"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="946"></location>
       <source>Star on GitHub</source>
       <translation>GitHubでスターを付ける</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="94"></location>
+      <location filename="src/ui/qml/Main.qml" line="101"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="935"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="965"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
       <source>Version %1</source>
       <translation>バージョン %1</translation>
     </message>
     <message id="gamehq.about.whats_new_in">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="786"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="815"></location>
       <source>WHAT'S NEW IN %1</source>
       <translation>%1 の新機能</translation>
     </message>
     <message id="gamehq.action.back">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="722"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="750"></location>
       <source>Back</source>
       <translation>戻る</translation>
     </message>
     <message id="gamehq.action.back_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="719"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="747"></location>
       <source>%1  Back</source>
       <translation>%1  戻る</translation>
     </message>
@@ -112,10 +112,10 @@
       <translation>キャンセル</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1403"></location>
-      <location filename="src/ui/qml/Main.qml" line="1424"></location>
-      <location filename="src/ui/qml/Main.qml" line="1465"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1160"></location>
+      <location filename="src/ui/qml/Main.qml" line="1414"></location>
+      <location filename="src/ui/qml/Main.qml" line="1435"></location>
+      <location filename="src/ui/qml/Main.qml" line="1476"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
@@ -522,7 +522,7 @@
     </message>
     <message id="gamehq.action.restore">
       <location filename="src/ui/qml/components/BindingCard.qml" line="115"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="310"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="334"></location>
       <source>Restore</source>
       <translation>復元</translation>
     </message>
@@ -581,7 +581,7 @@
     </message>
     <message id="gamehq.common.action.use_default">
       <location filename="src/ui/qml/components/SettingsPathRow.qml" line="21"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="290"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="314"></location>
       <source>Use default</source>
       <translation>既定値を使用</translation>
     </message>
@@ -619,18 +619,18 @@
       <translation>%1 ミリ秒（余裕あり）</translation>
     </message>
     <message id="gamehq.duration.minutes" numerus="yes">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="122"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="124"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="126"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="128"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="130"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="146"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="148"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="154"></location>
       <source>%n minute(s)</source>
       <translation>
         <numerusform>%n分</numerusform>
       </translation>
     </message>
     <message id="gamehq.duration.seconds" numerus="yes">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="120"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="144"></location>
       <source>%n second(s)</source>
       <translation>
         <numerusform>%n秒</numerusform>
@@ -697,17 +697,18 @@
       <translation>ログフォルダーの設定を保存できませんでした。</translation>
     </message>
     <message id="gamehq.error.portable_import.backup_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="329"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="429"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="561"></location>
       <source>The interrupted portable-import backup is missing.</source>
       <translation>中断されたポータブルインポートのバックアップがありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.capture_history_value_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="391"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="644"></location>
       <source>Capture-root history contains a non-string value.</source>
       <translation>キャプチャルートの履歴に文字列以外の値が含まれています。</translation>
     </message>
     <message id="gamehq.error.portable_import.commit_staged_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="191"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="211"></location>
       <source>Cannot commit staged file %1.</source>
       <translation>準備済みファイル %1 を確定できません。</translation>
     </message>
@@ -717,7 +718,7 @@
       <translation>ポータブル版のconfig.jsonが不正です。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="417"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="670"></location>
       <source>Unsupported portable path in config key %1.</source>
       <translation>設定キー %1 に未対応のポータブルパスがあります。</translation>
     </message>
@@ -727,37 +728,37 @@
       <translation>ポータブル版のconfig.jsonを読み取れません。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_array">
-      <location filename="src/config/PortableProfileImporter.cpp" line="382"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="635"></location>
       <source>%1 must be an array.</source>
       <translation>%1 は配列である必要があります。</translation>
     </message>
     <message id="gamehq.error.portable_import.config_value_not_string">
-      <location filename="src/config/PortableProfileImporter.cpp" line="364"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="617"></location>
       <source>%1 must be a string.</source>
       <translation>%1 は文字列である必要があります。</translation>
     </message>
     <message id="gamehq.error.portable_import.data_directory_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="840"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1043"></location>
       <source>The portable data directory escapes the selected package root.</source>
       <translation>ポータブルデータディレクトリが選択したパッケージルートの外を指しています。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_foreign_key_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="738"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="991"></location>
       <source>The staged database failed its foreign-key check.</source>
       <translation>準備済みデータベースの外部キー検査に失敗しました。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_integrity_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="727"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="980"></location>
       <source>The staged database failed its integrity check.</source>
       <translation>準備済みデータベースの整合性検査に失敗しました。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="865"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1069"></location>
       <source>The portable profile has no gamehq.db.</source>
       <translation>ポータブルプロファイルにgamehq.dbがありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_open_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="654"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="907"></location>
       <source>The staged portable database cannot be opened: %1</source>
       <translation>準備済みポータブルデータベースを開けません：%1</translation>
     </message>
@@ -767,32 +768,33 @@
       <translation>ポータブルプロファイルのデータベース操作に失敗しました：%1</translation>
     </message>
     <message id="gamehq.error.portable_import.database_path_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="706"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="959"></location>
       <source>Unsupported portable path in database setting %1.</source>
       <translation>データベース設定 %1 に未対応のポータブルパスがあります。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="662"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="915"></location>
       <source>The portable database schema cannot be read.</source>
       <translation>ポータブルデータベースのスキーマを読み取れません。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_schema_unsupported">
-      <location filename="src/config/PortableProfileImporter.cpp" line="668"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="921"></location>
       <source>The portable database schema is unsupported.</source>
       <translation>ポータブルデータベースのスキーマは未対応です。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="909"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1077"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1101"></location>
       <source>The portable database cannot be staged.</source>
       <translation>ポータブルデータベースを準備領域へ配置できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.database_transaction_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="674"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="927"></location>
       <source>The portable database transaction cannot begin.</source>
       <translation>ポータブルデータベースのトランザクションを開始できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_backup_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="977"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="500"></location>
       <source>The empty installed profile cannot be backed up for import.</source>
       <translation>インポート先の空のインストール済みプロファイルをバックアップできません。</translation>
     </message>
@@ -808,7 +810,7 @@
     </message>
     <message id="gamehq.error.portable_import.destination_data_unsupported">
       <location filename="src/config/PortableProfileDestination.cpp" line="150"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="457"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="710"></location>
       <source>The installed profile contains unsupported data: %1.</source>
       <translation>インストール済みプロファイルに未対応のデータがあります：%1。</translation>
     </message>
@@ -831,7 +833,7 @@
       <translation>インストール済みプロファイルが空ではありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.destination_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="318"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="342"></location>
       <source>The interrupted portable import could not restore its destination backup.</source>
       <translation>中断されたポータブルインポートで、インポート先のバックアップを復元できませんでした。</translation>
     </message>
@@ -841,12 +843,12 @@
       <translation>インストール済みプロファイルのルートをシンボリックリンクまたはジャンクションにすることはできません。</translation>
     </message>
     <message id="gamehq.error.portable_import.game_path_scheme_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="509"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="762"></location>
       <source>A game executable path incorrectly uses portable:/.</source>
       <translation>ゲーム実行ファイルのパスでportable:/が誤って使用されています。</translation>
     </message>
     <message id="gamehq.error.portable_import.hash_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="168"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="188"></location>
       <source>Cannot hash %1.</source>
       <translation>%1 のハッシュを計算できません。</translation>
     </message>
@@ -856,22 +858,22 @@
       <translation>ポータブルプロファイルをインポートできるのは、インストール版 GameHQ だけです。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="273"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="388"></location>
       <source>The interrupted portable-import journal is invalid.</source>
       <translation>中断されたポータブルインポートのジャーナルが無効です。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_malformed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="252"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="368"></location>
       <source>The interrupted portable-import journal is malformed.</source>
       <translation>中断されたポータブルインポートのジャーナルが不正です。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="241"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="357"></location>
       <source>The interrupted portable-import journal cannot be read.</source>
       <translation>中断されたポータブルインポートのジャーナルを読み取れません。</translation>
     </message>
     <message id="gamehq.error.portable_import.journal_remove_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="341"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="440"></location>
       <source>The recovered portable-import journal could not be removed.</source>
       <translation>復旧済みのポータブルインポートジャーナルを削除できませんでした。</translation>
     </message>
@@ -886,27 +888,27 @@
       <translation>選択したフォルダーは GameHQ ポータブルパッケージではありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.package_root_canonicalize_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="65"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="85"></location>
       <source>The portable package root cannot be canonicalized.</source>
       <translation>ポータブルパッケージのルートパスを正規化できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="82"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="102"></location>
       <source>A portable path escapes the selected package root.</source>
       <translation>ポータブルパスが選択したパッケージルートの外を指しています。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="115"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="135"></location>
       <source>A portable:/ path is empty or absolute.</source>
       <translation>portable:/ パスが空か絶対パスになっています。</translation>
     </message>
     <message id="gamehq.error.portable_import.path_scheme_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="102"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="122"></location>
       <source>Imported paths must be absolute or use portable:/.</source>
       <translation>インポートするパスは絶対パスにするかportable:/を使用する必要があります。</translation>
     </message>
     <message id="gamehq.error.portable_import.portable_path_escapes_package">
-      <location filename="src/config/PortableProfileImporter.cpp" line="126"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="146"></location>
       <source>A portable:/ path escapes the selected package root.</source>
       <translation>portable:/ パスが選択したパッケージルートの外を指しています。</translation>
     </message>
@@ -921,95 +923,95 @@
       <translation>GameHQ はポータブルインポートプロセスを開始できませんでした。</translation>
     </message>
     <message id="gamehq.error.portable_import.publish_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="999"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="521"></location>
       <source>The staged profile cannot be published.</source>
       <translation>準備済みプロファイルを公開できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.published_destination_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="307"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="412"></location>
       <source>The published portable-import destination is missing.</source>
       <translation>公開されたポータブルインポート先がありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_remove_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="212"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="232"></location>
       <source>Portable-import recovery could not remove a transaction directory.</source>
       <translation>ポータブルインポートの復旧でトランザクションディレクトリを削除できませんでした。</translation>
     </message>
     <message id="gamehq.error.portable_import.recovery_required">
-      <location filename="src/config/PortableProfileImporter.cpp" line="791"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="596"></location>
       <source>%1 Recovery required: %2</source>
       <translation>%1 復旧が必要です：%2</translation>
     </message>
     <message id="gamehq.error.portable_import.rollback_restore_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="779"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="574"></location>
       <source>The installed profile backup could not be restored.</source>
       <translation>インストール済みプロファイルのバックアップを復元できませんでした。</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_missing">
-      <location filename="src/config/PortableProfileImporter.cpp" line="611"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="864"></location>
       <source>A referenced portable sound file is missing.</source>
       <translation>参照先のポータブル音声ファイルがありません。</translation>
     </message>
     <message id="gamehq.error.portable_import.sound_file_stage_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="623"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="876"></location>
       <source>A referenced sound file could not be staged.</source>
       <translation>参照先の音声ファイルを準備領域へ配置できませんでした。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_changed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="931"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1126"></location>
       <source>The portable source changed during import.</source>
       <translation>インポート中にポータブル版のインポート元が変更されました。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_destination_overlap">
-      <location filename="src/config/PortableProfileImporter.cpp" line="848"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1051"></location>
       <source>Source and destination profiles must be separate.</source>
       <translation>インポート元とインポート先のプロファイルは分ける必要があります。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_package_invalid">
-      <location filename="src/config/PortableProfileImporter.cpp" line="831"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1034"></location>
       <source>Select a valid GameHQ portable package root.</source>
       <translation>有効な GameHQ ポータブルパッケージのルートを選択してください。</translation>
     </message>
     <message id="gamehq.error.portable_import.source_read_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="159"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="462"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="179"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="715"></location>
       <source>Cannot read %1 for source verification.</source>
       <translation>インポート元の検証用に %1 を読み取れません。</translation>
     </message>
     <message id="gamehq.error.portable_import.stage_file_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="182"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="477"></location>
-      <location filename="src/config/PortableProfileImporter.cpp" line="945"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="202"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="730"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1140"></location>
       <source>Cannot stage %1.</source>
       <translation>%1 を準備領域へ配置できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.staging_directory_failed">
-      <location filename="src/config/PortableProfileImporter.cpp" line="889"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="456"></location>
       <source>The import staging directory cannot be created.</source>
       <translation>インポート用の準備ディレクトリを作成できません。</translation>
     </message>
     <message id="gamehq.error.portable_import.transaction_running">
-      <location filename="src/config/PortableProfileImporter.cpp" line="819"></location>
+      <location filename="src/config/PortableProfileImporter.cpp" line="1022"></location>
       <source>Another portable-profile import is already running.</source>
       <translation>別のポータブルプロファイルのインポートが既に実行中です。</translation>
     </message>
     <message id="gamehq.error.update.capture_quiescence_timeout">
-      <location filename="src/app/App_UpdateWiring.cpp" line="176"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="177"></location>
       <source>The update was canceled because capture work did not finish safely in time.</source>
       <translation>キャプチャ処理が時間内に安全に完了しなかったため、更新をキャンセルしました。</translation>
     </message>
     <message id="gamehq.error.update.check_failed">
-      <location filename="src/updates/UpdateService.cpp" line="590"></location>
+      <location filename="src/updates/UpdateService.cpp" line="593"></location>
       <source>Update check failed: %1</source>
       <translation>更新の確認に失敗しました：%1</translation>
     </message>
     <message id="gamehq.error.update.check_rate_limited">
-      <location filename="src/updates/UpdateService.cpp" line="292"></location>
+      <location filename="src/updates/UpdateService.cpp" line="295"></location>
       <source>GitHub temporarily limited update checks. GameHQ will try again later.</source>
       <translation>GitHubにより更新確認が一時的に制限されています。GameHQ は後でもう一度試します。</translation>
     </message>
     <message id="gamehq.error.update.check_rate_limited_until">
-      <location filename="src/updates/UpdateService.cpp" line="286"></location>
+      <location filename="src/updates/UpdateService.cpp" line="289"></location>
       <source>GitHub temporarily limited update checks. GameHQ will try again after %1.</source>
       <translation>GitHubにより更新確認が一時的に制限されています。GameHQ は %1 以降にもう一度試します。</translation>
     </message>
@@ -1179,162 +1181,162 @@
       <translation>GameHQ は更新ダウンロードをディスクへ書き込めませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.handshake_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="212"></location>
-      <location filename="src/updates/UpdateInstaller.cpp" line="236"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="219"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="243"></location>
       <source>GameHQ could not prepare the updater handshake.</source>
       <translation>GameHQ はアップデーターとのハンドシェイクを準備できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_missing">
-      <location filename="src/updates/UpdateInstaller.cpp" line="202"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="209"></location>
       <source>%1 is missing or cannot run.</source>
       <translation>%1 がないか実行できません。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_rejected">
-      <location filename="src/updates/UpdateInstaller.cpp" line="244"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="251"></location>
       <source>The updater helper rejected the update before it became ready.</source>
       <translation>アップデーターヘルパーは準備完了前に更新を拒否しました。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_start_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="223"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="230"></location>
       <source>GameHQ could not start the updater helper.</source>
       <translation>GameHQ はアップデーターヘルパーを開始できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.helper_timeout">
-      <location filename="src/updates/UpdateInstaller.cpp" line="249"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="256"></location>
       <source>The updater helper did not confirm it is ready in time.</source>
       <translation>アップデーターヘルパーが時間内に準備完了を確認しませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.manifest_mismatch">
-      <location filename="src/updates/UpdateInstaller.cpp" line="103"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="110"></location>
       <source>The staged package no longer matches the signed manifest.</source>
       <translation>準備済みパッケージが署名付きマニフェストと一致しなくなりました。</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_incomplete">
-      <location filename="src/updates/UpdateInstaller.cpp" line="60"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="66"></location>
       <source>The verified update metadata is incomplete.</source>
       <translation>検証済み更新メタデータが不完全です。</translation>
     </message>
     <message id="gamehq.error.update.install.metadata_invalid">
-      <location filename="src/updates/UpdateInstaller.cpp" line="94"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="101"></location>
       <source>The verified update metadata is invalid.</source>
       <translation>検証済み更新メタデータが無効です。</translation>
     </message>
     <message id="gamehq.error.update.install.package_changed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="113"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="120"></location>
       <source>The update package changed before installation: %1</source>
       <translation>インストール前に更新パッケージが変更されました：%1</translation>
     </message>
     <message id="gamehq.error.update.install.package_outside_staging">
-      <location filename="src/updates/UpdateInstaller.cpp" line="85"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="92"></location>
       <source>The verified update package is outside GameHQ's staging directory.</source>
       <translation>検証済み更新パッケージが GameHQ の準備ディレクトリ外にあります。</translation>
     </message>
     <message id="gamehq.error.update.install.process_identity_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="137"></location>
-      <location filename="src/updates/UpdateInstaller.cpp" line="146"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="144"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="153"></location>
       <source>GameHQ could not identify its own process for the update.</source>
       <translation>GameHQ は更新用に自身のプロセスを特定できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_directory_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="122"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="129"></location>
       <source>GameHQ could not create the update transaction directory.</source>
       <translation>GameHQ は更新トランザクション用ディレクトリを作成できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.install.transaction_publish_failed">
-      <location filename="src/updates/UpdateInstaller.cpp" line="186"></location>
+      <location filename="src/updates/UpdateInstaller.cpp" line="193"></location>
       <source>GameHQ could not publish the update transaction.</source>
       <translation>GameHQ は更新トランザクションを公開できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.maintenance_handoff_failed">
-      <location filename="src/app/App_UpdateWiring.cpp" line="148"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="149"></location>
       <source>GameHQ could not begin update maintenance: %1</source>
       <translation>GameHQ は更新メンテナンスを開始できませんでした：%1</translation>
     </message>
     <message id="gamehq.error.update.preflight.disk_space_insufficient">
-      <location filename="src/updates/UpdatePreflight.cpp" line="137"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="146"></location>
       <source>There is not enough free space for download, staging and rollback backup.</source>
       <translation>ダウンロード、準備、ロールバック用バックアップに必要な空き容量がありません。</translation>
     </message>
     <message id="gamehq.error.update.preflight.filesystem_unsupported">
-      <location filename="src/updates/UpdatePreflight.cpp" line="87"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="96"></location>
       <source>Automatic updating currently requires NTFS or ReFS; use the release page on this drive.</source>
       <translation>自動更新には現在NTFSまたはReFSが必要です。このドライブではリリースページを使用してください。</translation>
     </message>
     <message id="gamehq.error.update.preflight.network_share">
-      <location filename="src/updates/UpdatePreflight.cpp" line="39"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="48"></location>
       <source>Automatic updating is not supported from a network share. Use the release page instead.</source>
       <translation>ネットワーク共有からの自動更新には対応していません。代わりにリリースページを使用してください。</translation>
     </message>
     <message id="gamehq.error.update.preflight.package_incomplete">
-      <location filename="src/updates/UpdatePreflight.cpp" line="59"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="68"></location>
       <source>Automatic updating is available only in a complete packaged GameHQ installation.</source>
       <translation>自動更新は完全な GameHQ パッケージ版でのみ利用できます。</translation>
     </message>
     <message id="gamehq.error.update.preflight.path_too_long">
-      <location filename="src/updates/UpdatePreflight.cpp" line="47"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="56"></location>
       <source>This installation path is too long for safe automatic replacement. Use a shorter local path.</source>
       <translation>安全な自動置換にはインストール先パスが長すぎます。短いローカルパスを使用してください。</translation>
     </message>
     <message id="gamehq.error.update.preflight.recovery_pending">
-      <location filename="src/updates/UpdatePreflight.cpp" line="69"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="78"></location>
       <source>A previous update must finish recovery before another update can start.</source>
       <translation>別の更新を開始する前に、前回の更新の復旧を完了する必要があります。</translation>
     </message>
     <message id="gamehq.error.update.preflight.staging_create_failed">
-      <location filename="src/updates/UpdatePreflight.cpp" line="95"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="104"></location>
       <source>GameHQ cannot create its update staging directory here.</source>
       <translation>GameHQ はここに更新用の準備ディレクトリを作成できません。</translation>
     </message>
     <message id="gamehq.error.update.preflight.volume_not_writable">
-      <location filename="src/updates/UpdatePreflight.cpp" line="78"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="87"></location>
       <source>The GameHQ installation is not on a writable local volume.</source>
       <translation>GameHQ が書き込み可能なローカルドライブにインストールされていません。</translation>
     </message>
     <message id="gamehq.error.update.preflight.write_failed">
-      <location filename="src/updates/UpdatePreflight.cpp" line="106"></location>
+      <location filename="src/updates/UpdatePreflight.cpp" line="115"></location>
       <source>GameHQ cannot safely write update files in this installation.</source>
       <translation>GameHQ はこのインストール先に更新ファイルを安全に書き込めません。</translation>
     </message>
     <message id="gamehq.error.update.release_changed">
-      <location filename="src/updates/UpdateService.cpp" line="454"></location>
+      <location filename="src/updates/UpdateService.cpp" line="457"></location>
       <source>The release changed after download. Check again before installing.</source>
       <translation>ダウンロード後にリリースが変更されました。インストール前にもう一度確認してください。</translation>
     </message>
     <message id="gamehq.error.update.release_withdrawn">
-      <location filename="src/updates/UpdateService.cpp" line="526"></location>
+      <location filename="src/updates/UpdateService.cpp" line="529"></location>
       <source>The downloaded release was withdrawn before installation.</source>
       <translation>ダウンロードしたリリースはインストール前に取り下げられました。</translation>
     </message>
     <message id="gamehq.error.update.revalidation_failed">
-      <location filename="src/updates/UpdateService.cpp" line="582"></location>
+      <location filename="src/updates/UpdateService.cpp" line="585"></location>
       <source>The release could not be revalidated: %1</source>
       <translation>リリースを再検証できませんでした：%1</translation>
     </message>
     <message id="gamehq.error.update.revalidation_not_fresh">
-      <location filename="src/updates/UpdateService.cpp" line="487"></location>
+      <location filename="src/updates/UpdateService.cpp" line="490"></location>
       <source>The release could not be freshly revalidated before installation.</source>
       <translation>インストール前にリリースを新たに再検証できませんでした。</translation>
     </message>
     <message id="gamehq.error.update.revalidation_rate_limited">
-      <location filename="src/updates/UpdateService.cpp" line="559"></location>
+      <location filename="src/updates/UpdateService.cpp" line="562"></location>
       <source>GitHub could not revalidate this release before installation. Try again later.</source>
       <translation>GitHubの制限により、インストール前にこのリリースを再検証できませんでした。後でもう一度お試しください。</translation>
     </message>
     <message id="gamehq.format.fps">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="150"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="152"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="292"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="296"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="174"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="176"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="316"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="320"></location>
       <source>%1 fps</source>
       <translation>%1 fps</translation>
     </message>
     <message id="gamehq.format.megabits_per_second">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="177"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="179"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="181"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="183"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="294"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="298"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="201"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="203"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="205"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="207"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="318"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="322"></location>
       <source>%1 Mbps</source>
       <translation>%1 Mbps</translation>
     </message>
@@ -1371,20 +1373,20 @@
       <translation>フォルダーを追加…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1467"></location>
+      <location filename="src/ui/qml/Main.qml" line="1478"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>一括選択</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1461"></location>
+      <location filename="src/ui/qml/Main.qml" line="1472"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>共有</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1463"></location>
+      <location filename="src/ui/qml/Main.qml" line="1474"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1392,13 +1394,13 @@
     </message>
     <message id="gamehq.gallery.capture_caption">
       <location filename="src/ui/qml/components/CaptureTile.qml" line="223"></location>
-      <location filename="src/ui/qml/components/Lightbox.qml" line="290"></location>
-      <location filename="src/ui/qml/components/OverlayViewer.qml" line="196"></location>
+      <location filename="src/ui/qml/components/Lightbox.qml" line="249"></location>
+      <location filename="src/ui/qml/components/OverlayViewer.qml" line="154"></location>
       <source>%1 · %2</source>
       <translation>%1 ・ %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1391"></location>
+      <location filename="src/ui/qml/Main.qml" line="1402"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1407,13 +1409,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 ファイルはごみ箱に移動されます。監視フォルダー内のファイルは変更されません。</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1401"></location>
-      <location filename="src/ui/qml/OverlayWindow.qml" line="1158"></location>
+      <location filename="src/ui/qml/Main.qml" line="1412"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>キャプチャを削除しますか？</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="613"></location>
+      <location filename="src/ui/qml/Main.qml" line="624"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1424,7 +1426,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1422"></location>
+      <location filename="src/ui/qml/Main.qml" line="1433"></location>
       <source>Delete selected captures?</source>
       <translation>選択したキャプチャを削除しますか？</translation>
     </message>
@@ -1909,7 +1911,7 @@ Files in imported folders are left untouched.</oldsource>
       <translation>変換して追加</translation>
     </message>
     <message id="gamehq.input.compatibility.convert_press">
-      <location filename="src/input/BindingEditorModel.cpp" line="605"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="620"></location>
       <source>%1 currently activates %2 immediately when the button is pressed.
 
 To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
@@ -1922,7 +1924,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
 変更後、%2 はボタンを離した時点で実行されます。</translation>
     </message>
     <message id="gamehq.input.compatibility.convert_press_with_wait">
-      <location filename="src/input/BindingEditorModel.cpp" line="597"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="612"></location>
       <source>%1 currently activates %2 immediately when the button is pressed.
 
 To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
@@ -1940,12 +1942,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>これらの割り当てを互換にしますか？</translation>
     </message>
     <message id="gamehq.input.conflict.already_assigned">
-      <location filename="src/input/BindingEditorModel.cpp" line="581"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="596"></location>
       <source>%1 · %2 is already assigned to %3 in this context.</source>
       <translation>%1 ・ %2 は、このコンテキストで既に %3 に割り当てられています。</translation>
     </message>
     <message id="gamehq.input.conflict.press_timed">
-      <location filename="src/input/BindingEditorModel.cpp" line="574"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="589"></location>
       <source>%1 uses Press for %2. It cannot be distinguished from %3 in this context without changing its button-down behavior.</source>
       <translation>%1 は %2 に「押す」を使用しています。ボタンを押した時点の動作を変更しない限り、このコンテキストでは %3 と区別できません。</translation>
     </message>
@@ -1987,7 +1989,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>3回押し</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="460"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="464"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 は Windows に接続されていますが、HID フィルタードライバーによって隠され、アプリからは見えません。</translation>
     </message>
@@ -2012,7 +2014,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>自動での許可に失敗しました（コード %1）。代わりに HidHide Configuration Client の「Applications」タブで GameHQ.exe を追加してください。</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="451"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="455"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 は接続されていますが、HidHide ドライバー（DSX、DS4Windows、reWASD と一緒にインストールされます）によってアプリから隠されています。</translation>
     </message>
@@ -2047,7 +2049,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>長押し・ %1 秒</translation>
     </message>
     <message id="gamehq.input.model.no_action_fired">
-      <location filename="src/input/BindingEditorModel.cpp" line="893"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="931"></location>
       <source>No action fired yet</source>
       <translation>まだ操作は実行されていません</translation>
     </message>
@@ -2099,7 +2101,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>このボタンが組み合わせの先頭になるため、操作は最大 %1 ミリ秒待機します。</translation>
     </message>
     <message id="gamehq.input.relation.context_override">
-      <location filename="src/input/BindingEditorModel.cpp" line="703"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="718"></location>
       <source>%1 replaces %2 while %3 is active. Both are saved.</source>
       <translation>%3 が有効な間、%1 が %2 を置き換えます。両方の設定が保存されます。</translation>
     </message>
@@ -2109,12 +2111,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>同じボタンにより多い回数の押下を必要とする割り当てもあるため、操作は最大 %1 ミリ秒待機します。</translation>
     </message>
     <message id="gamehq.input.relation.redundant">
-      <location filename="src/input/BindingEditorModel.cpp" line="712"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="727"></location>
       <source>%1 already does the same thing here. The duplicate has no effect.</source>
       <translation>%1 は既にここで同じ動作をします。重複した割り当ては機能しません。</translation>
     </message>
     <message id="gamehq.input.relation.shared_gesture">
-      <location filename="src/input/BindingEditorModel.cpp" line="719"></location>
+      <location filename="src/input/BindingEditorModel.cpp" line="734"></location>
       <source>%1 is shared: %2 = %3, %4 = %5.</source>
       <translation>%1 を共有：%2 = %3、%4 = %5。</translation>
     </message>
@@ -2134,7 +2136,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>F12 は Windows のデバッグ用に予約されています。F10 または Ctrl+Shift+F10 をお試しください。</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1372"></location>
+      <location filename="src/ui/qml/Main.qml" line="1383"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>監視するフォルダーを選択</translation>
@@ -2293,12 +2295,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>ディスクに保存、ライブラリには未登録</translation>
     </message>
     <message id="gamehq.notification.capture_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="327"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="331"></location>
       <source>Capture request received</source>
       <translation>キャプチャのリクエストを受信しました</translation>
     </message>
     <message id="gamehq.notification.replay_failed.reason">
-      <location filename="src/app/App_CaptureWiring.cpp" line="399"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="403"></location>
       <source>Reason: %1</source>
       <translation>理由：%1</translation>
     </message>
@@ -2355,7 +2357,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.notification.replay_failed.title">
       <location filename="src/app/App_CaptureWiring.cpp" line="226"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="67"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="60"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="84"></location>
       <source>Replay failed</source>
       <translation>リプレイに失敗しました</translation>
     </message>
@@ -2365,12 +2367,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>リプレイの録画を一時停止しました。録画を再開するには、ディスクの空き容量を増やしてください。</translation>
     </message>
     <message id="gamehq.notification.replay_requested.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="322"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="326"></location>
       <source>Replay save requested</source>
       <translation>リプレイの保存をリクエストしました</translation>
     </message>
     <message id="gamehq.notification.replay_saved.title">
-      <location filename="src/app/App_CaptureWiring.cpp" line="379"></location>
+      <location filename="src/app/App_CaptureWiring.cpp" line="383"></location>
       <source>Replay saved</source>
       <translation>リプレイを保存しました</translation>
     </message>
@@ -2415,7 +2417,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>キャプチャ操作</translation>
     </message>
     <message id="gamehq.overlay.focus_warning">
-      <location filename="src/ui/qml/OverlayWindow.qml" line="350"></location>
+      <location filename="src/ui/qml/OverlayWindow.qml" line="353"></location>
       <source>The game still has focus and may react to controller input</source>
       <translation>ゲームにフォーカスがあるため、コントローラー入力に反応する場合があります。</translation>
     </message>
@@ -2612,7 +2614,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>問題を報告</translation>
     </message>
     <message id="gamehq.settings.about.security_privacy">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="874"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="903"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="279"></location>
       <source>Security &amp; privacy</source>
       <translation>セキュリティとプライバシー</translation>
@@ -2665,7 +2667,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.advanced.diagnostics.copy.title">
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="179"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="271"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="295"></location>
       <source>Copy diagnostic summary</source>
       <translation>診断情報をコピー</translation>
     </message>
@@ -2676,7 +2678,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.advanced.diagnostics.eyebrow">
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="166"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="247"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="271"></location>
       <source>Diagnostics</source>
       <translation>診断</translation>
     </message>
@@ -2748,7 +2750,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.advanced.overview.storage">
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="95"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="260"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="284"></location>
       <source>Storage</source>
       <translation>ストレージ</translation>
     </message>
@@ -2814,7 +2816,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.advanced.recovery.eyebrow">
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="261"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="305"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="329"></location>
       <source>Recovery</source>
       <translation>復旧</translation>
     </message>
@@ -3685,7 +3687,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>自動修正</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="186"></location>
+      <location filename="src/ui/qml/Main.qml" line="193"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>
@@ -4255,7 +4257,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.settings.library.storage.replay_clips">
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="120"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="342"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="307"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="331"></location>
       <source>Replay clips</source>
       <translation>リプレイクリップ</translation>
     </message>
@@ -4678,122 +4680,122 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>マッピングプリセット</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.cursor.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="109"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="133"></location>
       <source>Include the Windows mouse pointer in replays. A change applies to newly recorded video. Cursors and crosshairs drawn by the game are always kept.</source>
       <translation>Windows のマウスポインターをリプレイに含めます。変更は新しく録画される動画に適用されます。ゲームが描画するカーソルとクロスヘアは常に保持されます。</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.cursor.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="105"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="129"></location>
       <source>Show mouse cursor</source>
       <translation>マウスカーソルを表示</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="95"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="119"></location>
       <source>Recording changes restart an active buffer so new values apply immediately.</source>
       <translation>録画設定を変更すると、有効なバッファが再起動され、新しい値がすぐに適用されます。</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.enabled.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="100"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="124"></location>
       <source>Record a rolling buffer whenever an eligible game is active.</source>
       <translation>対象のゲームがアクティブな間、循環バッファへ録画します。</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.enabled.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="98"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="122"></location>
       <source>Automatic buffer</source>
       <translation>自動バッファ</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="115"></location>
       <source>Buffer</source>
       <translation>バッファ</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.length">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="114"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="138"></location>
       <source>Replay length</source>
       <translation>リプレイ時間</translation>
     </message>
     <message id="gamehq.settings.replay.buffer.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="93"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="117"></location>
       <source>Automatic recording</source>
       <translation>自動録画</translation>
     </message>
     <message id="gamehq.settings.replay.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="46"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="70"></location>
       <source>Manage the rolling buffer used for instant replay clips.</source>
       <translation>インスタントリプレイクリップに使用する循環バッファを管理します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.desktop">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="225"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="249"></location>
       <source>Desktop audio</source>
       <translation>デスクトップ音声</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.desktop_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="206"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="230"></location>
       <source>Records everything on the default Windows output, including chat and music apps.</source>
       <translation>チャットや音楽アプリを含め、Windows の既定の出力で再生されるすべての音声を録音します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="219"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="243"></location>
       <source>Game audio</source>
       <translation>ゲーム音声</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="209"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="233"></location>
       <source>Records only the current game, whichever output device it plays on.</source>
       <translation>どの出力デバイスで再生していても、現在のゲームの音声だけを録音します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.game_unsupported">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="221"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="245"></location>
       <source>Game audio (needs Windows 11)</source>
       <translation>ゲーム音声（Windows 11 が必要）</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.label">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="194"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="218"></location>
       <source>Audio source</source>
       <translation>音声ソース</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.off">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="227"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="251"></location>
       <source>Off</source>
       <translation>オフ</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.off_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="198"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="222"></location>
       <source>Replay clips are saved without sound.</source>
       <translation>リプレイクリップは音声なしで保存されます。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.audio_source.unsupported_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="202"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="226"></location>
       <source>Game audio needs Windows 11. Desktop audio records everything on the default Windows output.</source>
       <translation>ゲーム音声には Windows 11 が必要です。デスクトップ音声は Windows の既定の出力で再生されるすべての音声を録音します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.bitrate">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="170"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="194"></location>
       <source>Video bitrate</source>
       <translation>動画ビットレート</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.bitrate_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="172"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="196"></location>
       <source>Higher values improve motion detail but use more storage and encoder bandwidth.</source>
       <translation>値を上げると動きの精細さが向上しますが、ストレージ容量とエンコーダー帯域を多く使用します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="142"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="166"></location>
       <source>Balance motion detail, resolution, storage use, and encoder load.</source>
       <translation>動きの精細さ、解像度、ストレージ使用量、エンコーダー負荷のバランスを調整します。</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="138"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="162"></location>
       <source>Encoding</source>
       <translation>エンコード</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.frame_rate">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="145"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="169"></location>
       <source>Frame rate</source>
       <translation>フレームレート</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.resolution">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="158"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="182"></location>
       <source>Resolution</source>
       <translation>解像度</translation>
     </message>
@@ -4808,69 +4810,69 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation type="vanished">システム音声</translation>
     </message>
     <message id="gamehq.settings.replay.encoding.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="140"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="279"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="303"></location>
       <source>Recording quality</source>
       <translation>録画品質</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="327"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="350"></location>
       <source>Saved replays go to %1. Failures always notify you.</source>
       <translation>保存したリプレイは %1 に格納されます。失敗時は常に通知します。</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="323"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="346"></location>
       <source>Feedback</source>
       <translation>フィードバック</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.notification">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="335"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="358"></location>
       <source>Clip saved notification</source>
       <translation>クリップ保存通知</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.sound">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="330"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="353"></location>
       <source>Clip saved sound</source>
       <translation>クリップ保存音</translation>
     </message>
     <message id="gamehq.settings.replay.feedback.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="325"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="348"></location>
       <source>After saving a clip</source>
       <translation>クリップ保存後</translation>
     </message>
     <message id="gamehq.settings.replay.status.active_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="82"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="106"></location>
       <source>Recording %1; the temporary ring is written only when you save a replay.</source>
       <translation>%1 を録画中です。一時リングはリプレイを保存した場合だけ書き出されます。</translation>
     </message>
     <message id="gamehq.settings.replay.status.eyebrow">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="50"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="74"></location>
       <source>Current status</source>
       <translation>現在の状態</translation>
     </message>
     <message id="gamehq.settings.replay.status.idle">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="75"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="99"></location>
       <source>Idle</source>
       <translation>待機中</translation>
     </message>
     <message id="gamehq.settings.replay.status.idle_description">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="85"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="109"></location>
       <source>Not recording. The buffer arms automatically when an eligible game is active.</source>
       <translation>録画していません。対象のゲームがアクティブになるとバッファは自動的に待機します。</translation>
     </message>
     <message id="gamehq.settings.replay.status.recording">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="72"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="96"></location>
       <source>Recording</source>
       <translation>録画中</translation>
     </message>
     <message id="gamehq.settings.replay.status.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="52"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="249"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="76"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="273"></location>
       <source>Replay buffer</source>
       <translation>リプレイバッファ</translation>
     </message>
     <message id="gamehq.settings.replay.title">
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="44"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="68"></location>
       <source>Replay</source>
       <translation>リプレイ</translation>
     </message>
@@ -4895,7 +4897,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1 の設定を復元しますか？</translation>
     </message>
     <message id="gamehq.settings.save_failed">
-      <location filename="src/app/App_UpdateWiring.cpp" line="80"></location>
+      <location filename="src/app/App_UpdateWiring.cpp" line="81"></location>
       <location filename="src/ui/qml/SettingsView.qml" line="15"></location>
       <source>Could not save settings</source>
       <translation>設定を保存できませんでした</translation>
@@ -5372,7 +5374,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>送信されたかどうかを GameHQ で確認できませんでした。もう一度共有する前に確認してください。</translation>
     </message>
     <message id="gamehq.share.provider.clipboard">
-      <location filename="src/share/providers/ClipboardShareProvider.cpp" line="29"></location>
+      <location filename="src/share/providers/ClipboardShareProvider.cpp" line="38"></location>
       <source>Copy to clipboard</source>
       <translation>クリップボードにコピー</translation>
     </message>
@@ -5472,68 +5474,68 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>共有</translation>
     </message>
     <message id="gamehq.startup.fatal.another_copy_running">
-      <location filename="src/main.cpp" line="384"></location>
+      <location filename="src/main.cpp" line="377"></location>
       <source>GameHQ cannot start while another copy of GameHQ or its installer is running.</source>
       <translation>別の GameHQ のコピーまたはそのインストーラーが実行中のため、GameHQ を起動できません。</translation>
     </message>
     <message id="gamehq.startup.fatal.details_hint">
-      <location filename="src/main.cpp" line="87"></location>
+      <location filename="src/main.cpp" line="80"></location>
       <source>For details, see:</source>
       <translation>詳細は次を確認してください：</translation>
     </message>
     <message id="gamehq.startup.fatal.init_failed">
-      <location filename="src/main.cpp" line="446"></location>
+      <location filename="src/main.cpp" line="445"></location>
       <source>GameHQ could not start.</source>
       <translation>GameHQ を起動できませんでした。</translation>
     </message>
     <message id="gamehq.startup.fatal.update_in_progress">
-      <location filename="src/main.cpp" line="303"></location>
+      <location filename="src/main.cpp" line="296"></location>
       <source>A GameHQ update is being installed. Start GameHQ again when it has finished.</source>
       <translation>GameHQ の更新をインストールしています。完了してから GameHQ をもう一度起動してください。</translation>
     </message>
     <message id="gamehq.startup.fatal.update_recovery_failed">
-      <location filename="src/main.cpp" line="320"></location>
+      <location filename="src/main.cpp" line="313"></location>
       <source>GameHQ could not finish recovering from an interrupted update, so it cannot start.</source>
       <translation>中断された更新からの復旧を完了できなかったため、GameHQ を起動できません。</translation>
     </message>
     <message id="gamehq.startup.portable_import.failed_title">
-      <location filename="src/main.cpp" line="269"></location>
+      <location filename="src/main.cpp" line="262"></location>
       <source>Portable import failed</source>
       <translation>ポータブルインポートに失敗しました</translation>
     </message>
     <message id="gamehq.startup.portable_import.installed_copy_required">
-      <location filename="src/main.cpp" line="236"></location>
+      <location filename="src/main.cpp" line="229"></location>
       <source>Run portable import from an installed copy of GameHQ.</source>
       <translation>インストール版 GameHQ からポータブルインポートを実行してください。</translation>
     </message>
     <message id="gamehq.startup.portable_import.instance_running">
-      <location filename="src/main.cpp" line="248"></location>
+      <location filename="src/main.cpp" line="241"></location>
       <source>Another GameHQ instance is running, so the portable import cannot start.</source>
       <translation>別の GameHQ インスタンスが実行中のため、ポータブルインポートを開始できません。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_argument_incomplete">
-      <location filename="src/main.cpp" line="108"></location>
+      <location filename="src/main.cpp" line="101"></location>
       <source>The portable import parent-process argument is incomplete.</source>
       <translation>ポータブルインポートの親プロセス引数が不完全です。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_identifier_invalid">
-      <location filename="src/main.cpp" line="136"></location>
-      <location filename="src/main.cpp" line="142"></location>
+      <location filename="src/main.cpp" line="129"></location>
+      <location filename="src/main.cpp" line="135"></location>
       <source>The portable import parent-process identifier is invalid.</source>
       <translation>ポータブルインポートの親プロセス識別子が無効です。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_still_running">
-      <location filename="src/main.cpp" line="122"></location>
+      <location filename="src/main.cpp" line="115"></location>
       <source>The running GameHQ instance did not close in time.</source>
       <translation>実行中の GameHQ インスタンスが時間内に終了しませんでした。</translation>
     </message>
     <message id="gamehq.startup.portable_import.parent_unverifiable">
-      <location filename="src/main.cpp" line="129"></location>
+      <location filename="src/main.cpp" line="122"></location>
       <source>GameHQ could not confirm that the previous instance has closed.</source>
       <translation>GameHQ は以前のインスタンスが終了したことを確認できませんでした。</translation>
     </message>
     <message id="gamehq.startup.portable_import.source_missing">
-      <location filename="src/main.cpp" line="230"></location>
+      <location filename="src/main.cpp" line="223"></location>
       <source>The portable import source folder is missing.</source>
       <translation>ポータブルインポート元フォルダーがありません。</translation>
     </message>
@@ -5590,13 +5592,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.tray.status.capture.paused">
       <location filename="src/tray/TrayStatus.cpp" line="202"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="70"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="63"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="87"></location>
       <source>Paused</source>
       <translation>一時停止中</translation>
     </message>
     <message id="gamehq.tray.status.capture.ready">
       <location filename="src/tray/TrayStatus.cpp" line="207"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="69"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="93"></location>
       <source>Ready</source>
       <translation>準備完了</translation>
     </message>
@@ -5607,7 +5609,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.tray.status.capture.starting">
       <location filename="src/tray/TrayStatus.cpp" line="212"></location>
-      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="66"></location>
+      <location filename="src/ui/qml/settings/ReplaySettingsPage.qml" line="90"></location>
       <source>Starting</source>
       <translation>起動中</translation>
     </message>
@@ -5687,7 +5689,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>スクリーンショットを撮影</translation>
     </message>
     <message id="gamehq.update.applying_and_restarting">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="424"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="450"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="190"></location>
       <source>GameHQ is applying the update and will restart.</source>
       <translation>GameHQ は更新を適用して再起動します。</translation>
@@ -5753,25 +5755,25 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>ベータ版更新のダウンロード</translation>
     </message>
     <message id="gamehq.update.bundled_with_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="283"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="308"></location>
       <source>Bundled with GameHQ %1</source>
       <translation>GameHQ %1 に同梱</translation>
     </message>
     <message id="gamehq.update.cancel_download">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="365"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="391"></location>
       <source>Cancel download</source>
       <translation>ダウンロードをキャンセル</translation>
     </message>
     <message id="gamehq.update.check.label">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="77"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="385"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="79"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="411"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="128"></location>
       <source>Check for updates</source>
       <translation>更新を確認</translation>
     </message>
     <message id="gamehq.update.check_again">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="379"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1169"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="405"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1199"></location>
       <location filename="src/ui/qml/components/ShareDialog.qml" line="153"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="209"></location>
       <source>Check again</source>
@@ -5791,7 +5793,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>自動的に確認</translation>
     </message>
     <message id="gamehq.update.check_failed">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="314"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="340"></location>
       <source>Update check failed</source>
       <translation>更新の確認に失敗しました</translation>
     </message>
@@ -5801,7 +5803,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>今すぐ確認</translation>
     </message>
     <message id="gamehq.update.checking">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="355"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="381"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="142"></location>
       <source>Checking...</source>
       <translation>確認中…</translation>
@@ -5812,12 +5814,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>更新を確認しています…</translation>
     </message>
     <message id="gamehq.update.checking_for_updates_short">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="294"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="320"></location>
       <source>Checking for updates</source>
       <translation>更新を確認中</translation>
     </message>
     <message id="gamehq.update.choose_install_time">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="427"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="453"></location>
       <source>Choose when to install %1 %2.</source>
       <translation>%1 %2 をインストールするタイミングを選択してください。</translation>
     </message>
@@ -5832,13 +5834,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ %1 のダウンロードとSHA-256検証が完了しました。</translation>
     </message>
     <message id="gamehq.update.download_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="359"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="385"></location>
       <source>Download update %1</source>
       <translation>更新 %1 をダウンロード</translation>
     </message>
     <message id="gamehq.update.downloading_percent">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="300"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="413"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="326"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="439"></location>
       <source>Downloading %1%</source>
       <translation>ダウンロード中：%1%</translation>
     </message>
@@ -5858,14 +5860,14 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>テスト用のプレリリース版も提供します。修正を早く受け取れますが、安定性が低い場合があります。</translation>
     </message>
     <message id="gamehq.update.include_betas.label">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="103"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="105"></location>
       <location filename="src/ui/qml/components/BetaUpdatesRow.qml" line="8"></location>
       <source>Include beta versions</source>
       <translation>ベータ版を含める</translation>
     </message>
     <message id="gamehq.update.install_and_restart">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="362"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="368"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="388"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="394"></location>
       <location filename="src/ui/qml/components/UpdateBanner.qml" line="179"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="205"></location>
       <source>Install and restart</source>
@@ -5877,13 +5879,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>インストール済み：%1</translation>
     </message>
     <message id="gamehq.update.installing">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="311"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="337"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="169"></location>
       <source>Installing</source>
       <translation>インストール中</translation>
     </message>
     <message id="gamehq.update.installing_progress">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="375"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="401"></location>
       <source>Installing...</source>
       <translation>インストールしています…</translation>
     </message>
@@ -5893,37 +5895,37 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ %1 をインストール中…</translation>
     </message>
     <message id="gamehq.update.last_checked">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="344"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="370"></location>
       <source>Last checked %1</source>
       <translation>前回の確認：%1</translation>
     </message>
     <message id="gamehq.update.last_checked_with_marker">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="701"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="729"></location>
       <source>%1  %2</source>
       <translation>%1  %2</translation>
     </message>
     <message id="gamehq.update.new_version_available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="730"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="759"></location>
       <source>New version available</source>
       <translation>新しいバージョンがあります</translation>
     </message>
     <message id="gamehq.update.not_checked_description">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="341"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="367"></location>
       <source>Updates have not been checked yet</source>
       <translation>更新はまだ確認されていません</translation>
     </message>
     <message id="gamehq.update.not_checked_yet">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="324"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="350"></location>
       <source>Not checked yet</source>
       <translation>未確認</translation>
     </message>
     <message id="gamehq.update.preparing">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="372"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="398"></location>
       <source>Preparing...</source>
       <translation>準備中…</translation>
     </message>
     <message id="gamehq.update.preparing_to_install">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="308"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="334"></location>
       <source>Preparing to install</source>
       <translation>インストールを準備中</translation>
     </message>
@@ -5939,12 +5941,12 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1% 完了</translation>
     </message>
     <message id="gamehq.update.published_on">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="274"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="299"></location>
       <source>Published %1</source>
       <translation>公開日：%1</translation>
     </message>
     <message id="gamehq.update.ready_to_install">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="304"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="330"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="164"></location>
       <source>Ready to install</source>
       <translation>インストール準備完了</translation>
@@ -5955,23 +5957,23 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>%1 ・ %2</translation>
     </message>
     <message id="gamehq.update.released_on">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="280"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="305"></location>
       <source>Released %1</source>
       <translation>リリース日：%1</translation>
     </message>
     <message id="gamehq.update.remind_later">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1020"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1050"></location>
       <source>Remind me later</source>
       <translation>後で通知</translation>
     </message>
     <message id="gamehq.update.restart_to_apply">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="417"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="443"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="183"></location>
       <source>GameHQ will restart to apply the update.</source>
       <translation>更新を適用するため GameHQ を再起動します。</translation>
     </message>
     <message id="gamehq.update.retry_download">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="382"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="408"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="212"></location>
       <source>Retry download</source>
       <translation>ダウンロードを再試行</translation>
@@ -5982,7 +5984,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>新機能を見る</translation>
     </message>
     <message id="gamehq.update.settings">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="91"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="93"></location>
       <source>Update settings</source>
       <translation>更新設定</translation>
     </message>
@@ -5992,51 +5994,51 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>SHA-256はデータ破損を検出できますが、GitHubアカウントの侵害は検出できません。</translation>
     </message>
     <message id="gamehq.update.skip_this_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1034"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1064"></location>
       <source>Skip this version</source>
       <translation>このバージョンをスキップ</translation>
     </message>
     <message id="gamehq.update.skip_version">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="134"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="136"></location>
       <source>Skip version %1</source>
       <translation>バージョン %1 をスキップ</translation>
     </message>
     <message id="gamehq.update.status.available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="254"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="279"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="73"></location>
       <source>Available</source>
       <translation>利用可能</translation>
     </message>
     <message id="gamehq.update.status.current">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="258"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="283"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="76"></location>
       <source>Current</source>
       <translation>現在</translation>
     </message>
     <message id="gamehq.update.status.previous">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="261"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="286"></location>
       <source>Previous</source>
       <translation>前のバージョン</translation>
     </message>
     <message id="gamehq.update.status.update_available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="297"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="323"></location>
       <location filename="src/ui/qml/components/DesktopSidebar.qml" line="183"></location>
       <source>Update available</source>
       <translation>更新あり</translation>
     </message>
     <message id="gamehq.update.suffix.available">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="178"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="182"></location>
       <source>(Available)</source>
       <translation>（利用可能）</translation>
     </message>
     <message id="gamehq.update.suffix.current">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="183"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="187"></location>
       <source>(Current)</source>
       <translation>（現在）</translation>
     </message>
     <message id="gamehq.update.up_to_date">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="317"></location>
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="321"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="343"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="347"></location>
       <source>Up to date</source>
       <translation>最新です</translation>
     </message>
@@ -6056,7 +6058,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>GameHQ %1 を利用できます。</translation>
     </message>
     <message id="gamehq.update.versions">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1070"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="1100"></location>
       <source>VERSIONS</source>
       <translation>バージョン</translation>
     </message>
@@ -6071,13 +6073,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>更新を表示</translation>
     </message>
     <message id="gamehq.update.waiting_for_capture">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="421"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="447"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="187"></location>
       <source>Waiting for capture work to finish safely...</source>
       <translation>キャプチャ処理が安全に完了するのを待っています…</translation>
     </message>
     <message id="gamehq.update.waiting_for_stable">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="289"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="315"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="108"></location>
       <source>Waiting for a newer stable release</source>
       <translation>新しい安定版を待っています</translation>
@@ -6086,7 +6088,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
   <context>
     <name>GameHQLiveRetranslation</name>
     <message id="gamehq.about.full_release_notes">
-      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="831"></location>
+      <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="860"></location>
       <source>View full release notes</source>
       <translation>リリースノートをすべて表示</translation>
     </message>

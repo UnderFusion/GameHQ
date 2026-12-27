@@ -42,8 +42,9 @@ public:
     void segmentReopened();
 
     // --- audio: a continuous sample clock on the video timeline
-    // Anchor or correct the clock for a packet. False: drop the packet. A
-    // silenceUntil of 0 or more asks for silence up to that gpts first.
+    // Anchor the clock on the first packet; it only ever moves forward.
+    // False: drop the packet. A silenceUntil of 0 or more asks for silence up
+    // to that gpts first.
     bool audioArrived(qint64 audioTime100ns, long long* silenceUntil);
     // How far to pad while no packets arrive; empty when there is no real gap.
     std::optional<long long> silencePadding(qint64 audioTime100ns);
@@ -88,8 +89,10 @@ private:
     bool      m_rebaseOnNextFrame = false;   // first frame after reopen = exact t=0
 
     // Continuous SAMPLE-COUNT clock (100-ns ticks on the video timeline).
-    // Anchored on the first packet, advanced by numFrames/rate per packet,
-    // re-anchored only on large wall-clock drift. Never derived from poll
-    // timestamps — those bunch up after a stall and used to get dropped.
+    // Anchored on the first packet, advanced by numFrames/rate per packet and
+    // never moved backwards: a wall clock that jumps back (new endpoint, a
+    // silent tail ahead of real time) must not rewind audio already written.
+    // Never derived from poll timestamps — those bunch up after a stall and
+    // used to get dropped.
     long long m_audioClockPts = -1;
 };

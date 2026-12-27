@@ -2,13 +2,17 @@
 #include "share/ShareProviderRegistry.h"
 #include "config/ConfigManager.h"
 #include "share/ShareService.h"
+#include "share/providers/ClipboardShareProvider.h"
 
+#include <QCoreApplication>
 #include <QFile>
+#include <QPromise>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include <memory>
+#include <utility>
 
 using namespace share;
 
@@ -79,6 +83,47 @@ public:
     QString startedTarget;
     int starts = 0;
     QStringList cancelled;
+};
+
+// Deterministic decoder for ClipboardShareProvider: every start() gets a
+// promise the test completes when it chooses, so completion order is exact.
+class DelayedDecoder
+{
+public:
+    QFuture<QImage> operator()(const QString& path)
+    {
+        auto promise = std::make_shared<QPromise<QImage>>();
+        QFuture<QImage> future = promise->future();
+        promise->start();
+        pending.insert(path, promise);
+        return future;
+    }
+
+    bool contains(const QString& path) const { return pending.contains(path); }
+
+    bool finish(const QString& path)
+    {
+        const auto promise = pending.take(path);
+        if (!promise)
+            return false;
+        promise->addResult(QImage(2, 2, QImage::Format_ARGB32));
+        promise->finish();
+        return true;
+    }
+
+    QHash<QString, std::shared_ptr<QPromise<QImage>>> pending;
+};
+
+// Short watchdog so the service timeout path can be exercised in the suite.
+class QuickClipboardProvider : public ClipboardShareProvider
+{
+public:
+    QuickClipboardProvider(ClipboardShareProvider::Decoder decoder,
+                           ClipboardShareProvider::ClipboardWriter writer)
+        : ClipboardShareProvider(std::move(decoder), std::move(writer))
+    {
+    }
+    int jobTimeoutMs() const override { return 1000; }
 };
 
 class TestShareCore : public QObject
@@ -448,6 +493,155 @@ private slots:
         QVERIFY(!s.busy());
         QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("unconfirmed"));
         QCOMPARE(s.lastResult().value("errorCode").toString(), QStringLiteral("provider_lost"));
+    }
+
+    void clipboardCancelledDecodeNeverWrites()
+    {
+        DelayedDecoder decoder;
+        QStringList writes;
+        ClipboardShareProvider provider(
+            [&decoder](const QString& path) { return decoder(path); },
+            [&writes](const QString& path, const QImage&) {
+                writes.append(path);
+                return true;
+            });
+        QSignalSpy finished(&provider, &Provider::jobFinished);
+        Request::Error error = Request::Error::None;
+        const Request a = Request::fromCapture(writeFile("late-a.png"), {}, &error);
+        QVERIFY(a.isValid());
+        const Request b = Request::fromCapture(writeFile("late-b.png"), {}, &error);
+        QVERIFY(b.isValid());
+        Job jobA;
+        jobA.id = QStringLiteral("job-a");
+        Job jobB;
+        jobB.id = QStringLiteral("job-b");
+        Target t;
+        t.id = QStringLiteral("clipboard");
+        t.kind = TargetKind::External;
+
+        provider.start(jobA, a, t);
+        provider.start(jobB, b, t);
+        QVERIFY(decoder.contains(a.filePath()));
+        QVERIFY(decoder.contains(b.filePath()));
+        provider.cancel(jobA.id);
+
+        // B completes first and is copied.
+        QVERIFY(decoder.finish(b.filePath()));
+        QTRY_COMPARE(finished.count(), 1);
+        QCOMPARE(finished.at(0).at(0).value<Result>().jobId, jobB.id);
+        QCOMPARE(finished.at(0).at(0).value<Result>().outcome, Outcome::Copied);
+        QCOMPARE(writes, QStringList{ b.filePath() });
+
+        // A finishes later: the cancelled decode must not overwrite the clipboard.
+        QVERIFY(decoder.finish(a.filePath()));
+        QCoreApplication::processEvents();
+        QTest::qWait(20);
+        QCOMPARE(writes, QStringList{ b.filePath() });
+        QCOMPARE(finished.count(), 1);
+    }
+
+    void clipboardTimeoutNeverWrites()
+    {
+        DelayedDecoder decoder;
+        QStringList writes;
+        QuickClipboardProvider provider(
+            [&decoder](const QString& path) { return decoder(path); },
+            [&writes](const QString& path, const QImage&) {
+                writes.append(path);
+                return true;
+            });
+        Service s;
+        s.registry()->add(&provider);
+        const QString file = writeFile("timeout.png");
+        QVERIFY(s.open(file));
+        QVERIFY(s.requestTargets(provider.id()));
+        QSignalSpy finished(&s, &Service::finished);
+        const QString job = s.share(provider.id(), QStringLiteral("clipboard"));
+        QVERIFY(!job.isEmpty());
+        QVERIFY(decoder.contains(file));
+        QVERIFY(writes.isEmpty());
+
+        QVERIFY(finished.wait(3000));
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("unconfirmed"));
+        QCOMPARE(s.lastResult().value("errorCode").toString(), QStringLiteral("timeout"));
+
+        // The decode finishes after the watchdog cancelled it: no clipboard change.
+        QVERIFY(decoder.finish(file));
+        QCoreApplication::processEvents();
+        QTest::qWait(20);
+        QVERIFY(writes.isEmpty());
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("unconfirmed"));
+    }
+
+    void clipboardDestroyedProviderNeverWrites()
+    {
+        DelayedDecoder decoder;
+        QStringList writes;
+        Request::Error error = Request::Error::None;
+        const Request image = Request::fromCapture(writeFile("gone.png"), {}, &error);
+        QVERIFY(image.isValid());
+        Job job;
+        job.id = QStringLiteral("job-gone");
+        Target t;
+        t.id = QStringLiteral("clipboard");
+        t.kind = TargetKind::External;
+        {
+            ClipboardShareProvider provider(
+                [&decoder](const QString& path) { return decoder(path); },
+                [&writes](const QString& path, const QImage&) {
+                    writes.append(path);
+                    return true;
+                });
+            provider.start(job, image, t);
+            QVERIFY(decoder.contains(image.filePath()));
+        }   // provider destroyed while the decode is still queued
+
+        QVERIFY(decoder.finish(image.filePath()));
+        QCoreApplication::processEvents();
+        QTest::qWait(20);
+        QVERIFY(writes.isEmpty());
+    }
+
+    void clipboardNormalSuccessAndVideoStaySynchronous()
+    {
+        DelayedDecoder decoder;
+        QStringList writes;
+        ClipboardShareProvider provider(
+            [&decoder](const QString& path) { return decoder(path); },
+            [&writes](const QString& path, const QImage& image) {
+                writes.append(path + (image.isNull() ? QStringLiteral(":file")
+                                                    : QStringLiteral(":image")));
+                return true;
+            });
+        QSignalSpy finished(&provider, &Provider::jobFinished);
+        Request::Error error = Request::Error::None;
+        const Request image = Request::fromCapture(writeFile("ok.png"), {}, &error);
+        QVERIFY(image.isValid());
+        Job job;
+        job.id = QStringLiteral("job-image");
+        Target t;
+        t.id = QStringLiteral("clipboard");
+        t.kind = TargetKind::External;
+
+        provider.start(job, image, t);
+        QVERIFY(decoder.contains(image.filePath()));
+        QVERIFY(writes.isEmpty());
+        QVERIFY(decoder.finish(image.filePath()));
+        QTRY_COMPARE(finished.count(), 1);
+        QCOMPARE(finished.at(0).at(0).value<Result>().outcome, Outcome::Copied);
+        QCOMPARE(writes, QStringList{ image.filePath() + QStringLiteral(":image") });
+
+        const Request video = Request::fromCapture(writeFile("clip.mp4"), {}, &error);
+        QVERIFY(video.isValid());
+        Job videoJob;
+        videoJob.id = QStringLiteral("job-video");
+        provider.start(videoJob, video, t);
+        QCOMPARE(finished.count(), 2);
+        QCOMPARE(finished.at(1).at(0).value<Result>().jobId, videoJob.id);
+        QCOMPARE(finished.at(1).at(0).value<Result>().outcome, Outcome::Copied);
+        QCOMPARE(writes, (QStringList{ image.filePath() + QStringLiteral(":image"),
+                                       video.filePath() + QStringLiteral(":file") }));
     }
 };
 

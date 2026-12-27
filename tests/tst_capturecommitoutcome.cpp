@@ -3,7 +3,9 @@
 #include "ui/GalleryModel.h"
 #include "ui/CaptureFeedback.h"
 
+#include <QDateTime>
 #include <QFile>
+#include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QTemporaryDir>
@@ -208,6 +210,82 @@ private slots:
                  CaptureCommitOutcome::Indexed);
         QCOMPARE(service.commitClip(clip, QStringLiteral("Test Game"), QString()),
                  CaptureCommitOutcome::Indexed);
+    }
+
+    // A scan can list the file first as an Imported row, and the commit then
+    // publishes it as a GameHQ capture. Both galleries must promote that same
+    // row (source role refreshes, so the tile's controls follow) without a
+    // reset or a second row, while a neighbouring import stays an import.
+    void scannedFirstCommitPromotesInPlaceInBothGalleries()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString clip = lib.writeFile(QStringLiteral("scanned-first.mp4"));
+        QVERIFY(!clip.isEmpty());
+        const QString neighbour = lib.writeFile(QStringLiteral("neighbour.mp4"));
+        QVERIFY(!neighbour.isEmpty());
+
+        const QString when = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+        QVERIFY(lib.db->insertCapture(clip, QStringLiteral("video"), QStringLiteral("Test Game"), when,
+                                      QStringLiteral("Imported")) > 0);
+        QVERIFY(lib.db->insertCapture(neighbour, QStringLiteral("video"), QStringLiteral("Test Game"),
+                                      when, QStringLiteral("Imported")) > 0);
+        lib.model->refresh();
+
+        GalleryModel overlay(lib.db.get());
+        overlay.setFilter(QStringLiteral("recent"));
+        QCOMPARE(lib.model->rowCount(), 2);
+        QCOMPARE(overlay.rowCount(), 2);
+
+        const QString clipKey = CaptureDatabase::storedPathKey(clip);
+        const int row = lib.model->rowOf(clipKey);
+        const int neighbourRow = lib.model->rowOf(CaptureDatabase::storedPathKey(neighbour));
+        QVERIFY(row >= 0);
+        QVERIFY(neighbourRow >= 0);
+        const int id = lib.model->record(row)->id;
+        const int overlayRow = overlay.rowForCapture(id);
+        QVERIFY(overlayRow >= 0);
+        QCOMPARE(lib.model->record(row)->source, QStringLiteral("Imported"));
+        QCOMPARE(overlay.record(overlayRow)->source, QStringLiteral("Imported"));
+
+        QSignalSpy desktopChanged(lib.model.get(), &QAbstractItemModel::dataChanged);
+        QSignalSpy overlayChanged(&overlay, &QAbstractItemModel::dataChanged);
+        QSignalSpy desktopReset(lib.model.get(), &QAbstractItemModel::modelReset);
+        QSignalSpy overlayReset(&overlay, &QAbstractItemModel::modelReset);
+
+        CaptureLibraryService service(lib.db.get(), lib.model.get(), &overlay,
+                                      CaptureFileOps::systemOps());
+        QCOMPARE(service.commitClip(clip, QStringLiteral("Test Game"), QString()),
+                 CaptureCommitOutcome::Indexed);
+
+        // Same row, same places, same count: the promotion is in place in the
+        // database and in both views, and no view was reloaded.
+        QCOMPARE(lib.model->rowCount(), 2);
+        QCOMPARE(overlay.rowCount(), 2);
+        QCOMPARE(lib.model->rowOf(clipKey), row);
+        QCOMPARE(lib.model->record(row)->id, id);
+        QCOMPARE(lib.model->record(row)->source, QStringLiteral("GameHQ"));
+        QCOMPARE(overlay.rowForCapture(id), overlayRow);
+        QCOMPARE(overlay.record(overlayRow)->source, QStringLiteral("GameHQ"));
+        QCOMPARE(lib.model->data(lib.model->index(row), GalleryModel::SourceRole).toString(),
+                 QStringLiteral("GameHQ"));
+        QCOMPARE(overlay.data(overlay.index(overlayRow), GalleryModel::SourceRole).toString(),
+                 QStringLiteral("GameHQ"));
+        QCOMPARE(desktopReset.count(), 0);
+        QCOMPARE(overlayReset.count(), 0);
+
+        // One targeted notification per view naming SourceRole, so QML's
+        // controls (which key off source) refresh for that tile only.
+        QCOMPARE(desktopChanged.count(), 1);
+        QCOMPARE(overlayChanged.count(), 1);
+        QVERIFY(desktopChanged.at(0).at(2).value<QList<int>>().contains(GalleryModel::SourceRole));
+        QVERIFY(overlayChanged.at(0).at(2).value<QList<int>>().contains(GalleryModel::SourceRole));
+
+        // The neighbouring import is protected: still Imported in both views.
+        QCOMPARE(lib.model->record(neighbourRow)->source, QStringLiteral("Imported"));
+        const int neighbourOverlayRow = overlay.rowForCapture(lib.model->record(neighbourRow)->id);
+        QVERIFY(neighbourOverlayRow >= 0);
+        QCOMPARE(overlay.record(neighbourOverlayRow)->source, QStringLiteral("Imported"));
     }
 };
 

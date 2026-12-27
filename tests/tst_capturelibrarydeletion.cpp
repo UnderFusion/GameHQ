@@ -1,6 +1,10 @@
 #include "storage/CaptureDatabase.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
+#include "core/MediaIdentity.h"
+#include <QSignalSpy>
+#include <QElapsedTimer>
+#include <QTimer>
 
 #include <QFile>
 #include <QSqlDatabase>
@@ -154,6 +158,53 @@ private:
     }
 
 private slots:
+    void largePreviewYieldsAndDropsCancelledResults()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVariantList rows;
+        QString file;
+        for (int i = 0; i < 80; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        auto* model = lib.model.get();
+        const auto slow = [](const QString& path) {
+            QThread::msleep(2);
+            return MediaIdentity::snapshot(path);
+        };
+        QElapsedTimer elapsed;
+        elapsed.start();
+        for (int i = 0; i < rows.size(); ++i)
+            QVERIFY(!slow(model->record(i)->filePath).isEmpty());
+        const auto serial = elapsed.restart();
+        QSignalSpy ready(model, &GalleryModel::deletionPreviewReady);
+        model->startDeletionPreview(rows, slow);
+        const auto dispatch = elapsed.restart();
+        model->cancelDeletionPreview();
+        bool ticked = false;
+        QTimer::singleShot(0, model, [&] { ticked = true; });
+        model->startDeletionPreview(rows, [slow, file](const QString& path) {
+            return path == file ? QString() : slow(path);
+        });
+        QTRY_COMPARE(ready.count(), 1);
+        QVERIFY(ticked);
+        qInfo() << "80 simulated slow files, synchronous / dispatch / ready (ms)"
+                << serial << dispatch << elapsed.elapsed();
+        const auto targets = ready.first().first().toList();
+        QCOMPARE(targets.size(), 80);
+        QCOMPARE(model->confirmedRows(targets).size(), 79);
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), model, nullptr, localOps(&trashed));
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        QTRY_COMPARE(outcome.requested, 80);
+        QCOMPARE(outcome.failed, 1);
+        QCOMPARE(outcome.removed, 79);
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(ready.count(), 1);
+    }
+
     void confirmedBatchesYieldAndProtectReplacements()
     {
         Library lib;

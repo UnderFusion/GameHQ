@@ -9,6 +9,7 @@
 #include "capture/AudioCapture.h"
 #include "capture/CaptureBorderState.h"
 #include "capture/CaptureSessionState.h"
+#include "capture/ScreenshotRequest.h"
 #include "capture/SegmentRecorder.h"
 #include "capture/ReplayPerformance.h"
 #include "capture/hdr/GpuToneMapper.h"
@@ -36,6 +37,9 @@ struct FramePumpWorker::Pipeline
     SegmentRecorder*              recorder    = nullptr;   // 0.5 Step 4 H.264 segment writer
     AudioCapture*                 audio       = nullptr;    // 0.5 Step 7 WASAPI loopback
     QString                       audioFailure;             // reason matching the requested source
+    // #aud6: the output the user moved to while a picture was in flight. The
+    // rebuild waits for the one-shot and poll() replays it for this device.
+    QString                       deferredAudioDevice;
     QVector<float>                audioBuf;
     QString                       gameName;                // for the saved-clip Clips/ path
     QString                       executablePath;          // for sidebar game icon metadata
@@ -76,7 +80,10 @@ struct FramePumpWorker::Pipeline
     bool                          hdrToneMapWarned  = false;  // log a failed apply() once, not per-frame
 
     ReplayPerformance::Health health;
+    // Bounded per-session stage timings for the local replay diagnostics.
+    ReplayPerformance::SessionTimings timings;
     QElapsedTimer fpsClock;
+    QElapsedTimer pollClock;          // gap between poll ticks, reset on state change
     long long encStartQpc100ns = 0;   // shared QPC epoch for WGC and WASAPI
     int  frameCount = 0;
     UINT lastW = 0, lastH = 0;
@@ -108,7 +115,6 @@ struct FramePumpWorker::Pipeline
         IGraphicsCaptureSession*      session   = nullptr;
         ID3D11Texture2D*              clientTexture = nullptr;
         capture::hdr::GpuToneMapper*  toneMapper = nullptr;
-        quint64                       requestId = 0;
         long long                     startQpc100ns = 0;
         bool                          cursor = false;
 
@@ -121,6 +127,10 @@ struct FramePumpWorker::Pipeline
         }
     };
     StillCapture*                 still = nullptr;
+    // The one screenshot request in flight: pending on the live session or
+    // running its one-shot still session. Single owner of the pending state
+    // and of the one completion edge (#aud6, see ScreenshotRequest.h).
+    ScreenshotRequest             screenshot;
 
     void dropLatestFrame()
     {

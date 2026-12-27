@@ -134,6 +134,68 @@ private slots:
         QCOMPARE(records(next), next == State::Live || next == State::Still);
     }
 
+    void oneShotBusyCoversPendingAndStillShots()
+    {
+        using namespace CaptureSession;
+        QVERIFY(!oneShotBusy(false, false));
+        QVERIFY(oneShotBusy(true, false));    // a request still waiting for its frame
+        QVERIFY(oneShotBusy(false, true));    // a one-shot picture session polling
+        QVERIFY(oneShotBusy(true, true));
+    }
+
+    // #aud6: a rebuild stops polling, so it waits for a pending or running
+    // one-shot picture and replays its request afterwards.
+    void rebuildWaitsForOneShotPictures()
+    {
+        using namespace CaptureSession;
+        Facts back;
+        back.newFrame = true;
+        Facts pending = back;
+        pending.oneShotBusy = oneShotBusy(true, false);
+        QCOMPARE(int(next(State::Hidden, pending)), int(State::Hidden));
+        Facts still = back;
+        still.oneShotBusy = oneShotBusy(false, true);
+        QCOMPARE(int(next(State::Hidden, still)), int(State::Hidden));
+        QVERIFY(next(State::Hidden, back) == State::Rebuilding);
+    }
+
+    void endpointChangeFindsItsOutput()
+    {
+        using namespace CaptureSession;
+        EndpointFacts facts;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Rebuild));
+        facts.recording = false;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Ignore));
+        facts.recording = true;
+        facts.sameEndpoint = true;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Ignore));
+    }
+
+    void compatibleEndpointSwapsInPlaceEvenMidScreenshot()
+    {
+        using namespace CaptureSession;
+        EndpointFacts facts;
+        facts.formatMatches = true;
+        facts.screenshotPending = true;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Swap));
+        facts = EndpointFacts{};
+        facts.formatMatches = true;
+        facts.stillCapture = true;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Swap));
+    }
+
+    void incompatibleEndpointLetsPendingPicturesFinish()
+    {
+        using namespace CaptureSession;
+        EndpointFacts facts;   // format differs: only a new pipeline can follow
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::Rebuild));
+        facts.screenshotPending = true;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::RebuildAfterOneShot));
+        facts = EndpointFacts{};
+        facts.stillCapture = true;
+        QCOMPARE(int(endpointChange(facts)), int(Endpoint::RebuildAfterOneShot));
+    }
+
     void everyFaultWaitsLongerEachTime_data()
     {
         QTest::addColumn<ReplayFault>("fault");
@@ -515,6 +577,176 @@ private slots:
         QVERIFY(buffer.confirm(generation, ReplayBufferState::Failed, "recorder stopped"));
         QVERIFY(!buffer.canSave());
         QVERIFY(!ReplayBufferState::saveRejection(buffer.state()).isEmpty());
+    }
+
+    void recordingQualityResolvesDefaultsAndPresets()
+    {
+        using namespace ReplayPerformance::Quality;
+        QCOMPARE(Default.fps, 30);
+        QCOMPARE(Default.bitrateMbps, 14);
+        const Profile def = resolve(DefaultProfile, 30, 14);
+        QCOMPARE(def.fps, 30);
+        QCOMPARE(def.bitrateMbps, 14);
+        // Remembered presets override the global options, however often resolved.
+        const Profile balanced = resolve(BalancedProfile, 60, 35);
+        QCOMPARE(balanced.fps, 30);
+        QCOMPARE(balanced.bitrateMbps, 8);
+        const Profile high = resolve(HighProfile, 30, 14);
+        QCOMPARE(high.fps, 60);
+        QCOMPARE(high.bitrateMbps, 20);
+        QCOMPARE(resolve(BalancedProfile, 30, 14).fps, balanced.fps);
+        QCOMPARE(resolve(BalancedProfile, 30, 14).bitrateMbps, balanced.bitrateMbps);
+        QCOMPARE(preset(BalancedProfile).fps, 30);
+        QCOMPARE(preset(BalancedProfile).bitrateMbps, 8);
+        QCOMPARE(preset(HighProfile).fps, 60);
+        QCOMPARE(preset(HighProfile).bitrateMbps, 20);
+    }
+
+    void recordingQualityClampsInvalidOverrides()
+    {
+        using namespace ReplayPerformance::Quality;
+        const Profile low = resolve(DefaultProfile, 0, -5);
+        QCOMPARE(low.fps, 1);
+        QCOMPARE(low.bitrateMbps, 1);
+        const Profile high = resolve(DefaultProfile, 999, 9999);
+        QCOMPARE(high.fps, 240);
+        QCOMPARE(high.bitrateMbps, 500);
+        // An unknown remembered value falls back to the clamped globals.
+        const Profile unknown = resolve(7, 60, 35);
+        QCOMPARE(unknown.fps, 60);
+        QCOMPARE(unknown.bitrateMbps, 35);
+        // A known preset still wins over hand-edited globals.
+        const Profile known = resolve(BalancedProfile, -10, 0);
+        QCOMPARE(known.fps, 30);
+        QCOMPARE(known.bitrateMbps, 8);
+    }
+
+    void recordingQualityTracksGameSwitchAndEstimate()
+    {
+        using namespace ReplayPerformance::Quality;
+        // Switching games selects a different remembered profile; the worker
+        // arguments and the storage estimate read the same resolved bitrate.
+        const int gameA = BalancedProfile;
+        const int gameB = HighProfile;
+        const Profile a = resolve(gameA, 30, 14);
+        const Profile b = resolve(gameB, 30, 14);
+        QCOMPARE(a.bitrateMbps, 8);
+        QCOMPARE(b.bitrateMbps, 20);
+        QCOMPARE(ReplayPerformance::estimate(a.bitrateMbps, 300, 5),
+                 ReplayPerformance::estimate(8, 300, 5));
+        QCOMPARE(ReplayPerformance::estimate(b.bitrateMbps, 300, 5),
+                 ReplayPerformance::estimate(20, 300, 5));
+        QVERIFY(ReplayPerformance::estimate(b.bitrateMbps, 300, 5)
+                > ReplayPerformance::estimate(a.bitrateMbps, 300, 5));
+        const Profile configured = resolve(DefaultProfile, 60, 35);
+        QCOMPARE(configured.bitrateMbps, 35);
+        QCOMPARE(ReplayPerformance::estimate(configured.bitrateMbps, 300, 5),
+                 ReplayPerformance::estimate(35, 300, 5));
+    }
+
+    void replayStageTimingsTrackWorstAndReset()
+    {
+        using namespace ReplayPerformance;
+        SessionTimings timings;
+        timings.observePoll(16, PollActivity::Live);
+        timings.observePoll(48, PollActivity::Live);
+        timings.observePoll(17, PollActivity::Live);
+        timings.observePoll(900, PollActivity::Still);
+        timings.observePoll(1200, PollActivity::Hidden);
+        timings.snapshotRoll.add(75);
+        timings.remux.add(310);
+        timings.remux.add(120);
+        timings.publish.add(8);
+
+        // Worst, not last: a slow save step must stay visible after a fast one.
+        QCOMPARE(timings.pollLive.worstMs, qint64(48));
+        QCOMPARE(timings.pollStill.worstMs, qint64(900));
+        QCOMPARE(timings.pollHidden.worstMs, qint64(1200));
+        QCOMPARE(timings.snapshotRoll.worstMs, qint64(75));
+        QCOMPARE(timings.remux.worstMs, qint64(310));
+        QCOMPARE(timings.publish.worstMs, qint64(8));
+        QCOMPARE(timings.pollLive.samples, 3);
+        QCOMPARE(timings.remux.samples, 2);
+
+        // Absent stages (negative sentinel) are ignored, not recorded as 0.
+        timings.publish.add(-1);
+        QCOMPARE(timings.publish.samples, 1);
+        QCOMPARE(timings.publish.worstMs, qint64(8));
+
+        // A new capture session starts from zero, never the old worst.
+        timings.reset();
+        QCOMPARE(timings.pollLive.worstMs, qint64(0));
+        QCOMPARE(timings.pollStill.worstMs, qint64(0));
+        QCOMPARE(timings.pollHidden.worstMs, qint64(0));
+        QCOMPARE(timings.snapshotRoll.worstMs, qint64(0));
+        QCOMPARE(timings.remux.worstMs, qint64(0));
+        QCOMPARE(timings.publish.worstMs, qint64(0));
+        QCOMPARE(timings.pollLive.samples, 0);
+        QCOMPARE(timings.remux.samples, 0);
+        QCOMPARE(timings.publish.samples, 0);
+    }
+
+    void replayStageTimingsStayBounded()
+    {
+        using namespace ReplayPerformance;
+        SessionTimings timings;
+        timings.observePoll(Q_INT64_C(1) << 60, PollActivity::Live);
+        QCOMPARE(timings.pollLive.worstMs, StageTiming::kMaxMs);
+        timings.snapshotRoll.add(Q_INT64_C(1) << 60);
+        QCOMPARE(timings.snapshotRoll.worstMs, StageTiming::kMaxMs);
+
+        // Storage is fixed: the sample counter saturates instead of growing.
+        for (int i = 0; i < StageTiming::kMaxSamples + 5; ++i)
+            timings.snapshotRoll.add(10);
+        QCOMPARE(timings.snapshotRoll.samples, StageTiming::kMaxSamples);
+        QCOMPARE(timings.snapshotRoll.worstMs, StageTiming::kMaxMs);
+
+        // Every reported value stays a bounded non-negative number.
+        const QVariantMap report = timings.report();
+        for (auto it = report.cbegin(); it != report.cend(); ++it) {
+            bool ok = false;
+            const qint64 value = it.value().toLongLong(&ok);
+            QVERIFY(ok);
+            QVERIFY(value >= 0);
+            QVERIFY(value <= StageTiming::kMaxMs);
+        }
+    }
+
+    void replayStageTimingReportIsNumericOnly()
+    {
+        ReplayPerformance::SessionTimings timings;
+        timings.observePoll(23, ReplayPerformance::PollActivity::Live);
+        timings.observePoll(410, ReplayPerformance::PollActivity::Still);
+        timings.observePoll(780, ReplayPerformance::PollActivity::Hidden);
+        timings.snapshotRoll.add(90);
+        timings.remux.add(260);
+        timings.publish.add(14);
+        const QVariantMap report = timings.report();
+
+        const QStringList expected{
+            QStringLiteral("pollLiveMs"), QStringLiteral("pollStillMs"),
+            QStringLiteral("pollHiddenMs"), QStringLiteral("snapshotMs"),
+            QStringLiteral("remuxMs"), QStringLiteral("publishMs")};
+        QCOMPARE(report.size(), expected.size());
+        for (const QString& key : expected)
+            QVERIFY(report.contains(key));
+
+        for (auto it = report.cbegin(); it != report.cend(); ++it) {
+            // Redaction: fixed keys, numeric values only, no paths or titles.
+            QVERIFY(it.key().endsWith(QStringLiteral("Ms")));
+            QVERIFY(!it.key().contains(QLatin1Char('/')));
+            QVERIFY(!it.key().contains(QLatin1Char('\\')));
+            QVERIFY(!it.key().contains(QLatin1Char('.')));
+            const int type = it.value().typeId();
+            QVERIFY(type == int(QMetaType::LongLong) || type == int(QMetaType::Int));
+            QVERIFY(it.value().toLongLong() >= 0);
+        }
+        QCOMPARE(report.value(QStringLiteral("pollLiveMs")).toLongLong(), qint64(23));
+        QCOMPARE(report.value(QStringLiteral("pollStillMs")).toLongLong(), qint64(410));
+        QCOMPARE(report.value(QStringLiteral("pollHiddenMs")).toLongLong(), qint64(780));
+        QCOMPARE(report.value(QStringLiteral("snapshotMs")).toLongLong(), qint64(90));
+        QCOMPARE(report.value(QStringLiteral("remuxMs")).toLongLong(), qint64(260));
+        QCOMPARE(report.value(QStringLiteral("publishMs")).toLongLong(), qint64(14));
     }
 
     void stateEnumIsAvailableToTheUiMetaObject()

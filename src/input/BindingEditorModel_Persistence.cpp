@@ -292,8 +292,35 @@ void BindingEditorModel::resetBinding(const QString& actionId, int slot)
 
 void BindingEditorModel::resetAction(const QString& actionId)
 {
-    for (int slot = 1; slot <= 2; ++slot)
-        clearRow(m_deviceGroup, selectedProfile(), actionId, slot);
+    const auto* action = ActionCatalog::find(actionId);
+    if (!action || !action->bindable)
+        return;
+    bool ok = false;
+    if (m_presetSink) {
+        // One batch = one preset transaction: both slots are removed together or
+        // neither is. Two separate calls could leave slot 1 reset and slot 2 not.
+        QVector<PresetEdit> edits;
+        edits.reserve(2);
+        for (int slot = 1; slot <= 2; ++slot) {
+            PresetEdit edit;
+            edit.actionId = actionId;
+            edit.slot = slot;
+            edit.remove = true;
+            edits.append(edit);
+        }
+        ok = m_presetSink(edits);
+    } else {
+        // Legacy override store: both DELETEs share one SQL transaction.
+        ok = m_database->clearBindingOverridesAtomically(m_deviceGroup, selectedProfile(),
+                                                         actionId, {1, 2});
+    }
+    if (!ok) {
+        // Refused as a whole: nothing changed in storage or runtime, so only the
+        // error is surfaced (and no refresh pretends the reset happened).
+        setRelationNotice(QStringLiteral("persistence_error"),
+                          QStringLiteral("This assignment could not be restored."));
+        return;
+    }
     refreshAfterWrite();
 }
 
@@ -317,6 +344,15 @@ void BindingEditorModel::confirmConflict()
     if (!m_conflictPending)
         return;
     const PendingChange change = m_pending;
+    if (!pendingContextMatches(change)) {
+        // Device group, profile or open preset moved after the prompt opened.
+        // Resolving now would write the draft into another preset's table, so
+        // the stale draft is cancelled instead.
+        dismissConflict();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     dismissConflict();
     if (applyChange(change)) {
         if (m_editorOpen)

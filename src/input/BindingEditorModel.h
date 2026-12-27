@@ -130,9 +130,14 @@ public:
     {
         return m_controllerSpecific ? m_controller.fingerprint : QString();
     }
-    // True while an open draft or an active capture would be lost by a preset
-    // operation, so MappingPresetModel refuses instead of discarding it.
-    bool pendingEdit() const { return m_editorOpen || m_captureActive; }
+    // True while an open draft, an active capture or a confirmation prompt
+    // (conflict/compatibility) would be lost or resolved into another preset
+    // by a preset operation, so MappingPresetModel refuses instead of
+    // discarding it.
+    bool pendingEdit() const
+    {
+        return m_editorOpen || m_captureActive || m_conflictPending || m_compatibilityPending;
+    }
 
     QString deviceGroup() const { return m_deviceGroup; }
     void setDeviceGroup(const QString& group);
@@ -248,6 +253,12 @@ private:
         bool hasConversion = false;
         BindingResolver::Binding conversionSource;
         BindingResolver::Binding conversionTarget;
+        // The editor context the change was computed in. Confirming after any
+        // of these moved (device group, profile, open preset, whether the
+        // route serves it) would resolve the draft in another preset's table,
+        // so such a confirmation is cancelled instead.
+        QString presetId;
+        bool live = true;
     };
 
     QString selectedProfile() const;
@@ -267,6 +278,8 @@ private:
     void refreshCapturePrompt();
     void refreshLastFiredAction();
     PendingChange pendingChangeFor(const BindingResolver::Binding& target) const;
+    // True while the context a prompt was raised in is still the current one.
+    bool pendingContextMatches(const PendingChange& change) const;
     bool conversionCanApply(const BindingResolver::Binding& target,
                             const BindingResolver::Binding& press,
                             const QVector<BindingResolver::Binding>& effective,

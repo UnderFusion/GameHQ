@@ -160,6 +160,41 @@ private slots:
         QVERIFY(!QFileInfo::exists(rejected.pendingPath));
     }
 
+    void failedPublicationKeepsFinishedVideo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        CapturePublisher::setOwnershipJournal(dir.filePath("pending.journal"));
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        const auto clip = CapturePublisher::reserve(dir.path(), "'blocked'", ".mp4");
+        QVERIFY(clip.isValid());
+        QFile other(clip.finalPath);
+        QVERIFY(other.open(QIODevice::NewOnly | QIODevice::WriteOnly));
+        QCOMPARE(other.write("unrelated"), 9);
+        other.close();
+
+        FramePumpWorker worker;
+        QSignalSpy failed(&worker, &FramePumpWorker::clipFailed);
+        QSignalSpy saved(&worker, &FramePumpWorker::clipSaved);
+        worker.runExport(SegmentLease({QStringLiteral(REPLAY_CLIENT_FIXTURE)}), clip, {},
+                         "Fixture game", "fixture.exe", "collision", 19, false);
+        QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 10000);
+        QVERIFY(saved.isEmpty());
+        QVERIFY(QFileInfo(clip.pendingPath).size() > 0);
+        QVERIFY(other.open(QIODevice::ReadOnly));
+        QCOMPARE(other.readAll(), QByteArray("unrelated"));
+        other.close();
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 0);
+        QVERIFY(other.rename(dir.filePath("unrelated.mp4")));
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 1);
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 0);
+        QVERIFY(!QFileInfo::exists(clip.pendingPath));
+        QVERIFY(SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QImage frame;
+        QVERIFY(ReplayExporter::grabThumbnail(clip.finalPath, frame));
+    }
+
     void coldAndWarmVideoPreviews()
     {
         QTemporaryDir dir;

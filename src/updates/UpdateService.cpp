@@ -10,6 +10,7 @@
 #include "updates/UpdateFileWork.h"
 #include "updates/UpdatePreflight.h"
 #include "updates/UpdateSchedule.h"
+#include "core/UpdateLayout.h"
 #include "localization/NativeText.h"
 
 #include <QDesktopServices>
@@ -19,6 +20,7 @@
 #include <QUrl>
 #include <QtLogging>
 #include <QTimer>
+#include <filesystem>
 #include <limits>
 
 QVariantList UpdateService::noteBlocks() const
@@ -49,7 +51,8 @@ UpdateService::UpdateService(QString owner, QString repo, QString installedVersi
     // of the working directory's drive instead of beside the trust state.
     , m_downloader(new UpdateDownloader(stagingRoot, trustStatePath, this))
     , m_installedVersion(std::move(installedVersion))
-    , m_packageRoot(QDir(stagingRoot).absoluteFilePath(QStringLiteral("../..")))
+    , m_packageRoot(QString::fromStdWString(update_layout::packageRootFromDownloads(
+          std::filesystem::path(QDir(stagingRoot).absolutePath().toStdWString())).wstring()))
     , m_releaseCachePath(QFileInfo(trustStatePath).absolutePath() + QStringLiteral("/release-notes-cache/discovery.json"))
 {
     m_channelCheckTimer = new QTimer(this);

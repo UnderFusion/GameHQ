@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThreadPool>
@@ -255,6 +256,56 @@ private slots:
         CapturePublisher::setOwnershipJournal({});
     }
 
+    void failedIndexCanRetryAfterRename()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile log(dir.filePath("pending.journal"));
+        CapturePublisher::setOwnershipJournal(log.fileName());
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        const QString path = dir.filePath("test.mp4.part");
+        writeAged(path, "finished");
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        log.write(path.toUtf8() + '|' + MediaIdentity::snapshot(path).toUtf8() + '\n');
+        log.close();
+        int calls = 0;
+        const auto commit = [&](const QString& file) {
+            return file == path.chopped(5) && ++calls == 2;
+        };
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true, commit), 0);
+        QVERIFY(QFileInfo::exists(path.chopped(5)));
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), false), 1);
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true, commit), 1);
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true, commit), 0);
+        QCOMPARE(calls, 2);
+    }
+
+    void offlineClipSurvivesScreenshotCleanup()
+    {
+        QTemporaryDir base;
+        QVERIFY(base.isValid());
+        QDir root(base.path());
+        QVERIFY(root.mkdir("screenshots"));
+        QVERIFY(root.mkdir("clips"));
+        CapturePublisher::setOwnershipJournal(root.filePath("pending.journal"));
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        const auto clip = CapturePublisher::reserve(root.filePath("clips"), "'ready'", ".mp4");
+        QVERIFY(clip.isValid());
+        writeAged(clip.pendingPath, "complete");
+        CapturePublisher::markFinalized(clip);
+        QFile blocker(clip.finalPath);
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        QVERIFY(!CapturePublisher::publish(clip));
+        QVERIFY(blocker.remove());
+        QVERIFY(root.rename("clips", "offline"));
+        QCOMPARE(CapturePublisher::sweepStale(root.filePath("screenshots"), 0), 0);
+        QCOMPARE(CapturePublisher::sweepStale(root.path(), 0), 0);
+        QVERIFY(root.rename("offline", "clips"));
+        QCOMPARE(CapturePublisher::recoverFinalized(root.filePath("clips"), true), 1);
+        QCOMPARE(CapturePublisher::recoverFinalized(root.filePath("clips"), true), 0);
+    }
+
     void sweepRemovesOnlyAbandonedFilesGameHQOwns()
     {
         QTemporaryDir dir;
@@ -279,8 +330,10 @@ private slots:
         {
             QFile file(journal);
             QVERIFY(file.open(QIODevice::Append | QIODevice::Text));
-            file.write(abandoned.toUtf8() + '\n');
+            file.write(abandoned.toUtf8() + "|pending:"
+                       + MediaIdentity::snapshot(abandoned, false).toUtf8() + '\n');
         }
+        writeAged(abandoned, "stale after partial write");
 
         // Another program's download: same suffix, same age, never ours.
         const QString foreign = nested + QStringLiteral("/movie.mkv")
@@ -303,6 +356,38 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         QVERIFY(file.readAll().trimmed().isEmpty());
         CapturePublisher::setOwnershipJournal({});
+    }
+
+    void sweepRejectsReplacementAndLegacyReservations()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile journal(dir.filePath("pending.journal"));
+        CapturePublisher::setOwnershipJournal(journal.fileName());
+        const auto reset = qScopeGuard([] { CapturePublisher::setOwnershipJournal({}); });
+        const QString path = dir.filePath("same-name.png.part");
+        const QString legacy = dir.filePath("legacy.png.part");
+        const QString unverified = dir.filePath("no-id.png.part");
+        const QString video = dir.filePath("complete.mp4.part");
+        writeAged(path, "old file");
+        writeAged(video, "possibly complete remux");
+        writeAged(legacy, "legacy file");
+        writeAged(unverified, "unverified file");
+        QVERIFY(journal.open(QIODevice::WriteOnly));
+        for (const auto& file : {path, video}) {
+            const auto stable = MediaIdentity::snapshot(file, false);
+            QVERIFY(!stable.isEmpty());
+            journal.write(file.toUtf8() + "|pending:" + stable.toUtf8() + '\n');
+        }
+        journal.write(legacy.toUtf8() + '\n');
+        journal.write(unverified.toUtf8() + "|pending:\n");
+        journal.close();
+        QVERIFY(QFile::rename(path, dir.filePath("original")));
+        writeAged(path, "different file");
+        QCOMPARE(CapturePublisher::sweepStale(dir.path(), 600), 0);
+        for (const auto& file : {path, video, legacy, unverified})
+            QVERIFY(QFileInfo::exists(file));
+        QCOMPARE(CapturePublisher::recoverFinalized(dir.path(), true), 0);
     }
 
     void sweepWithoutAJournalDeletesNothing()

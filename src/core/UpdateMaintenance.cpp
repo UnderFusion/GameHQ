@@ -1,5 +1,6 @@
 #include "core/UpdateMaintenance.h"
 #include "core/DurableFile.h"
+#include "core/UpdateLayout.h"
 
 #include <fstream>
 #include <windows.h>
@@ -8,7 +9,7 @@ namespace
 {
 std::filesystem::path markerPath(const std::filesystem::path &root)
 {
-    return root / L".update" / L"maintenance.lock";
+    return update_layout::updateDir(root) / L"maintenance.lock";
 }
 
 std::string readPhase(const std::filesystem::path &updateDir)
@@ -82,8 +83,9 @@ bool recoveryRequired(const std::filesystem::path &packageRoot)
 
 RecoveryInfo assessRecovery(const std::filesystem::path &packageRoot)
 {
-    const auto update = packageRoot / L".update";
-    return assessRecovery(update, update / L"backup", update / L"data-snapshot");
+    return assessRecovery(update_layout::updateDir(packageRoot),
+                          update_layout::backupDir(packageRoot),
+                          update_layout::snapshotDir(packageRoot));
 }
 
 RecoveryInfo assessRecovery(const std::filesystem::path &updateDir,
@@ -127,21 +129,24 @@ RecoveryInfo assessRecovery(const std::filesystem::path &updateDir,
 bool cleanupCompleted(const std::filesystem::path &packageRoot, std::string &error)
 {
     error.clear();
-    if (!completedPhase(readPhase(packageRoot / L".update"))) {
+    const auto update = update_layout::updateDir(packageRoot);
+    if (!completedPhase(readPhase(update))) {
         error = "update cleanup requires a completed transaction";
         return false;
     }
-    const auto update = packageRoot / L".update";
     // Stop on the first failure. In particular, never erase the terminal phase
     // while a journal still exists: that would turn a cleanup failure into a
     // spurious interrupted update on the next launch.
-    for (const wchar_t *name : {L"backup", L"data-snapshot", L"staging",
-                                 L"failed-new", L"downloads"}) {
+    for (const auto &dir : {update_layout::backupDir(packageRoot),
+                            update_layout::snapshotDir(packageRoot),
+                            update_layout::stagingDir(packageRoot),
+                            update_layout::failedNewDir(packageRoot),
+                            update_layout::downloadsDir(packageRoot)}) {
         std::error_code ec;
-        std::filesystem::remove_all(update / name, ec);
+        std::filesystem::remove_all(dir, ec);
         if (ec) {
             error = "could not clean completed update directory: "
-                + std::filesystem::path(name).string() + " (" + ec.message() + ")";
+                + dir.filename().string() + " (" + ec.message() + ")";
             return false;
         }
     }
@@ -169,7 +174,7 @@ Info inspect(const std::filesystem::path &packageRoot, bool helperActive,
     if (markerType != std::filesystem::file_type::regular)
         return { State::Active, {} };
 
-    const std::string phase = readPhase(packageRoot / L".update");
+    const std::string phase = readPhase(update_layout::updateDir(packageRoot));
     if (helperActive)
         return { State::Active, phase };
     if (completedPhase(phase))

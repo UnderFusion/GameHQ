@@ -1,6 +1,7 @@
 #include "config/Paths.h"
 #include "core/GameIdentity.h"
 #include "storage/CaptureDatabase.h"
+#include "storage/CaptureDatabase_RepairPlan.h"
 #include "storage/GameRowRepair.h"
 
 #include <QDateTime>
@@ -599,6 +600,156 @@ private slots:
         QCOMPARE(captures.first().thumbnailPath, newThumb);
         QCOMPARE(db.listGames().value(0).iconPath, newIcon);
         QCOMPARE(db.watchedFolders(), QStringList{ QFileInfo(newShot).path() });
+    }
+
+    // The duplicate winner is a pure plan: canonical spelling first, then a
+    // present thumbnail, ties to the earlier row. The favorite flag and the
+    // best thumbnail are merged from every row of the group, not just the
+    // winner's.
+    void duplicatePlanChoosesCanonicalWinnerAndMergesState()
+    {
+        using namespace CaptureRepairPlan;
+        const auto row = [](int id, const QString& path, const QString& canonical,
+                            const QString& thumbnail, bool favorite, bool thumbnailExists) {
+            CaptureRow r;
+            r.id = id;
+            r.path = path;
+            r.canonicalPath = canonical;
+            r.thumbnailPath = thumbnail;
+            r.favorite = favorite;
+            r.thumbnailExists = thumbnailExists;
+            return r;
+        };
+
+        // A thumbnail does not beat the canonical spelling, but it is kept.
+        const auto canonical = planDuplicateMerge({
+            row(1, QStringLiteral("Q:/Old/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/thumbs/a.jpg"), false, true),
+            row(2, QStringLiteral("D:/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/GameHQ/Captures/shot.png"), QString(), true, false),
+        });
+        QCOMPARE(canonical.winnerIndex, 1);
+        QVERIFY(canonical.favorite);
+        QCOMPARE(canonical.thumbnailPath, QStringLiteral("D:/thumbs/a.jpg"));
+
+        // Neither row is canonical: the one with the thumbnail wins.
+        const auto thumbnail = planDuplicateMerge({
+            row(3, QStringLiteral("Q:/Old/a.png"), QStringLiteral("D:/New/a.png"),
+                QString(), false, false),
+            row(4, QStringLiteral("Q:/Older/a.png"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/b.jpg"), true, true),
+        });
+        QCOMPARE(thumbnail.winnerIndex, 1);
+        QVERIFY(thumbnail.favorite);
+        QCOMPARE(thumbnail.thumbnailPath, QStringLiteral("D:/thumbs/b.jpg"));
+
+        // Same rank: the earlier row stays the winner.
+        const auto tie = planDuplicateMerge({
+            row(5, QStringLiteral("D:/New/a.png"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/c.jpg"), false, true),
+            row(6, QStringLiteral("D:/NEW/A.PNG"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/d.jpg"), false, true),
+        });
+        QCOMPARE(tie.winnerIndex, 0);
+        QCOMPARE(tie.thumbnailPath, QStringLiteral("D:/thumbs/c.jpg"));
+        QVERIFY(!tie.favorite);
+
+        // Only a lone row already spelling its canonical path is skipped.
+        QVERIFY(!duplicateGroupNeedsRepair({ row(7, QStringLiteral("D:/New/a.png"),
+                                                 QStringLiteral("D:/New/a.png"), QString(),
+                                                 false, false) }));
+        QVERIFY(duplicateGroupNeedsRepair({ row(8, QStringLiteral("Q:/Old/a.png"),
+                                                QStringLiteral("D:/New/a.png"), QString(),
+                                                false, false) }));
+    }
+
+    // Path repair planning is pure as well: the brand rewrites cover both old
+    // brands and both path separators, the moved-root columns stay the three
+    // package-owned ones, and only folders merge on a conflicting path.
+    void repairPlanKeepsBrandRewritesAndPathColumns()
+    {
+        const QStringList brands = CaptureRepairPlan::brandPathRewriteStatements();
+        const QString all = brands.join(QLatin1Char('\n'));
+        for (const QString& statement : brands)
+            QVERIFY(statement.startsWith(QStringLiteral("UPDATE ")));
+        QVERIFY(all.contains(QStringLiteral("'/playhq-data/'")));
+        QVERIFY(all.contains(QStringLiteral("'/saveplay-data/'")));
+        QVERIFY(all.contains(QStringLiteral("thumbnail_path")));
+        QVERIFY(all.contains(QStringLiteral("icon_path")));
+        QVERIFY(all.contains(QStringLiteral("source IN ('PlayHQ', 'SavePlay')")));
+
+        const QVector<CaptureRepairPlan::PathColumn> columns = CaptureRepairPlan::pathColumns();
+        QCOMPARE(columns.size(), 3);
+        QCOMPARE(QString::fromLatin1(columns[0].table), QStringLiteral("captures"));
+        QCOMPARE(QString::fromLatin1(columns[1].column), QStringLiteral("icon_path"));
+        QCOMPARE(QString::fromLatin1(columns[2].table), QStringLiteral("folders"));
+        QVERIFY(CaptureRepairPlan::pathColumnMergesOnCollision(columns[2]));
+        QVERIFY(!CaptureRepairPlan::pathColumnMergesOnCollision(columns[0]));
+
+        const QString select = CaptureRepairPlan::pathSelectStatement(columns[1]);
+        QVERIFY(select.contains(QStringLiteral("SELECT id, icon_path FROM games")));
+        QCOMPARE(CaptureRepairPlan::pathUpdateStatement(columns[1]),
+                 QStringLiteral("UPDATE games SET icon_path = :path WHERE id = :id"));
+        QVERIFY(!CaptureRepairPlan::pathNeedsRewrite(QStringLiteral("D:/a"), QStringLiteral("D:/a")));
+        QVERIFY(CaptureRepairPlan::pathNeedsRewrite(QStringLiteral("Q:/a"), QStringLiteral("D:/a")));
+    }
+
+    // The same capture registered once before the data root moved and once
+    // after collapses to the planned winner: the canonical spelling survives,
+    // the other row's favorite is merged, and a second start writes nothing.
+    void movedRootsCollapseToTheCanonicalWinnerAndKeepTheFavorite()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("moved-duplicate.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        const QString oldRoot = QStringLiteral("Q:/Old/GameHQ");
+        const QString newShot = Paths::capturesRoot() + QStringLiteral("/Moved/shot.png");
+        const QString newThumb = Paths::thumbnailsDir() + QStringLiteral("/moved.jpg");
+        QVERIFY(writeFile(newShot, "x"));
+        QVERIFY(writeFile(newThumb, "x"));
+        const QString oldShot = oldRoot + QStringLiteral("/Captures/Moved/shot.png");
+        int staleId = -1;
+        int winnerId = -1;
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            staleId = insertCapture(raw.db, oldShot, -1);
+            winnerId = insertCapture(raw.db, newShot, -1);
+            QVERIFY(staleId > 0 && winnerId > 0);
+            QVERIFY(exec(raw.db, QStringLiteral("UPDATE captures SET is_favorite = 1 WHERE id = %1")
+                                     .arg(staleId)));
+            QVERIFY(exec(raw.db, QStringLiteral("UPDATE captures SET thumbnail_path = '%1' WHERE id = %2")
+                                     .arg(newThumb).arg(winnerId)));
+        }
+
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+            const auto captures = db.listCaptures(QStringLiteral("all"));
+            QCOMPARE(captures.size(), 1);
+            QCOMPARE(captures.first().filePath, newShot);
+            QCOMPARE(captures.first().thumbnailPath, newThumb);
+            QVERIFY(captures.first().isFavorite);
+        }
+        {
+            RawConnection check(dbPath);
+            QVERIFY(check.db.open());
+            QSqlQuery q(QStringLiteral(
+                "SELECT id FROM captures WHERE deleted_at IS NULL"), check.db);
+            QVERIFY(q.next());
+            QCOMPARE(q.value(0).toInt(), winnerId);
+            QVERIFY(!q.next());
+        }
+
+        const quint32 before = changeCounter(dbPath);
+        QVERIFY(before > 0);
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+        }
+        QCOMPARE(changeCounter(dbPath), before);
     }
 
     void theGameListIsReadAgainOnlyAfterAChange()

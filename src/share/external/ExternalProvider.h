@@ -45,6 +45,8 @@ public:
                         const QString& query) override;
     void start(const Job& job, const Request& request, const Target& target) override;
     void cancel(const QString& jobId) override;
+    void expire(const QString& jobId) override;
+    bool canCancelLocally(const QString& jobId) const override;
 
     // A validated message from the handshaken peer. Returns "" or the
     // ErrorCode the peer earned (the host counts these as violations).
@@ -73,6 +75,8 @@ private:
     QString m_jobId;
     QString m_jobToken;
     bool m_cancelSent = false;
+    // job.start went out: from then on the peer may hold the file.
+    bool m_dispatched = false;
 };
 
 } // namespace share::external

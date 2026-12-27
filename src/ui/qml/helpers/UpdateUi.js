@@ -29,3 +29,33 @@ function installing(stateName) {
 function releaseVisible(updates) {
     return updates.latestVersion !== "" && hasRelease(updates.stateName)
 }
+
+// Stable identities for release entries. The requested key remembers the
+// release the user chose, not whether an offer is still present: a withdrawn
+// or replaced offer falls back without rewriting that explicit selection.
+function updateReleaseKey(version) {
+    return "update:" + version
+}
+
+function bundledReleaseKey(index) {
+    return "bundled:" + index
+}
+
+function releaseEntryKey(entry) {
+    return entry.isUpdate ? updateReleaseKey(entry.version)
+                          : bundledReleaseKey(entry.bundledIndex)
+}
+
+// The single effective selection: exact requested entry when available, else
+// the current bundled release, else the only remaining entry.
+function resolveReleaseEntry(entries, requestedKey, fallbackBundledIndex) {
+    const exact = entries.find(entry => releaseEntryKey(entry) === requestedKey)
+    if (exact)
+        return exact
+    const fallbackBundled = entries.find(entry =>
+        !entry.isUpdate && entry.bundledIndex === fallbackBundledIndex)
+    if (fallbackBundled)
+        return fallbackBundled
+    return entries.find(entry => !entry.isUpdate)
+        || entries.find(entry => entry.isUpdate) || null
+}

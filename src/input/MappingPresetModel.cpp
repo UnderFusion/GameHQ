@@ -216,6 +216,23 @@ void MappingPresetModel::refreshGameTarget()
     rebuildGameAssignment();
 }
 
+MappingPresetModel::AssignmentDisplay MappingPresetModel::assignmentDisplay(
+    const QString& kind, const QString& key) const
+{
+    const QString id = m_database->mappingAssignment(m_deviceGroup, kind, key).presetId;
+    if (id.isEmpty())
+        return {};
+    if (CaptureDatabase::isBuiltinMappingPresetId(id))
+        return {builtinChoiceToken(), {}};
+    // Keep an invalid link visible even when the runtime falls back.
+    const MappingPreset preset = m_database->mappingPreset(id);
+    if (preset.id.isEmpty())
+        return {id, {}, true, false};
+    if (preset.deviceGroup != m_deviceGroup)
+        return {id, {}, false, true};
+    return {id, preset.name};
+}
+
 void MappingPresetModel::rebuildGameAssignment()
 {
     const GameTarget target = gameTarget();
@@ -225,33 +242,8 @@ void MappingPresetModel::rebuildGameAssignment()
     m_gameLabel = target.label;
     m_gameRowId = target.rowId;
 
-    QString id;
-    QString name;
-    bool missing = false;
-    bool wrongGroup = false;
-    if (!m_gameKey.isEmpty()) {
-        const MappingAssignment assignment =
-            m_database->mappingAssignment(m_deviceGroup, QStringLiteral("game"), m_gameKey);
-        if (!assignment.presetId.isEmpty()) {
-            if (CaptureDatabase::isBuiltinMappingPresetId(assignment.presetId)) {
-                id = builtinChoiceToken();
-            } else {
-                const MappingPreset preset = m_database->mappingPreset(assignment.presetId);
-                if (preset.id.isEmpty()) {
-                    // The resolver steps down and reports this once; Settings must
-                    // say it out loud instead of showing a silent fallback.
-                    missing = true;
-                    id = assignment.presetId;
-                } else if (preset.deviceGroup != m_deviceGroup) {
-                    wrongGroup = true;
-                    id = assignment.presetId;
-                } else {
-                    id = assignment.presetId;
-                    name = preset.name;
-                }
-            }
-        }
-    }
+    const auto [id, name, missing, wrongGroup] = m_gameKey.isEmpty()
+        ? AssignmentDisplay{} : assignmentDisplay(QStringLiteral("game"), m_gameKey);
     const bool changed = id != m_gameAssignedPresetId || name != m_gameAssignedPresetName
         || missing != m_gameAssignedMissing || wrongGroup != m_gameAssignedWrongGroup;
     m_gameAssignedPresetId = id;
@@ -267,6 +259,15 @@ void MappingPresetModel::rebuildGameAssignment()
 void MappingPresetModel::setPendingEditProvider(std::function<bool()> provider)
 {
     m_pendingEditProvider = std::move(provider);
+    refreshPendingEdit();
+}
+
+void MappingPresetModel::refreshPendingEdit()
+{
+    const bool pending = pendingEdit();
+    if (pending == m_lastPendingEdit)
+        return;
+    m_lastPendingEdit = pending;
     emit pendingEditChanged();
 }
 
@@ -463,34 +464,9 @@ void MappingPresetModel::rebuildPresets()
 
 void MappingPresetModel::rebuildAssignment()
 {
-    QString id;
-    QString name;
-    bool missing = false;
-    bool wrongGroup = false;
     const Target t = target();
-    if (!t.kind.isEmpty()) {
-        const MappingAssignment assignment =
-            m_database->mappingAssignment(m_deviceGroup, t.kind, t.key);
-        if (!assignment.presetId.isEmpty()) {
-            if (CaptureDatabase::isBuiltinMappingPresetId(assignment.presetId)) {
-                id = builtinChoiceToken();
-            } else {
-                const MappingPreset preset = m_database->mappingPreset(assignment.presetId);
-                if (preset.id.isEmpty()) {
-                    // The resolver steps down and reports this once; Settings
-                    // must say it out loud instead of showing a silent fallback.
-                    missing = true;
-                    id = assignment.presetId;
-                } else if (preset.deviceGroup != m_deviceGroup) {
-                    wrongGroup = true;
-                    id = assignment.presetId;
-                } else {
-                    id = assignment.presetId;
-                    name = preset.name;
-                }
-            }
-        }
-    }
+    const auto [id, name, missing, wrongGroup] = t.kind.isEmpty()
+        ? AssignmentDisplay{} : assignmentDisplay(t.kind, t.key);
     const bool changed = id != m_assignedPresetId || name != m_assignedPresetName
         || missing != m_assignedMissing || wrongGroup != m_assignedWrongGroup;
     m_assignedPresetId = id;

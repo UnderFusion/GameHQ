@@ -151,6 +151,7 @@ public:
     // True while the binding editor holds an unsaved draft or an active
     // capture. Guarded operations are refused, never applied destructively.
     void setPendingEditProvider(std::function<bool()> provider);
+    void refreshPendingEdit();
     ContentEditSink contentEditSink();
     // One batch = one storage transaction: the editor's whole request lands in
     // exactly one preset, in one adopted preset, or nowhere.
@@ -255,6 +256,13 @@ private:
 
     QString pinnedProfile() const { return m_pinProvider ? m_pinProvider() : QString(); }
     void rebuildPresets();
+    struct AssignmentDisplay {
+        QString id;
+        QString name;
+        bool missing = false;
+        bool wrongGroup = false;
+    };
+    AssignmentDisplay assignmentDisplay(const QString& kind, const QString& key) const;
     void rebuildAssignment();
     void rebuildGameAssignment();
     GameTarget gameTarget() const;
@@ -283,6 +291,7 @@ private:
     PinProvider m_pinProvider;
     GameTargetProvider m_gameTargetProvider;
     std::function<bool()> m_pendingEditProvider;
+    bool m_lastPendingEdit = false;
 
     QString m_deviceGroup = QStringLiteral("controller");
     QVariantList m_presetList;

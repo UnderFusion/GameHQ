@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <functional>
 
 // Publishing a capture has to be all-or-nothing. Two things used to break that:
 // the name was chosen with an exists-then-use test, so two encoder threads
@@ -43,16 +44,21 @@ void discard(const Reservation& reservation);
 // _2, _3 the reservation had to add and can never land on another capture's.
 QString companionPath(const QString& finalPath, const QString& dir, const QString& suffix);
 
-// Where reservations are recorded (one path per line). Set once at startup,
+// Journal records bind each path to a stable file ID while writing, then
+// to a full fingerprint after video finalization. Set once at startup,
 // before any capture service runs. Without a journal the sweep deletes nothing.
 void setOwnershipJournal(const QString& journalPath);
 // A finalized export can be recovered after interruption before the rename.
 // The journal records its identity, never just the destination name.
 void markFinalized(const Reservation& reservation);
-int recoverFinalized(const QString& root, bool publishFiles);
+// Called only for a file with the exact finalized fingerprint. A rejected
+// library commit leaves proof in the journal so the next attempt can retry.
+using CommitRecovered = std::function<bool(const QString& path)>;
+int recoverFinalized(const QString& root, bool publishFiles, const CommitRecovered& commit = {});
 // Removes .part files under `root` older than `maxAgeSecs` — what a crash or a
 // power cut leaves behind. Only files the ownership journal shows GameHQ
-// reserved are candidates, never one this process is still writing; any other
+// reserved are candidates. Ambiguous records and potentially complete videos
+// are kept, as are files this process is still writing. Any other
 // .part under the root (a browser download, another app's) is left alone.
 // Returns how many were removed.
 int sweepStale(const QString& root, qint64 maxAgeSecs);

@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QMutexLocker>
 #include <QTimer>
 #include <QDebug>
 #include <QElapsedTimer>
@@ -413,6 +414,19 @@ CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Target>& targets,
     };
     QSet<QString> foundKeys;   // a path reachable from two roots is found once
     const QDateTime settledBefore = QDateTime::currentDateTimeUtc().addMSecs(-settleMs);
+    // Forget observations of files that stopped showing up (deleted, or their
+    // folder is no longer watched) well after any settle window has ended.
+    // A file still being written restarts its own window, so it outlives this.
+    {
+        const qint64 forgetMs = qMax<qint64>(settleMs, 60000) * 2;
+        QMutexLocker lock(&m_freshMutex);
+        for (auto it = m_fresh.begin(); it != m_fresh.end();) {
+            if (it->since.elapsed() >= forgetMs)
+                it = m_fresh.erase(it);
+            else
+                ++it;
+        }
+    }
     const auto visit = [&](const QString& rootPath, const QString& path) {
         const QFileInfo info(path);
         const QString type = typeForSuffix(info.suffix().toLower());
@@ -433,9 +447,39 @@ CaptureScanner::WalkResult CaptureScanner::walk(const QVector<Target>& targets,
         if (foundKeys.contains(key.toCaseFolded()))
             return;
 
-        if (settleMs > 0 && info.lastModified().toUTC() > settledBefore) {
-            result.deferred = true;
-            return;
+        const QDateTime modified = info.lastModified().toUTC();
+        if (settleMs > 0 && modified > settledBefore) {
+            // Age alone is no deadline: the writing machine's clock can run
+            // ahead of ours, and a clock that moved back would keep the file
+            // ahead of the window for as long as it stayed there. Keep the
+            // writer's first turn, then index the capture once its size and
+            // mtime have stayed the same for settleMs of our elapsed time.
+            // A duplicate notification changes neither and keeps the first
+            // sighting, so it cannot restart the wait.
+            const qint64 size = info.size();
+            bool stable = false;
+            {
+                QMutexLocker lock(&m_freshMutex);
+                auto seen = m_fresh.find(key);
+                if (seen == m_fresh.end() || seen->size != size
+                    || seen->modified != modified) {
+                    FreshFile entry;
+                    entry.size = size;
+                    entry.modified = modified;
+                    entry.since.start();
+                    m_fresh.insert(key, entry);
+                } else if (seen->since.elapsed() >= settleMs) {
+                    m_fresh.erase(seen);
+                    stable = true;
+                }
+            }
+            if (!stable) {
+                result.deferred = true;
+                return;
+            }
+        } else {
+            QMutexLocker lock(&m_freshMutex);
+            m_fresh.remove(key);
         }
 
         FoundCapture capture;

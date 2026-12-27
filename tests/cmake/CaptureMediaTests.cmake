@@ -129,8 +129,7 @@ gamehq_add_test(tst_gdireadback
 target_link_libraries(tst_gdireadback PRIVATE Qt6::Gui gdi32 user32)
 
 # Real service entry points, deterministic update gate, no capture hardware.
-gamehq_add_test(tst_captureacknowledgement
-    tst_captureacknowledgement.cpp
+gamehq_test_library(gamehq_test_capture
     "${CMAKE_SOURCE_DIR}/src/capture/FramePumpService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/CaptureTargetSelector.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/FramePumpPipeline.cpp"
@@ -138,7 +137,6 @@ gamehq_add_test(tst_captureacknowledgement
     "${CMAKE_SOURCE_DIR}/src/capture/ReplaySaveCoordinator.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ScreenshotService.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/GdiReadback.cpp"
-    "${CMAKE_SOURCE_DIR}/src/capture/CaptureRequest.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/CaptureBorderState.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/CapturePublisher.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.cpp"
@@ -163,12 +161,15 @@ gamehq_add_test(tst_captureacknowledgement
     "${CMAKE_SOURCE_DIR}/src/integration/ExternalGameContext.cpp"
     "${CMAKE_SOURCE_DIR}/src/storage/ThumbnailService.cpp"
 )
-target_link_libraries(tst_captureacknowledgement PRIVATE gamehq_config gamehq_replay_export gamehq_paths)
-target_compile_definitions(tst_captureacknowledgement PRIVATE UNICODE _UNICODE)
-target_link_libraries(tst_captureacknowledgement PRIVATE
+target_link_libraries(gamehq_test_capture PUBLIC gamehq_test_request gamehq_game_identity
+    gamehq_config gamehq_replay_export gamehq_paths)
+target_compile_definitions(gamehq_test_capture PUBLIC UNICODE _UNICODE)
+target_link_libraries(gamehq_test_capture PUBLIC
     Qt6::Gui Qt6::Widgets Qt6::Network
     user32 gdi32 version winmm dwmapi windowsapp runtimeobject ole32 oleaut32
     d3d11 dxgi dxguid uuid d3dcompiler mfplat mfreadwrite mfuuid mf avrt ksuser mmdevapi)
+gamehq_add_test(tst_captureacknowledgement tst_captureacknowledgement.cpp)
+target_link_libraries(tst_captureacknowledgement PRIVATE gamehq_test_capture)
 # Worker startup sweeps its replay cache. Keep that cache isolated from user data.
 set_target_properties(tst_captureacknowledgement PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/captureacknowledgement")
@@ -177,12 +178,8 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/captureacknowledgement/portable.
 # App's real capture wiring, controller and library: every outcome must reach the
 # gallery, the toast and the sound. SoundEngine.h is listed for its moc only;
 # the test links a recording SoundEngine instead of the real one.
-get_target_property(CAPTURE_WIRING_SOURCES tst_captureacknowledgement SOURCES)
-list(REMOVE_ITEM CAPTURE_WIRING_SOURCES tst_captureacknowledgement.cpp)
-get_target_property(CAPTURE_WIRING_LIBRARIES tst_captureacknowledgement LINK_LIBRARIES)
 gamehq_add_test(tst_capturewiring
     tst_capturewiring.cpp
-    ${CAPTURE_WIRING_SOURCES}
     "${CMAKE_SOURCE_DIR}/src/app/App_CaptureWiring.cpp"
     "${CMAKE_SOURCE_DIR}/src/app/CaptureWiring.h"
     "${CMAKE_SOURCE_DIR}/src/config/PortableProfileDestination.cpp"
@@ -218,7 +215,7 @@ gamehq_add_test(tst_capturewiring
     "${CMAKE_SOURCE_DIR}/src/updates/ReleaseNotes.cpp")
 target_link_libraries(tst_capturewiring PRIVATE
     gamehq_input_diagnostics gamehq_storage
-    ${CAPTURE_WIRING_LIBRARIES}
+    gamehq_test_capture
     gamehq_game_identity gamehq_input_values gamehq_release_trust
     Qt6::Quick Qt6::Multimedia Qt6::Sql shcore advapi32 shell32)
 target_compile_definitions(tst_capturewiring PRIVATE
@@ -231,28 +228,16 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/capturewiring/portable.flag" CON
 set_tests_properties(tst_capturewiring PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # p1-5: real input dispatch and replay receipts, with synthetic device/state facts.
-get_target_property(CONTROLLER_CLIP_INPUT_SOURCES tst_inputengineshutdown SOURCES)
-list(REMOVE_ITEM CONTROLLER_CLIP_INPUT_SOURCES tst_inputengineshutdown.cpp)
-get_target_property(CONTROLLER_CLIP_CAPTURE_SOURCES tst_captureacknowledgement SOURCES)
-list(REMOVE_ITEM CONTROLLER_CLIP_CAPTURE_SOURCES tst_captureacknowledgement.cpp)
-set(CONTROLLER_CLIP_SOURCES ${CONTROLLER_CLIP_INPUT_SOURCES} ${CONTROLLER_CLIP_CAPTURE_SOURCES})
-list(REMOVE_DUPLICATES CONTROLLER_CLIP_SOURCES)
-gamehq_add_test(tst_controllerclip_e2e tst_controllerclip_e2e.cpp ${CONTROLLER_CLIP_SOURCES})
-get_target_property(CONTROLLER_CLIP_INPUT_LIBS tst_inputengineshutdown LINK_LIBRARIES)
-get_target_property(CONTROLLER_CLIP_CAPTURE_LIBS tst_captureacknowledgement LINK_LIBRARIES)
-target_link_libraries(tst_controllerclip_e2e PRIVATE ${CONTROLLER_CLIP_INPUT_LIBS} ${CONTROLLER_CLIP_CAPTURE_LIBS})
-target_include_directories(tst_controllerclip_e2e PRIVATE "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
+gamehq_add_test(tst_controllerclip_e2e tst_controllerclip_e2e.cpp)
+target_link_libraries(tst_controllerclip_e2e PRIVATE gamehq_test_input gamehq_test_capture)
 target_compile_definitions(tst_controllerclip_e2e PRIVATE UNICODE _UNICODE)
 set_target_properties(tst_controllerclip_e2e PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/controllerclip")
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/controllerclip/portable.flag" CONTENT "")
 
 # p3-4: real Media Foundation decode/export plus worker handoff and gallery identity.
-get_target_property(GAMEHQ_CAPTURE_TEST_SOURCES tst_captureacknowledgement SOURCES)
-list(REMOVE_ITEM GAMEHQ_CAPTURE_TEST_SOURCES tst_captureacknowledgement.cpp)
-gamehq_add_test(tst_replaythumbnail tst_replaythumbnail.cpp ${GAMEHQ_CAPTURE_TEST_SOURCES})
-get_target_property(GAMEHQ_CAPTURE_TEST_LIBRARIES tst_captureacknowledgement LINK_LIBRARIES)
-target_link_libraries(tst_replaythumbnail PRIVATE ${GAMEHQ_CAPTURE_TEST_LIBRARIES})
+gamehq_add_test(tst_replaythumbnail tst_replaythumbnail.cpp)
+target_link_libraries(tst_replaythumbnail PRIVATE gamehq_test_capture)
 target_compile_definitions(tst_replaythumbnail PRIVATE UNICODE _UNICODE
     REPLAY_THUMB_FIXTURE="${CMAKE_SOURCE_DIR}/tests/fixtures/replay-thumbnail.mp4"
     REPLAY_CLIENT_FIXTURE="${CMAKE_SOURCE_DIR}/tests/fixtures/replay-client.mp4")

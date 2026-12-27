@@ -321,7 +321,9 @@ void CaptureLibraryService::refreshGalleries()
         m_overlayGallery->sync();
 }
 
-// A new capture: one row into each view that lists it, no full re-read.
+// A committed capture: one row into each view that lists it, no full re-read.
+// If a scan listed the file first, both views promote that same row in place
+// instead of inserting a duplicate.
 void CaptureLibraryService::addToGalleries(int captureId)
 {
     if (m_gallery)

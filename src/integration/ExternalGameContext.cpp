@@ -13,6 +13,24 @@
 #include <limits>
 #include <utility>
 
+namespace integration
+{
+struct ProcessReport
+{
+    QDateTime latestStartUtc;
+    std::atomic_bool reused{false};
+
+    bool acceptsBirth(const QDateTime &started)
+    {
+        // Even after the replacement exits, its children keep the same
+        // numeric parent. Remember proven reuse for the rest of this launch.
+        if (started.isValid() && started > latestStartUtc)
+            reused.store(true, std::memory_order_relaxed);
+        return !reused.load(std::memory_order_relaxed);
+    }
+};
+} // namespace integration
+
 namespace
 {
 bool boundedString(const QJsonObject &object, const QString &key, int maximum,
@@ -36,6 +54,36 @@ constexpr qint64 kLaunchWindowSecs = 10 * 60;
 // A snapshot-only launch's game was already running when GameHQ first heard
 // of it; this allows only for a Steam restart still under way at that moment.
 constexpr qint64 kSnapshotSlackSecs = 30;
+constexpr qint64 kLaunchClockSlackSecs = 5;
+
+void recordSessionTimes(integration::ExternalGameSession &session,
+                        const integration::ExternalGameSession *previous, const QDateTime &now)
+{
+    session.firstSeenAtUtc = previous && previous->firstSeenAtUtc.isValid()
+        ? previous->firstSeenAtUtc : now;
+    if (!session.startedProcessId || session.phase != QStringLiteral("started"))
+        return;
+    // The reported process must already exist when we receive its PID.
+    // Never move that bound forward on a duplicate event or a reconnect.
+    if (previous && previous->startedProcessId == session.startedProcessId
+        && previous->processReport) {
+        session.processReport = previous->processReport;
+        return;
+    }
+    session.processReport = std::make_shared<integration::ProcessReport>();
+    session.processReport->latestStartUtc = now;
+    if (session.occurredAtUtc.isValid()) {
+        // A delayed event can be earlier than receipt. Allow the same small
+        // timing margin as the launch request, but never extend past receipt.
+        session.processReport->latestStartUtc =
+            qMin(now, session.occurredAtUtc.addSecs(kLaunchClockSlackSecs));
+    }
+}
+
+bool hasUsableProcessReport(const integration::ExternalGameSession &session)
+{
+    return session.processReport && !session.processReport->reused.load(std::memory_order_relaxed);
+}
 
 // A folder at least two levels below its drive ("D:/Steam/Game", not
 // "D:/Games"): a coarse library root would vouch for every program under it.
@@ -96,7 +144,7 @@ LaunchWindow launchWindowFor(const integration::ExternalGameSession &session,
     if (session.launchRequestedAtUtc.isValid()) {
         // The "starting" event precedes the process.
         window.reference = session.launchRequestedAtUtc;
-        window.earliest = window.reference.addSecs(-5);
+        window.earliest = window.reference.addSecs(-kLaunchClockSlackSecs);
         window.basis = QStringLiteral("the launch");
     } else if (session.occurredAtUtc.isValid()) {
         // Without it, Playnite reports "started" shortly after the process appears.
@@ -107,7 +155,7 @@ LaunchWindow launchWindowFor(const integration::ExternalGameSession &session,
         // A snapshot without times: the launcher Playnite still tracks in the
         // game's folder dates the launch.
         window.reference = reported->startedUtc.toUTC();
-        window.earliest = window.reference.addSecs(-5);
+        window.earliest = window.reference.addSecs(-kLaunchClockSlackSecs);
         window.basis = QStringLiteral("the reported process");
     } else if (session.firstSeenAtUtc.isValid()) {
         // A snapshot without times, for a launch made before the plugin
@@ -370,8 +418,7 @@ bool ExternalGameContext::upsert(const QString &sourceId, const QJsonObject &obj
         }
     }
     const auto previous = m_sessions.constFind(sessionKey);
-    session.firstSeenAtUtc = previous != m_sessions.cend() && previous->firstSeenAtUtc.isValid()
-        ? previous->firstSeenAtUtc : nowUtc();
+    recordSessionTimes(session, previous == m_sessions.cend() ? nullptr : &previous.value(), nowUtc());
     if (previous != m_sessions.cend() && previous->launchRequestedAtUtc.isValid())
         session.launchRequestedAtUtc = previous->launchRequestedAtUtc;
     else if (phase == QStringLiteral("starting"))
@@ -419,11 +466,9 @@ bool ExternalGameContext::replaceSource(const QString &sourceId, const QJsonArra
         const QDateTime now = nowUtc();
         for (ExternalGameSession &session : parsed) {
             const auto known = m_sessions.constFind(key(sourceId, session.sessionId));
-            if (known == m_sessions.cend()) {
-                session.firstSeenAtUtc = now;
+            recordSessionTimes(session, known == m_sessions.cend() ? nullptr : &known.value(), now);
+            if (known == m_sessions.cend())
                 continue;
-            }
-            session.firstSeenAtUtc = known->firstSeenAtUtc.isValid() ? known->firstSeenAtUtc : now;
             if (!session.occurredAtUtc.isValid())
                 session.occurredAtUtc = known->occurredAtUtc;
             session.launchRequestedAtUtc = known->launchRequestedAtUtc;
@@ -529,10 +574,32 @@ QList<ExternalGameSession> ExternalGameContext::launchedSessions() const
 {
     QList<ExternalGameSession> launched;
     for (const ExternalGameSession &session : sessions()) {
-        if (session.startedProcessId != 0 && session.phase == QStringLiteral("started"))
+        if (hasUsableProcessReport(session))
             launched.push_back(session);
     }
     return launched;
+}
+
+bool matchesLaunchedProcess(const ExternalGameSession &session, quint32 pid,
+                            const std::function<bool(quint32, quint32)> &isDescendant,
+                            const QDateTime &processStartedUtc, const ProcessLookup &lookupReported)
+{
+    if (!pid || !hasUsableProcessReport(session))
+        return false;
+    const bool exact = pid == session.startedProcessId;
+    if (exact && processStartedUtc.isValid())
+        return session.processReport->acceptsBirth(processStartedUtc);
+    if (!exact && (!isDescendant || !isDescendant(pid, session.startedProcessId)))
+        return false;
+    if (!lookupReported)
+        return true; // Legacy callers have only the PID relationship.
+
+    const ReportedProcess reported = lookupReported(session.startedProcessId);
+    // A real launcher can exit while the game keeps its parent PID.
+    if (!reported.running)
+        return !exact;
+    return reported.startedUtc.isValid() && session.processReport->acceptsBirth(reported.startedUtc)
+        && (exact || !processStartedUtc.isValid() || reported.startedUtc <= processStartedUtc);
 }
 
 ExternalGameMatch ExternalGameContext::matchForeground(
@@ -543,13 +610,16 @@ ExternalGameMatch ExternalGameContext::matchForeground(
 {
     const QList<ExternalGameSession> snapshot = sessions();
     for (const ExternalGameSession &session : snapshot) {
-        if (session.startedProcessId != 0 && session.startedProcessId == foregroundPid)
+        if (session.startedProcessId == foregroundPid
+            && matchesLaunchedProcess(session, foregroundPid, isDescendant, processStartedUtc,
+                                      lookupReported))
             return { MatchConfidence::ExactProcess, session };
     }
     if (foregroundPid != 0 && isDescendant) {
         for (const ExternalGameSession &session : snapshot) {
-            if (session.startedProcessId != 0
-                && isDescendant(foregroundPid, session.startedProcessId)) {
+            if (session.startedProcessId != foregroundPid
+                && matchesLaunchedProcess(session, foregroundPid, isDescendant, processStartedUtc,
+                                          lookupReported)) {
                 return { MatchConfidence::DescendantProcess, session };
             }
         }
@@ -599,7 +669,7 @@ ExternalGameMatch ExternalGameContext::matchForeground(
             candidate = &session;
         }
         if (candidate && !ambiguous && candidate->phase == QStringLiteral("started")
-            && candidate->launchExecutable.isEmpty()) {
+            && candidate->launchExecutable.isEmpty() && candidate->startedProcessId != foregroundPid) {
             // Playnite's folder watcher can report another process: a launch
             // stub that restarted the game through Steam and exited (#43,
             // Beta 8 log), or a launcher still open in the same folder. It is
@@ -610,7 +680,8 @@ ExternalGameMatch ExternalGameContext::matchForeground(
             if (!reportedAllows && lookupReported) {
                 reported = lookupReported(candidate->startedProcessId);
                 reportedAllows = !reported.running
-                    || pathInside(reported.executablePath, candidate->installDirectory);
+                    || (candidate->processReport->acceptsBirth(reported.startedUtc)
+                        && pathInside(reported.executablePath, candidate->installDirectory));
             }
             const LaunchWindow window = launchWindowFor(
                 *candidate, candidate->startedProcessId ? &reported : nullptr);

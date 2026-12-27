@@ -37,58 +37,17 @@ Window {
     // GameHQ, Windows can then return activation to the desktop window when
     // this top-level child disappears.
     transientParent: root.parentWindow
-    property int index: -1
+    property alias index: viewerCursor.index
     // Tracks which input source last navigated the gallery so the side
     // hint pills can render the matching label (L1/R1 for gamepad,
     // ←/→ for keyboard/mouse). Set from padStep() and Keys handlers.
     property bool usingGamepad: false
-    property int _modelRevision: 0
-    property int _beforeReset: -1
-    readonly property var current: {
-        root._modelRevision
-        return root.index >= 0 && root.galleryModel && root.index < root.galleryModel.rowCount()
-            ? root.galleryModel.get(root.index) : ({})
-    }
-
-    // The gallery follows the disk live: keep showing the same capture when
-    // rows around it come and go, move on when it is the one that vanished,
-    // and close once nothing is left.
-    Connections {
-        target: root.galleryModel
-        enabled: root.visible && root.index >= 0
-        function onRowsInserted(parent, first, last) {
-            if (first <= root.index)
-                root.index += last - first + 1
-            root._modelRevision += 1
-        }
-        function onRowsRemoved(parent, first, last) {
-            if (last < root.index)
-                root.index -= last - first + 1
-            root._clampIndex()
-        }
-        function onModelAboutToBeReset() {
-            root._beforeReset = root.current.captureId || -1
-        }
-        function onModelReset() {
-            if (root.index >= 0) {
-                const row = root.galleryModel.rowForCapture(root._beforeReset)
-                if (row >= 0)
-                    root.index = row
-            }
-            root._modelRevision += 1
-            root._clampIndex()
-        }
-        function onDataChanged() { root._modelRevision += 1 }
-    }
-    function _clampIndex() {
-        const count = root.galleryModel ? root.galleryModel.rowCount() : 0
-        if (count <= 0) {
-            root.close()
-            return
-        }
-        if (root.index >= count)
-            root.index = count - 1
-        root._modelRevision += 1
+    readonly property var current: viewerCursor.current
+    ViewerCursor {
+        id: viewerCursor
+        galleryModel: root.galleryModel
+        active: root.visible
+        onEmptied: root.close()
     }
 
     // The stage's double buffer lives in MediaStage.qml; `_targetUrl` is this

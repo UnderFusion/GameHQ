@@ -238,6 +238,104 @@ private slots:
         QVERIFY(!delta.deferred);
     }
 
+    static void setModified(const QString& path, const QDateTime& when)
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.setFileTime(when, QFileDevice::FileModificationTime));
+    }
+
+    // A capture written on a machine whose clock is an hour ahead of ours used
+    // to be deferred until that clock caught up. The wait now runs on our own
+    // elapsed time over an unchanged size and mtime, and duplicate watcher
+    // notifications do not restart it.
+    void futureDatedStableFileAppearsAfterTheSettleWindow()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString path = lib.writeShot(QStringLiteral("future.png"));
+        QVERIFY(!path.isEmpty());
+        setModified(path, QDateTime::currentDateTimeUtc().addSecs(3600));
+        constexpr qint64 kSettleMs = 250;
+
+        CaptureScanner::Delta delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(delta.deferred);
+
+        // The same notification twice: neither resets the elapsed wait.
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(delta.deferred);
+
+        QTest::qWait(kSettleMs + 100);
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 1);
+        QVERIFY(!delta.deferred);
+
+        // No retry loop is left behind: the next pass is quiet.
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(!delta.deferred);
+    }
+
+    // A future-dated capture that is still being appended to keeps waiting:
+    // the changed size and mtime restart the window, so it is never indexed
+    // just because our clock moved on.
+    void futureDatedFileStillBeingWrittenKeepsWaiting()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString path = lib.writeShot(QStringLiteral("growing.png"));
+        QVERIFY(!path.isEmpty());
+        setModified(path, QDateTime::currentDateTimeUtc().addSecs(3600));
+        constexpr qint64 kSettleMs = 250;
+
+        CaptureScanner::Delta delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(delta.deferred);
+
+        QTest::qWait(kSettleMs + 100);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::Append));
+            QCOMPARE(file.write("tail", 4), qint64(4));
+            QVERIFY(file.setFileTime(QDateTime::currentDateTimeUtc().addSecs(3600),
+                                     QFileDevice::FileModificationTime));
+        }
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(delta.deferred);
+
+        QTest::qWait(kSettleMs + 100);
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 1);
+        QVERIFY(!delta.deferred);
+    }
+
+    // The writing machine's clock is set back: the timestamp is now older than
+    // the window, the capture is indexed at once, and nothing stale keeps it
+    // deferred on the passes after that.
+    void clockRollbackIndexesTheFileAtOnce()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        const QString path = lib.writeShot(QStringLiteral("rollback.png"));
+        QVERIFY(!path.isEmpty());
+        setModified(path, QDateTime::currentDateTimeUtc().addSecs(3600));
+        constexpr qint64 kSettleMs = 250;
+
+        QVERIFY(lib.scanner->reconcile({ lib.root }, kSettleMs).deferred);
+
+        setModified(path, QDateTime::currentDateTimeUtc().addSecs(-60));
+        CaptureScanner::Delta delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 1);
+        QVERIFY(!delta.deferred);
+
+        delta = lib.scanner->reconcile({ lib.root }, kSettleMs);
+        QCOMPARE(delta.added, 0);
+        QVERIFY(!delta.deferred);
+    }
+
     void gallerySyncChangesRowsWithoutReset()
     {
         Library lib;

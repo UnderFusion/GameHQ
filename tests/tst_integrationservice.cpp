@@ -28,6 +28,8 @@ private slots:
     void storeUrlLaunchAcceptsThePluginsOwnMessages();
     void steamLaunchCasesStayStrictAndAreExplained();
     void snapshotOnlySteamRestartMatchesTheGame();
+    void reusedLauncherPidCannotAuthorizeCapture();
+    void processIdentityRequiresAStartedSession();
     void helperFromTheGamesFolderIsNeverAuthorized();
     void withdrawnAuthorizationIsNotRetainedByTheFolder();
     void lifecycleLogLinesAreSafeAndBounded();
@@ -290,6 +292,7 @@ struct ProcessWorld
 {
     QHash<quint32, integration::ReportedProcess> facts;
     QHash<quint32, quint32> parents;
+    mutable int listings = 0;
 
     void run(quint32 pid, const QString &path, const QDateTime &started, quint32 parent)
     {
@@ -309,14 +312,34 @@ struct ProcessWorld
     {
         return [this](quint32 pid) { return facts.value(pid); };
     }
+    // Like GameDetector's process snapshot, this knows only parent numbers.
+    auto descendants() const
+    {
+        return [this](quint32 child, quint32 ancestor) {
+            for (quint32 pid = parents.value(child), depth = 0; pid && depth < 16;
+                 pid = parents.value(pid), ++depth) {
+                if (pid == ancestor)
+                    return true;
+            }
+            return false;
+        };
+    }
     integration::ProcessListLookup list() const
     {
         return [this] {
+            ++listings;
             QList<integration::RunningProcess> processes;
             for (auto it = facts.cbegin(); it != facts.cend(); ++it)
                 processes.append({ it.key(), parents.value(it.key()), it->executablePath });
             return processes;
         };
+    }
+    integration::ExternalGameMatch match(const integration::ExternalGameContext &context,
+                                         quint32 pid) const
+    {
+        const auto process = facts.value(pid);
+        return context.matchForeground(pid, process.executablePath, false, descendants(),
+                                       process.startedUtc, lookup(), list());
     }
 };
 
@@ -1028,6 +1051,112 @@ void IntegrationServiceTest::snapshotOnlySteamRestartMatchesTheGame()
     QCOMPARE(context.sessions().constFirst().firstSeenAtUtc, kConnected);
 }
 
+void IntegrationServiceTest::reusedLauncherPidCannotAuthorizeCapture()
+{
+    integration::ExternalGameContext context;
+    QDateTime now = kConnected;
+    context.setClockForTesting([&] { return now; });
+    const QJsonArray snapshot{tf2cSnapshot(kStubPid)};
+    QString error;
+    QVERIFY(context.replaceSource(kTf2cSource, snapshot, error));
+
+    ProcessWorld world;
+    world.run(kSteamPid, kSteam, kGameStarted.addSecs(-3600), 4);
+    world.run(kStubPid, QStringLiteral("C:/Launcher/start.exe"), kGameStarted.addSecs(-2), kSteamPid);
+    // The launcher can start the game after Playnite has reported its PID.
+    now = kConnected.addMSecs(500);
+    world.run(kGamePid, kTf2cGame, now, kStubPid);
+    const auto match = [&](quint32 pid) { return world.match(context, pid); };
+    const auto shellCandidate = [&](quint32 pid) {
+        const auto launched = context.launchedSessions();
+        return !launched.isEmpty()
+            && integration::matchesLaunchedProcess(launched.constFirst(), pid, world.descendants(),
+                                                   world.facts.value(pid).startedUtc, world.lookup());
+    };
+    QCOMPARE(match(kStubPid).confidence, integration::MatchConfidence::ExactProcess);
+    QCOMPARE(match(kGamePid).confidence, integration::MatchConfidence::DescendantProcess);
+    QVERIFY(shellCandidate(kStubPid));
+    QVERIFY(shellCandidate(kGamePid));
+
+    // Playnite already reported this PID before its new owner even existed.
+    world.exit(kStubPid);
+    world.run(kStubPid, QStringLiteral("C:/Windows/System32/notepad.exe"), kConnected.addSecs(1), 4);
+    world.run(kHelperPid, QStringLiteral("C:/Tools/child.exe"), kConnected.addSecs(2), kStubPid);
+    now = kConnected.addSecs(3);
+    // The first window check may come after a reconnect with no event times.
+    QVERIFY(context.replaceSource(kTf2cSource, snapshot, error));
+    QVERIFY(!shellCandidate(kHelperPid));
+    QVERIFY(!match(kStubPid).authorizesWindowedCapture());
+    QVERIFY(!match(kHelperPid).authorizesWindowedCapture());
+    QVERIFY(!shellCandidate(kStubPid));
+
+    // The child keeps the numeric parent link after the replacement exits.
+    world.exit(kStubPid);
+    now = kConnected.addSecs(3600);
+    QVERIFY(context.replaceSource(kTf2cSource, snapshot, error));
+    QVERIFY(!match(kHelperPid).authorizesWindowedCapture());
+    QVERIFY(!shellCandidate(kHelperPid));
+
+    // A replacement in the game folder cannot date a fresh folder match
+    // for itself or a second executable from the folder.
+    world.exit(kGamePid);
+    world.run(kStubPid, kTf2cLauncher, kConnected.addSecs(4), kSteamPid);
+    QVERIFY(!match(kStubPid).authorizesWindowedCapture());
+    world.run(kGamePid, kTf2cGame, kConnected.addSecs(5), kSteamPid);
+    QVERIFY(!match(kGamePid).authorizesWindowedCapture());
+    QCOMPARE(world.listings, 0);
+}
+
+void IntegrationServiceTest::processIdentityRequiresAStartedSession()
+{
+    integration::ExternalGameContext context;
+    QDateTime now = kGameStarted.addSecs(-60);
+    context.setClockForTesting([&] { return now; });
+    auto session = tf2cSnapshot(kStubPid);
+    session[QStringLiteral("occurredAtUtc")] = now.toString(Qt::ISODateWithMs);
+    QString error;
+    QVERIFY(context.upsert(kTf2cSource, session, QStringLiteral("starting"), error));
+    ProcessWorld world;
+    world.run(kStubPid, kTf2cLauncher, kGameStarted.addSecs(-2), kSteamPid);
+    world.run(kGamePid, kTf2cGame, kGameStarted, kStubPid);
+    const auto match = [&](quint32 pid) { return world.match(context, pid); };
+    QVERIFY(!match(kStubPid).authorizesWindowedCapture());
+    QVERIFY(!match(kGamePid).authorizesWindowedCapture());
+
+    // The launcher appeared after "starting", but before the PID was confirmed.
+    now = kConnected;
+    session[QStringLiteral("occurredAtUtc")] = kGameStarted.addSecs(1).toString(Qt::ISODateWithMs);
+    QVERIFY(context.upsert(kTf2cSource, session, QStringLiteral("started"), error));
+    QCOMPARE(match(kStubPid).confidence, integration::MatchConfidence::ExactProcess);
+    QCOMPARE(match(kGamePid).confidence, integration::MatchConfidence::DescendantProcess);
+    // A single PID lookup can supply a missing window start time.
+    QCOMPARE(context.matchForeground(kStubPid, {}, false, {}, {}, world.lookup()).confidence,
+             integration::MatchConfidence::ExactProcess);
+    // Windows' numeric parent link alone cannot explain a child older than its parent.
+    world.facts[kGamePid].startedUtc = kGameStarted.addSecs(-3);
+    QVERIFY(!match(kGamePid).authorizesWindowedCapture());
+    world.facts[kGamePid].startedUtc = kGameStarted;
+    world.facts[kStubPid].startedUtc = {};
+    QVERIFY(!match(kStubPid).authorizesWindowedCapture());
+    QVERIFY(!match(kGamePid).authorizesWindowedCapture());
+    world.exit(kStubPid);
+    QCOMPARE(match(kGamePid).confidence, integration::MatchConfidence::DescendantProcess);
+
+    // The delayed started event predates the new owner, even though receipt does not.
+    world.run(kStubPid, kTf2cLauncher, kGameStarted.addSecs(10), kSteamPid);
+    QVERIFY(!match(kStubPid).authorizesWindowedCapture());
+
+    context.scheduleSourceExpiry(kTf2cSource, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(context.sessionCount(), 0, 1000);
+    QVERIFY(!match(kGamePid).authorizesWindowedCapture());
+    QVERIFY(context.launchedSessions().isEmpty());
+    // A new launch can legitimately report the same PID.
+    session[QStringLiteral("sessionId")] = QStringLiteral("new-launch");
+    session[QStringLiteral("occurredAtUtc")] = now.toString(Qt::ISODateWithMs);
+    QVERIFY(context.upsert(kTf2cSource, session, QStringLiteral("started"), error));
+    QCOMPARE(match(kStubPid).confidence, integration::MatchConfidence::ExactProcess);
+}
+
 // Reviewer, Beta 9: a helper from the game's folder passes the folder and the
 // timing checks. Whether it becomes capturable in Only in games is exactly
 // whether its match authorizes windowed capture; it must not, whether it
@@ -1041,15 +1170,7 @@ void IntegrationServiceTest::helperFromTheGamesFolderIsNeverAuthorized()
     QString error;
     QVERIFY2(context.replaceSource(kTf2cSource, QJsonArray{tf2cSnapshot(kStubPid)}, error),
              qPrintable(error));
-    // Ancestry as GameDetector's isDescendantProcess reads it: by parent pid.
-    const auto descends = [&](quint32 child, quint32 ancestor) {
-        for (quint32 pid = world.parents.value(child), depth = 0; pid && depth < 16;
-             pid = world.parents.value(pid), ++depth) {
-            if (pid == ancestor)
-                return true;
-        }
-        return false;
-    };
+    const auto descends = world.descendants();
     const auto authorizes = [&](quint32 pid, const QString &path) {
         const integration::ReportedProcess facts = world.facts.value(pid);
         return context.matchForeground(pid, path, false, descends, facts.startedUtc, world.lookup(),

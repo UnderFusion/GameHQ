@@ -147,8 +147,11 @@ Service::Service(QObject* parent)
     connect(m_watchdog, &QTimer::timeout, this, [this] {
         if (!m_hasActive)
             return;
+        const auto id = m_active.job.id;
         if (m_active.provider)
-            m_active.provider->cancel(m_active.job.id);
+            m_active.provider->expire(id);
+        if (!m_hasActive || m_active.job.id != id)
+            return;
         Result r;
         r.jobId = m_active.job.id;
         r.providerId = m_active.job.providerId;
@@ -431,11 +434,21 @@ void Service::cancel()
 {
     if (!m_hasActive)
         return;
-    const bool nothingLeft = m_active.job.state == JobState::Pending
-                             || m_active.job.state == JobState::Preparing;
+    // A provider that handed work off may already have delivered, whatever
+    // job state it reports (a peer can report Preparing again): only a
+    // provider that says nothing left GameHQ can be settled locally.
+    const bool providerMayHaveIt = m_active.provider
+                                   && !m_active.provider->canCancelLocally(m_active.job.id);
+    const bool nothingLeft = !providerMayHaveIt
+                             && (m_active.job.state == JobState::Pending
+                                 || m_active.job.state == JobState::Preparing);
+    const auto id = m_active.job.id;
+    // Set the guard before cancel, which can finish the job synchronously.
+    if (providerMayHaveIt)
+        rememberDelivery(m_active.dedupeKey, Outcome::Unconfirmed);
     if (m_active.provider)
-        m_active.provider->cancel(m_active.job.id);
-    if (!nothingLeft)
+        m_active.provider->cancel(id);
+    if (!nothingLeft || !m_hasActive || m_active.job.id != id)
         return;   // data may be in flight; wait for the provider's own verdict
     Result r;
     r.jobId = m_active.job.id;

@@ -106,11 +106,13 @@ bool SegmentTimeline::audioArrived(qint64 audioTime100ns, long long* silenceUnti
         m_audioClockPts = wall;
     } else if (wall - m_audioClockPts > kAudioGapFill100ns) {
         *silenceUntil = wall;
-    } else if (m_audioClockPts - wall > 5000000LL) {
-        qInfo() << "SegmentRecorder: audio clock re-anchored, drift was"
-                << (wall - m_audioClockPts) / 10000 << "ms";
-        m_audioClockPts = wall;
     }
+    // A wall time BEHIND the sample clock (the device clock jumped back when
+    // the endpoint was rebuilt, or a silent tail filled the track past real
+    // time) is never corrected by pulling the clock down: this packet would
+    // then be stamped before the ones already written into the open segment,
+    // and both the muxer and the player need increasing times. The sample
+    // clock carries on instead and the wall catches up.
     return true;
 }
 

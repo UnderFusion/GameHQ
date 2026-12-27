@@ -2,7 +2,10 @@
 #include "storage/CaptureDatabase.h"
 #include "storage/ImportedCaptureCleanup.h"
 
+#include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
+#include <QMutex>
 #include <QObject>
 #include <QSet>
 #include <QThreadPool>
@@ -73,6 +76,9 @@ public:
     // root that still have no thumbnail are tried again if they changed.
     // Files modified less than settleMs ago are left for a later pass so a
     // capture GameHQ is still committing is never indexed with less metadata.
+    // That file is indexed once its size and mtime have stayed unchanged for
+    // settleMs of our own elapsed time, so a writer whose clock runs ahead of
+    // ours (or that moved back) cannot defer it forever.
     Delta reconcile(const QStringList& paths, qint64 settleMs);
     // reconcile() without blocking the caller, on the same single worker as
     // scanAllAsync(). While a pass runs, requests coalesce: paths are merged
@@ -118,11 +124,20 @@ private:
         bool deferred = false;                    // a file was too fresh to index
         bool cancelled = false;                   // shutdown stopped the walk
     };
+    // A file that was still fresh when last walked: as long as it keeps the
+    // same size and mtime, settleMs of our own elapsed time over that window
+    // says the writer stopped touching it and the capture may be indexed.
+    struct FreshFile
+    {
+        qint64 size = -1;
+        QDateTime modified;
+        QElapsedTimer since;
+    };
     // The filesystem half of a scan: walks the targets against an index
     // snapshot and decodes thumbnails. Touches no database, so it is safe on
-    // a worker thread.
+    // a worker thread; the settle observations it keeps are behind a lock.
     // scope as in refreshMissing(); cancel, when set, stops the walk early.
-    static WalkResult walk(const QVector<Target>& targets,
+    WalkResult walk(const QVector<Target>& targets,
                            const QHash<QString, CaptureIndexEntry>& index,
                            qint64 settleMs, const QString& thumbnailsDir, ThumbnailGate& gate,
                            const QStringList& scope = {}, const std::atomic_bool* cancel = nullptr);
@@ -166,6 +181,8 @@ private:
     bool m_asyncQueued = false;               // a full scan follows the current pass
     QStringList m_reconcileQueued;            // paths for a follow-up reconcile
     qint64 m_reconcileQueuedSettleMs = 0;
+    QMutex m_freshMutex;                      // guards m_fresh
+    QHash<QString, FreshFile> m_fresh;        // fresh files seen by a walk
     // Set by the destructor; the worker stops at the next file instead of
     // holding shutdown for a whole library walk.
     std::shared_ptr<std::atomic_bool> m_cancel = std::make_shared<std::atomic_bool>(false);

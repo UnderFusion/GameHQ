@@ -20,9 +20,9 @@ class PopupConfig : public QObject
     Q_OBJECT
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool portableMode READ portableMode CONSTANT)
-    Q_PROPERTY(QVariantList releaseNotesSections READ sections CONSTANT)
-    Q_PROPERTY(QVariantList releaseNotesReleases READ sections CONSTANT)
-    Q_PROPERTY(QString releaseNotesTitle READ title CONSTANT)
+    Q_PROPERTY(QVariantList releaseNotesSections READ sections NOTIFY releaseNotesChanged)
+    Q_PROPERTY(QVariantList releaseNotesReleases READ releases NOTIFY releaseNotesChanged)
+    Q_PROPERTY(QString releaseNotesTitle READ title NOTIFY releaseNotesChanged)
     Q_PROPERTY(int layoutDirection READ layoutDirection CONSTANT)
 public:
     explicit PopupConfig(const QString &path) : m_config(path) {
@@ -31,8 +31,14 @@ public:
     }
     QString version() const { return QStringLiteral("0.8.1"); }
     bool portableMode() const { return true; }
-    QVariantList sections() const { return {}; }
+    QVariantList sections() const { return m_sections; }
+    QVariantList releases() const { return m_releases; }
     QString title() const { return QStringLiteral("GameHQ hotfix"); }
+    void setReleaseNotes(const QVariantList &releases, const QVariantList &sections) {
+        m_releases = releases;
+        m_sections = sections;
+        emit releaseNotesChanged();
+    }
     int layoutDirection() const { return Qt::LeftToRight; }
     Q_INVOKABLE QVariant config(const QString &key, const QVariant &fallback = {}) const {
         return m_config.value(key, fallback);
@@ -54,8 +60,11 @@ public:
 signals:
     void configChanged(const QString &key, const QVariant &value);
     void configGroupReset(const QString &prefix);
+    void releaseNotesChanged();
 private:
     ConfigManager m_config;
+    QVariantList m_releases;
+    QVariantList m_sections;
 };
 
 class PopupUpdates : public QQmlPropertyMap
@@ -133,6 +142,49 @@ Window {
         for (auto *item : m_dialog->findChildren<QQuickItem *>(QStringLiteral("popupBetaToggle")))
             if (item->isVisible()) return item;
         return nullptr;
+    }
+    QList<QQuickItem*> visibleItems() const {
+        // Repeater delegates live under the visual parent. Their QObject
+        // ownership does not have to mirror the scene graph.
+        QList<QQuickItem*> items{qobject_cast<QQuickItem*>(m_dialog)};
+        for (qsizetype i = 0; i < items.size(); ++i)
+            for (auto* child : items.at(i)->childItems())
+                if (child->isVisible())
+                    items.append(child);
+        return items;
+    }
+    QString visibleText(const QString &objectName) const {
+        for (auto *item : visibleItems())
+            if (item->objectName() == objectName)
+                return item->property("text").toString();
+        return QString();
+    }
+    int selectedVersionRows() const {
+        int count = 0;
+        for (auto *item : visibleItems()) {
+            if (item->property("releaseVersionControl").toBool()
+                    && item->property("selected").toBool())
+                ++count;
+        }
+        return count;
+    }
+    QString selectedVersionLabel() const {
+        for (auto *item : visibleItems()) {
+            if (item->property("releaseVersionControl").toBool()
+                    && item->property("selected").toBool())
+                return item->property("label").toString();
+        }
+        return QString();
+    }
+    bool shownReleaseMatches(const QString &version, const QString &title,
+                             const QString &note) const {
+        return visibleText(QStringLiteral("releaseVersionTitle"))
+                    == QStringLiteral("Version %1").arg(version)
+            && visibleText(QStringLiteral("releaseNotesTitle")) == title
+            && (visibleText(QStringLiteral("releaseNoteItemText")) == note
+                || visibleText(QStringLiteral("remoteNoteBlockText")) == note)
+            && selectedVersionRows() == 1
+            && selectedVersionLabel() == version;
     }
     void checkSynchronized(bool value, const char *action = "Beta preference differs from the expected value") {
         QVERIFY2(m_app->config(m_key, false).toBool() == value, action);
@@ -283,6 +335,92 @@ private slots:
         QTest::mouseClick(m_window.get(), Qt::LeftButton, Qt::NoModifier, center);
         QCOMPARE(m_updates->installRequests, 1);
         QCOMPARE(m_updates->value(QStringLiteral("stateName")).toString(), QStringLiteral("Downloading"));
+    }
+    void releaseNotesSelectionFollowsCurrentOfferWhileDialogStaysOpen() {
+        QVariantMap currentSection{
+            {QStringLiteral("title"), QStringLiteral("Current changes")},
+            {QStringLiteral("items"), QVariantList{QStringLiteral("Current release note")}}};
+        QVariantMap previousSection{
+            {QStringLiteral("title"), QStringLiteral("Older changes")},
+            {QStringLiteral("items"), QVariantList{QStringLiteral("Older release note")}}};
+        QVariantMap currentRelease{
+            {QStringLiteral("version"), QStringLiteral("0.8.1")},
+            {QStringLiteral("date"), QStringLiteral("2025-01-15")},
+            {QStringLiteral("sections"), QVariantList{currentSection}}};
+        QVariantMap previousRelease{
+            {QStringLiteral("version"), QStringLiteral("0.8.0")},
+            {QStringLiteral("date"), QStringLiteral("2024-12-15")},
+            {QStringLiteral("sections"), QVariantList{previousSection}}};
+        m_app->setReleaseNotes(QVariantList{currentRelease, previousRelease},
+                               QVariantList{currentSection});
+        QVariantMap remoteBlock{
+            {QStringLiteral("kind"), QStringLiteral("bullet")},
+            {QStringLiteral("text"), QStringLiteral("Beta offer note")},
+            {QStringLiteral("lead"), QString()},
+            {QStringLiteral("body"), QString()}};
+        m_updates->insert(QStringLiteral("noteBlocks"), QVariantList{remoteBlock});
+        m_updates->insert(QStringLiteral("latestVersion"), QStringLiteral("0.8.2-beta1"));
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("UpdateAvailable"));
+        QVERIFY(QMetaObject::invokeMethod(m_dialog, "open", Q_ARG(QVariant, false)));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.2-beta1"),
+                                        QStringLiteral("New version available"),
+                                        QStringLiteral("Beta offer note")));
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), true);
+
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("Checking"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.1"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Current release note")));
+        QVERIFY(m_dialog->property("visible").toBool());
+        QVERIFY(m_dialog->property("showFullNotes").toBool());
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), false);
+        QCOMPARE(m_dialog->property("bundledReleaseIndex").toInt(), 0);
+
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("UpdateAvailable"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.2-beta1"),
+                                        QStringLiteral("New version available"),
+                                        QStringLiteral("Beta offer note")));
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), true);
+
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("Failed"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.2-beta1"),
+                                        QStringLiteral("New version available"),
+                                        QStringLiteral("Beta offer note")));
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), true);
+
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("UpToDate"));
+        m_updates->insert(QStringLiteral("latestVersion"), QString());
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.1"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Current release note")));
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), false);
+        QCOMPARE(selectedVersionRows(), 1);
+
+        m_app->setConfig(m_key, true);
+        m_updates->insert(QStringLiteral("latestVersion"), QStringLiteral("0.9.0"));
+        m_updates->insert(QStringLiteral("stateName"), QStringLiteral("UpdateAvailable"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.1"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Current release note")));
+        QCOMPARE(m_dialog->property("updateReleaseSelected").toBool(), false);
+        QCOMPARE(selectedVersionRows(), 1);
+
+        m_updates->insert(QStringLiteral("latestVersion"), QStringLiteral("0.9.1"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.1"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Current release note")));
+        QCOMPARE(selectedVersionRows(), 1);
+
+        QVERIFY(QMetaObject::invokeMethod(m_dialog, "selectBundledRelease", Q_ARG(QVariant, 1)));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.0"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Older release note")));
+        QCOMPARE(m_dialog->property("bundledReleaseIndex").toInt(), 1);
+        m_updates->insert(QStringLiteral("latestVersion"), QStringLiteral("0.9.2"));
+        QTRY_VERIFY(shownReleaseMatches(QStringLiteral("0.8.0"),
+                                        QStringLiteral("GameHQ hotfix"),
+                                        QStringLiteral("Older release note")));
+        QVERIFY(m_dialog->property("visible").toBool());
     }
 };
 QTEST_MAIN(AboutBetaToggleTest)

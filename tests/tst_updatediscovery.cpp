@@ -1,6 +1,7 @@
 #include "updates/UpdateService.h"
 #include "updates/ReleaseCatalog.h"
 #include "updates/UpdateFileWork.h"
+#include "core/UpdateLayout.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -120,11 +121,18 @@ class TestUpdateDiscovery : public QObject
     std::unique_ptr<QTemporaryDir> m_dir;
     std::unique_ptr<FixtureServer> m_server;
 
+    // The same package-relative downloads location the application uses.
+    QString downloadsDir() const
+    {
+        return QString::fromStdWString(update_layout::downloadsDir(
+            std::filesystem::path(m_dir->filePath(QStringLiteral("app")).toStdWString())).wstring());
+    }
+
     std::unique_ptr<UpdateService> service(const QString &installed)
     {
         auto s = std::make_unique<UpdateService>(
             QStringLiteral("fixture-owner"), QStringLiteral("fixture-repo"), installed,
-            m_dir->filePath(QStringLiteral("app/.update/staging")),
+            downloadsDir(),
             m_dir->filePath(QStringLiteral("data/update-trust.json")));
         s->setReleaseApiBase(m_server->base());
         return s;
@@ -696,7 +704,7 @@ private slots:
         auto s = offering(release(QStringLiteral("v0.8.1"), false, silentHttpsBase()));
         QVERIFY(s);
         s->downloadUpdate();
-        const QString partial = update.filePath(QStringLiteral("staging/gamehq-release.json.partial"));
+        const QString partial = QDir(downloadsDir()).filePath(QStringLiteral("gamehq-release.json.partial"));
         if (!accepted) {
             QTRY_COMPARE(s->stateName(), QStringLiteral("Failed"));
             QVERIFY(!QFileInfo::exists(partial));
@@ -706,6 +714,8 @@ private slots:
         }
         QTRY_VERIFY2(QFileInfo::exists(partial), qPrintable(s->errorText()));
         QCOMPARE(s->stateName(), QStringLiteral("Downloading"));
+        // Downloads never land in the helper's extraction staging folder.
+        QVERIFY(!QFileInfo::exists(update.filePath(QStringLiteral("staging"))));
         // Exactly what the helper refuses to install over.
         for (const QString &name : leftovers)
             QVERIFY2(!update.exists(name), qPrintable(name));
@@ -746,8 +756,8 @@ private slots:
         UpdateFileWork::pool().waitForDone();
         QTest::qWait(50);
         QCOMPARE(s->stateName(), QStringLiteral("UpdateAvailable"));   // the late answer is dropped
-        QVERIFY(!QFileInfo::exists(m_dir->filePath(
-            QStringLiteral("app/.update/staging/gamehq-release.json.partial"))));
+        QVERIFY(!QFileInfo::exists(QDir(downloadsDir()).filePath(
+            QStringLiteral("gamehq-release.json.partial"))));
 
         s->deliverVerifiedDownloadForTesting(fakeVerified(QStringLiteral("0.8.1")));
         QSignalSpy prepare(s.get(), &UpdateService::prepareForUpdateRequested);

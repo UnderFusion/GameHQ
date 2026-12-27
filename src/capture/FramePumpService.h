@@ -188,9 +188,6 @@ private:
     quint64 m_exportGeneration = 0;  // fences callbacks across export shutdown/replacement
     bool m_updatePreparing = false;
     quint64 m_updateGeneration = 0; // request may follow a GUI-side start rejection
-    bool m_screenshotPending = false;
-    quint64 m_screenshotRequestId = 0;
-    QElapsedTimer m_screenshotPendingClock;
     bool m_screenshotCursor = false;  // ConfigKeys::CaptureScreenshotCursor default
     bool m_replayCursor = true;       // ConfigKeys::ReplayCursor default
     bool m_cursorUnsupportedLogged = false;
@@ -220,9 +217,15 @@ public:
     QString profileKey() const { return m_profileKey; }
     QString profileName() const { return m_profileName; }
     Q_INVOKABLE qint64 estimatedReplayMiB(int rate, int seconds) const;
+    // Preset label values and the effective settings recording will use.
+    Q_INVOKABLE QVariantMap replayPreset(int profile) const;
+    Q_INVOKABLE QVariantMap replayQuality(int profile) const;
     Q_INVOKABLE QVariantMap resourceSnapshot() const;
     Q_INVOKABLE void copyReplayMetrics() const;
-    Q_INVOKABLE int recoverClips(bool publishFiles) const;
+    Q_INVOKABLE int recoverClips(bool publishFiles);
+    Q_INVOKABLE quint64 scanRecoverableClips();
+    void setRecoveredClipHandler(std::function<bool(const QString&, const QString&)> handler)
+    { m_recoveredClipHandler = std::move(handler); }
     bool exportBusy() const { return m_exportBusy; }
     bool preparingForUpdate() const { return m_preparingForUpdate; }
     ReplayBufferState::State bufferState() const { return m_buffer.state(); }
@@ -248,6 +251,7 @@ public slots:
     void cancelUpdatePreparation();
 
 signals:
+    void recoverableClipsScanned(int count, const QString& root, quint64 generation);
     // Receipt only: the request may still be rejected by a later gate.
     void requestAccepted(const CaptureRequest& request, CaptureRequest::Kind kind);
     void failed(const QString& reason);
@@ -322,6 +326,8 @@ private:
     quint64 m_activeScreenshotOperation = 0;
     ConfigManager* m_config = nullptr;
     CaptureLocations* m_locations = nullptr;
+    std::function<bool(const QString&, const QString&)> m_recoveredClipHandler;
+    quint64 m_recoveryGeneration = 0;
     QThread m_thread;
     FramePumpWorker* m_worker = nullptr;   // lives on m_thread; deleted after it stops
     ReplayBufferState m_buffer;

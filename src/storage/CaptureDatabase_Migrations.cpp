@@ -1,5 +1,6 @@
 // Schema migrations (V1-V9) and the startup repair pass of CaptureDatabase.
 #include "storage/CaptureDatabase.h"
+#include "storage/CaptureDatabase_RepairPlan.h"
 #include "storage/GameIconCache.h"
 #include "storage/GameMetadataBackfill.h"
 #include "storage/GameRowRepair.h"
@@ -16,6 +17,7 @@
 #include <QVariant>
 #include <QDebug>
 #include <algorithm>
+#include <functional>
 
 namespace
 {
@@ -65,11 +67,213 @@ bool applyMigrationStatements(QSqlDatabase& db, const QStringList& statements, i
 }
 } // namespace
 
+namespace
+{
+// The startup library repair pass. Everything that fixes rows in an existing
+// library - brand paths, duplicate collapse, moved roots, the one-time
+// game-row/metadata repairs and the icon refresh - lives here, separate from
+// the schema upgrades (applyV1..applyV9) that only build the tables.
+//
+// The whole pass runs inside one transaction so a mid-run crash cannot leave
+// the library half-repaired. Without a transaction there is no way to undo a
+// partial repair, so this is fatal rather than a warning: the caller keeps the
+// untouched database.
+bool runStartupRepairs(QSqlDatabase& db,
+                       const std::function<bool(const QString&)>& repairDone,
+                       const std::function<bool(const QString&)>& markRepairDone,
+                       const std::function<bool()>& refreshIcons)
+{
+    if (!db.transaction()) {
+        qWarning() << "DB: could not open repair transaction:" << db.lastError().text();
+        return false;
+    }
+    // Every failure below must leave the database exactly as it was found.
+    const auto abortRepair = [&db](const QString& reason) {
+        qWarning() << "DB: startup repair aborted -" << reason;
+        db.rollback();
+        return false;
+    };
+
+    // One-time brand-path compatibility for databases created by earlier brands.
+    // The filesystem migration renames the managed roots; keep absolute paths
+    // in existing gallery rows aligned with their new locations.
+    for (const QString& statement : CaptureRepairPlan::brandPathRewriteStatements()) {
+        QSqlQuery q(db);
+        if (!q.exec(statement))
+            return abortRepair(QStringLiteral("brand-path migration: ") + q.lastError().text());
+    }
+
+    // Path repair. Only rows whose stored value changes are written, so an
+    // unchanged library starts without a single write, and the repairer looks at
+    // the disk only for a path that points into another copy of the data folder.
+    const Paths::MovedPathRepairer paths;
+    const auto repairedPath = [&paths](const QString& stored) {
+        return Paths::toStoredPath(paths.repair(stored));
+    };
+
+    // Collapse rows that became the same physical capture after a portable
+    // folder rename. Keep the best thumbnail and preserve favorite state; the
+    // choice itself is planned by pure helpers, not decided while writing.
+    QHash<QString, QVector<CaptureRepairPlan::CaptureRow>> captureGroups;
+    QSqlQuery captureSelect(QStringLiteral(
+        "SELECT id, file_path, thumbnail_path, is_favorite FROM captures WHERE deleted_at IS NULL"), db);
+    if (captureSelect.lastError().isValid())
+        return abortRepair(QStringLiteral("could not list captures: ") + captureSelect.lastError().text());
+    while (captureSelect.next()) {
+        const QString path = captureSelect.value(1).toString();
+        const QString thumbnail = captureSelect.value(2).toString();
+        CaptureRepairPlan::CaptureRow row;
+        row.id = captureSelect.value(0).toInt();
+        row.path = path;
+        row.canonicalPath = repairedPath(path);
+        row.thumbnailPath = repairedPath(thumbnail);
+        row.favorite = captureSelect.value(3).toBool();
+        row.thumbnailExists = QFileInfo::exists(paths.repair(thumbnail));
+        captureGroups[row.canonicalPath.toCaseFolded()].append(row);
+    }
+    captureSelect.finish();
+    for (auto it = captureGroups.cbegin(); it != captureGroups.cend(); ++it) {
+        const QVector<CaptureRepairPlan::CaptureRow>& rows = it.value();
+        if (!CaptureRepairPlan::duplicateGroupNeedsRepair(rows))
+            continue;
+        const QString canonicalPath = rows.first().canonicalPath;
+        const CaptureRepairPlan::DuplicateMerge merge =
+            CaptureRepairPlan::planDuplicateMerge(rows);
+        for (int i = 0; i < rows.size(); ++i) {
+            if (i == merge.winnerIndex)
+                continue;
+            QSqlQuery tombstone(db);
+            tombstone.prepare(QStringLiteral("UPDATE captures SET deleted_at = :now WHERE id = :id"));
+            tombstone.bindValue(QStringLiteral(":now"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            tombstone.bindValue(QStringLiteral(":id"), rows[i].id);
+            if (!tombstone.exec())
+                return abortRepair(QStringLiteral("could not tombstone a duplicate capture: ")
+                                   + tombstone.lastError().text());
+        }
+        // file_path is UNIQUE (case-sensitive), and the canonical spelling can
+        // still be held by a tombstone: a duplicate tombstoned just above, a
+        // case variant, or a capture deleted earlier. The live winner is the
+        // capture's current state and already carries the merged favorite and
+        // thumbnail, so such a tombstone is superseded and goes. A live row
+        // cannot hold it: it would have been grouped and tombstoned here.
+        QSqlQuery clearTombstone(db);
+        clearTombstone.prepare(QStringLiteral(
+            "DELETE FROM captures WHERE file_path = :path AND id != :id AND deleted_at IS NOT NULL"));
+        clearTombstone.bindValue(QStringLiteral(":path"), canonicalPath);
+        clearTombstone.bindValue(QStringLiteral(":id"), rows[merge.winnerIndex].id);
+        if (!clearTombstone.exec())
+            return abortRepair(QStringLiteral("could not clear a superseded capture tombstone: ")
+                               + clearTombstone.lastError().text());
+        if (clearTombstone.numRowsAffected() > 0)
+            qInfo() << "DB: startup repair merged" << clearTombstone.numRowsAffected()
+                    << "superseded tombstone(s) into" << canonicalPath;
+        QSqlQuery update(db);
+        update.prepare(QStringLiteral(
+            "UPDATE captures SET file_path = :path, thumbnail_path = :thumb, is_favorite = :favorite WHERE id = :id"));
+        update.bindValue(QStringLiteral(":path"), canonicalPath);
+        update.bindValue(QStringLiteral(":thumb"),
+                         merge.thumbnailPath.isEmpty() ? QVariant() : QVariant(merge.thumbnailPath));
+        update.bindValue(QStringLiteral(":favorite"), merge.favorite ? 1 : 0);
+        update.bindValue(QStringLiteral(":id"), rows[merge.winnerIndex].id);
+        if (!update.exec())
+            return abortRepair(QStringLiteral("could not collapse duplicate captures: ")
+                               + update.lastError().text());
+    }
+
+    // Normalize remaining package-owned paths after a move/rename.
+    for (const CaptureRepairPlan::PathColumn& spec : CaptureRepairPlan::pathColumns()) {
+        QSqlQuery select(db);
+        if (!select.exec(CaptureRepairPlan::pathSelectStatement(spec)))
+            return abortRepair(QStringLiteral("could not read stored paths: ") + select.lastError().text());
+        while (select.next()) {
+            const QString oldValue = select.value(1).toString();
+            const QString newValue = repairedPath(oldValue);
+            if (!CaptureRepairPlan::pathNeedsRewrite(oldValue, newValue))
+                continue;
+            // folders.path is UNIQUE: when the repaired path is already
+            // registered, this row is the same folder under its old spelling.
+            // Keep the existing row (watch state included) and drop this one.
+            if (CaptureRepairPlan::pathColumnMergesOnCollision(spec)) {
+                QSqlQuery existing(db);
+                existing.prepare(QStringLiteral("SELECT id, is_watched FROM folders WHERE path = :path AND id != :id"));
+                existing.bindValue(QStringLiteral(":path"), newValue);
+                existing.bindValue(QStringLiteral(":id"), select.value(0));
+                if (!existing.exec())
+                    return abortRepair(QStringLiteral("could not check a repaired folder: ")
+                                       + existing.lastError().text());
+                if (existing.next()) {
+                    const QVariant keeperId = existing.value(0);
+                    existing.finish();
+                    QSqlQuery merge(db);
+                    merge.prepare(QStringLiteral(
+                        "UPDATE folders SET is_watched = MAX(is_watched, "
+                        "(SELECT is_watched FROM folders WHERE id = :old)) WHERE id = :keep"));
+                    merge.bindValue(QStringLiteral(":old"), select.value(0));
+                    merge.bindValue(QStringLiteral(":keep"), keeperId);
+                    QSqlQuery drop(db);
+                    drop.prepare(QStringLiteral("DELETE FROM folders WHERE id = :id"));
+                    drop.bindValue(QStringLiteral(":id"), select.value(0));
+                    if (!merge.exec() || !drop.exec())
+                        return abortRepair(QStringLiteral("could not merge a repaired folder: ")
+                                           + merge.lastError().text() + drop.lastError().text());
+                    qInfo() << "DB: startup repair merged folder" << oldValue << "into" << newValue;
+                    continue;
+                }
+            }
+            QSqlQuery update(db);
+            update.prepare(CaptureRepairPlan::pathUpdateStatement(spec));
+            update.bindValue(QStringLiteral(":path"), newValue);
+            update.bindValue(QStringLiteral(":id"), select.value(0));
+            if (!update.exec())
+                return abortRepair(QStringLiteral("could not normalize a stored path: ")
+                                   + update.lastError().text());
+        }
+    }
+    // The remaining repairs are heavy one-time passes: a full O(n²) duplicate
+    // display-name scan and a full gamehq.log rescan. Gate both behind a
+    // completion sentinel so they run once after an upgrade, then skip forever.
+    // The sentinel is written inside this same repair transaction, so it only
+    // sticks if the repairs themselves commit.
+    if (!repairDone(kGameRepairsKey)) {
+        qInfo() << "DB: running one-time game-row/metadata repairs (repairs_v1)";
+        // The sentinel is only written once every repair above it succeeded, so
+        // a failed pass is retried on the next start instead of being skipped
+        // forever.
+        if (!GameRowRepair::normalizeDuplicateNames(db))
+            return abortRepair(QStringLiteral("duplicate game-row repair failed"));
+        if (!GameMetadataBackfill::run(db))
+            return abortRepair(QStringLiteral("game metadata backfill failed"));
+        if (!markRepairDone(kGameRepairsKey))
+            return abortRepair(QStringLiteral("could not record the repair sentinel"));
+    } else {
+        qInfo() << "DB: one-time game-row/metadata repairs already done, skipping (repairs_v1)";
+    }
+    if (!repairDone(kScreenshotOriginKey)) {
+        QStringList logDirectories{ Paths::logsDir(), Paths::defaultLogsDir() };
+        logDirectories.removeDuplicates();
+        if (!GameMetadataBackfill::claimLoggedScreenshots(db, logDirectories))
+            return abortRepair(QStringLiteral("screenshot origin repair failed"));
+        if (!markRepairDone(kScreenshotOriginKey))
+            return abortRepair(QStringLiteral("could not record the repair sentinel"));
+    }
+    if (!refreshIcons())
+        return abortRepair(QStringLiteral("icon refresh failed"));
+    if (!db.commit()) {
+        qWarning() << "DB: repair transaction commit failed:" << db.lastError().text();
+        db.rollback();
+        return false;
+    }
+    return true;
+}
+} // namespace
+
+// Schema dispatch only: bring the file up to the current schema, then hand over
+// to the startup library repairs. An older build must not touch a database a
+// newer one created, because its writes would be interpreted against a schema
+// it cannot see.
 bool CaptureDatabase::migrate()
 {
     const int version = schemaVersion();
-    // An older build must not touch a database a newer one created: its writes
-    // would be interpreted against a schema it cannot see.
     if (version > kCurrentSchemaVersion) {
         qWarning() << "DB: refusing to open schema version" << version
                    << "- this GameHQ understands at most" << kCurrentSchemaVersion;
@@ -96,219 +300,15 @@ bool CaptureDatabase::migrate()
     if (!ensureGameMetadataColumns())
         return false;
 
-    // Run the whole startup repair pass (brand paths, duplicate collapse, path
-    // renormalization, game-row and metadata repair) inside one transaction so
-    // a mid-run crash cannot leave the library half-repaired.
-    // Without a transaction there is no way to undo a partial repair, so this
-    // is fatal rather than a warning: the caller keeps the untouched database.
-    if (!m_db.transaction()) {
-        qWarning() << "DB: could not open repair transaction:" << m_db.lastError().text();
+    // The library repairs run after every schema step has stamped its version,
+    // in one transaction of their own, so a failed upgrade never leaves a
+    // repaired library sitting on a half-migrated schema.
+    if (!runStartupRepairs(
+            m_db,
+            [this](const QString& key) { return repairDone(key); },
+            [this](const QString& key) { return markRepairDone(key); },
+            [this]() { return refreshIconsForExtractorFormat(); }))
         return false;
-    }
-    // Every failure below must leave the database exactly as it was found.
-    const auto abortRepair = [this](const QString& reason) {
-        qWarning() << "DB: startup repair aborted -" << reason;
-        m_db.rollback();
-        return false;
-    };
-
-    // One-time brand-path compatibility for databases created by earlier brands.
-    // The filesystem migration renames the managed roots; keep absolute paths
-    // in existing gallery rows aligned with their new locations.
-    const QStringList brandPathUpdates = {
-        QStringLiteral("UPDATE captures SET thumbnail_path = replace(thumbnail_path, '/playhq-data/', '/gamehq-data/') WHERE thumbnail_path LIKE '%/playhq-data/%'"),
-        QStringLiteral("UPDATE captures SET thumbnail_path = replace(thumbnail_path, '\\playhq-data\\', '\\gamehq-data\\') WHERE thumbnail_path LIKE '%\\playhq-data\\%'"),
-        QStringLiteral("UPDATE games SET icon_path = replace(icon_path, '/playhq-data/', '/gamehq-data/') WHERE icon_path LIKE '%/playhq-data/%'"),
-        QStringLiteral("UPDATE games SET icon_path = replace(icon_path, '\\playhq-data\\', '\\gamehq-data\\') WHERE icon_path LIKE '%\\playhq-data\\%'"),
-        QStringLiteral("UPDATE captures SET thumbnail_path = replace(thumbnail_path, '/saveplay-data/', '/gamehq-data/') WHERE thumbnail_path LIKE '%/saveplay-data/%'"),
-        QStringLiteral("UPDATE captures SET thumbnail_path = replace(thumbnail_path, '\\saveplay-data\\', '\\gamehq-data\\') WHERE thumbnail_path LIKE '%\\saveplay-data\\%'"),
-        QStringLiteral("UPDATE games SET icon_path = replace(icon_path, '/saveplay-data/', '/gamehq-data/') WHERE icon_path LIKE '%/saveplay-data/%'"),
-        QStringLiteral("UPDATE games SET icon_path = replace(icon_path, '\\saveplay-data\\', '\\gamehq-data\\') WHERE icon_path LIKE '%\\saveplay-data\\%'"),
-        QStringLiteral("UPDATE captures SET source = 'GameHQ' WHERE source IN ('PlayHQ', 'SavePlay')")
-    };
-    for (const QString& statement : brandPathUpdates) {
-        QSqlQuery q(m_db);
-        if (!q.exec(statement))
-            return abortRepair(QStringLiteral("brand-path migration: ") + q.lastError().text());
-    }
-
-    // Path repair. Only rows whose stored value changes are written, so an
-    // unchanged library starts without a single write, and the repairer looks at
-    // the disk only for a path that points into another copy of the data folder.
-    const Paths::MovedPathRepairer paths;
-    const auto repairedPath = [&paths](const QString& stored) {
-        return Paths::toStoredPath(paths.repair(stored));
-    };
-
-    // Collapse rows that became the same physical capture after a portable
-    // folder rename. Keep the best thumbnail and preserve favorite state.
-    struct CapturePathRow { int id; QString path; QString canonical; QString thumbnail; bool favorite; };
-    QHash<QString, QVector<CapturePathRow>> captureGroups;
-    QSqlQuery captureSelect(QStringLiteral(
-        "SELECT id, file_path, thumbnail_path, is_favorite FROM captures WHERE deleted_at IS NULL"), m_db);
-    if (captureSelect.lastError().isValid())
-        return abortRepair(QStringLiteral("could not list captures: ") + captureSelect.lastError().text());
-    while (captureSelect.next()) {
-        const QString path = captureSelect.value(1).toString();
-        const CapturePathRow row{captureSelect.value(0).toInt(), path, repairedPath(path),
-                                 captureSelect.value(2).toString(), captureSelect.value(3).toBool()};
-        captureGroups[row.canonical.toCaseFolded()].append(row);
-    }
-    captureSelect.finish();
-    for (auto it = captureGroups.cbegin(); it != captureGroups.cend(); ++it) {
-        const QVector<CapturePathRow>& rows = it.value();
-        const QString canonicalPath = rows.first().canonical;
-        if (rows.size() == 1 && rows.first().path == canonicalPath)
-            continue;
-        int winnerIndex = 0;
-        bool winnerIsCanonical = rows.first().path.compare(canonicalPath, Qt::CaseInsensitive) == 0;
-        for (int i = 1; i < rows.size(); ++i) {
-            const bool candidateIsCanonical = rows[i].path.compare(canonicalPath, Qt::CaseInsensitive) == 0;
-            const bool candidateHasThumb = QFileInfo::exists(paths.repair(rows[i].thumbnail));
-            const bool winnerHasThumb = QFileInfo::exists(paths.repair(rows[winnerIndex].thumbnail));
-            if ((candidateIsCanonical && !winnerIsCanonical)
-                || (candidateIsCanonical == winnerIsCanonical && candidateHasThumb && !winnerHasThumb)) {
-                winnerIndex = i;
-                winnerIsCanonical = candidateIsCanonical;
-            }
-        }
-        bool favorite = false;
-        QString thumbnail;
-        for (int i = 0; i < rows.size(); ++i) {
-            favorite = favorite || rows[i].favorite;
-            if (thumbnail.isEmpty() && QFileInfo::exists(paths.repair(rows[i].thumbnail)))
-                thumbnail = repairedPath(rows[i].thumbnail);
-            if (i == winnerIndex)
-                continue;
-            QSqlQuery tombstone(m_db);
-            tombstone.prepare(QStringLiteral("UPDATE captures SET deleted_at = :now WHERE id = :id"));
-            tombstone.bindValue(QStringLiteral(":now"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-            tombstone.bindValue(QStringLiteral(":id"), rows[i].id);
-            if (!tombstone.exec())
-                return abortRepair(QStringLiteral("could not tombstone a duplicate capture: ")
-                                   + tombstone.lastError().text());
-        }
-        // file_path is UNIQUE (case-sensitive), and the canonical spelling can
-        // still be held by a tombstone: a duplicate tombstoned just above, a
-        // case variant, or a capture deleted earlier. The live winner is the
-        // capture's current state and already carries the merged favorite and
-        // thumbnail, so such a tombstone is superseded and goes. A live row
-        // cannot hold it: it would have been grouped and tombstoned here.
-        QSqlQuery clearTombstone(m_db);
-        clearTombstone.prepare(QStringLiteral(
-            "DELETE FROM captures WHERE file_path = :path AND id != :id AND deleted_at IS NOT NULL"));
-        clearTombstone.bindValue(QStringLiteral(":path"), canonicalPath);
-        clearTombstone.bindValue(QStringLiteral(":id"), rows[winnerIndex].id);
-        if (!clearTombstone.exec())
-            return abortRepair(QStringLiteral("could not clear a superseded capture tombstone: ")
-                               + clearTombstone.lastError().text());
-        if (clearTombstone.numRowsAffected() > 0)
-            qInfo() << "DB: startup repair merged" << clearTombstone.numRowsAffected()
-                    << "superseded tombstone(s) into" << canonicalPath;
-        QSqlQuery update(m_db);
-        update.prepare(QStringLiteral(
-            "UPDATE captures SET file_path = :path, thumbnail_path = :thumb, is_favorite = :favorite WHERE id = :id"));
-        update.bindValue(QStringLiteral(":path"), canonicalPath);
-        update.bindValue(QStringLiteral(":thumb"), thumbnail.isEmpty() ? QVariant() : QVariant(thumbnail));
-        update.bindValue(QStringLiteral(":favorite"), favorite ? 1 : 0);
-        update.bindValue(QStringLiteral(":id"), rows[winnerIndex].id);
-        if (!update.exec())
-            return abortRepair(QStringLiteral("could not collapse duplicate captures: ")
-                               + update.lastError().text());
-    }
-
-    // Normalize remaining package-owned paths after a move/rename.
-    const struct { const char* table; const char* id; const char* column; } pathColumns[] = {
-        { "captures", "id", "thumbnail_path" },
-        { "games", "id", "icon_path" }, { "folders", "id", "path" }
-    };
-    for (const auto& spec : pathColumns) {
-        QSqlQuery select(m_db);
-        const QString sql = QStringLiteral("SELECT %1, %2 FROM %3 WHERE %2 IS NOT NULL AND %2 != ''")
-                                .arg(QString::fromLatin1(spec.id), QString::fromLatin1(spec.column),
-                                     QString::fromLatin1(spec.table));
-        if (!select.exec(sql))
-            return abortRepair(QStringLiteral("could not read stored paths: ") + select.lastError().text());
-        while (select.next()) {
-            const QString oldValue = select.value(1).toString();
-            const QString newValue = repairedPath(oldValue);
-            if (newValue == oldValue)
-                continue;
-            // folders.path is UNIQUE: when the repaired path is already
-            // registered, this row is the same folder under its old spelling.
-            // Keep the existing row (watch state included) and drop this one.
-            if (qstrcmp(spec.table, "folders") == 0) {
-                QSqlQuery existing(m_db);
-                existing.prepare(QStringLiteral("SELECT id, is_watched FROM folders WHERE path = :path AND id != :id"));
-                existing.bindValue(QStringLiteral(":path"), newValue);
-                existing.bindValue(QStringLiteral(":id"), select.value(0));
-                if (!existing.exec())
-                    return abortRepair(QStringLiteral("could not check a repaired folder: ")
-                                       + existing.lastError().text());
-                if (existing.next()) {
-                    const QVariant keeperId = existing.value(0);
-                    existing.finish();
-                    QSqlQuery merge(m_db);
-                    merge.prepare(QStringLiteral(
-                        "UPDATE folders SET is_watched = MAX(is_watched, "
-                        "(SELECT is_watched FROM folders WHERE id = :old)) WHERE id = :keep"));
-                    merge.bindValue(QStringLiteral(":old"), select.value(0));
-                    merge.bindValue(QStringLiteral(":keep"), keeperId);
-                    QSqlQuery drop(m_db);
-                    drop.prepare(QStringLiteral("DELETE FROM folders WHERE id = :id"));
-                    drop.bindValue(QStringLiteral(":id"), select.value(0));
-                    if (!merge.exec() || !drop.exec())
-                        return abortRepair(QStringLiteral("could not merge a repaired folder: ")
-                                           + merge.lastError().text() + drop.lastError().text());
-                    qInfo() << "DB: startup repair merged folder" << oldValue << "into" << newValue;
-                    continue;
-                }
-            }
-            QSqlQuery update(m_db);
-            update.prepare(QStringLiteral("UPDATE %1 SET %2 = :path WHERE %3 = :id")
-                               .arg(QString::fromLatin1(spec.table), QString::fromLatin1(spec.column),
-                                    QString::fromLatin1(spec.id)));
-            update.bindValue(QStringLiteral(":path"), newValue);
-            update.bindValue(QStringLiteral(":id"), select.value(0));
-            if (!update.exec())
-                return abortRepair(QStringLiteral("could not normalize a stored path: ")
-                                   + update.lastError().text());
-        }
-    }
-    // The remaining repairs are heavy one-time passes: a full O(n²) duplicate
-    // display-name scan and a full gamehq.log rescan. Gate both behind a
-    // completion sentinel so they run once after an upgrade, then skip forever.
-    // The sentinel is written inside this same repair transaction, so it only
-    // sticks if the repairs themselves commit.
-    if (!repairDone(kGameRepairsKey)) {
-        qInfo() << "DB: running one-time game-row/metadata repairs (repairs_v1)";
-        // The sentinel is only written once every repair above it succeeded, so
-        // a failed pass is retried on the next start instead of being skipped
-        // forever.
-        if (!GameRowRepair::normalizeDuplicateNames(m_db))
-            return abortRepair(QStringLiteral("duplicate game-row repair failed"));
-        if (!GameMetadataBackfill::run(m_db))
-            return abortRepair(QStringLiteral("game metadata backfill failed"));
-        if (!markRepairDone(kGameRepairsKey))
-            return abortRepair(QStringLiteral("could not record the repair sentinel"));
-    } else {
-        qInfo() << "DB: one-time game-row/metadata repairs already done, skipping (repairs_v1)";
-    }
-    if (!repairDone(kScreenshotOriginKey)) {
-        QStringList logDirectories{ Paths::logsDir(), Paths::defaultLogsDir() };
-        logDirectories.removeDuplicates();
-        if (!GameMetadataBackfill::claimLoggedScreenshots(m_db, logDirectories))
-            return abortRepair(QStringLiteral("screenshot origin repair failed"));
-        if (!markRepairDone(kScreenshotOriginKey))
-            return abortRepair(QStringLiteral("could not record the repair sentinel"));
-    }
-    if (!refreshIconsForExtractorFormat())
-        return abortRepair(QStringLiteral("icon refresh failed"));
-    if (!m_db.commit()) {
-        qWarning() << "DB: repair transaction commit failed:" << m_db.lastError().text();
-        m_db.rollback();
-        return false;
-    }
     qInfo() << "DB: schema version" << schemaVersion();
     return true;
 }

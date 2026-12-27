@@ -4,6 +4,7 @@
 #include "config/ConfigKeys.h"
 #include "config/ConfigManager.h"
 #include "config/Paths.h"
+#include "core/UpdateLayout.h"
 #include "core/UpdateMaintenance.h"
 #include "integration/IntegrationService.h"
 #include "localization/LanguageManager.h"
@@ -187,7 +188,8 @@ void App::wireUpdates()
                                                  QStringLiteral(GAMEHQ_PRERELEASE).isEmpty()
                                                      ? QStringLiteral(GAMEHQ_VERSION)
                                                      : QStringLiteral(GAMEHQ_VERSION "-" GAMEHQ_PRERELEASE),
-                                                 Paths::packageRoot() + QStringLiteral("/.update/downloads"),
+                                                 QString::fromStdWString(update_layout::downloadsDir(
+                                                     std::filesystem::path(Paths::packageRoot().toStdWString())).wstring()),
                                                  Paths::dataDir() + QStringLiteral("/release-trust-state.json"),
                                                  nullptr);
     m_updates->setNotesLocale(m_languageManager->effectiveLanguage());

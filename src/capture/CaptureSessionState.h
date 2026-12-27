@@ -27,6 +27,43 @@ constexpr bool records(State state)
     return state == State::Live || state == State::Still;
 }
 
+// A screenshot request waiting for its frame and a one-shot picture session
+// polling its own capture both still use this session. A rebuild stops
+// polling and would cancel the picture (#37, #aud6), so every rebuild that is
+// not a fault waits for them and replays its request afterwards.
+constexpr bool oneShotBusy(bool screenshotPending, bool stillCapture)
+{
+    return screenshotPending || stillCapture;
+}
+
+// The user moved to another Windows output while desktop audio is recorded.
+// Every source delivers the same format, so a device that opens in the same
+// format is adopted in place; anything else needs a new pipeline.
+enum class Endpoint {
+    Ignore,              // no desktop recording, or already on that device
+    Swap,                // same format: the recording moves there in place
+    Rebuild,             // stop polling and build a new pipeline now
+    RebuildAfterOneShot  // let the pending or running picture finish first
+};
+
+struct EndpointFacts {
+    bool recording = true;        // desktop audio and a replay recorder are running
+    bool sameEndpoint = false;    // the pipeline already records the reported device
+    bool formatMatches = false;   // the new device opened with the same format
+    bool screenshotPending = false;
+    bool stillCapture = false;
+};
+
+constexpr Endpoint endpointChange(const EndpointFacts& facts)
+{
+    if (!facts.recording || facts.sameEndpoint)
+        return Endpoint::Ignore;
+    if (facts.formatMatches)
+        return Endpoint::Swap;
+    return oneShotBusy(facts.screenshotPending, facts.stillCapture)
+        ? Endpoint::RebuildAfterOneShot : Endpoint::Rebuild;
+}
+
 struct Facts {
     bool targetAlive = true;
     bool windowAvailable = true;
@@ -34,7 +71,7 @@ struct Facts {
     bool newFrame = false;       // one arrived after the window came back
     qint64 backForMs = 0;        // how long the window has been available again
     bool recording = true;       // false: screenshots only, no footage to join
-    bool oneShotBusy = false;    // a one-shot screenshot still uses this session
+    bool oneShotBusy = false;    // oneShotBusy(): a picture still uses this session
 };
 
 constexpr State next(State now, const Facts& facts)

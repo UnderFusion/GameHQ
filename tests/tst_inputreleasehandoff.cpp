@@ -689,7 +689,10 @@ void InputReleaseHandoffTest::interleavedBackKeepsTheOriginalGesture()
     QTest::qWait(140);
     pad->press(ControlId::ViewBack);
     QVERIFY(engine->m_pending.source == pad);
-    QTest::qWait(40);
+    // Release during the candidate window, leaving enough time after
+    // promotion for the second physical tap even on a busy test machine.
+    QTest::qWait(140);
+    QVERIFY(engine->m_pending.source == pad);
     if (gesture != 1) sony->release(ControlId::Capture);
     pad->release(ControlId::ViewBack);
     QTRY_COMPARE_WITH_TIMEOUT(engine->m_activeBackend, static_cast<Gamepad*>(pad), 600);

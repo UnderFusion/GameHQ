@@ -62,10 +62,10 @@ target_link_libraries(tst_controlleracceptance PRIVATE
 target_include_directories(tst_gameinputrouter PRIVATE
     "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
 
-# Owning-engine teardown, with real mouse parsing/hook lifecycle and isolated DB.
-gamehq_add_test(tst_inputengineshutdown
-    tst_inputengineshutdown.cpp
-    "${CMAKE_SOURCE_DIR}/src/input/Gamepad.h")
+# Only the test drivers and their fixtures vary. The engine and its Qt
+# metaobjects have the same compile settings in every consumer.
+gamehq_test_library(gamehq_test_request "${CMAKE_SOURCE_DIR}/src/capture/CaptureRequest.cpp")
+gamehq_test_library(gamehq_test_input "${CMAKE_SOURCE_DIR}/src/input/Gamepad.h")
 foreach(unit IN ITEMS
     InputEngine InputEngine_Arbitration InputEngine_HidHide InputEngine_Mapping
     InputEngine_Wiring InputEngine_Providers InputEngine_Actions
@@ -81,21 +81,24 @@ foreach(unit IN ITEMS
     PhysicalControllerRegistry CapabilityEventRouter
     InputRateMonitor PerfTrace EventLoopStallMonitor
     SteamInputAdvice GameInputRouter)
-    target_sources(tst_inputengineshutdown PRIVATE "${CMAKE_SOURCE_DIR}/src/input/${unit}.cpp")
+    target_sources(gamehq_test_input PRIVATE "${CMAKE_SOURCE_DIR}/src/input/${unit}.cpp")
 endforeach()
 foreach(unit IN ITEMS ProductionGameInputApi GameInputWrapper
     GameInputFocusController
     GameInputEventQueue GameInputQtDispatcher)
-    target_sources(tst_inputengineshutdown PRIVATE "${CMAKE_SOURCE_DIR}/src/gameinput/${unit}.cpp")
+    target_sources(gamehq_test_input PRIVATE "${CMAKE_SOURCE_DIR}/src/gameinput/${unit}.cpp")
 endforeach()
-target_sources(tst_inputengineshutdown PRIVATE
-    "${CMAKE_SOURCE_DIR}/src/capture/CaptureRequest.cpp")
-target_include_directories(tst_inputengineshutdown PRIVATE
+target_include_directories(gamehq_test_input PUBLIC
     "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
-target_link_libraries(tst_inputengineshutdown PRIVATE
+target_link_libraries(gamehq_test_input PUBLIC
+    gamehq_test_request gamehq_game_identity
     gamehq_config gamehq_input_bindings gamehq_input_diagnostics gamehq_storage
     gamehq_input_values gamehq_paths
     Qt6::Sql Qt6::Gui Qt6::Widgets user32 winmm cfgmgr32 hid)
+
+# Owning-engine teardown, with real mouse parsing/hook lifecycle and isolated DB.
+gamehq_add_test(tst_inputengineshutdown tst_inputengineshutdown.cpp)
+target_link_libraries(tst_inputengineshutdown PRIVATE gamehq_test_input)
 
 gamehq_add_test(tst_bindingeditor
     tst_bindingeditor.cpp
@@ -198,32 +201,26 @@ target_link_libraries(tst_mappingassignmentresolver PRIVATE
 
 # cpo-p05: preset switching at safe input boundaries. Same synthetic backends and
 # the same real InputEngine/BindingRuntime the controller clip E2E drives.
-get_target_property(PRESET_SWITCH_SOURCES tst_inputengineshutdown SOURCES)
-list(REMOVE_ITEM PRESET_SWITCH_SOURCES tst_inputengineshutdown.cpp)
-gamehq_add_test(tst_presetswitch tst_presetswitch.cpp ${PRESET_SWITCH_SOURCES})
-get_target_property(PRESET_SWITCH_LIBS tst_inputengineshutdown LINK_LIBRARIES)
-target_link_libraries(tst_presetswitch PRIVATE ${PRESET_SWITCH_LIBS})
-target_include_directories(tst_presetswitch PRIVATE "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
+gamehq_add_test(tst_presetswitch tst_presetswitch.cpp)
+target_link_libraries(tst_presetswitch PRIVATE gamehq_test_input)
 target_compile_definitions(tst_presetswitch PRIVATE UNICODE _UNICODE)
 
 # cpo-o06e: the release handoff's source, at the input layer. Same engine stack
 # as the preset-switch suite (it drives the production edge publisher through a
 # synthetic XInput backend), so what is asserted is the engine's real bookkeeping
 # rather than a copy of it.
-gamehq_add_test(tst_inputreleasehandoff tst_inputreleasehandoff.cpp ${PRESET_SWITCH_SOURCES}
+gamehq_add_test(tst_inputreleasehandoff tst_inputreleasehandoff.cpp
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoff.cpp")
-target_link_libraries(tst_inputreleasehandoff PRIVATE ${PRESET_SWITCH_LIBS})
-target_include_directories(tst_inputreleasehandoff PRIVATE "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
+target_link_libraries(tst_inputreleasehandoff PRIVATE gamehq_test_input)
 target_compile_definitions(tst_inputreleasehandoff PRIVATE UNICODE _UNICODE)
 # 47 cases of real-time hold and release timing: about 95 s on an idle machine
 # (Qt 6.8.3 and 6.11.3 alike), which went past the default 120 s under load.
 set_tests_properties(tst_inputreleasehandoff PROPERTIES TIMEOUT 300)
 
 # t40/A10: per-controller state across thousands of weak reconnects.
-gamehq_add_test(tst_controllerstatelifetime tst_controllerstatelifetime.cpp ${PRESET_SWITCH_SOURCES}
+gamehq_add_test(tst_controllerstatelifetime tst_controllerstatelifetime.cpp
     "${CMAKE_SOURCE_DIR}/src/gameinput/NeutralHandoff.cpp")
-target_link_libraries(tst_controllerstatelifetime PRIVATE ${PRESET_SWITCH_LIBS})
-target_include_directories(tst_controllerstatelifetime PRIVATE "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
+target_link_libraries(tst_controllerstatelifetime PRIVATE gamehq_test_input)
 target_compile_definitions(tst_controllerstatelifetime PRIVATE UNICODE _UNICODE)
 
 # aud3-b3: GameDetector's capture policy (shouldCapture per capture.mode,
@@ -243,14 +240,11 @@ target_compile_definitions(tst_gamedetectorpolicy PRIVATE UNICODE _UNICODE)
 # the GameDetector it reads, and the session->engine binder.
 gamehq_add_test(tst_gamesessionpresets
     tst_gamesessionpresets.cpp
-    ${PRESET_SWITCH_SOURCES}
     "${CMAKE_SOURCE_DIR}/src/input/GameSessionPresetBinder.cpp"
     "${CMAKE_SOURCE_DIR}/src/ui/CurrentGameService.cpp"
     "${CMAKE_SOURCE_DIR}/src/games/GameDetector.cpp"
     "${CMAKE_SOURCE_DIR}/src/core/ProcessIdentity.cpp"
     "${CMAKE_SOURCE_DIR}/src/games/SteamAppLookup.cpp"
     "${CMAKE_SOURCE_DIR}/src/integration/ExternalGameContext.cpp")
-target_link_libraries(tst_gamesessionpresets PRIVATE ${PRESET_SWITCH_LIBS} version)
-target_include_directories(tst_gamesessionpresets PRIVATE
-    "${CMAKE_SOURCE_DIR}/third_party/gameinput/include")
+target_link_libraries(tst_gamesessionpresets PRIVATE gamehq_test_input version)
 target_compile_definitions(tst_gamesessionpresets PRIVATE UNICODE _UNICODE)

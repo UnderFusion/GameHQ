@@ -11,12 +11,15 @@
 
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <utility>
 
 class QTimer;
 
 namespace integration
 {
+struct ProcessReport;
+
 struct ExternalGameSession
 {
     QString sourceId;
@@ -35,6 +38,8 @@ struct ExternalGameSession
     // updates. The only timing a reconnect snapshot leaves for a launch that
     // happened before the plugin connected (#43).
     QDateTime firstSeenAtUtc;
+    // Shared by snapshots of the same started session and reported PID.
+    std::shared_ptr<ProcessReport> processReport;
     QString phase;
     quint64 sequence = 0;   // insertion/update order, for evicting the oldest
 };
@@ -53,6 +58,12 @@ struct ReportedProcess
     QDateTime startedUtc;
 };
 using ProcessLookup = std::function<ReportedProcess(quint32)>;
+
+// Shared by the foreground and Xbox shell paths. A numeric process tree
+// alone cannot distinguish a launcher from a later owner of its PID.
+bool matchesLaunchedProcess(const ExternalGameSession &session, quint32 pid,
+                            const std::function<bool(quint32, quint32)> &isDescendant,
+                            const QDateTime &processStartedUtc, const ProcessLookup &lookupReported);
 
 // One running process: who started it and from where (empty: not readable).
 struct RunningProcess
