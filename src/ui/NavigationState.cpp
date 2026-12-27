@@ -4,9 +4,15 @@
 
 #include <QVariant>
 
-NavigationState::NavigationState(ConfigManager* config)
-    : m_config(config)
+NavigationState::NavigationState(ConfigManager* config, QObject* parent)
+    : QObject(parent)
+    , m_config(config)
+    , m_saveTimer(this)
 {
+    // Navigation happens at pad speed. Do not write to disk on every move.
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(500);
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { m_config->save(); });
 }
 
 const QStringList& NavigationState::pageKeys()
@@ -84,6 +90,12 @@ QString NavigationState::page() const
     return pageKeys().contains(stored) ? stored : pageKeys().first();
 }
 
+void NavigationState::rememberPage(const QString& page)
+{
+    setPage(page);
+    scheduleSave();
+}
+
 void NavigationState::setPage(const QString& page, Persist persist)
 {
     if (persist != Persist::Yes)
@@ -96,6 +108,12 @@ QString NavigationState::settingsCategory() const
 {
     const QString stored = m_config->value(ConfigKeys::UiSettingsCategory).toString();
     return settingsCategoryKeys().contains(stored) ? stored : settingsCategoryKeys().first();
+}
+
+void NavigationState::rememberSettingsCategory(const QString& category)
+{
+    setSettingsCategory(category);
+    scheduleSave();
 }
 
 void NavigationState::setSettingsCategory(const QString& category, Persist persist)
@@ -122,6 +140,12 @@ NavigationState::GalleryFilter NavigationState::galleryFilter(const QList<int>& 
     return filter;
 }
 
+void NavigationState::rememberGalleryFilter(const QString& category, int gameId)
+{
+    setGalleryFilter(category, gameId);
+    scheduleSave();
+}
+
 void NavigationState::setGalleryFilter(const QString& category, int gameId, Persist persist)
 {
     if (persist != Persist::Yes)
@@ -138,6 +162,12 @@ QString NavigationState::overlayCategory(int gameId) const
         return galleryCategoryKeys().first();
     const QString stored = m_config->value(overlayKeyFor(gameId)).toString();
     return galleryCategoryKeys().contains(stored) ? stored : galleryCategoryKeys().first();
+}
+
+void NavigationState::rememberOverlayCategory(int gameId, const QString& category)
+{
+    setOverlayCategory(gameId, category);
+    scheduleSave();
 }
 
 NavigationState::GalleryFilter NavigationState::overlayFilter(int gameId) const
@@ -165,10 +195,28 @@ void NavigationState::setOverlayCategory(int gameId, const QString& category, Pe
         m_config->setValue(key, value);
 }
 
+void NavigationState::persistView(const QString& page, const QString& galleryCategory,
+                                  int galleryGameId)
+{
+    flush(page, settingsCategory(), galleryCategory, galleryGameId);
+    saveNow();
+}
+
 void NavigationState::flush(const QString& page, const QString& settingsCategory,
                             const QString& galleryCategory, int galleryGameId)
 {
     setPage(page);
     setSettingsCategory(settingsCategory);
     setGalleryFilter(galleryCategory, galleryGameId);
+}
+
+void NavigationState::scheduleSave()
+{
+    m_saveTimer.start();
+}
+
+void NavigationState::saveNow()
+{
+    m_saveTimer.stop();
+    m_config->save();
 }

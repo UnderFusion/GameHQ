@@ -1,18 +1,20 @@
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QRect>
 #include <QVariantList>
 #include <QUrl>
 #include <memory>
-#include "app/ReleaseNotes.h"
-#include "capture/HdrCapabilities.h"
 #include "capture/ReplayBufferState.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
+#include "ui/HdrStatusMonitor.h"
 #include "ui/NavigationState.h"
+#include "ui/ReleaseNotesProvider.h"
+#include "ui/WindowPlacementController.h"
 
 class CaptureDatabase;
-class CaptureScanner;
+#include "storage/CaptureScanner.h"
 class CaptureFolderWatcher;
 class SoundEngine;
 class CaptureLocations;
@@ -22,14 +24,17 @@ class LanguageManager;
 class ScreenshotService;
 class SettingsRouter;
 class StartupManager;
-class QTimer;
 
 // The single QML-facing bridge ("app" context property). QML never talks to
 // engines or Win32 directly — see docs/architecture.md dependency rules.
+class QWindow;
+
 class AppController : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(GalleryModel* gallery READ gallery CONSTANT)
+    Q_PROPERTY(NavigationState* navigation READ navigation CONSTANT)
+    Q_PROPERTY(WindowPlacementController* windowPlacement READ windowPlacement CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString releaseNotesTitle READ releaseNotesTitle NOTIFY translationsChanged)
     Q_PROPERTY(QString releaseNotesVersion READ releaseNotesVersion NOTIFY translationsChanged)
@@ -43,20 +48,31 @@ class AppController : public QObject
     Q_PROPERTY(bool currentGameAvailable READ currentGameAvailable NOTIFY currentGameChanged)
     Q_PROPERTY(int overlayGameId READ overlayGameId NOTIFY overlayGameChanged)
     Q_PROPERTY(QStringList watchedFolders READ watchedFolders NOTIFY foldersChanged)
+    Q_PROPERTY(bool importCleanupBusy READ importCleanupBusy NOTIFY importCleanupBusyChanged)
     Q_PROPERTY(QString capturesRoot READ capturesRoot CONSTANT)
     Q_PROPERTY(QString screenshotsRoot READ screenshotsRoot NOTIFY captureLocationsChanged)
     Q_PROPERTY(QString clipsRoot READ clipsRoot NOTIFY captureLocationsChanged)
     Q_PROPERTY(QStringList managedRoots READ managedRoots NOTIFY captureLocationsChanged)
+    // The current capture folders nothing can be saved in right now, as of the
+    // last refreshCaptureRootHealth().
+    Q_PROPERTY(QStringList unavailableCaptureRoots READ unavailableCaptureRoots NOTIFY unavailableCaptureRootsChanged)
     Q_PROPERTY(int lastScanAdded READ lastScanAdded NOTIFY lastScanChanged)
     Q_PROPERTY(bool lastScanAvailable READ lastScanAvailable NOTIFY lastScanChanged)
     Q_PROPERTY(bool startMinimized READ startMinimized CONSTANT)
     Q_PROPERTY(bool portableMode READ portableMode CONSTANT)
     Q_PROPERTY(QString dataRoot READ dataRoot CONSTANT)
     Q_PROPERTY(QString logsRoot READ logsRoot CONSTANT)
+    Q_PROPERTY(QString selectedLogsRoot READ selectedLogsRoot NOTIFY logsLocationChanged)
+    Q_PROPERTY(bool customLogsRoot READ customLogsRoot NOTIFY logsLocationChanged)
     Q_PROPERTY(bool replayBufferActive READ replayBufferActive NOTIFY replayBufferStateChanged)
     Q_PROPERTY(ReplayBufferState::State replayBufferState READ replayBufferState NOTIFY replayBufferStateChanged)
     Q_PROPERTY(QString replayBufferGame READ replayBufferGame NOTIFY replayBufferStateChanged)
     Q_PROPERTY(bool hdrDisplayActive READ hdrDisplayActive NOTIFY hdrStatusChanged)
+    // #41: Windows 10 2004 (build 19041) added pointer control to window
+    // capture. Older builds always draw the pointer, so the toggles are hidden.
+    Q_PROPERTY(bool cursorCaptureControlSupported READ cursorCaptureControlSupported CONSTANT)
+    // "not_checked" | "no_displays" | "active" | "inactive"
+    Q_PROPERTY(QString hdrState READ hdrState NOTIFY hdrStatusChanged)
     Q_PROPERTY(QString hdrStatusText READ hdrStatusText NOTIFY hdrStatusChanged)
     Q_PROPERTY(QString hdrDetailText READ hdrDetailText NOTIFY hdrStatusChanged)
 
@@ -69,8 +85,10 @@ public:
     ~AppController() override;
 
     GalleryModel* gallery() const { return m_gallery; }
+    NavigationState* navigation() { return &m_navigation; }
+    WindowPlacementController* windowPlacement() { return &m_windowPlacement; }
     QString version() const;
-    QString releaseNotesTitle() const;
+    QString releaseNotesTitle() const { return m_releaseNotes.title(); }
     QString releaseNotesVersion() const { return m_releaseNotes.version(); }
     QString releaseNotesLocale() const { return m_releaseNotes.locale(); }
     QVariantList releaseNotesSections() const { return m_releaseNotes.sections(); }
@@ -88,27 +106,32 @@ public:
     bool currentGameAvailable() const;
     int overlayGameId() const;
     QStringList watchedFolders() const;
+    bool importCleanupBusy() const { return m_importCleanupBusy; }
     QString capturesRoot() const;
     QString screenshotsRoot() const;
     QString clipsRoot() const;
     QStringList managedRoots() const;
+    QStringList unavailableCaptureRoots() const { return m_unavailableCaptureRoots; }
+    // Checks the folders off the GUI thread: a drive may have to spin up.
+    Q_INVOKABLE void refreshCaptureRootHealth();
     int lastScanAdded() const { return m_lastScanAdded; }
     bool lastScanAvailable() const { return m_lastScanAdded >= 0; }
     bool startMinimized() const;
     bool portableMode() const;
     QString dataRoot() const;
     QString logsRoot() const;
+    QString selectedLogsRoot() const;
+    bool customLogsRoot() const;
     bool replayBufferActive() const { return ReplayBufferState::isRecording(m_replayBufferState); }
     ReplayBufferState::State replayBufferState() const { return m_replayBufferState; }
     QString replayBufferGame() const { return m_replayBufferGame; }
-    bool hdrDisplayActive() const;
-    QString hdrStatusText() const;
-    QString hdrDetailText() const;
-
-    // Re-probes display HDR state and encoder support, logs the full report and
-    // updates the Advanced page. Called once at startup and from its Refresh
-    // button — HDR is a runtime toggle, so a cached answer goes stale silently.
-    Q_INVOKABLE void refreshHdrStatus();
+    bool hdrDisplayActive() const { return m_hdr->displayActive(); }
+    bool cursorCaptureControlSupported() const;
+    QString hdrState() const { return m_hdr->state(); }
+    QString hdrStatusText() const { return m_hdr->statusText(); }
+    QString hdrDetailText() const { return m_hdr->detailText(); }
+    Q_INVOKABLE void refreshHdrStatus() { m_hdr->refresh(); }
+    void scheduleHdrTopologyRefresh() { m_hdr->scheduleTopologyRefresh(); }
 
     Q_INVOKABLE void setCategory(const QString& category);
     Q_INVOKABLE void setGame(int gameId);
@@ -118,28 +141,12 @@ public:
     // the filter the user actually chose.
     Q_INVOKABLE void setGameCategoryTransient(const QString& category, int gameId);
 
-    // Last-view memory (docs/product-spec.md "Navigation memory"). QML reads
-    // these once while restoring and writes them back as the user navigates.
-    Q_INVOKABLE QString restoredPage() const;
-    // The rectangle the desktop window opens with, resolved against the screens
-    // that are actually connected (see core/WindowPlacement.h). QML asks once
-    // while the window is being created and never does screen maths itself.
-    Q_INVOKABLE QRect restoredWindowGeometry() const;
-    // The rectangle a running window should snap back to when Windows shrank it
-    // below its minimum; returns `current` when nothing needs repairing.
-    Q_INVOKABLE QRect repairedWindowGeometry(const QRectF& current) const;
-    Q_INVOKABLE void setPage(const QString& page);
-    Q_INVOKABLE QString settingsCategory() const;
-    Q_INVOKABLE void setSettingsCategory(const QString& category);
-    Q_INVOKABLE QString overlayCategory(int gameId) const;
-    Q_INVOKABLE void setOverlayCategory(int gameId, const QString& category);
-    // Rewrites the current view on hide and on quit. Idempotent by design.
-    Q_INVOKABLE void persistNavigationState(const QString& page);
     Q_INVOKABLE void rescan();
     Q_INVOKABLE void toggleFavorite(int row);
     // Pins a game above the unpinned ones in both sidebars (ui.pinned_games).
     Q_INVOKABLE void setGamePinned(int gameId, bool pinned);
     Q_INVOKABLE void deleteCapture(int row);     // GameHQ capture to the Recycle Bin, tombstones DB row
+    Q_INVOKABLE void deleteConfirmedCaptures(const QVariantList& targets);
     Q_INVOKABLE void deleteCaptures(const QVariantList& rows);  // bulk: sorts desc, single refresh
     Q_INVOKABLE void openCapture(int row);       // default app (viewer/player)
     Q_INVOKABLE void showInFolder(int row);      // Explorer with file selected
@@ -162,10 +169,16 @@ public:
 
     Q_INVOKABLE void addWatchedFolder(const QUrl& folderUrl);
     Q_INVOKABLE void removeWatchedFolder(const QString& path);
+    Q_INVOKABLE void previewImportCleanup();
+    Q_INVOKABLE void cleanUpImports(bool includeFavorites);
     Q_INVOKABLE QString setCaptureRoot(const QString& kind, const QUrl& folderUrl);
+    Q_INVOKABLE bool addCaptureExecutable(const QUrl& file);
+    Q_INVOKABLE bool removeCaptureExecutable(const QString& path);
     Q_INVOKABLE QString resetCaptureRoot(const QString& kind);
     Q_INVOKABLE void openDataFolder();
     Q_INVOKABLE void openLogsFolder();
+    Q_INVOKABLE QString setLogsRoot(const QUrl& folderUrl);
+    Q_INVOKABLE QString resetLogsRoot();
     // A QML top-level child (the desktop lightbox) has closed. Ask App to
     // restore the native foreground to the desktop window; requestActivate()
     // alone is not reliable under the Windows foreground lock.
@@ -176,7 +189,7 @@ public:
     Q_INVOKABLE void copyDiagnosticSummary() const;
     // Restores one settings category (a small set of related config prefixes)
     // to defaults; unlike resetAllConfig, other categories are untouched.
-    Q_INVOKABLE void resetCategory(const QString& category);
+    Q_INVOKABLE bool resetCategory(const QString& category);
 
     // Records a freshly-captured file (screenshot/clip) in the DB, builds its
     // thumbnail and refreshes the gallery + games sidebar. Called from App when
@@ -194,7 +207,7 @@ public:
                                     const QString& executablePath = QString());
     void rememberGameExecutable(const QString& gameName, const QString& executablePath);
     void updateForegroundGame(const QString& gameName, const QString& executablePath,
-                              bool recognizedGame);
+                              bool confirmedGame);
     // Confirmed replay state; the compatibility bool is derived from this enum.
     void updateReplayBufferState(ReplayBufferState::State state, const QString& gameName);
     void retranslate();
@@ -202,11 +215,14 @@ public:
     // config.json access (flat dotted keys, see ConfigManager); setConfig saves.
     Q_INVOKABLE QVariant config(const QString& key, const QVariant& fallback) const;
     Q_INVOKABLE void setConfig(const QString& key, const QVariant& value);
+    // Several values from one interaction (window geometry): applied exactly
+    // as setConfig would, then written once.
+    Q_INVOKABLE void setConfigValues(const QVariantMap& values);
     Q_INVOKABLE QVariant configDefault(const QString& key, const QVariant& fallback = {}) const;
     Q_INVOKABLE bool configIsDefault(const QString& key) const;
-    Q_INVOKABLE void resetConfig(const QString& key);
-    Q_INVOKABLE void resetConfigGroup(const QString& prefix);
-    Q_INVOKABLE void resetAllConfig();
+    Q_INVOKABLE bool resetConfig(const QString& key);
+    Q_INVOKABLE bool resetConfigGroup(const QString& prefix);
+    Q_INVOKABLE bool resetAllConfig();
     // Replay audio source: whether this Windows build can record one game's
     // audio, and the concrete game/desktop/off choice a stored value means.
     Q_INVOKABLE bool gameAudioSupported() const;
@@ -220,12 +236,19 @@ public:
     Q_INVOKABLE void previewCaptureSound();
 
 signals:
+    // Asks App to run the orderly capture shutdown before the event loop ends.
+    void exitRequested();
     void gamesChanged();
     void filterChanged();
     void currentGameChanged();
     void overlayGameChanged();
     void foldersChanged();
+    void importCleanupBusyChanged();
+    void importCleanupFinished(const QVariantMap& result);
     void captureLocationsChanged();
+    void unavailableCaptureRootsChanged();
+    void logsLocationChanged();
+    void settingsSaveFailed();
     void configChanged(const QString& key, const QVariant& value);
     void configGroupReset(const QString& prefix);
     // Any replay.* config key changed (fps, resolution, length, ...).
@@ -245,19 +268,23 @@ signals:
     void captureDeletionKeptImported(int count);
 
 private:
-    void pollHdrStatus();
+    void requestImportCleanup(ImportedCaptureCleanup::Request request);
+    void refreshCaptureWatchRoots();
+    bool m_importCleanupBusy = false;
+    QByteArray m_importCleanupToken;
+    QString storeLogsRoot(const QString& stored);
     void reportDeletionFailures(const CaptureDeletionResult& result);
     void applyFilter(const QString& category, int gameId, NavigationState::Persist persist);
-    // Navigation happens at pad speed; batching the disk write keeps browsing
-    // the sidebar from rewriting config.json on every highlight move.
-    void scheduleNavigationSave();
     // Applies the saved gallery filter once the scanner has published the games
     // it can be validated against.
     void restoreGalleryFilter();
     QList<int> knownGameIds() const;
     // Folder-watcher path: indexes new files, hides vanished ones and brings
     // restored ones back, then updates both galleries without a reset.
-    void onCaptureFoldersChanged(const QStringList& roots);
+    void onCaptureFoldersChanged(const QStringList& paths);
+    void onFoldersReconciled(const QStringList& paths, const CaptureScanner::Delta& delta);
+    bool routeConfigChange(const QString& key, const QVariant& value);
+    static constexpr qint64 kFolderSettleMs = 3000;
     void onScanFinished(int added);
 
     CaptureDatabase* m_db;
@@ -265,6 +292,8 @@ private:
     CaptureFolderWatcher* m_folderWatcher = nullptr;
     GalleryModel* m_gallery;
     GalleryModel* m_overlayGallery;
+    bool resetSettings(const QString& prefix, bool all);
+    void rejectSettings(const QStringList& keys);
     ConfigManager* m_config;
     CaptureLocations* m_locations;
     StartupManager* m_startup;
@@ -274,16 +303,16 @@ private:
     std::unique_ptr<CaptureLibraryService> m_captureLibrary;
     std::unique_ptr<CurrentGameService> m_currentGame;
     std::unique_ptr<SettingsRouter> m_settings;
-    ReleaseNotes m_releaseNotes;
-    std::unique_ptr<NavigationState> m_navigation;
+    std::unique_ptr<HdrStatusMonitor> m_hdr;
+    ReleaseNotesProvider m_releaseNotes;
+    NavigationState m_navigation;
+    WindowPlacementController m_windowPlacement;
     QString m_category = QStringLiteral("all");
     int m_gameId = -1;
     bool m_navigationRestored = false;
     ReplayBufferState::State m_replayBufferState = ReplayBufferState::Stopped;
     QString m_replayBufferGame;
-    capture::HdrReport m_hdr;
-    bool m_hdrProbed = false;
-    QTimer* m_hdrPollTimer = nullptr;
-    QTimer* m_navigationSaveTimer = nullptr;
+    QStringList m_unavailableCaptureRoots;
+    quint64 m_rootHealthGeneration = 0;
     int m_lastScanAdded = -1;   // -1 = not yet scanned this session
 };

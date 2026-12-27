@@ -15,6 +15,13 @@ public:
     // unreadable log is not a failure: there is simply nothing to backfill.
     static bool run(QSqlDatabase& db, const QString& logFilePath = QString());
 
+    // Gives a screenshot GameHQ took but its folder watcher listed as Imported
+    // (0.8.3 beta 2) back its origin. The folder proves nothing, so the only
+    // accepted evidence is GameHQ's own "Screenshot: saved" log line: the same
+    // path and byte size, written at that moment. Every other imported row
+    // stays imported. Returns false only when the database failed.
+    static bool claimLoggedScreenshots(QSqlDatabase& db, const QStringList& logDirectories);
+
     // One game row this backfill can still match against: db id plus its
     // GameIdentity::key(display_name). Exposed for testing.
     struct Target

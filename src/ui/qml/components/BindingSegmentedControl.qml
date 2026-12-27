@@ -31,6 +31,7 @@ Rectangle {
                 id: segment
                 required property var modelData
                 readonly property bool selected: root.currentValue === modelData.value
+                readonly property bool showsFocus: activeFocus && Theme.focusVisible(segment.Window.window)
                 implicitWidth: segmentLabel.implicitWidth + Theme.s24
                 implicitHeight: Theme.s32
                 focusPolicy: Qt.StrongFocus
@@ -52,9 +53,9 @@ Rectangle {
                 background: Rectangle {
                     radius: Math.max(0, Theme.radiusS - Theme.borderWidth)
                     color: segment.selected ? Theme.accent
-                                            : segment.hovered || segment.activeFocus
+                                            : segment.hovered || segment.showsFocus
                                               ? Theme.surfaceHover : "transparent"
-                    border.width: segment.activeFocus ? Theme.borderWidth : 0
+                    border.width: segment.showsFocus ? Theme.borderWidth : Theme.borderWidthNone
                     border.color: Theme.focusRing
                 }
             }

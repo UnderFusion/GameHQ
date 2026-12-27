@@ -7,6 +7,14 @@ import "helpers/PadNav.js" as PadNav
 Item {
     id: root
     signal closeRequested()
+    Connections {
+        target: app
+        ignoreUnknownSignals: true
+        function onSettingsSaveFailed() {
+            //% "Could not save settings"
+            notifications.post(qsTrId("gamehq.settings.save_failed"), "", "", "error")
+        }
+    }
 
     property var categories: [
         //% "General"
@@ -30,11 +38,11 @@ Item {
     ]
     // Stable keys, in the same order as `categories`. The persisted value is a
     // key, not an index, so reordering or inserting a page never reopens the
-    // wrong one (AppController migrates the pre-0.7.11 index once).
+    // wrong one (NavigationState migrates the pre-0.7.11 index once).
     readonly property var categoryKeys: ["general", "capture", "replay", "input",
                                          "library", "notifications_sound", "sharing",
                                          "advanced", "about"]
-    property int currentCategory: Math.max(0, categoryKeys.indexOf(app.settingsCategory()))
+    property int currentCategory: Math.max(0, categoryKeys.indexOf(app.navigation.settingsCategory()))
 
     function categoryLabel(category) {
         const categoryIndex = ({
@@ -49,7 +57,7 @@ Item {
     function selectCategory(index, focusButton) {
         const next = Math.max(0, Math.min(categories.length - 1, index))
         currentCategory = next
-        app.setSettingsCategory(categoryKeys[next])
+        app.navigation.rememberSettingsCategory(categoryKeys[next])
         if (focusButton && categoryRepeater.itemAt(next))
             categoryRepeater.itemAt(next).forceActiveFocus()
     }
@@ -142,6 +150,38 @@ Item {
         return true
     }
 
+    // A mouse click can move focus to the other panel; the pad continues from
+    // wherever focus really is, not from the panel it last drove itself.
+    function syncPanelToFocus() {
+        const active = Window.window ? Window.window.activeFocusItem : null
+        if (!active)
+            return
+        // Clicking empty page space focuses the page itself, not a control.
+        if (isInside(active, currentPage()) && active.activeFocusOnTab)
+            activePanel = panelOptions
+        else if (isInside(active, categoryList))
+            activePanel = panelCategories
+    }
+
+    // Some controls react to a click without taking focus. The control under
+    // the click becomes the cursor position, like any other clicked control.
+    function controlAt(sceneX, sceneY) {
+        const active = Window.window ? Window.window.activeFocusItem : null
+        if (!visible || activeOverlay() || (active && active.popup && active.popup.visible))
+            return null   // the click belongs to the modal or the open dropdown
+        return PadNav.focusableAt(currentPage(), sceneX, sceneY)
+    }
+    function focusClicked(control) {
+        // The click may have opened a modal, changed page or removed it.
+        try {
+            if (visible && !activeOverlay() && control.visible && control.enabled
+                    && !control.activeFocus && isInside(control, currentPage()))
+                control.forceActiveFocus(Qt.MouseFocusReason)
+        } catch (err) {
+            // The control was destroyed by its own action.
+        }
+    }
+
     function padCategoryStep(direction) {
         if (activeOverlay() || padComboOpen)
             return   // L1/R1 must not switch pages under a modal or open dropdown
@@ -174,7 +214,7 @@ Item {
         const active = Window.window ? Window.window.activeFocusItem : null
         if (!page)
             return
-        if (!active || !isInside(active, page)) {
+        if (!active || !isInside(active, page) || !active.activeFocusOnTab) {
             focusOptions()
             return
         }
@@ -222,6 +262,7 @@ Item {
             sounds.play("nav_tick")
             return
         }
+        syncPanelToFocus()
         if (activePanel === panelOptions)
             optionsStep(direction)
         else
@@ -242,6 +283,7 @@ Item {
         }
         if (padComboOpen)
             return true   // the dropdown owns Left/Right too; swallow it
+        syncPanelToFocus()
         if (direction > 0) {
             if (activePanel === panelCategories)
                 return enterPanel(panelOptions)
@@ -271,8 +313,7 @@ Item {
             return
         }
         const active = Window.window ? Window.window.activeFocusItem : null
-        if (active && isInside(active, currentPage()))
-            activePanel = panelOptions
+        syncPanelToFocus()
         if (activePanel === panelCategories) {
             enterPanel(panelOptions)
             return
@@ -293,7 +334,10 @@ Item {
             const page = currentPage()
             const point = page ? active.mapToItem(page, active.width / 2,
                                                   active.height / 2) : null
-            active.clicked()
+            if (active.padActivate)
+                active.padActivate()
+            else
+                active.clicked()
             Qt.callLater(function() { root.restoreOptionsFocus(active, point) })
         }
     }
@@ -362,6 +406,7 @@ Item {
             padCombo = null
             return true
         }
+        syncPanelToFocus()
         if (activePanel === panelOptions) {
             enterPanel(panelCategories)
             return true
@@ -408,10 +453,11 @@ Item {
             Layout.fillHeight: true
             radius: Theme.radiusL
             color: Theme.bg1
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {
+                id: categoryList
                 anchors.fill: parent
                 anchors.margins: Theme.s8
                 spacing: Theme.s4
@@ -507,8 +553,11 @@ Item {
         //% "Restore defaults"
         confirmLabel: qsTrId("gamehq.action.restore_defaults")
         onConfirmed: {
-            app.resetAllConfig()
+            if (!app.resetAllConfig()) { sounds.play("error"); return }
             root.currentCategory = 0
+            // The button that opened this dialog is on the page left behind.
+            root.activePanel = root.panelCategories
+            root.activate()
             sounds.play("confirm")
         }
     }
@@ -538,8 +587,7 @@ Item {
         //% "Restore defaults"
         confirmLabel: qsTrId("gamehq.action.restore_defaults")
         onConfirmed: {
-            app.resetCategory(restoreCategoryDialog.category)
-            sounds.play("confirm")
+            sounds.play(app.resetCategory(restoreCategoryDialog.category) ? "confirm" : "error")
         }
     }
 }

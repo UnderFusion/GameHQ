@@ -114,7 +114,7 @@ First-launch choice: portable (next to exe) / Windows Videos / custom. Personal 
 
 ## 14. Replay Buffer Design
 
-No raw frames in RAM. Continuously encode 10-second temporary segments; 5-min buffer = 30 segments rotating in `gamehq-data/replay-cache/`. On save: collect last 30 → merge/remux → final MP4 → DB → thumbnail → sound → notification. Benefits: low RAM, crash-resistant, easy cleanup/length management. Details: [replay-buffer.md](replay-buffer.md).
+No raw frames in RAM. Continuously encode short temporary segments (`replay.segment_seconds`, default 5 s); the default 5-min buffer (`replay.length_seconds` = 300) = 60 segments rotating in `gamehq-data/replay-cache/`. On save: collect the ring → merge/remux → final MP4 → DB → thumbnail → sound → notification. Benefits: low RAM, crash-resistant, easy cleanup/length management. Details: [replay-buffer.md](replay-buffer.md).
 
 ## 15. Gallery / Overlay UI
 

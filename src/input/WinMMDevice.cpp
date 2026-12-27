@@ -1,4 +1,6 @@
 #include "input/WinMMDevice.h"
+#include "input/ButtonEdges.h"
+#include "core/ThreadName.h"
 
 #include "input/PerfTrace.h"
 #include "input/StickNav.h"
@@ -18,10 +20,14 @@ namespace {
 // Sampling runs off the GUI thread, so it can afford a rate that catches a
 // quick tap (Windows sleep granularity makes this ~10-16 ms in practice).
 constexpr int kSampleMs = 8;
+// While another backend serves the same pad this one only mirrors it; the XInput
+// backend's poll rate is enough for that and keeps a mirrored press well inside
+// the arbitration's duplicate window.
+constexpr int kStandbySampleMs = 33;
 // Changes queued while the owning thread is stalled; far more than any stall
 // produces, bounded only so a wedged GUI cannot grow it forever.
 constexpr size_t kMaxQueuedSamples = 512;
-constexpr int kRescanMs = 2000;
+constexpr int kQuickRescanMs = 2000;
 constexpr UINT kMaxSlots = 16;
 // How long WinMM is left alone after an unplug or a device topology change.
 // Every field crash hit the first WinMM call ~0.5 s after an unplug, while the
@@ -112,9 +118,13 @@ quint32 WinMMDevice::mapDigitalButtons(quint32 rawButtons, bool ds4Layout)
 WinMMDevice::WinMMDevice(QObject* parent)
     : Gamepad(parent)
     , m_rescanTimer(new QTimer(this))
+    , m_rescanCadence(m_rescanTimer, kQuickRescanMs)
+    , m_sampleMs(kSampleMs)
 {
-    m_rescanTimer->setInterval(kRescanMs);
-    connect(m_rescanTimer, &QTimer::timeout, this, &WinMMDevice::rescan);
+    connect(m_rescanTimer, &QTimer::timeout, this, [this] {
+        m_rescanCadence.scanned();
+        rescan();
+    });
 }
 
 WinMMDevice::~WinMMDevice()
@@ -182,8 +192,14 @@ void WinMMDevice::rescan()
     m_workerCv.notify_all();
 }
 
+void WinMMDevice::setStandby(bool standby)
+{
+    m_sampleMs.store(standby ? kStandbySampleMs : kSampleMs, std::memory_order_relaxed);
+}
+
 void WinMMDevice::rescanAfterTopologyChange()
 {
+    m_rescanCadence.expectArrival();
     {
         std::lock_guard<std::mutex> lock(m_workerMutex);
         m_quietUntil = std::max(m_quietUntil,
@@ -194,9 +210,11 @@ void WinMMDevice::rescanAfterTopologyChange()
 
 void WinMMDevice::workerLoop()
 {
+    nameCurrentThread(L"GameHQ WinMM");
     using Clock = std::chrono::steady_clock;
     std::unique_lock<std::mutex> lock(m_workerMutex);
     UINT activeId = UINT_MAX;
+    int capsFailures = 0;
     bool ds4 = false;
     bool first = true;
     quint32 last = 0;
@@ -206,7 +224,6 @@ void WinMMDevice::workerLoop()
             activeId = m_sampleId;
             ds4 = m_sampleDs4;
             first = true;
-            m_workerCv.notify_all();   // stopSampler() waits for this adoption
         }
 
         if (activeId != UINT_MAX) {
@@ -220,11 +237,14 @@ void WinMMDevice::workerLoop()
             const MMRESULT result = joyGetPosEx(activeId, &info);
             PerfTrace::reportSlow("WinMM joyGetPosEx poll", call.nsecsElapsed() / 1000);
             if (result == JOYERR_UNPLUGGED) {
-                pushSample({result, 0});
+                pushSample({result, 0, gen});
             } else if (result == JOYERR_NOERROR) {
                 const quint32 state = mapWinMMState(info, ds4);
                 if (first || state != last) {
-                    pushSample({result, state});
+                    // Safe to advance the baseline unconditionally: pushSample
+                    // never drops a reading, it coalesces into the queue tail
+                    // when full, so `state` is always what the GUI ends on.
+                    pushSample({result, state, gen});
                     last = state;
                     first = false;
                 }
@@ -234,11 +254,12 @@ void WinMMDevice::workerLoop()
                 // Never touch a vanished slot again, and leave the whole
                 // stack alone while it finishes removing the device.
                 activeId = UINT_MAX;
+                capsFailures = 0;   // the next pad gets its own retries
                 m_quietUntil = std::max(m_quietUntil,
                                         Clock::now() + std::chrono::milliseconds(kQuietMs));
                 continue;
             }
-            m_workerCv.wait_for(lock, std::chrono::milliseconds(kSampleMs),
+            m_workerCv.wait_for(lock, std::chrono::milliseconds(sampleIntervalMs()),
                                 [this, gen] { return m_quit || m_sampleGen != gen; });
             continue;
         }
@@ -252,7 +273,7 @@ void WinMMDevice::workerLoop()
             }
             m_scanRequested = false;
             lock.unlock();
-            const ScanResult result = scanSlots();
+            const ScanResult result = scanSlots(capsFailures);
             // Queued metacall onto the owning thread. The destructor joins
             // this thread, so `this` outlives the call; a metacall posted to
             // an object destroyed before delivery is discarded by Qt.
@@ -267,7 +288,7 @@ void WinMMDevice::workerLoop()
     }
 }
 
-WinMMDevice::ScanResult WinMMDevice::scanSlots()
+WinMMDevice::ScanResult WinMMDevice::scanSlots(int& capsFailures)
 {
     ScanResult result;
     QElapsedTimer pass;
@@ -289,6 +310,15 @@ WinMMDevice::ScanResult WinMMDevice::scanSlots()
         if (joyGetDevCapsW(id, &caps, sizeof(caps)) == JOYERR_NOERROR) {
             result.mid = caps.wMid;
             result.pid = caps.wPid;
+            capsFailures = 0;
+        } else if (++capsFailures <= kCapsRetryScans) {
+            // Without the ids the Sony/Xbox order is unknown: wait for a
+            // later scan rather than guess now.
+            break;
+        } else {
+            // A generic pad that never describes itself still has to work;
+            // it gets the Xbox order, and the log says why.
+            result.identityUnknown = true;
         }
         result.found = true;
         result.id = id;
@@ -303,7 +333,7 @@ void WinMMDevice::applyScanResult(const ScanResult& result)
     m_scanInFlight = false;
     // Off the GUI thread the sweep duration is diagnostic only — report it
     // when clearly pathological, not at the GUI-blocking threshold (a
-    // joystick-less machine sweeps every 2 s and must not fill the log).
+    // joystick-less machine keeps sweeping and must not fill the log).
     PerfTrace::reportSlow("WinMM background device rescan", result.elapsedUs, 500000);
     if (m_connected || !result.found)
         return;
@@ -320,6 +350,9 @@ void WinMMDevice::applyScanResult(const ScanResult& result)
     m_prevButtons = 0;
     m_baselinePending = true;
 
+    if (result.identityUnknown)
+        qWarning() << "WinMM: slot" << result.id << "gives no vendor/product id after"
+                   << kCapsRetryScans << "scans; using the Xbox button order";
     m_ds4Layout = SupportedPads::usesSonyButtonLayout(result.mid, result.pid);
     m_vendorId = result.mid;
     m_productId = result.pid;
@@ -338,23 +371,25 @@ void WinMMDevice::startSampler()
         std::lock_guard<std::mutex> lock(m_workerMutex);
         m_sampleId = m_activeId;
         m_sampleDs4 = m_ds4Layout;
-        ++m_sampleGen;
+        m_liveGen = ++m_sampleGen;
     }
     m_workerCv.notify_all();
 }
 
 void WinMMDevice::stopSampler()
 {
+    // Runs on the GUI thread. It used to wait, without a bound, until the
+    // worker adopted the stop, which lasts as long as the worker's current
+    // joyGetPosEx or a whole slot scan, and longer if WinMM stalls (aud3-p4).
+    // Instead every reading carries the generation it was taken under and
+    // drainSamples() applies only the live one, so a reading from the old slot
+    // that the worker queues after this returns is dropped, never applied.
     {
-        std::unique_lock<std::mutex> lock(m_workerMutex);
+        std::lock_guard<std::mutex> lock(m_workerMutex);
         m_sampleId = UINT_MAX;
-        const quint64 gen = ++m_sampleGen;
-        m_workerCv.notify_all();
-        // Wait until the worker has adopted the stop (at most one sample
-        // interval), so no reading from the old slot is queued afterwards.
-        if (m_worker.joinable())
-            m_workerCv.wait(lock, [this, gen] { return m_quit || m_workerGen == gen; });
+        m_liveGen = ++m_sampleGen;   // a stop generation: no sample carries it
     }
+    m_workerCv.notify_all();
     std::lock_guard<std::mutex> lock(m_sampleMutex);
     m_samples.clear();
 }
@@ -364,8 +399,7 @@ void WinMMDevice::pushSample(const Sample& sample)
     bool post = false;
     {
         std::lock_guard<std::mutex> lock(m_sampleMutex);
-        if (m_samples.size() < kMaxQueuedSamples || sample.result == JOYERR_UNPLUGGED)
-            m_samples.push_back(sample);
+        enqueueSample(m_samples, sample, kMaxQueuedSamples);
         post = !m_drainPosted;
         m_drainPosted = true;
     }
@@ -373,6 +407,36 @@ void WinMMDevice::pushSample(const Sample& sample)
     // `this` is alive here; a metacall to a destroyed object is discarded.
     if (post)
         QMetaObject::invokeMethod(this, [this] { drainSamples(); }, Qt::QueuedConnection);
+}
+
+void WinMMDevice::enqueueSample(std::vector<Sample>& queue, const Sample& sample,
+                                size_t capacity)
+{
+    // The unplug must always reach the GUI (it releases everything held and
+    // stops the sampler), and once the queue tail is an unplug nothing after
+    // it is applied anyway, so both cases simply append.
+    if (queue.size() < capacity || queue.empty() || sample.result == JOYERR_UNPLUGGED
+        || queue.back().result == JOYERR_UNPLUGGED) {
+        queue.push_back(sample);
+        return;
+    }
+    // Full: replace the newest queued state. The GUI diffs each state
+    // against the previous one, so ending on the latest state delivers every
+    // control that is still changed (in particular a release) even though
+    // a tap entirely inside the overflow window is lost.
+    queue.back() = sample;
+}
+
+std::vector<WinMMDevice::Sample> WinMMDevice::samplesOfGeneration(
+    const std::vector<Sample>& batch, quint64 gen)
+{
+    std::vector<Sample> live;
+    live.reserve(batch.size());
+    for (const Sample& sample : batch) {
+        if (sample.gen == gen)
+            live.push_back(sample);
+    }
+    return live;
 }
 
 void WinMMDevice::drainSamples()
@@ -383,7 +447,9 @@ void WinMMDevice::drainSamples()
         batch.swap(m_samples);
         m_drainPosted = false;
     }
-    for (const Sample& sample : batch) {
+    // Readings from a sampler stopped since they were queued (including a
+    // stale unplug, which must not disconnect a newer connection) are dropped.
+    for (const Sample& sample : samplesOfGeneration(batch, m_liveGen)) {
         if (!m_connected)
             return;   // a stale batch from a previous connection
         if (sample.result == JOYERR_UNPLUGGED) {
@@ -411,30 +477,30 @@ void WinMMDevice::disconnectActive()
 {
     qInfo() << "Gamepad: WinMM joystick disconnected (JOYSTICKID" << (m_activeId + 1) << ")";
     // Release anything still held before announcing the disconnect, so no
-    // button can stay logically stuck across an unplug.
+    // button can stay logically stuck across an unplug. The interruption goes
+    // first: these releases are ours, not the user's.
+    emit inputInterrupted(profile().fingerprint);
     emitEdges(0);
     m_connected = false;
     m_activeId = UINT_MAX;
     stopSampler();
+    m_rescanCadence.expectArrival();
     m_rescanTimer->start();
     emit connected(false);
 }
 
 void WinMMDevice::emitEdges(quint32 buttons)
 {
-    const quint32 changed = buttons ^ m_prevButtons;
-    if (changed == 0)
+    if (buttons == m_prevButtons)
         return;
-    for (int b = 0; b < MaxButtons; ++b) {
-        const quint32 mask = 1u << b;
-        if (!(changed & mask))
-            continue;
-        const QString control = (b == Share && !m_ds4Layout)
-            ? ControlId::ViewBack : controlIdFor(b);
-        if (buttons & mask)
+    // Only a Sony-layout joystick has a real Share button; elsewhere the bit is Back.
+    ButtonEdges::forEach(m_prevButtons, buttons,
+                         m_ds4Layout ? ButtonEdges::ShareBit::Capture : ButtonEdges::ShareBit::ViewBack,
+                         [this](const QString& control, bool pressed) {
+        if (pressed)
             publishControlPressed(control);
         else
             publishControlReleased(control);
-    }
+    });
     m_prevButtons = buttons;
 }

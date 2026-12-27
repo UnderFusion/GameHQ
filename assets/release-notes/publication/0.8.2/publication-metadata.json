@@ -2,15 +2,15 @@
   "schema_version": 1,
   "kind": "release-publication",
   "version": "0.8.2",
-  "date": "2026-10-30",
+  "date": "2026-12-10",
   "source_locale": "en-US",
   "default_locale": "en-US",
   "localization_policy": "fallback-allowed",
-  "release_source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+  "release_source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
   "release_body": {
     "filename": "RELEASE_BODY.md",
-    "size": 3406,
-    "sha256": "6bf3984059fc3ff3e42298a5a28dac2105ae419aa7858c668aedbe21fb1f87b1"
+    "size": 6274,
+    "sha256": "abefa53e96f1867613b3f99e66458ba8204cac92e8c0c76b49f9556ba1b49bee"
   },
   "distribution": {
     "localized_documents": "repository",
@@ -28,40 +28,64 @@
       "language_english_name": "English (United States)",
       "language_native_name": "English",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.en-US.md",
-      "size": 1898,
-      "sha256": "659302b1736cd9b8b5d6a13cfdb493a10df472beab7f5372828228df3e374bd3",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4766,
+      "sha256": "8702fa755239b587bdb57fc7dcfae673d3c6c23232da915dc3b357635b5be82a",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -76,40 +100,64 @@
       "language_english_name": "Chinese (Simplified)",
       "language_native_name": "简体中文",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.zh-Hans.md",
-      "size": 2088,
-      "sha256": "7da00b18fb11cf9adf50c6ecefbda63d4fd9aa7b4f265d12ba3ec1ee3ab12760",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4956,
+      "sha256": "99954bc60c3fbbf65003242a48e4a4553d09240e9df932c2c0a0d9990c9c2623",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -124,40 +172,64 @@
       "language_english_name": "Russian",
       "language_native_name": "Русский",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.ru-RU.md",
-      "size": 2075,
-      "sha256": "e03708e88709a4b68445aa36a896037c4fe2c27615dd692e485d0d1f9c6abbcc",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4943,
+      "sha256": "65bae218c7c43f7e037c90007708842a7a81fe7df2188bb3cf5789a647d44da7",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -172,40 +244,64 @@
       "language_english_name": "Spanish",
       "language_native_name": "Español",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.es-ES.md",
-      "size": 2075,
-      "sha256": "12913b3d2ab486da840465d73a48f98aa16bbbf521247d050f21b7a709970aa0",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4943,
+      "sha256": "379c475185face46c361374fc53d948929e9804c689df67d6148e2d68a5996a1",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -220,40 +316,64 @@
       "language_english_name": "Portuguese (Brazil)",
       "language_native_name": "Português (Brasil)",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.pt-BR.md",
-      "size": 2087,
-      "sha256": "bc2b7c7c1ae7614fc497c624ebd67614d7e8ea7b7fb80de5b4a32ddcbb6684c5",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4955,
+      "sha256": "71ec27fd4710e497d2cbe83df41b8bfd4dd0de52ba9062f4f9524dc30e1b1d64",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -268,40 +388,64 @@
       "language_english_name": "German",
       "language_native_name": "Deutsch",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.de-DE.md",
-      "size": 2074,
-      "sha256": "b7c5f7d5905e29f6ccd696f98ce6af6a9da2fcf5c89105e86f7d4acc902eeee7",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4942,
+      "sha256": "d39293151934d508ca20860cb1d638c3ebbf74b770231afee54bb6621e5f73e9",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -316,40 +460,64 @@
       "language_english_name": "Japanese",
       "language_native_name": "日本語",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.ja-JP.md",
-      "size": 2076,
-      "sha256": "bd6e6fce22496528faaf86281ae9cf0b0cc5e412ad21fc1f87ce9619fec2df31",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4944,
+      "sha256": "8444fa21bc50f7f5925158c0be5d4faf66a2c96ec36e890495bdf0f147e00d18",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -364,40 +532,64 @@
       "language_english_name": "French",
       "language_native_name": "Français",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.fr-FR.md",
-      "size": 2074,
-      "sha256": "a6750b4781f0df5c449877e5ef9ad3bd1f48bb3eedc5ed7f24dd56a26434a08b",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4942,
+      "sha256": "8707320193d498754417d93676eac1c390086211483e9a224b152a85973bf14e",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -412,40 +604,64 @@
       "language_english_name": "Polish",
       "language_native_name": "Polski",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.pl-PL.md",
-      "size": 2074,
-      "sha256": "f1f58eb83b217e3656fc46255d36b73fa320842be0c5cf49e10023c397dec3ca",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4942,
+      "sha256": "18999dc5c1bcb30b9b8ea3c15b1181b9a5039af304beedde9f1741226ba97262",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -460,40 +676,64 @@
       "language_english_name": "Korean",
       "language_native_name": "한국어",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.ko-KR.md",
-      "size": 2074,
-      "sha256": "36ae84c742ef3274352a14867d6c043c65ece171ee2d7ce68545d6e11ed93255",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4942,
+      "sha256": "14424046a77d01254abcd0039d53acfa7088899052822bbc40733b3f65063857",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -508,40 +748,64 @@
       "language_english_name": "Chinese (Traditional)",
       "language_native_name": "繁體中文",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.zh-Hant.md",
-      "size": 2089,
-      "sha256": "ba6a35ec602cf9735d6b3d3599a9969032c3de6b0e0604aae0cb83731977794e",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4957,
+      "sha256": "a6215c7dda919ac0684ce0d806032292fafe02afa5ded82b934b75f326e637d6",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -556,40 +820,64 @@
       "language_english_name": "Turkish",
       "language_native_name": "Türkçe",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.tr-TR.md",
-      "size": 2075,
-      "sha256": "398b0c990bb41a5a39945f81f8e8dc4f15f2a6871535b6f2584d5378cceb45fd",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4943,
+      "sha256": "f4a721955b37a9a6470486a2a2a3ac10a12eaeca0d95233d1c5bd5183fe3653d",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -604,40 +892,64 @@
       "language_english_name": "Thai",
       "language_native_name": "ไทย",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.th-TH.md",
-      "size": 2072,
-      "sha256": "0b7f9d70324a312c82ec18630feebb9f6de31c23f7ed51175e3d1fb6025c5825",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4940,
+      "sha256": "744911cf480d3a98fc62f32d3aea94eac7210c70b5b0c9a90df8a9a60fcbc115",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -652,40 +964,64 @@
       "language_english_name": "Spanish (Latin America)",
       "language_native_name": "Español (Latinoamérica)",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.es-419.md",
-      "size": 2091,
-      "sha256": "0b666e738040a0e6162652afa8433a6bbed448c16c49d138ef32ba6e77c569c9",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4959,
+      "sha256": "9fd54de35eb63818cb262978899d0ecd9c46a39591067c3336194fd5bd4cea8c",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -700,40 +1036,64 @@
       "language_english_name": "Ukrainian",
       "language_native_name": "Українська",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.uk-UA.md",
-      "size": 2077,
-      "sha256": "2cddd20729be28342e67ef7c4bb16476a64248e183b7b241cbf635a32891af9e",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4945,
+      "sha256": "fd9b1ad3e4a48d5b0a4d676ac4808853ee374db21da646ab07d14b14e0a6b667",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]
@@ -748,40 +1108,64 @@
       "language_english_name": "Italian",
       "language_native_name": "Italiano",
       "version": "0.8.2",
-      "date": "2026-10-30",
+      "date": "2026-12-10",
       "filename": "release-notes.it-IT.md",
-      "size": 2075,
-      "sha256": "2655174bf098fe996ebe197ced60c29c977a1680e3559cbb3734d34fe342def8",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323",
+      "size": 4943,
+      "sha256": "24722546b35e745496b0d9eaba0ef6acfabfde20f1eff0c91a8f8813d36ea674",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01",
       "structure": [
         {
-          "section_id": "beta",
+          "section_id": "capture",
           "item_ids": [
-            "purpose"
+            "background",
+            "client-area",
+            "always",
+            "cursor",
+            "recording"
           ]
         },
         {
-          "section_id": "controllers",
+          "section_id": "library",
           "item_ids": [
-            "native-share",
-            "safety",
-            "feedback"
+            "imports",
+            "locations",
+            "tray",
+            "icons",
+            "performance"
+          ]
+        },
+        {
+          "section_id": "controls",
+          "item_ids": [
+            "controllers",
+            "shortcuts",
+            "playnite",
+            "focus"
           ]
         },
         {
           "section_id": "updates",
           "item_ids": [
-            "install",
-            "progress",
-            "navigation",
-            "notes"
+            "offer",
+            "recovery",
+            "dependencies"
           ]
         },
         {
-          "section_id": "verification",
+          "section_id": "known-limits",
           "item_ids": [
-            "ds4windows",
-            "test"
+            "reports",
+            "hardware",
+            "beta-history"
+          ]
+        },
+        {
+          "section_id": "downloads",
+          "item_ids": [
+            "choice",
+            "trust",
+            "license",
+            "source"
           ]
         }
       ]

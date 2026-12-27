@@ -143,6 +143,7 @@ void ExternalProvider::start(const Job& job, const Request& request, const Targe
     m_jobId = job.id;
     m_jobToken = newToken();
     m_cancelSent = false;
+    m_dispatched = false;
 
     // The one place a path leaves GameHQ: the capture the user chose in this
     // user-initiated Share, described with the metadata GameHQ verified.
@@ -168,7 +169,16 @@ void ExternalProvider::start(const Job& job, const Request& request, const Targe
         r.outcome = Outcome::Failed;
         r.errorCode = QStringLiteral("provider_unavailable");
         emit jobFinished(r);
+        return;
     }
+    m_dispatched = true;   // the peer may already hold the file
+}
+
+bool ExternalProvider::canCancelLocally(const QString& jobId) const
+{
+    // Nothing left GameHQ until job.start actually went out. Afterwards the
+    // peer may have handed the file off, whatever progress it reports later.
+    return jobId != m_jobId || !m_dispatched;
 }
 
 void ExternalProvider::cancel(const QString& jobId)
@@ -183,11 +193,19 @@ void ExternalProvider::cancel(const QString& jobId)
     m_send(msg);   // the provider answers with job.result; the watchdog covers silence
 }
 
+void ExternalProvider::expire(const QString& jobId)
+{
+    cancel(jobId);
+    if (m_jobId == jobId)
+        clearJob();
+}
+
 void ExternalProvider::clearJob()
 {
     m_jobId.clear();
     m_jobToken.clear();
     m_cancelSent = false;
+    m_dispatched = false;
 }
 
 bool ExternalProvider::matchesActiveJob(const QJsonObject& message) const

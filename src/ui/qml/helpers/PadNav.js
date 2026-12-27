@@ -31,6 +31,15 @@ function focusables(scope) {
     return list
 }
 
+// The focusable under a point given in scene coordinates, or null.
+function focusableAt(scope, sceneX, sceneY) {
+    const items = focusables(scope)
+    for (let i = items.length - 1; i >= 0; --i)
+        if (items[i].contains(items[i].mapFromItem(null, sceneX, sceneY)))
+            return items[i]
+    return null
+}
+
 // Next focus target below (+1) or above (-1) the active item: nearest row
 // first, then the closest column within that row. With no active item inside
 // the scope, returns the first focusable so entering a panel lands at the top.

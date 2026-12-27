@@ -6,10 +6,6 @@ set /p VER=<VERSION
 echo [GameHQ] v%VER%
 
 set "CMAKE=%~dp0tools\cmake\bin\cmake.exe"
-set "NINJA=%~dp0tools\ninja.exe"
-set "QT=%~dp0tools\Qt\6.8.3\mingw_64"
-set "MINGW=%~dp0tools\Qt\Tools\mingw1310_64\bin"
-set "PATH=%MINGW%;%QT%\bin;%PATH%"
 set "BUILD_OK=0"
 
 if not exist "%CMAKE%" (
@@ -17,21 +13,35 @@ if not exist "%CMAKE%" (
     goto restart
 )
 
-set "NEED_CONFIG=0"
-if not exist "out\build.ninja" set "NEED_CONFIG=1"
-if not exist "out\CMakeCache.txt" set "NEED_CONFIG=1"
-if exist "out\CMakeCache.txt" (
-    findstr /I /L /C:"CMAKE_HOME_DIRECTORY:INTERNAL=%CD:\=/%" "out\CMakeCache.txt" >nul 2>&1
-    if errorlevel 1 set "NEED_CONFIG=1"
-    findstr /L /C:"GAMEHQ_ENABLE_PSEUDO_LOCALES:BOOL=ON" "out\CMakeCache.txt" >nul 2>&1
-    if errorlevel 1 set "NEED_CONFIG=1"
+set "QT="
+for /f "tokens=1-3 delims=|" %%I in ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "packaging\select-dev-qt.ps1"') do (
+    set "QT=%%I"
+    set "MINGW=%%J"
+    set "NEED_CONFIG=%%K"
+)
+if not defined QT (
+    echo [GameHQ] ERROR: the developer Qt kit could not be selected. See docs\dev-setup.md.
+    exit /b 1
+)
+set "PATH=%MINGW%;%QT%\bin;%PATH%"
+
+rem One Ninja resolver for every entry point (packaging\resolve-ninja.ps1):
+rem NINJA_EXE, the pinned tools\Ninja\VERSION\ninja.exe, tools\ninja.exe, then PATH.
+set "NINJA="
+if "%NEED_CONFIG%"=="1" for /f "delims=" %%N in ('powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ". .\packaging\resolve-ninja.ps1; Resolve-GameHQNinja"') do set "NINJA=%%N"
+if "%NEED_CONFIG%"=="1" if not defined NINJA (
+    echo [GameHQ] Ninja was not found. Run packaging\bootstrap-ninja.ps1 - launching the last packaged build.
+    goto restart
 )
 
 if "%NEED_CONFIG%"=="1" (
     echo [GameHQ] Configuring the developer build tree in out\...
+    rem --fresh keeps FetchContent sub-builds, which break when the tree moves to another drive or path.
+    if exist "out\_deps" for /d %%D in ("out\_deps\*-subbuild") do rmdir /s /q "%%D"
     "%CMAKE%" -S . -B out --fresh -G Ninja -DCMAKE_BUILD_TYPE=Debug ^
       -DGAMEHQ_ENABLE_PSEUDO_LOCALES=ON ^
       "-DCMAKE_PREFIX_PATH=%QT%" ^
+      "-DQt6_DIR=%QT:\=/%/lib/cmake/Qt6" ^
       "-DCMAKE_C_COMPILER=%MINGW%\gcc.exe" ^
       "-DCMAKE_CXX_COMPILER=%MINGW%\g++.exe" ^
       "-DCMAKE_MAKE_PROGRAM=%NINJA%"

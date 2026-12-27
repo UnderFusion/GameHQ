@@ -56,8 +56,9 @@ Verification order is fixed:
    SHA-256 values.
 6. Hash the selected artifact and compare it before execution or extraction.
 
-Any error is fail-closed and indistinguishable to release selection: the asset
-is not installable and no trust state advances.
+An error rejects the affected release or asset. Manifest verification errors
+leave trust state unchanged. Package verification errors prevent installation
+but do not undo a manifest observation the consumer has already recorded.
 
 ## Trust set and rotation
 
@@ -85,7 +86,7 @@ all three consumers.
 
 ## Anti-rollback state
 
-After full signature and semantic validation, each consumer atomically stores:
+The anti-rollback state records the highest accepted signed release:
 
 ```json
 {
@@ -102,6 +103,12 @@ identical, allowing an idempotent retry while rejecting equivocation. Binary
 rollback never lowers this counter. State writes use write-new, flush, and
 atomic replace semantics; corrupt state fails closed and requires an explicit
 recovery path rather than silently resetting to zero.
+
+The GameHQ downloader currently records that observation after verifying the
+signature, release metadata and selected asset identity, before transferring
+the package. A failed transfer or package integrity check does not authorize
+installation. Retrying the identical manifest remains allowed, but changing
+the contents of a signed release requires a new sequence.
 
 ## Shared verification fixtures
 

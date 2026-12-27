@@ -1,4 +1,5 @@
 #include "core/GameIdentity.h"
+#include "core/PathContainment.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -64,14 +65,7 @@ QString pathComponent(const QString& name)
 
 bool isInsideRoot(const QString& root, const QString& path)
 {
-    if (root.trimmed().isEmpty() || path.trimmed().isEmpty())
-        return false;
-    const QString cleanRoot = QDir::cleanPath(QDir::fromNativeSeparators(root));
-    const QString cleanPath = QDir::cleanPath(QDir::fromNativeSeparators(path));
-    const QString prefix = cleanRoot.endsWith(QLatin1Char('/')) ? cleanRoot
-                                                                 : cleanRoot + QLatin1Char('/');
-    return cleanPath.size() > prefix.size()
-        && cleanPath.startsWith(prefix, Qt::CaseInsensitive);
+    return path_containment::isWithinRoot(root.toStdWString(), path.toStdWString());
 }
 
 QString key(const QString& name)

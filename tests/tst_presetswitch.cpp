@@ -4,7 +4,11 @@
 #include "input/WinMMDevice.h"
 #include "input/DualSenseDevice.h"
 #include "input/BindingEditorModel.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/HotkeyManager.h"
+#include "input/MouseHookDevice.h"
+#include "input/SelectiveRawHidFallback.h"
+#include "input/MappingPresetModel.h"
+#include "input/GameInputRouter.h"
 #include "input/BindingRuntime.h"
 #include "input/BindingResolver.h"
 #include "input/MappingAssignmentResolver.h"
@@ -16,6 +20,9 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <algorithm>
+#include <thread>
+#include <windows.h>
 
 using namespace ModernInput;
 
@@ -129,6 +136,11 @@ private slots:
     void firstRawHidPressSeesItsAssignedPreset();
     void knownRoutePressDoesNotRePlan();
     void editorEditAdoptsTheEffectiveTableIntoAPreset();
+    void keyboardEditorPersistsRebindAndRemovalAcrossRestart();
+    void extraButtonInAPresetStaysObserved();
+    void mouseHookFollowsTheGamePreset();
+    void openEditorFollowsTheHoldTime();
+    void pendingEditNotifiesPresetControls();
 
 private:
     BindingRuntime& rt() { return *engine->m_runtime; }
@@ -237,6 +249,204 @@ void PresetSwitchTest::cleanup()
     db.reset();
     config.reset();
     dir.reset();
+}
+
+void PresetSwitchTest::keyboardEditorPersistsRebindAndRemovalAcrossRestart()
+{
+    const QString action = QStringLiteral("global.screenshot");
+    const QString text = QStringLiteral("Ctrl+Shift+F23");
+    const auto chord = HotkeyManager::parseChord(text);
+    const auto available = [&] {
+        bool free = false;
+        std::thread peer([&] {
+            free = RegisterHotKey(nullptr, 1, chord.modifiers, chord.vk);
+            if (free)
+                UnregisterHotKey(nullptr, 1);
+        });
+        peer.join();
+        return free;
+    };
+    if (!available())
+        QSKIP("Test chord already in use");
+    engine.reset();
+    const auto previousController = db->mappingAssignment(kController, "group_default", {}).presetId;
+    {
+        HotkeyManager manager;
+        InputEngine first(config.get(), db.get(), &manager);
+        first.reloadBindings();
+        auto* editor = first.m_bindingEditor.get();
+        editor->setDeviceGroup(kKeyboard);
+        QCOMPARE(first.mappingPresetsModel()->deviceGroup(), kKeyboard);
+        editor->openAssignmentEditor(action, 1);
+        QVERIFY(editor->editorGestureLocked());
+        editor->beginTriggerCapture(1);
+        QVERIFY(first.handleKeyPressed(Qt::Key_Control, Qt::ControlModifier, false));
+        QVERIFY(first.handleKeyPressed(Qt::Key_Shift, Qt::ControlModifier | Qt::ShiftModifier, false));
+        QVERIFY(editor->captureActive());
+        QVERIFY(first.handleKeyPressed(Qt::Key_F23, Qt::ControlModifier | Qt::ShiftModifier, false));
+        QCOMPARE(editor->editorFirstControlLabel(), text);
+        editor->saveAssignment();
+        QVERIFY2(!editor->editorOpen(), qPrintable(editor->editorNotice()));
+        QVERIFY(!available());
+        QCOMPARE(db->mappingAssignment(kController, "group_default", {}).presetId, previousController);
+        QVERIFY(!db->mappingAssignment(kKeyboard, "group_default", {}).presetId.isEmpty());
+    }
+    QVERIFY(available());
+    {
+        HotkeyManager manager;
+        InputEngine restarted(config.get(), db.get(), &manager);
+        restarted.reloadBindings();
+        QVERIFY(!available());
+        auto* editor = restarted.m_bindingEditor.get();
+        editor->setDeviceGroup(kKeyboard);
+        editor->openAssignmentEditor(action, 1);
+        QCOMPARE(editor->editorFirstControlLabel(), text);
+        // If the OS retained an earlier registration after a collision, learn
+        // the delivered chord, even though the selected preset describes F23.
+        editor->beginTriggerCapture(1);
+        manager.hotkeyTriggered(action, 1, VK_F9, MOD_CONTROL | MOD_NOREPEAT);
+        QCOMPARE(editor->editorFirstControlLabel(), QStringLiteral("Ctrl+F9"));
+        editor->beginTriggerCapture(1);
+        QVERIFY(restarted.handleKeyPressed(Qt::Key_F12, {}, false));
+        editor->saveAssignment();
+        QVERIFY(editor->editorOpen());
+        QVERIFY(editor->editorNotice().contains("F12"));
+        QVERIFY(!available()); // rejected draft leaves the previous registration live
+        editor->closeAssignmentEditor();
+        editor->clearBinding(action, 1);
+        QVERIFY(available());
+    }
+    {
+        HotkeyManager manager;
+        InputEngine restarted(config.get(), db.get(), &manager);
+        restarted.reloadBindings();
+        QVERIFY(available());
+        const auto rows = restarted.m_runtime->effectiveBindings(kKeyboard);
+        QVERIFY(std::none_of(rows.cbegin(), rows.cend(), [&](const auto& row) {
+            return row.actionId == action && row.slot == 1;
+        }));
+    }
+}
+
+// The selective Raw HID list covers presets: an extra button assigned through
+// the editor still arrives once the capture is over, after a restart, and
+// after another preset takes over.
+void PresetSwitchTest::extraButtonInAPresetStaysObserved()
+{
+    auto& fallback = SelectiveRawHidFallback::instance();
+    const auto restore = qScopeGuard([&fallback] { fallback.setBoundControls({}); });
+    const QString identity = QStringLiteral("hid.endpoint.preset-extra");
+    const QString extra = ControlId::rawHidUsage(identity, 0x09, 0x15);
+    const QString otherExtra = ControlId::rawHidUsage(identity, 0x09, 0x16);
+    engine->reloadBindings();
+    QVERIFY(!fallback.shouldObserve(identity, 0x09, 0x15));
+
+    auto* editor = engine->m_bindingEditor.get();
+    editor->setDeviceGroup(kController);
+    editor->beginCapture(QStringLiteral("global.screenshot"), 2);
+    QVERIFY(editor->captureInput(kController, extra, QStringLiteral("Extra")));
+    QVERIFY(!editor->conflictPending());
+    QVERIFY(db->listBindingOverrides().isEmpty());   // it went into a preset
+    const QString extraPreset = engine->m_mappingPresets->selectedPresetId();
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    // Another preset, assigned to a game that is not running.
+    const QString gamePreset = makePreset(kController, QStringLiteral("Game extra"),
+                                          {presetRow(QStringLiteral("global.save_replay"),
+                                                     otherExtra)});
+    QVERIFY(db->setMappingAssignment(
+        kController, QStringLiteral("game"),
+        MappingAssignmentResolver::canonicalGameKey(QStringLiteral("C:\\Games\\Racer\\Racer.exe")),
+        gamePreset));
+
+    fallback.setBoundControls({});
+    engine.reset();
+    engine = std::make_unique<InputEngine>(config.get(), db.get(), nullptr);
+    engine->reloadBindings();
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    engine->setRunningGameKey(QStringLiteral("C:\\Games\\Racer\\Racer.exe"));
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x16));
+    engine->setRunningGameKey(QString());
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+
+    // Deleting the game's preset takes only its own button off the list.
+    auto* presets = engine->m_mappingPresets.get();
+    QVERIFY(presets->selectPreset(gamePreset));
+    QVERIFY(presets->deleteSelected(extraPreset));
+    QVERIFY(!fallback.shouldObserve(identity, 0x09, 0x16));
+    QVERIFY(fallback.shouldObserve(identity, 0x09, 0x15));
+}
+
+// The global mouse hook exists exactly while the serving mouse preset needs it.
+void PresetSwitchTest::mouseHookFollowsTheGamePreset()
+{
+    MouseHookDevice probe;
+    if (!probe.start())
+        QSKIP("WH_MOUSE_LL install refused in this session");
+    probe.stop();
+
+    const QString game = QStringLiteral("C:\\Games\\Racer\\Racer.exe");
+    const QString preset = makePreset(kMouse, QStringLiteral("Racer mouse"),
+                                      {presetRow(QStringLiteral("global.screenshot"),
+                                                 MouseHookDevice::ButtonBack)});
+    QVERIFY(db->setMappingAssignment(kMouse, QStringLiteral("game"),
+                                     MappingAssignmentResolver::canonicalGameKey(game), preset));
+    engine->m_started = true;   // the mouse half of start(), without the pads
+    engine->reloadBindings();
+    auto* mouse = engine->m_mouse.get();
+    QVERIFY(!mouse->isRunning());
+
+    QSignalSpy shots(engine.get(), &InputEngine::screenshotRequested);
+    engine->setRunningGameKey(game);
+    QVERIFY(mouse->isRunning());
+    mouse->simulateEventForTest(WM_XBUTTONDOWN, DWORD(XBUTTON1) << 16);
+    QCOMPARE(shots.count(), 1);
+
+    // The game ends with the button still down: hook off, nothing left held.
+    engine->setRunningGameKey(QString());
+    QVERIFY(!mouse->isRunning());
+    QVERIFY(rt().downControls(kMouse, QString()).isEmpty());
+    QVERIFY(engine->mappingArmedReleaseGates().isEmpty());
+
+    // Another game without a mouse preset does not need it either.
+    engine->setRunningGameKey(QStringLiteral("C:\\Games\\Other\\Other.exe"));
+    QVERIFY(!mouse->isRunning());
+}
+
+void PresetSwitchTest::pendingEditNotifiesPresetControls()
+{
+    auto* editor = engine->m_bindingEditor.get();
+    auto* presets = engine->m_mappingPresets.get();
+    editor->setPageOpen(true);
+    QSignalSpy changed(presets, &MappingPresetModel::pendingEditChanged);
+    editor->openAssignmentEditor(QStringLiteral("global.screenshot"), 1);
+    QVERIFY(presets->pendingEdit());
+    QCOMPARE(changed.size(), 1);
+    editor->closeAssignmentEditor();
+    QVERIFY(!presets->pendingEdit());
+    QCOMPARE(changed.size(), 2);
+}
+
+// The rows show the configured hold time, so an open page follows it without
+// waiting for the next pad press.
+void PresetSwitchTest::openEditorFollowsTheHoldTime()
+{
+    auto* editor = engine->m_bindingEditor.get();
+    const auto replayGesture = [editor] {
+        for (const QVariant& entry : editor->rows()) {
+            const QVariantMap row = entry.toMap();
+            if (row.value(QStringLiteral("actionId")) == QLatin1String("global.save_replay"))
+                return row.value(QStringLiteral("primaryGesture")).toString();
+        }
+        return QString();
+    };
+    editor->setPageOpen(true);
+    QVERIFY(!replayGesture().contains(QStringLiteral("1.75")));
+    QSignalSpy rowsSpy(editor, &BindingEditorModel::rowsChanged);
+    config->setValue(ConfigKeys::InputDefaultHoldMs, 1750);
+    QVERIFY(!rowsSpy.isEmpty());
+    QVERIFY2(replayGesture().contains(QStringLiteral("1.75")), qPrintable(replayGesture()));
 }
 
 // A hold that began under table A never fires once B is selected, and the
@@ -852,8 +1062,8 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
 
     // A keyboard navigation repeat is running (its route is the keyboard chain).
     QVERIFY(engine->handleKeyPressed(Qt::Key_F9, 0));
-    QVERIFY(engine->m_repeatTick->isActive());
-    QCOMPARE(engine->m_repeatRouteGroup, QStringLiteral("keyboard"));
+    QVERIFY(engine->m_navRepeat.tick()->isActive());
+    QCOMPARE(engine->m_navRepeat.routeGroup(), QStringLiteral("keyboard"));
 
     // Replacing the CONTROLLER route's table leaves it running: that repeat is
     // a press of the keyboard table, which did not move.
@@ -861,7 +1071,7 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
                                      QStringLiteral("xinput.slot0"), second));
     engine->refreshResolvedPreset();
     QCOMPARE(engine->mappingInstalledPresetId(kController, profile), second);
-    QVERIFY(engine->m_repeatTick->isActive());
+    QVERIFY(engine->m_navRepeat.tick()->isActive());
 
     QVERIFY(engine->m_overlayVisible);              // overlay stays open
     QCOMPARE(engine->m_desktopFocused, desktopFocused);
@@ -872,7 +1082,7 @@ void PresetSwitchTest::unrelatedOverlayStateSurvivesSwitch()
     assignGroupDefault(kKeyboard, keyboardPreset);
     engine->refreshResolvedPreset();
     QCOMPARE(engine->mappingEffectiveSource(kKeyboard, QString()), QStringLiteral("group_default"));
-    QVERIFY(!engine->m_repeatTick->isActive());
+    QVERIFY(!engine->m_navRepeat.tick()->isActive());
 
     engine->setOverlayVisible(false);
 }
@@ -1003,11 +1213,26 @@ void PresetSwitchTest::releasingTheModifierFirstEndsAKeyboardHold()
 {
     addDeviceRow(kKeyboard, QString(), QStringLiteral("global.screenshot"),
                  QStringLiteral("Ctrl+F9"), QStringLiteral("hold"));
+    // aud3-b2: a sentinel hold with twice the threshold, pressed after the
+    // release. Once it has fired, the Ctrl+F9 hold (started earlier, half the
+    // threshold) would have fired too - no fixed sleep needed.
+    const int holdMs = rt().timing().defaultHoldMs;
+    QVERIFY(db->upsertBindingOverride({kKeyboard, QString(), QStringLiteral("global.save_replay"), 1,
+                                       QStringLiteral("F10"), QStringLiteral("hold"), 2 * holdMs,
+                                       false, 1}));
+    rt().reload();
     QSignalSpy shots(engine.get(), &InputEngine::screenshotRequested);
+    QSignalSpy sentinel(engine.get(), &InputEngine::replayRequested);
     QVERIFY(engine->handleKeyPressed(Qt::Key_F9, Qt::ControlModifier));
+    QVERIFY(rt().hasPendingState(kKeyboard, QString()));   // the check below can fail
     engine->handleKeyReleased(Qt::Key_Control, 0);   // Ctrl up first
     engine->handleKeyReleased(Qt::Key_F9, 0);
-    QTest::qWait(2600);   // past the 2000 ms hold threshold
+    // Deterministic: nothing of the keyboard route is held or still timing.
+    QVERIFY(rt().downControls(kKeyboard, QString()).isEmpty());
+    QVERIFY(!rt().hasPendingState(kKeyboard, QString()));
+    QVERIFY(engine->handleKeyPressed(Qt::Key_F10, 0));
+    QTRY_COMPARE_WITH_TIMEOUT(sentinel.count(), 1, 10 * holdMs);
+    engine->handleKeyReleased(Qt::Key_F10, 0);
     QCoreApplication::processEvents();
     QCOMPARE(shots.count(), 0);
 
@@ -1028,16 +1253,16 @@ void PresetSwitchTest::releasingEitherChordPartEndsTheRepeat()
         int steps = 0;
         engine->startNavRepeat(chord, -1, [&steps](int) { ++steps; });
         QCOMPARE(steps, 1);
-        QVERIFY(engine->m_repeatTick->isActive());
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
         engine->stopNavRepeatOnRelease(ControlId::FaceSouth);   // unrelated
-        QVERIFY(engine->m_repeatTick->isActive());
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
         engine->stopNavRepeatOnRelease(released);
-        QVERIFY(!engine->m_repeatTick->isActive());
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
     }
     // A single-control repeat still ends on its own release.
     engine->startNavRepeat(ControlId::DpadLeft, -1, [](int) {});
     engine->stopNavRepeatOnRelease(ControlId::DpadLeft);
-    QVERIFY(!engine->m_repeatTick->isActive());
+    QVERIFY(!engine->m_navRepeat.tick()->isActive());
 }
 
 // The buffered provider candidate is resolved per route too: another route's

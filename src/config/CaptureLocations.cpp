@@ -88,6 +88,20 @@ QStringList CaptureLocations::managedRoots() const
     return result;
 }
 
+bool CaptureLocations::isUsable(const QString& root)
+{
+    QFileInfo folder(QDir::cleanPath(root));
+    while (!folder.exists()) {
+        const QString path = folder.absoluteFilePath();
+        const QString parent = folder.absolutePath();
+        if (parent == path || (path.startsWith(QLatin1String("//")) && path.count(QLatin1Char('/')) <= 3))
+            return false;   // the drive or the network share itself is missing
+        folder.setFile(parent);
+    }
+    const QNtfsPermissionCheckGuard permissions;
+    return folder.isDir() && folder.isWritable();
+}
+
 QString CaptureLocations::keyFor(Kind kind) const
 {
     return kind == Kind::Screenshots ? kScreenshotRoot : kClipRoot;

@@ -7,6 +7,8 @@
 #include "input/InputDiagnostics.h"
 #include "input/MappingPresetMaterializer.h"
 #include "input/MappingPresetModel.h"
+#include "input/RawHidBindingCatalog.h"
+#include "input/SelectiveRawHidFallback.h"
 #include "input/SteamInputAdvice.h"
 #include "storage/CaptureDatabase.h"
 
@@ -21,6 +23,22 @@
 // resolves to the same winner with the same content must not disturb an active
 // gesture at all. The order below is the whole guarantee:
 //   prepare -> compare -> snapshot -> invalidate -> publish -> gate.
+
+namespace {
+// Holds m_mappingSwitchRunning for one switchResolvedPreset() pass and clears
+// it on every exit path, including an exception thrown mid-switch.
+class MappingSwitchGuard
+{
+public:
+    explicit MappingSwitchGuard(bool& running) : m_running(running) { running = true; }
+    ~MappingSwitchGuard() { m_running = false; }
+    MappingSwitchGuard(const MappingSwitchGuard&) = delete;
+    MappingSwitchGuard& operator=(const MappingSwitchGuard&) = delete;
+
+private:
+    bool& m_running;
+};
+}  // namespace
 
 QString InputEngine::mappingChainKey(const QString& group, const QString& profile) const
 {
@@ -180,12 +198,42 @@ QStringList InputEngine::steamAdvisedBoundControls() const
         m_runtime->effectiveBindings(QStringLiteral("controller"), m_lastControllerRoute));
 }
 
+bool InputEngine::changesMapping(const PlannedChain& plan, const MappingChainState* current,
+                                 const QVector<BindingResolver::Binding>& inherited)
+{
+    if (!current)
+        return !BindingResolver::chainTablesEqual(inherited, plan.table);
+    return current->owned != plan.install || current->source != plan.source
+        || current->presetId != plan.presetId || current->fingerprint != plan.fingerprint;
+}
+
 void InputEngine::refreshResolvedPreset()
 {
-    if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
+    if (!m_db || m_mappingSwitchRunning)
         return;
+    const bool switched = switchResolvedPreset();
+    // Applied even when no live table changed: the Raw HID list also covers
+    // presets that serve a controller which has not been used yet.
+    applyMappingTables();
+    if (switched)
+        emit mappingTablesChanged();
+}
 
-    m_mappingSwitchRunning = true;
+void InputEngine::applyMappingTables()
+{
+    syncKeyboardHotkeys();
+    syncMouseMonitoring();
+    ModernInput::SelectiveRawHidFallback::instance().setBoundControls(
+        ModernInput::persistedRawHidControls(*m_runtime, m_db));
+    m_bindingEditor->refreshRows();
+}
+
+bool InputEngine::switchResolvedPreset()
+{
+    if (!m_db || !m_assignmentResolver || m_mappingSwitchRunning)
+        return false;
+
+    MappingSwitchGuard switchGuard(m_mappingSwitchRunning);
 
     // The buffered provider candidate (if any) is a live route too: the pad is
     // delivering input right now, so its route is planned with every other live
@@ -246,21 +294,14 @@ void InputEngine::refreshResolvedPreset()
     for (const PlannedChain& plan : plans) {
         const QString key = mappingChainKey(plan.group, plan.profile);
         const auto previousIt = m_mappingChains.constFind(key);
-        if (previousIt == m_mappingChains.cend()) {
+        const auto* current = previousIt == m_mappingChains.cend() ? nullptr : &previousIt.value();
+        QVector<BindingResolver::Binding> inherited;
+        if (!current) {
             firstPlans.append(plan);
             firstPlanKeys.insert(key);
-            const QVector<BindingResolver::Binding> served =
-                m_runtime->resolver().inheritedTable(plan.group, plan.profile);
-            if (!BindingResolver::chainTablesEqual(served, plan.table)) {
-                switches.append(plan);
-                switchKeys.insert(key);
-            }
-            continue;
+            inherited = m_runtime->resolver().inheritedTable(plan.group, plan.profile);
         }
-        if (previousIt->owned != plan.install
-            || previousIt->source != plan.source
-            || previousIt->presetId != plan.presetId
-            || previousIt->fingerprint != plan.fingerprint) {
+        if (changesMapping(plan, current, inherited)) {
             switches.append(plan);
             switchKeys.insert(key);
         }
@@ -279,8 +320,7 @@ void InputEngine::refreshResolvedPreset()
         // The served state did not change, but the game context may have: the
         // export still gets the current snapshot.
         publishMappingDiagnostics();
-        m_mappingSwitchRunning = false;
-        return;
+        return false;
     }
 
     // 3. Snapshot the boundary before anything is invalidated. Only meant
@@ -328,7 +368,8 @@ void InputEngine::refreshResolvedPreset()
     // The mapping-derived navigation repeat is a press of one table still
     // ticking: it ends only when THAT route changed, never because some other
     // route did.
-    if (!m_repeatTrigger.isEmpty() && routeChanged(m_repeatRouteGroup, m_repeatRouteProfile))
+    if (m_navRepeat.isRepeating()
+        && routeChanged(m_navRepeat.routeGroup(), m_navRepeat.routeProfile()))
         stopNavRepeat();
     // The legacy View/Back capability fallback belongs to one controller
     // profile: only that profile's entry is stale.
@@ -381,8 +422,7 @@ void InputEngine::refreshResolvedPreset()
     }
     m_runtime->refreshPatternDiagnostics();
     publishMappingDiagnostics();
-    m_mappingSwitchRunning = false;
-    emit mappingTablesChanged();
+    return true;
 }
 
 QString InputEngine::mappingEffectiveSource(const QString& deviceGroup,

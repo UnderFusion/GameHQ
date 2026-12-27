@@ -2,9 +2,11 @@
 #include "localization/LanguageManager.h"
 #include "localization/LocaleRegistry.h"
 #include "tray/TrayIcon.h"
+#include "ui/NativeDisplays.h"
 
 #include <QAction>
 #include <QList>
+#include <QMenu>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -81,6 +83,9 @@ class LiveRetranslationTest : public QObject
     Q_OBJECT
 
 private slots:
+    void qtDisplayObserverIsReachable();
+    void trayMenuHoldsStatusUpdatesUntilItCloses();
+    void trayMenuOpenedByHandClosesNormally();
     void repeatedSwitchesRefreshEveryRepresentativeSurfaceAtomically();
     void failedSwitchRetainsTheCompletePreviousState();
     void switchingObjectsAndTranslatorStackAreReleased();
@@ -330,6 +335,76 @@ void LiveRetranslationTest::switchingObjectsAndTranslatorStackAreReleased()
     QVERIFY(qmlObject.isNull());
     QCOMPARE(qtTrId("gamehq.release_notes.title"),
              QStringLiteral("gamehq.release_notes.title"));
+}
+
+// t60: opening the tray menu must only read cached state, and the icon and
+// tooltip must not be modified under the open menu; the latest status is
+// applied once it closes.
+void LiveRetranslationTest::trayMenuHoldsStatusUpdatesUntilItCloses()
+{
+    TrayIcon tray(nullptr, false);
+    QMenu *menu = tray.contextMenuForTesting();
+    QVERIFY(menu);
+    QSignalSpy opening(&tray, &TrayIcon::captureMenuOpening);
+    const QString before = tray.tooltipText();
+    menu->popup(QPoint(10, 10));
+    QTRY_VERIFY(menu->isVisible());
+    QCOMPARE(opening.count(), 1);
+
+    tray.status()->setForegroundGame(QStringLiteral("Celeste"), true, true);
+    tray.status()->reportScreenshotSaved();
+    QCOMPARE(tray.tooltipText(), before);
+
+    menu->hide();
+    QTRY_VERIFY(tray.tooltipText().contains(QStringLiteral("Game: Celeste")));
+    QVERIFY(tray.tooltipText().contains(QStringLiteral("Screenshot saved")));
+
+    // Closed again: updates apply at once.
+    QCOMPARE(opening.count(), 1);
+    tray.status()->clearForegroundGame();
+    QVERIFY(!tray.tooltipText().contains(QStringLiteral("Celeste")));
+}
+
+// Reviewer, Beta 9 (t60): the menu GameHQ opens itself on a right-click opens
+// once, closes on Esc like any popup, and opens again afterwards. (Offscreen:
+// nothing appears on the desktop; a click in another program is not simulated.)
+void LiveRetranslationTest::trayMenuOpenedByHandClosesNormally()
+{
+    TrayIcon tray(nullptr, false);
+    QMenu *menu = tray.contextMenuForTesting();
+    QVERIFY(menu);
+    QSignalSpy opening(&tray, &TrayIcon::captureMenuOpening);
+    QSignalSpy closing(menu, &QMenu::aboutToHide);
+    tray.openContextMenuForTesting();
+    QTRY_VERIFY(menu->isVisible());
+    // A second right-click while it is open does not open it again.
+    tray.openContextMenuForTesting();
+    QCOMPARE(opening.count(), 1);
+
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QTRY_VERIFY(!menu->isVisible());
+    QCOMPARE(closing.count(), 1);
+    // Closed: status changes apply at once again.
+    tray.status()->setForegroundGame(QStringLiteral("Celeste"), true, true);
+    QVERIFY(tray.tooltipText().contains(QStringLiteral("Game: Celeste")));
+
+    tray.openContextMenuForTesting();
+    QTRY_VERIFY(menu->isVisible());
+    QCOMPARE(opening.count(), 2);
+    menu->hide();
+    QTRY_VERIFY(!menu->isVisible());
+}
+
+// t60/t61: the request to re-read the displays must reach Qt's own display
+// observer (a message-only window, nothing is shown). Only meaningful on the
+// real Windows platform plugin.
+void LiveRetranslationTest::qtDisplayObserverIsReachable()
+{
+    if (QGuiApplication::platformName() != QLatin1String("windows"))
+        QSKIP("needs the Windows platform plugin");
+    QVERIFY(NativeDisplays::askQtToReadDisplays());
+    QVERIFY(NativeDisplays::qtMatchesWindows());
+    QVERIFY(!QGuiApplication::screens().isEmpty());
 }
 
 QTEST_MAIN(LiveRetranslationTest)

@@ -166,6 +166,31 @@ private slots:
         Logger::install(blocked);
         QVERIFY(!Logger::writingToFile());
     }
+
+    void selectedDirectoryFallsBackWithoutMovingOldLogs()
+    {
+        QTemporaryDir dir(QDir::current().filePath(QStringLiteral("gamehq-logs-test-XXXXXX")));
+        QVERIFY(dir.isValid());
+        const QString defaults = dir.filePath(QStringLiteral("default"));
+        const QString chosen = dir.filePath(QStringLiteral("chosen"));
+        QCOMPARE(Logger::install(defaults), defaults);
+        qInfo() << "original location";
+        const qint64 oldSize = QFileInfo(Logger::filePath(defaults)).size();
+        QVERIFY(oldSize > 0);
+
+        QCOMPARE(Logger::install(chosen, defaults), chosen);
+        qInfo() << "chosen location";
+        QVERIFY(QFileInfo(Logger::filePath(chosen)).size() > 0);
+        QCOMPARE(QFileInfo(Logger::filePath(defaults)).size(), oldSize);
+
+        // The folder exists but its log path is unusable.
+        const QString blocked = dir.filePath(QStringLiteral("blocked"));
+        QVERIFY(QDir().mkpath(Logger::filePath(blocked)));
+        QCOMPARE(Logger::install(blocked, defaults), defaults);
+        qInfo() << "fallback location";
+        QVERIFY(QFileInfo(Logger::filePath(defaults)).size() > oldSize);
+        Logger::install(blocked);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestLogRotation)

@@ -106,6 +106,18 @@ identical after any update, successful or rolled back.
    Discovery only locates candidate URLs; it never establishes trust. A release
    that does not publish both `gamehq-release.json` and `gamehq-release.sig`
    is skipped, because nothing could authorise it.
+   **Command policy:** `UpdateService` itself enforces which command may run
+   in which state; QML enablement only mirrors it. Discovery commands
+   (`checkNow()`, `skipVersion()`, `downloadUpdate()`) run only from `Idle`,
+   `UpToDate`, `UpdateAvailable` or `Failed`, and are ignored while a check,
+   download, verified package (`ReadyToInstall`), preparation, quiescence,
+   installation or pre-install revalidation owns the service - a GitHub
+   cooldown no longer resets an active state to the offer. A channel change in
+   those states is recorded and its check deferred; the pre-install
+   revalidation is pinned to the channel the package was accepted on.
+   `cancelDownload()` acts only on `Downloading`, `installAndRestart()` only on
+   `ReadyToInstall`, and a revalidation answer that arrives after its
+   preparation was cancelled is discarded, never treated as an approval.
    **Beta channel:** `updates.include_betas` (default off; Settings → General
    and Settings → About) also admits GitHub pre-releases tagged
    `v<VERSION>-betaN`. A pre-release with any other tag, or a `-betaN` tag
@@ -181,22 +193,25 @@ identical after any update, successful or rolled back.
    hash, signature, key id, release sequence and authorised artifact
    name/size/hash. A process id alone is not an identity: Windows reuses ids,
    so an id-only wait can return instantly for an unrelated process while
-   GameHQ is still running and holding files. The app then launches
-   `GameHQUpdater.exe` from the install root and waits on a named READY event.
-   The helper validates the transaction *and opens the exact authorising
-   process*, comparing its creation time, before it signals READY, so the app
-   only exits once the helper already holds a handle worth waiting on. If the
-   helper never becomes ready or exits early, the app cancels the update and
-   stays running. Any handoff failure releases maintenance mode, because no
-   file has been touched at that point.
+   GameHQ is still running and holding files. For each launch the app creates
+   fresh READY, COMMIT and CANCEL events and passes their random attempt ID to
+   `GameHQUpdater.exe --apply <transaction.json> <attempt-id>`. The helper
+   validates the transaction, opens the exact caller and opens the existing
+   events before signalling READY. The app waits up to 15 seconds for READY
+   on its file worker, so its window keeps responding.
+   On success it signals COMMIT and exits. On failure it cancels maintenance
+   and stays running. A helper that starts late, observes CANCEL or loses its
+   caller before COMMIT exits without installing. A retry gets fresh events.
+   The app owns the maintenance marker until COMMIT transfers it to the helper.
 5. **Swap** — the helper independently re-verifies the signed manifest on disk
    before it touches the archive (`updater::verifyReleaseAuthorisation`): the
    signature must still verify with a compiled key, the manifest and signature
    must match the transaction, and the manifest must authorise exactly this
-   version, artifact name, size and hash. It then waits on the retained handle
-   for that exact process. Only `WAIT_OBJECT_0` — an observed clean exit —
-   permits mutation; a timeout, an access failure, a reused process id, an
-   abandoned wait and a failed wait all abort before any file is touched. It
+   version, artifact name, size and hash. A helper older than the signed
+   manifest's `minimumUpdaterVersion` refuses before it signals READY, so the
+   app reports the rejection and keeps running. It then waits on the retained handle
+   for that exact process. After COMMIT it requires an observed process exit
+   within 60 seconds before changing the installation. It
    then extracts and
    validates the package in staging, backs up the current program-owned files,
    installs the new ones, and restarts the app in post-update validation mode.
@@ -296,6 +311,14 @@ different stage count or a temp-located helper.
    active; the helper clears it only after a durable `healthy` or
    `rolled_back` phase. A missing helper plus a marker older than five minutes
    enters stale recovery, so a crash can never lock the user out permanently.
+   A marker dated more than five minutes *ahead* of the clock is stale too:
+   the clock was moved back after the hand-off, so the marker's age can no
+   longer be measured and must not block starts until the clock catches up.
+   A smaller skew stays active and expires within ten minutes of real time.
+   Stale recovery never skips work: a running helper always wins, and an
+   recoverable transaction goes directly to the installed static
+   `GameHQUpdater --recover` before the launcher loads `app/` or promotes a
+   pending helper. Missing or unreadable recovery evidence stops the launch.
 
    `packaging/GameHQ.iss` mirrors that same contract in `MaintenanceState`, and
    both `PrepareToInstall` and `InitializeUninstall` use it. Uninstall
@@ -321,8 +344,10 @@ different stage count or a temp-located helper.
    file so the helper can hand it to the post-update validation run.
 
    After the old process closes SQLite, the helper snapshots only
-   `config.json`, `gamehq.db`, and the database `-wal`/`-shm` sidecars. A
-   manifest records which files originally existed. Restore first prepares all
+   `config.json`, `gamehq.db`, and the database `-journal`/`-wal`/`-shm`
+   sidecars. A manifest records which files originally existed; a sidecar it
+   does not name is moved aside on restore, because SQLite would play a journal
+   left by the failed version back into the restored database. Restore first prepares all
    snapshot copies, preserves the failed version's current state, then
    publishes the old set together; any restore error puts the pre-restore set
    back. `Captures/` is never enumerated, copied, removed or restored.
@@ -345,8 +370,8 @@ different stage count or a temp-located helper.
    at once if the whole new process tree has already exited. Once the token
    is seen the update is never rolled back: if the helper then fails to record
    the `healthy` phase, recovery accepts the matching token instead. The backup and pre-update snapshot are retained until the *next* successful
-   start, not deleted at the first token, in case the freshly started
-   version later crashes.
+   start or until the user starts downloading another update, not deleted at
+   the first token, in case the freshly started version later crashes.
 7. **Rollback and interrupted recovery** — if the health token is not seen in
    time, the helper restores the backup verbatim and restarts the previous
    version. On next launch, the app also detects and cleans up any stale
@@ -360,20 +385,53 @@ different stage count or a temp-located helper.
    `GameHQUpdater.exe`. The new helper stages as
    `GameHQUpdater.pending.exe` and is promoted to `GameHQUpdater.exe` only
    after the swap that shipped it completes successfully, so a bad helper
-   build can never strand the updater. `update-package.json` carries a
-   `minimumUpdaterVersion`; if the currently installed helper is older than
-   that, the app falls back to pointing the user at a manual download instead
-   of attempting a self-update it cannot safely perform.
+   build can never strand the updater. Both the signed release manifest and
+   `update-package.json` carry a `minimumUpdaterVersion` (release tooling
+   writes the same value from `packaging/minimum-updater-version.txt`). If the
+   installed helper is older than either, it refuses to stage or install and
+   the user is told to use the manual download; the signed value is checked
+   before the hand-off, the package value after extraction.
    The helper exposes a no-write `--self-test`; the launcher promotes a pending
    helper only when the global updater activity mutex is absent and that test
-   exits successfully. Invalid pending executables are discarded while the
-   existing helper remains untouched.
+   exits successfully. A pending executable that runs and fails or hangs in
+   its self-test, or that Windows reports as not a runnable image, is discarded
+   while the existing helper remains untouched. Any other launch failure (a
+   scanner or another reader holding the file, low resources) keeps the
+   pending helper for the next launch, because the package that shipped it
+   will not deliver it again.
 9. **Failure-injection suite** — an automated test matrix exercises every
    failure path deliberately: corrupted zip, checksum mismatch, interrupted
    download, read-only target, insufficient disk space, disconnected
    network, a failed file swap, and a new version that never reaches the
    health token. Every case must end with the previous version intact and
    running, and with `Captures/`/`gamehq-data/`/`portable.flag` unchanged.
+
+### Helper modes and who may run them
+
+The helper runs as the same user as GameHQ and never elevates, so none of
+these checks is a privilege boundary: a same-user process can already rewrite
+the program folder. They exist so that a late, duplicated or accidental helper
+run cannot damage a live installation. Every mode first takes the global
+`Local\GameHQUpdaterActive` mutex and a per-transaction mutex. `--dry-run`,
+`--stage` and `--apply` re-verify the transaction, the package and its signed
+manifest (`loadAndValidateTransaction`). `--recover` and `--confirm-health`
+validate only the product, version and paths (`loadTransactionForRestore`), so
+an update interrupted before its download was lost can still be undone.
+
+| Mode | Mutates | Guard |
+| --- | --- | --- |
+| `--dry-run` | nothing (no log either) | none needed |
+| `--stage` | creates `.update/staging` only | schema 2, signed minimum helper version, hash-pinned package, ZIP validation; refuses an existing staging directory; live files untouched |
+| `--apply` | program files, data snapshot | schema 2, signed minimum, exact caller (pid + creation time), per-attempt READY/COMMIT handshake, observed caller exit; then a fresh extract and validation, snapshot, journalled swap and health check |
+| `--recover`, `--confirm-health` | restores or confirms an interrupted `--apply` | driven only by the phase marker, swap journal, snapshot and health token on disk; installs nothing new, so schema 1 transactions remain accepted |
+
+The swap moves the staged files without hashing them again. Under `--apply`
+they were extracted from the hash-pinned package moments earlier by the same
+helper run, and anything able to alter staging in that window could equally
+alter the installed files afterwards. The former single-step modes
+`--snapshot-data`, `--restore-data`, `--swap` and `--wait-health` had no
+production caller and skipped the caller proof, the phase marker and staged
+content validation; the helper now rejects them as unknown modes (exit 1).
 
 ## Diagnostics
 
@@ -427,11 +485,19 @@ in [release-manifest-security-review.md](release-manifest-security-review.md)):
 Starting with 0.8.1, terminal `healthy` and `rolled_back` phases take precedence
 over a retained `swap.manifest`. The application starts normally, still checks
 active maintenance, and retains rollback material until a subsequent successful
-start has run for seven seconds. Cleanup stops at the first failure and removes
+start has run for seven seconds. Starting a new download in the same session
+does the same cleanup first, because the helper installs only over a cleared
+transaction; an update that still needs recovery is left alone and refuses the
+download. Cleanup stops at the first failure and removes
 `transaction.phase` last. A locked file therefore leaves a completed state that
 can start again and retry cleanup; `updater.log` remains for diagnostics.
-Incomplete or unknown phases, and a journal without a terminal phase, continue
-through recovery.
+An interrupted swap with a readable journal goes through recovery even if its
+phase is missing. An unreadable or unknown phase, an orphan snapshot, or a
+backup without a journal stops startup and preserves the files for repair.
+During validation, missing rollback files allow only `--confirm-health`.
+The helper validates the transaction paths and accepts a matching health token before
+restarting. A missing or mismatched token leaves the installation untouched.
+Rollback retains its journal and snapshot until the terminal phase is durable.
 
 For an affected 0.8.0 installation that cannot open, use the fixed installer
 over the existing installation once the hotfix is published. Do not uninstall
@@ -447,6 +513,8 @@ initialization, orderly shutdown and two ordinary launches. Its disposable
 profile includes settings, a library game, a favorite capture and capture bytes;
 all are compared after the update and each restart. Test trust is not release
 signing or publication approval.
+The desktop-safe transaction tests and full lifecycle input check have
+separate instructions. [Regression and release evidence](testing/regression-evidence.md)
 
 ## Unsupported locations
 

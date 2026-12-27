@@ -6,7 +6,7 @@
 
 | Tool | Version | Location |
 |---|---|---|
-| Qt (MinGW 64-bit kit) | 6.8.3 | `tools/Qt/6.8.3/mingw_64` |
+| Qt (MinGW 64-bit kit) | 6.11.3 | `tools/Qt/6.11.3/mingw_64` |
 | MinGW-w64 (GCC) | 13.1.0 | `tools/Qt/Tools/mingw1310_64` |
 | CMake | 4.3.3 | `tools/cmake` |
 | Ninja | 1.13.2 | `tools/Ninja/1.13.2/ninja.exe` |
@@ -14,13 +14,15 @@
 
 ## Recreating `tools/` from scratch
 
-```bat
-cd /d C:\path\to\GameHQ
-curl -L -o tools\aqt.exe https://github.com/miurahr/aqtinstall/releases/latest/download/aqt.exe
-powershell -ExecutionPolicy Bypass -File packaging\bootstrap-ninja.ps1
-:: cmake: unzip the windows-x86_64 release zip from github.com/Kitware/CMake as tools\cmake
-tools\aqt.exe install-qt   windows desktop 6.8.3 win64_mingw   --outputdir tools\Qt
-tools\aqt.exe install-tool windows desktop tools_mingw1310     --outputdir tools\Qt
+```powershell
+Set-Location C:\path\to\GameHQ
+curl.exe -L -o tools\aqt.exe https://github.com/miurahr/aqtinstall/releases/latest/download/aqt.exe
+powershell.exe -ExecutionPolicy Bypass -File packaging\bootstrap-ninja.ps1
+# Unzip the Windows x64 CMake archive from Kitware as tools\cmake.
+$pin = Import-PowerShellDataFile packaging/qt-toolchain.psd1
+$modules = $pin.Modules
+& tools/aqt.exe install-qt windows desktop $pin.Version $pin.Architecture -O tools/Qt -m @modules
+& tools/aqt.exe install-tool windows desktop $pin.CompilerPackage -O tools/Qt
 ```
 
 ## Configure and build
@@ -28,23 +30,46 @@ tools\aqt.exe install-tool windows desktop tools_mingw1310     --outputdir tools
 Compiler internals belong in `out/`; `build/` is reserved for the clean local
 portable package.
 
-```bat
-cd /d C:\path\to\GameHQ
-set GAMEHQ_ROOT=%CD%
-set PATH=%GAMEHQ_ROOT%\tools\Qt\Tools\mingw1310_64\bin;%GAMEHQ_ROOT%\tools\Qt\6.8.3\mingw_64\bin;%PATH%
-tools\cmake\bin\cmake.exe -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Debug ^
-  -DCMAKE_PREFIX_PATH=%GAMEHQ_ROOT%/tools/Qt/6.8.3/mingw_64 ^
-  -DCMAKE_C_COMPILER=%GAMEHQ_ROOT%/tools/Qt/Tools/mingw1310_64/bin/gcc.exe ^
-  -DCMAKE_CXX_COMPILER=%GAMEHQ_ROOT%/tools/Qt/Tools/mingw1310_64/bin/g++.exe ^
-  -DCMAKE_MAKE_PROGRAM=%GAMEHQ_ROOT%/tools/Ninja/1.13.2/ninja.exe
-tools\cmake\bin\cmake.exe --build out
+```powershell
+. ./packaging/resolve-qt.ps1
+. ./packaging/resolve-ninja.ps1
+$kit = Resolve-GameHQQtKit -Root $PWD.Path -QtPrefix $env:GAMEHQ_DEV_QT_PREFIX
+$ninja = Resolve-GameHQNinja
+$env:PATH = "$($kit.CompilerBin);$($kit.Bin);$env:PATH"
+& tools/cmake/bin/cmake.exe -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Debug `
+  "-DCMAKE_PREFIX_PATH=$($kit.Prefix)" "-DQt6_DIR=$($kit.Prefix)/lib/cmake/Qt6" `
+  "-DCMAKE_C_COMPILER=$($kit.CompilerBin)/gcc.exe" `
+  "-DCMAKE_CXX_COMPILER=$($kit.CompilerBin)/g++.exe" `
+  "-DCMAKE_MAKE_PROGRAM=$ninja"
+& tools/cmake/bin/cmake.exe --build out
 ```
+
+`Resolve-GameHQNinja` is the one Ninja resolver (`start.bat`, clean-source
+validation and CI use it too): `-NinjaPath`, `NINJA_EXE`, the pinned
+`tools/Ninja/1.13.2/ninja.exe`, the older `tools/ninja.exe`, then `PATH`.
+
+`start.bat` and `tools/i18n/sync.ps1` default to the checked-in pin. For local
+compatibility work, set `GAMEHQ_DEV_QT_PREFIX` to an explicit older MinGW Qt
+kit directory. `start.bat` reconfigures when its cache points at a different
+kit. Release packaging requires the pinned version.
 
 Pseudo-locales are off in this configuration. Add
 `-DGAMEHQ_ENABLE_PSEUDO_LOCALES=ON` to expose the development-only `en-XA` and
 `ar-XB` locales in the language selector; `start.bat` already does. Release and
 CI configurations must leave it off (see
 [localization/architecture.md](localization/architecture.md) section 8).
+
+## Build dependencies
+
+`App` wires production services, and UI code calls those service interfaces.
+Storage and platform adapters can use shared domain types and policies.
+Shared domain code has no dependency on UI, storage, or platform services.
+The `gamehq_game_identity` library starts this split with a single translation
+unit and a public dependency on Qt Core. Its tests link the same target as
+GameHQ. Test signers and test trust libraries stay on the test side of the
+build graph.
+
+Configuration requires Qt 6.8 because the QML module uses policy QTP0004.
 
 ## Assemble runtime and run
 
@@ -65,6 +90,9 @@ Portable dev data lands in `build/gamehq-data/` and captures in
 assembly are documented in [packaging.md](packaging.md).
 
 ## Tests
+
+Use the regression evidence runner for a revision-bound receipt or a
+desktop-safe checkpoint. [Regression and release evidence](testing/regression-evidence.md)
 
 Automated tests are opt-in, so a normal build and `start.bat` are unaffected.
 Configure once with the flag on, then build and run:
@@ -91,7 +119,7 @@ paths — a `I:/...`-style entry is not translated and the test dies with
 `0xc0000135` (DLL not found):
 
 ```sh
-export PATH="/i/PROJECTS/Apps/GameHQ/tools/Qt/6.8.3/mingw_64/bin:/i/PROJECTS/Apps/GameHQ/tools/Qt/Tools/mingw1310_64/bin:$PATH"
+export PATH="/i/PROJECTS/Apps/GameHQ/tools/Qt/6.11.3/mingw_64/bin:/i/PROJECTS/Apps/GameHQ/tools/Qt/Tools/mingw1310_64/bin:$PATH"
 ```
 
 Tests that reach `GameIconCache::iconPathForExecutable` must use `QTEST_MAIN`
@@ -104,8 +132,8 @@ drive child processes (`tst_integrationservice`, `tst_integrationclient`,
 (`tst_updatertransaction`, `tst_updateinstaller`). Without a bound, one hung
 test consumes the whole CI job budget and reports nothing useful.
 
-CI also re-runs the concurrency-sensitive suites three times each
-(`ctest --repeat until-fail:3 -R 'tst_(integrationservice|integrationclient|integrationprotocol|capturepublisher|capturedatabaserepair|processidentity|portableprofileimporter|updatertransaction)'`).
+CI also re-runs the concurrency-sensitive suites in three separately
+reported rounds.
 A race in an IPC handshake, an interrupted update, importer recovery, capture
 naming or database repair passes most runs; one green run is not evidence it is
 gone. Run the same command locally before touching any of those paths.
@@ -126,9 +154,21 @@ Scope is **pure logic only** — no database, no GUI, no game process:
 `tst_gameidentity` (folder names, identity keys, path→game inference),
 `tst_configmanager` (defaults vs overrides, reset, save/reload, forward
 compatibility) and `tst_gamerowrepair` (duplicate display-name preference).
-Each test compiles the few sources it needs directly, since `GameHQ` is an
-executable with no library to link against. If a unit needs half the app to
-build, it is not pure logic and does not belong here.
+Each test links the narrow shared libraries it needs and compiles fixture
+sources directly where no shared target exists.
+
+Sources that many tests need (settings, storage, input diagnostics and binding
+tables, replay export, the share core) are static libraries in
+`src/CMakeLists.txt`, compiled once for the app and the tests. Link the library
+instead of listing such a source again; both together can define its symbols twice.
+Compile definitions of the app or of one test do not reach these libraries, so a
+source that depends on one stays out of them.
+
+There is no memory-checking (sanitizer) build. The project's MinGW GCC 13.1 kit
+ships without the runtime libraries: linking any program with
+`-fsanitize=address`, `undefined`, `thread` or `leak` fails with
+`cannot find -lasan` (`-lubsan`, `-ltsan`, `-llsan`). Such a build needs a
+different toolchain together with a Qt kit built for it.
 
 The one deliberate exception is storage: correctness there is about what
 survives a failure, which cannot be checked without a real database. Those

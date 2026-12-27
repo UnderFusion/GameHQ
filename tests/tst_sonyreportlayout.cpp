@@ -75,6 +75,22 @@ private slots:
 
     // The direct HID reader forwards only when this changes: sensor/counter
     // bytes must not count, sticks and buttons must.
+    void ds4SignatureIgnoresTheFrameCounter()
+    {
+        // aud3-p7: report 0x01 over USB, DS4 layout; the frame counter sits in
+        // the upper six bits of the third button byte.
+        unsigned char r[64] = {};
+        r[0] = 0x01;
+        const quint64 idle = SonyReportLayout::controlSignature(r, 64, Family::Ds4);
+        QVERIFY(idle != 0);
+        const auto offsets = SonyReportLayout::locate(r[0], Family::Ds4, 64);
+        QVERIFY(offsets.valid());
+        r[offsets.buttons + 2] = 0xFC;   // counter only
+        QCOMPARE(SonyReportLayout::controlSignature(r, 64, Family::Ds4), idle);
+        r[offsets.buttons + 2] = 0xFD;   // counter + PS
+        QVERIFY(SonyReportLayout::controlSignature(r, 64, Family::Ds4) != idle);
+    }
+
     void controlSignatureIgnoresSensorBytesOnly()
     {
         unsigned char r[78] = {};

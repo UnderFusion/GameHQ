@@ -1,21 +1,33 @@
 #include "games/GameDetector.h"
+#include "config/ConfigKeys.h"
+#include "config/ConfigManager.h"
+#include "core/GameIdentity.h"
+#include "core/ProcessIdentity.h"
 #include "games/SteamAppLookup.h"
 #include "integration/ExternalGameContext.h"
 
 #include <QDebug>
+#include <QDateTime>
 #include <QDir>
+#include <QTimeZone>
 #include <QFile>
 #include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThreadPool>
 
 #include <windows.h>
 #include <tlhelp32.h>
 #include <winver.h>
 
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <iterator>
+#include <mutex>
 #include <unordered_map>
 
 namespace
@@ -66,6 +78,8 @@ bool isShellProcess(const QString& exeLower)
         // never the game (see integration::isXboxShellSurface).
         QStringLiteral("xboxpcapp.exe"),
         QStringLiteral("gamebar.exe"),
+        QStringLiteral("playnite.desktopapp.exe"),
+        QStringLiteral("playnite.fullscreenapp.exe"),
         QStringLiteral("gamehq.exe"),   // never screenshot ourselves / the overlay
         // The Snipping Tool's screen-clip layer covers the whole monitor, so the
         // fullscreen test below took it for a game and armed the replay buffer on
@@ -225,9 +239,22 @@ QString readVersionString(const QString& fullPath, const wchar_t* field)
 // Steam stores the real store name in each library's `appmanifest_<appid>.acf`
 // — the true marketing title even when the exe is an engine codename
 // ("BBQ"/"KZ" → the real title). SteamAppLookup owns the manifest scan.
-QString steamTitleForPath(const QString& fullPath)
+//
+// This runs on the GUI thread (FramePumpService / CurrentGameService ticks).
+// The scan used to run here in full, for every new executable and again for
+// any that fell out of the 4-entry cache below (aud3-p4). Now each library is
+// indexed once on the thread pool and this waits at most kSteamWaitMs for it:
+// long enough for a warm library, so the first title is normally already the
+// Steam one, but a cold or slow disk can no longer freeze the interface. Then
+// `pending` is set and a later tick picks the name up.
+constexpr int kSteamWaitMs = 100;
+
+QString steamTitleForPath(const QString& fullPath, bool* pending, int waitMs = kSteamWaitMs)
 {
-    return SteamAppLookup::forExecutable(fullPath).name;
+    const SteamAppLookup::CachedLookup lookup =
+        SteamAppLookup::cachedForExecutable(fullPath, waitMs);
+    *pending = lookup.pending;
+    return lookup.app.name;
 }
 
 // Is `cand` a usable human-facing title (vs. junk, a build artifact, or the bare
@@ -257,37 +284,73 @@ struct TitleSources
 {
     QString fromExe;
     QString steamName;
+    bool    steamPending = false;   // Steam index still building: ask again
     QString productName;
     QString fileDesc;
 };
 
 // Memoized so the 1.5 s autoTick does not re-read the disk on the GUI thread
-// every tick. Keyed by pid AND path: a recycled pid or a swapped executable
-// misses the cache and re-resolves rather than serving a stale title.
+// every tick. Keyed by the executable's full path: these sources describe the
+// file, so alternating focus between two apps (or a relaunch changing the pid)
+// must not trigger another Steam manifest scan. A small LRU keeps the last few
+// executables warm; anything older is simply re-read on demand.
+constexpr int kTitleSourceCacheSize = 4;
+
+struct TitleSourceEntry
+{
+    QString      key;                 // case-folded full path (bare exe if none)
+    TitleSources sources;
+    quint64      lastUsed = 0;        // LRU stamp
+};
+
 TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
                              const QString& fullPath, const QString& winTitle)
 {
     static QMutex mutex;
-    static TitleSources cached;
-    static unsigned long cachedPid = 0;
-    static QString cachedPath;
-    static bool primed = false;
+    static TitleSourceEntry entries[kTitleSourceCacheSize];
+    static quint64 useCounter = 0;
+
+    const QString key = (fullPath.isEmpty() ? exe : fullPath).toCaseFolded();
 
     QMutexLocker lock(&mutex);
-    if (primed && pid == cachedPid && fullPath == cachedPath)
-        return cached;
+    const quint64 stamp = ++useCounter;
+    TitleSourceEntry* slot = nullptr;
+    TitleSourceEntry* oldest = &entries[0];
+    for (TitleSourceEntry& entry : entries) {
+        if (!entry.key.isEmpty() && entry.key == key) {
+            entry.lastUsed = stamp;
+            if (entry.sources.steamPending) {
+                // The library index was not ready on the first lookup; poll it
+                // without waiting until it answers.
+                entry.sources.steamName =
+                    steamTitleForPath(fullPath, &entry.sources.steamPending, 0);
+                if (!entry.sources.steamPending)
+                    qInfo().noquote() << "GameDetector Steam title for" << exe << "resolved late:"
+                                      << (entry.sources.steamName.isEmpty()
+                                              ? QStringLiteral("<none>") : entry.sources.steamName);
+            }
+            return entry.sources;        // hit: no disk I/O and no log line
+        }
+        if (!slot && entry.key.isEmpty())
+            slot = &entry;               // first free slot
+        if (entry.lastUsed < oldest->lastUsed)
+            oldest = &entry;
+    }
+    if (!slot)
+        slot = oldest;                   // full: evict the least recently used
 
+    TitleSources& cached = slot->sources;
     cached.fromExe     = prettifyGameName(exe, fullPath);
-    cached.steamName   = steamTitleForPath(fullPath);
+    cached.steamName   = steamTitleForPath(fullPath, &cached.steamPending);
     cached.productName = readVersionString(fullPath, L"ProductName");
     cached.fileDesc    = readVersionString(fullPath, L"FileDescription");
-    cachedPid  = pid;
-    cachedPath = fullPath;
-    primed     = true;
+    slot->key      = key;
+    slot->lastUsed = stamp;
 
     qInfo().noquote() << "GameDetector title candidates for" << exe
                       << "| pid:" << pid
-                      << "| steam:" << (cached.steamName.isEmpty() ? QStringLiteral("<none>") : cached.steamName)
+                      << "| steam:" << (cached.steamPending ? QStringLiteral("<pending>")
+                                        : cached.steamName.isEmpty() ? QStringLiteral("<none>") : cached.steamName)
                       << "| window:" << (winTitle.isEmpty() ? QStringLiteral("<none>") : winTitle)
                       << "| ProductName:" << (cached.productName.isEmpty() ? QStringLiteral("<none>") : cached.productName)
                       << "| FileDescription:" << (cached.fileDesc.isEmpty() ? QStringLiteral("<none>") : cached.fileDesc)
@@ -336,10 +399,10 @@ void describeWindow(HWND hwnd, ForegroundGame& g)
     if (pid) {
         HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
         if (proc) {
-            wchar_t buf[MAX_PATH] = {};
-            DWORD size = MAX_PATH;
-            if (QueryFullProcessImageNameW(proc, 0, buf, &size)) {
-                fullPath = QString::fromWCharArray(buf, size);
+            ProcessIdentity::creationTimeOf(proc, g.processStarted);
+            const QString imagePath = ProcessIdentity::imagePathOf(proc);
+            if (!imagePath.isEmpty()) {
+                fullPath = imagePath;
                 g.executablePath = fullPath;
                 g.processName = QFileInfo(fullPath).fileName();
             }
@@ -366,9 +429,18 @@ void describeWindow(HWND hwnd, ForegroundGame& g)
     }
 
     g.isExcludedProcess = isShellProcess(g.processName.toLower());
+    // Console Overlay is hosted by Playnite. Its menu is an untitled,
+    // full-monitor, topmost WPF window. An ordinary library window doesn't
+    // extend a background recording session.
+    const QString host = g.processName.toLower();
+    g.isPlaynitePauseMenu = (host == QStringLiteral("playnite.fullscreenapp.exe")
+                             || host == QStringLiteral("playnite.desktopapp.exe"))
+        && g.isFullscreen && g.windowTitle.isEmpty()
+        && (GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST);
     // "Covers the monitor" alone is not a game: it also matches every overlay,
     // which is how the replay buffer ended up recording the desktop.
-    g.isGame = g.isFullscreen && !g.isExcludedProcess && !isOverlayWindow(hwnd);
+    g.isOverlaySurface = isOverlayWindow(hwnd);
+    g.isGame = g.isFullscreen && !g.isExcludedProcess && !g.isOverlaySurface;
 }
 
 // The launched process plus every descendant, from one process snapshot.
@@ -443,6 +515,9 @@ BOOL CALLBACK collectGameWindow(HWND hwnd, LPARAM param)
     return TRUE;
 }
 
+QDateTime processStartedUtc(quint64 fileTime);
+integration::ReportedProcess lookupReportedProcess(quint32 pid);
+
 // Xbox mode can keep its own shell window in front of a game Playnite
 // launched. Hand capture to that game only when Windows confirms the window
 // belongs to the launched process tree and covers its monitor; anything
@@ -459,11 +534,15 @@ bool playniteGameBehindShell(const integration::ExternalGameContext& context,
         ForegroundGame candidate;
         candidate.valid = true;
         describeWindow(search.best, candidate);
-        if (!candidate.isGame)
+        if (!candidate.isGame || !integration::matchesLaunchedProcess(
+                session, candidate.pid,
+                [&](quint32 child, quint32) { return search.pids.contains(child); },
+                processStartedUtc(candidate.processStarted), lookupReportedProcess))
             continue;
         candidate.viaShellFallback = true;
         candidate.hasExternalIdentity = true;
         candidate.externalSource = session.sourceId;
+        candidate.externalSessionId = session.sessionId;
         candidate.externalId = session.playniteGameId;
         if (!session.name.isEmpty())
             candidate.gameName = session.name;
@@ -471,6 +550,121 @@ bool playniteGameBehindShell(const integration::ExternalGameContext& context,
         return true;
     }
     return false;
+}
+
+// Process creation FILETIME (100 ns ticks since 1601) as a UTC time; invalid
+// when the creation time could not be read.
+QDateTime processStartedUtc(quint64 fileTime)
+{
+    constexpr qint64 kEpochDeltaMs = 11644473600000LL; // 1601-01-01 to 1970-01-01
+    if (fileTime == 0)
+        return {};
+    return QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(fileTime / 10000) - kEpochDeltaMs,
+                                          QTimeZone::UTC);
+}
+
+// Whether the process Playnite reported for a launch still runs, and from
+// where (#43). A process GameHQ may not open still runs; its path stays
+// unknown, which never vouches for an install folder.
+integration::ReportedProcess lookupReportedProcess(quint32 pid)
+{
+    integration::ReportedProcess facts;
+    if (pid == 0)
+        return facts;
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        facts.running = GetLastError() == ERROR_ACCESS_DENIED;
+        return facts;
+    }
+    DWORD exitCode = 0;
+    if (GetExitCodeProcess(process, &exitCode) && exitCode != STILL_ACTIVE) {
+        CloseHandle(process);
+        return facts;
+    }
+    facts.running = true;
+    facts.executablePath = ProcessIdentity::imagePathOf(process);
+    quint64 created = 0;
+    if (ProcessIdentity::creationTimeOf(process, created))
+        facts.startedUtc = processStartedUtc(created);
+    CloseHandle(process);
+    return facts;
+}
+
+// Opens every process on the PC, so never on the GUI thread.
+QList<integration::RunningProcess> readRunningProcesses()
+{
+    QList<integration::RunningProcess> processes;
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof(entry);
+        if (Process32FirstW(snapshot, &entry)) {
+            do {
+                integration::RunningProcess process;
+                process.pid = entry.th32ProcessID;
+                process.parentPid = entry.th32ParentProcessID;
+                if (const HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+                                                      entry.th32ProcessID)) {
+                    process.executablePath = ProcessIdentity::imagePathOf(handle);
+                    CloseHandle(handle);
+                }
+                processes.append(process);
+            } while (Process32NextW(snapshot, &entry));
+        }
+        CloseHandle(snapshot);
+    }
+    return processes;
+}
+
+struct ProcessListCache
+{
+    ProcessListCache() { pool.setObjectName(QStringLiteral("GameHQ process list")); }
+    std::mutex mutex;
+    std::condition_variable updated;
+    QList<integration::RunningProcess> processes;
+    QElapsedTimer age;
+    bool updating = false;
+    QThreadPool pool;
+};
+
+// Every running process with its parent and, where readable, its executable,
+// for the folder-only launch match (#43 hardening). current() asks on every
+// capture tick, so one listing serves all callers for a second and is then
+// renewed on a worker thread while the callers keep using it. Only a listing
+// too old to trust is waited for, and briefly; without one there is no match,
+// and the next tick asks again.
+QList<integration::RunningProcess> listRunningProcesses()
+{
+    constexpr qint64 kRenewAfterMs = 1000;
+    constexpr qint64 kTooOldMs = 5000;
+    constexpr auto kWait = std::chrono::milliseconds(100);
+    // Heap-allocated and never freed, like the Steam index: a listing may still
+    // be running while static destructors run at exit.
+    static ProcessListCache& cache = *new ProcessListCache;
+
+    std::unique_lock<std::mutex> lock(cache.mutex);
+    const auto olderThan = [](qint64 ms) {
+        return !cache.age.isValid() || cache.age.elapsed() >= ms;
+    };
+    if (olderThan(kRenewAfterMs) && !cache.updating) {
+        cache.updating = true;
+        cache.pool.start([] {
+            QList<integration::RunningProcess> processes = readRunningProcesses();
+            {
+                std::lock_guard<std::mutex> guard(cache.mutex);
+                cache.processes = std::move(processes);
+                cache.age.start();
+                cache.updating = false;
+            }
+            cache.updated.notify_all();
+        });
+    }
+    if (olderThan(kTooOldMs)) {
+        cache.updated.wait_for(lock, kWait, [] { return !cache.updating; });
+        if (olderThan(kTooOldMs))
+            return {};
+    }
+    return cache.processes;
 }
 
 // current() runs on every capture tick; log only when the outcome changes.
@@ -491,7 +685,81 @@ void logShellOutcome(const ForegroundGame& shell, const ForegroundGame* game)
                           << "capture stays gated";
     }
 }
+// current() runs on every capture tick: describe the Playnite match only when
+// the foreground process, its match or the Playnite sessions change, and only
+// while a Playnite game is running (#43). The window title is left out: it
+// can hold private text.
+std::atomic<size_t> g_lastPlayniteMatch{0};
+// Session updates can change the key often: at most 12 explanations a minute,
+// each costing a process snapshot. A denied explanation is retried, so the
+// state current when the window reopens is still logged.
+QMutex g_playniteMatchLogLock;
+integration::DiagnosticLogBudget g_playniteMatchLogBudget{12, 60 * 1000};
+
+bool allowPlayniteMatchLog()
+{
+    bool reportSuppressed = false;
+    bool allowed = false;
+    {
+        QMutexLocker locker(&g_playniteMatchLogLock);
+        allowed = g_playniteMatchLogBudget.allow(static_cast<qint64>(GetTickCount64()),
+                                                 reportSuppressed);
+    }
+    if (reportSuppressed)
+        qInfo().noquote() << "GameDetector: some Playnite match explanations were suppressed";
+    return allowed;
+}
+
+void logPlayniteMatch(const integration::ExternalGameContext& context, const ForegroundGame& g,
+                      integration::MatchConfidence confidence)
+{
+    if (context.sessionCount() == 0) {
+        g_lastPlayniteMatch.store(0);
+        return;
+    }
+    // A session update (pid reported, game stopped, snapshot) re-explains the
+    // match even when the same process keeps the foreground.
+    const size_t key = qHashMulti(0x43, g.pid, g.processStarted, static_cast<int>(confidence),
+                                  context.stateVersion()) | 1;
+    if (g_lastPlayniteMatch.exchange(key) == key)
+        return;
+    if (!allowPlayniteMatchLog()) {
+        g_lastPlayniteMatch.store(0);
+        return;
+    }
+    const QDateTime started = processStartedUtc(g.processStarted);
+    qInfo().noquote() << QStringLiteral(
+        "GameDetector: Playnite match for %1 pid %2 (started %3, %4): %5, windowed capture %6; %7")
+        .arg(g.processName, QString::number(g.pid),
+             started.isValid() ? started.toString(QStringLiteral("HH:mm:ss.zzz'Z'"))
+                               : QStringLiteral("unknown"),
+             g.isFullscreen ? QStringLiteral("fullscreen") : QStringLiteral("windowed"),
+             integration::matchConfidenceName(confidence),
+             integration::ExternalGameMatch{confidence, {}}.authorizesWindowedCapture()
+                 ? QStringLiteral("allowed") : QStringLiteral("not allowed"),
+             context.explainForeground(static_cast<quint32>(g.pid), g.executablePath,
+                                       [](quint32 child, quint32 ancestor) {
+                                           return isDescendantProcess(child, ancestor);
+                                       }, started, lookupReportedProcess));
+}
 } // namespace
+
+QString GameDetector::describeEligibility(const ForegroundGame& g, const ConfigManager* config)
+{
+    if (!g.valid)
+        return QStringLiteral("no foreground window");
+    const QString mode = config ? config->value(ConfigKeys::CaptureMode).toString()
+                                : QStringLiteral("only_in_games");
+    const auto yesNo = [](bool value) { return value ? QStringLiteral("yes") : QStringLiteral("no"); };
+    return QStringLiteral("foreground %1 pid %2, %3x%4 %5, game %6, excluded %7, overlay %8, "
+                          "Playnite match %9, capture mode %10")
+        .arg(g.processName.isEmpty() ? QStringLiteral("unknown") : g.processName,
+             QString::number(g.pid), QString::number(g.w), QString::number(g.h),
+             g.isFullscreen ? QStringLiteral("fullscreen") : QStringLiteral("windowed"),
+             yesNo(g.isGame), yesNo(g.isExcludedProcess), yesNo(g.isOverlaySurface),
+             integration::matchConfidenceName(static_cast<integration::MatchConfidence>(g.externalMatch)),
+             mode);
+}
 
 ForegroundGame GameDetector::current()
 {
@@ -515,26 +783,44 @@ ForegroundGame GameDetector::current()
     } else if (context) {
         g_lastShellOutcome.store(0);
     }
-    if (context && !g.isExcludedProcess && !isOverlayWindow(hwnd)) {
-        const integration::ExternalGameMatch match = context->matchForeground(
-            static_cast<quint32>(g.pid), g.executablePath, g.isGame,
-            [](quint32 child, quint32 ancestor) {
-                return isDescendantProcess(child, ancestor);
-            });
-        if (match.confidence != integration::MatchConfidence::None) {
-            g.hasExternalIdentity = true;
-            g.externalSource = match.session.sourceId;
-            g.externalId = match.session.playniteGameId;
-            if (!match.session.name.isEmpty())
-                g.gameName = match.session.name;
-            // Only an exact PID or a verified descendant permits a windowed
-            // game. Directory hints may rename an already-safe fullscreen game
-            // but can never turn an arbitrary foreground window into a game.
-            if (match.authorizesWindowedCapture())
-                g.isGame = true;
-        }
+    if (context && !g.isExcludedProcess && !g.isOverlaySurface) {
+        const integration::ExternalGameMatch match = GameDetector::matchExternal(g, g.isGame);
+        GameDetector::applyExternalMatch(g, match);
+        logPlayniteMatch(*context, g, match.confidence);
+    } else if (context) {
+        g_lastPlayniteMatch.store(0);
     }
     return g;
+}
+
+integration::ExternalGameMatch GameDetector::matchExternal(const ForegroundGame& g, bool alreadyGame)
+{
+    const integration::ExternalGameContext* context = g_externalContext.load();
+    if (!context)
+        return {};
+    return context->matchForeground(static_cast<quint32>(g.pid), g.executablePath, alreadyGame,
+                                    isDescendantProcess, processStartedUtc(g.processStarted),
+                                    lookupReportedProcess, listRunningProcesses);
+}
+
+void GameDetector::applyExternalMatch(ForegroundGame& g, const integration::ExternalGameMatch& match)
+{
+    if (match.confidence != integration::MatchConfidence::None) {
+        g.hasExternalIdentity = true;
+        g.externalSource = match.session.sourceId;
+        g.externalSessionId = match.session.sessionId;
+        g.externalId = match.session.playniteGameId;
+        if (!match.session.name.isEmpty())
+            g.gameName = match.session.name;
+        // An exact process, its descendant, the selected play action's
+        // executable or the launcher-started program of a store launch
+        // identifies a windowed game. A directory hint alone cannot.
+        if (match.authorizesWindowedCapture() && !g.isGame) {
+            g.isGame = true;
+            g.externallyAuthorized = true;
+        }
+    }
+    g.externalMatch = static_cast<int>(match.confidence);
 }
 
 void GameDetector::setExternalContext(const integration::ExternalGameContext *context)
@@ -542,13 +828,114 @@ void GameDetector::setExternalContext(const integration::ExternalGameContext *co
     g_externalContext.store(context);
 }
 
-bool GameDetector::shouldCapture(const ForegroundGame& g, const QString& captureMode)
+bool GameDetector::sameCaptureTarget(const ForegroundGame& first, const ForegroundGame& second)
+{
+    return first.valid && second.valid && first.hwnd && first.hwnd == second.hwnd
+        && first.pid && first.pid == second.pid
+        && first.processStarted == second.processStarted
+        && first.hasExternalIdentity == second.hasExternalIdentity
+        && first.externalSource == second.externalSource
+        && first.externalSessionId == second.externalSessionId
+        && first.externalId == second.externalId;
+}
+
+bool GameDetector::windowBelongsToProcess(void* hwnd, unsigned long pid)
+{
+    DWORD ownerPid = 0;
+    return hwnd && pid && GetWindowThreadProcessId(static_cast<HWND>(hwnd), &ownerPid)
+        && ownerPid == pid;
+}
+
+bool GameDetector::windowMatchesProcess(void* hwnd, unsigned long pid, quint64 started)
+{
+    if (!windowBelongsToProcess(hwnd, pid))
+        return false;
+    if (!started)
+        return true;
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process)
+        return false;
+    quint64 creationTime = 0;
+    const bool matches = ProcessIdentity::creationTimeOf(process, creationTime) && creationTime == started;
+    CloseHandle(process);
+    return matches;
+}
+
+bool GameDetector::captureWindowAvailable(void* window)
+{
+    const auto hwnd = static_cast<HWND>(window);
+    return hwnd && IsWindowVisible(hwnd) && !IsIconic(hwnd) && !isCloaked(hwnd);
+}
+
+bool GameDetector::onInputDesktop()
+{
+    const HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+    if (!input)
+        return false;
+    wchar_t inputName[128]{}, threadName[128]{};
+    const bool matches = GetUserObjectInformationW(input, UOI_NAME, inputName, sizeof(inputName), nullptr)
+        && GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME,
+                                     threadName, sizeof(threadName), nullptr)
+        && lstrcmpiW(inputName, threadName) == 0;
+    CloseDesktop(input);
+    return matches;
+}
+
+bool GameDetector::canRetainCaptureTarget(const ForegroundGame& target, const ConfigManager* config)
+{
+    const bool explicitlyAllowed = config
+        && config->value(ConfigKeys::CaptureMode).toString() == QLatin1String("whitelist");
+    if (target.isExcludedProcess || target.isOverlaySurface || target.isPlaynitePauseMenu
+        || (!target.isGame && !explicitlyAllowed)
+        || !shouldCapture(target, config)
+        || !windowMatchesProcess(target.hwnd, target.pid, target.processStarted))
+        return false;
+    if (target.hasExternalIdentity) {
+        const auto* context = g_externalContext.load();
+        if (!context) return false;
+        // In Only in games the match's authorization is the permission itself:
+        // it must be granted again, or capture (pinned, background or in front)
+        // stops, and only the heuristic's own verdict may lend weight to a
+        // folder hint. Always and the whitelist permit by mode or by path.
+        const bool gameOnly = !explicitlyAllowed
+            && (!config || config->value(ConfigKeys::CaptureMode).toString() != QLatin1String("always"));
+        const bool reprove = gameOnly && target.externallyAuthorized;
+        const bool heuristicGame = target.isGame && !reprove;
+        const auto match = matchExternal(target, heuristicGame);
+        return integration::retainsExternalIdentity(match, reprove,
+                                                    target.externalSource, target.externalSessionId,
+                                                    target.externalId);
+    }
+    return true;
+}
+
+bool GameDetector::canRetainBehindPauseMenu(const ForegroundGame& menu,
+                                           const ForegroundGame& target,
+                                           const ConfigManager* config)
+{
+    return menu.isPlaynitePauseMenu && canRetainCaptureTarget(target, config);
+}
+
+bool GameDetector::isConfirmedGame(const ForegroundGame& g)
+{
+    return g.valid && g.hasExternalIdentity;
+}
+
+bool GameDetector::shouldCapture(const ForegroundGame& g, const ConfigManager* config)
 {
     if (!g.valid || g.w <= 0 || g.h <= 0)
         return false;
+    const QString captureMode = config ? config->value(ConfigKeys::CaptureMode).toString()
+                                       : QStringLiteral("only_in_games");
     if (captureMode == QStringLiteral("always"))
         return true;
-    // only_in_games and (until a whitelist UI exists in 1.0) whitelist both
-    // gate on the fullscreen-game heuristic.
+    if (g.isExcludedProcess || g.isOverlaySurface)
+        return false;
+    if (captureMode == QStringLiteral("whitelist")) {
+        const QStringList paths = config->value(ConfigKeys::CaptureAllowedExecutables).toStringList();
+        if (paths.isEmpty() || !QDir::isAbsolutePath(g.executablePath))
+            return false;
+        return paths.contains(GameIdentity::executableKey(g.executablePath), Qt::CaseInsensitive);
+    }
     return g.isGame;
 }

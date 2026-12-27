@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from collections import Counter
 from pathlib import Path
 
@@ -330,14 +331,19 @@ class ReleaseNotesGenerationTest(unittest.TestCase):
         # service that shows it; it is display-only, so it alone may use it.
         presentation = {ROOT / "src" / "updates" / "RemoteReleaseNotes.cpp",
                         ROOT / "src" / "updates" / "RemoteReleaseNotes.h"}
+        # The offline presentation loader moved here from src/app. Keep its
+        # two implementation files outside the authorization scan, as before.
+        bundled_presentation = {ROOT / "src" / "updates" / "ReleaseNotes.cpp",
+                                ROOT / "src" / "updates" / "ReleaseNotes.h"}
         paths = sorted(
             path for root in trust_roots for path in root.rglob("*")
-            if path.is_file() and path.suffix in {".cpp", ".h", ".cs", ".csproj"}
+            if path.is_file() and path not in bundled_presentation
+            and path.suffix in {".cpp", ".h", ".cs", ".csproj"}
         )
         self.assertTrue(paths)
         for path in paths:
             text = path.read_text(encoding="utf-8", errors="strict").replace("\\", "/")
-            needles = forbidden if path in presentation else (*forbidden, "app/ReleaseNotes.h")
+            needles = forbidden if path in presentation else (*forbidden, "updates/ReleaseNotes.h")
             with self.subTest(path=path.relative_to(ROOT).as_posix()):
                 self.assertFalse([needle for needle in needles if needle in text])
 
@@ -462,6 +468,22 @@ class ReleaseNotesGenerationTest(unittest.TestCase):
             manifest["releases"][1], manifest["releases"][0])
         self.assert_contract_error(lambda: GEN.validate_manifest(manifest, self.locales),
                                    "not deterministically newest-first")
+
+    def test_publish_failure_restores_old_set(self):
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root)
+            previous = {"a": b"old", "index": b"old index"}
+            GEN.publish_bundles(output, previous)
+            replace = Path.replace
+
+            def fail_index(path, dest):
+                if path.name == "index":
+                    raise OSError("injected replacement error")
+                return replace(path, dest)
+
+            with patch.object(Path, "replace", fail_index), self.assertRaises(OSError):
+                GEN.publish_bundles(output, {"a": b"new", "b": b"added", "index": b"new index"})
+            self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, previous)
 
     def test_generation_is_byte_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:

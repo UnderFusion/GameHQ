@@ -1,11 +1,16 @@
 #pragma once
 
+#include "storage/CaptureDatabase.h"
+#include "storage/ThumbnailScheduler.h"
+
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include <functional>
+#include <memory>
+#include <optional>
 
-class CaptureDatabase;
 class GalleryModel;
 
 // What a delete request actually did. Deleting a capture touches two stores —
@@ -54,11 +59,17 @@ struct CaptureFileOps
 class CaptureLibraryService
 {
 public:
+    // thumbnails: the scheduler for screenshot previews; null uses one on the
+    // application's thumbnail cache.
     CaptureLibraryService(CaptureDatabase* db, GalleryModel* gallery, GalleryModel* overlayGallery,
-                          CaptureFileOps fileOps = CaptureFileOps::systemOps());
+                          CaptureFileOps fileOps = CaptureFileOps::systemOps(),
+                          std::unique_ptr<ThumbnailScheduler> thumbnails = {});
+    ~CaptureLibraryService();
+    ThumbnailScheduler* thumbnails() const { return m_thumbnails.get(); }
 
     CaptureDeletionResult deleteCapture(GalleryModel* model, int row);
     CaptureDeletionResult deleteCaptures(GalleryModel* model, const QVariantList& rows);
+    void deleteConfirmed(QVariantList targets, std::function<void(CaptureDeletionResult)> finished);
     void openCapture(GalleryModel* model, int row) const;
     void showInFolder(GalleryModel* model, int row) const;
 
@@ -80,12 +91,18 @@ private:
 
     ItemOutcome deleteItem(int id, const QString& file, const QString& thumb,
                            const QString& source);
+    std::optional<CaptureRecord> confirmedCapture(const QVariantMap& target) const;
     static void count(ItemOutcome outcome, CaptureDeletionResult& result);
     CaptureCommitOutcome commitOutcome(int insertedId, const QString& filePath) const;
     void refreshGalleries();
+    void addToGalleries(int captureId);
+    int insertCommitted(const QString& filePath, const QString& type, const QString& gameName,
+                        const QString& executablePath, const QString& thumbnailPath);
 
     CaptureDatabase* m_db;
     GalleryModel* m_gallery;
     GalleryModel* m_overlayGallery;
     CaptureFileOps m_fileOps;
+    std::unique_ptr<ThumbnailScheduler> m_thumbnails;
+    QObject m_deleteJobs;
 };

@@ -12,6 +12,11 @@
 #include <QPixmap>
 #include <QXmlStreamReader>
 
+#include <windows.h>
+#include <shellapi.h>
+#include <commctrl.h>
+#include <commoncontrols.h>
+
 namespace {
 
 // MSIX/Appx titles (Xbox app installs under <drive>\XboxGames\<title>\Content)
@@ -156,7 +161,80 @@ QPixmap packageLogoPixmap(const QString& executablePath)
 // The extractor's format version. It keys the on-disk cache below and is also
 // persisted next to every pinned icon path, so a library filled in by an older
 // extractor can be spotted and re-extracted.
-const QByteArray kCacheFormat = QByteArrayLiteral("v3");
+// v4: shell icons padded into the corner of a jumbo tile are cropped (#42).
+// v5: the crop is the shell's DPI-scaled extra-large icon, not a guess (#42).
+const QByteArray kCacheFormat = QByteArrayLiteral("v5");
+
+// The side of the shell's extra-large (48 px at 100 %) image list in physical
+// pixels: 84 at 175 %. 0 when the shell cannot say.
+int shellExtraLargeIconSide()
+{
+    static const GUID kImageList =
+        { 0x46eb5926, 0x582e, 0x4017, { 0x9f, 0xdf, 0xe8, 0x99, 0x8d, 0xaa, 0x09, 0x50 } };
+    IImageList* list = nullptr;
+    if (FAILED(SHGetImageList(SHIL_EXTRALARGE, kImageList, reinterpret_cast<void**>(&list))) || !list)
+        return 0;
+    int cx = 0;
+    int cy = 0;
+    const HRESULT hr = list->GetIconSize(&cx, &cy);
+    list->Release();
+    return SUCCEEDED(hr) && cx == cy ? cx : 0;
+}
+
+// The shell's 256 px ("jumbo") image list does not scale an executable whose
+// icon resource has no 256 px frame. It paints its extra-large icon (48 px
+// times the display scale, whatever frames the resource has) into the
+// top-left corner of a transparent 256 px tile, and the library then showed a
+// tiny glyph in an empty square (#42). Content confined to the top-left
+// quadrant is that artifact: crop the pasted square, `shellFrame` when it
+// holds the content, else the smallest standard icon square that does, keeping
+// the icon's own margin, and let the caller scale it. Anything else, including
+// icons with deliberate padding, is left alone.
+QImage cropShellIconPadding(const QImage& source, int shellFrame)
+{
+    if (source.isNull())
+        return source;
+    const QImage image = source.convertToFormat(QImage::Format_ARGB32);
+    const int width = image.width();
+    const int height = image.height();
+    int left = width;
+    int top = -1;
+    int right = -1;
+    int bottom = -1;
+    for (int y = 0; y < height; ++y) {
+        const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = 0; x < width; ++x) {
+            if (qAlpha(line[x]) != 0) {
+                left = qMin(left, x);
+                right = qMax(right, x);
+                if (top < 0)
+                    top = y;
+                bottom = y;
+            }
+        }
+    }
+    if (right < 0 || right >= width / 2 || bottom >= height / 2)
+        return source;
+    const int extent = qMax(right, bottom) + 1;
+    // The pasted frame starts at the tile's origin, so its artwork begins in
+    // the first half of that frame. Art floating further in is a real design.
+    if (left * 2 >= extent || top * 2 >= extent)
+        return source;
+    static const int kFrameSizes[] = { 16, 20, 24, 32, 40, 48, 64, 72, 96, 128 };
+    int side = extent;
+    if (shellFrame >= extent) {
+        side = shellFrame;
+    } else {
+        for (const int size : kFrameSizes) {
+            if (size >= extent) {
+                side = size;
+                break;
+            }
+        }
+    }
+    side = qMin(side, qMin(width, height));
+    return image.copy(0, 0, side, side);
+}
 
 } // namespace
 
@@ -174,6 +252,11 @@ QString GameIconCache::resolveManifestAssetForTesting(const QString& manifestDir
                                                        const QString& reference)
 {
     return resolveManifestAsset(manifestDir, reference);
+}
+
+QImage GameIconCache::cropShellIconPaddingForTesting(const QImage& image, int shellFrame)
+{
+    return cropShellIconPadding(image, shellFrame);
 }
 
 QString GameIconCache::iconPathForExecutable(const QString& executablePath)
@@ -200,7 +283,19 @@ QString GameIconCache::iconPathForExecutable(const QString& executablePath)
     if (pixmap.isNull()) {
         QFileIconProvider provider;
         const QIcon icon = provider.icon(QFileInfo(executablePath));
-        pixmap = icon.pixmap(64, 64);
+        // Ask for the jumbo size so a padded tile is recognisable before any
+        // downscale shrinks the real glyph to a few pixels.
+        QImage image = icon.pixmap(QSize(256, 256), 1.0).toImage();
+        image.setDevicePixelRatio(1.0);
+        const QSize before = image.size();
+        image = cropShellIconPadding(image, shellExtraLargeIconSide());
+        if (!image.isNull() && image.size() != before) {
+            qInfo() << "GameIconCache: cropped a" << image.width() << "px icon out of a padded"
+                    << before.width() << "px shell tile for" << executablePath;
+        }
+        if (!image.isNull() && image.width() < 64)
+            image = image.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        pixmap = QPixmap::fromImage(image);
     }
     if (pixmap.isNull()) {
         qWarning() << "GameIconCache: no icon resource found in executable:" << executablePath;

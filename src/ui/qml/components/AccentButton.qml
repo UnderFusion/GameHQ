@@ -22,6 +22,7 @@ Rectangle {
     property color quietIdleBorderColor: Theme.borderLight
     property real contentHorizontalOffset: 0
     signal clicked()
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
 
     implicitWidth: content.width + Theme.s24 * 2
     implicitHeight: 36
@@ -32,7 +33,7 @@ Rectangle {
     radius: Theme.radiusS
     color: primary ? Theme.accent1
                    : (quiet ? "transparent" : (mouse.containsMouse ? Theme.surfaceAlt : Theme.surface))
-    border.width: primary ? 0 : (quiet ? 1 : 1.5)
+    border.width: primary ? Theme.borderWidthNone : (quiet ? Theme.borderWidthHairline : Theme.borderWidthSoft)
     border.color: quiet && !mouse.containsMouse ? Qt.lighter(quietIdleBorderColor, 1.25)
                                                : borderColor
 
@@ -89,6 +90,9 @@ Rectangle {
     opacity: !root.enabled ? 0.4 : (mouse.pressed ? 0.85 : 1.0)
     Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.onPressAction: if (root.enabled) root.clicked()
     activeFocusOnTab: true
     Keys.onReturnPressed: root.clicked()
     Keys.onSpacePressed: root.clicked()
@@ -123,14 +127,14 @@ Rectangle {
         anchors.margins: -3
         radius: parent.radius + 3
         color: "transparent"
-        border.width: root.activeFocus ? 2 : 0
+        border.width: root.showsFocus ? Theme.borderWidthStrong : Theme.borderWidthNone
         border.color: Theme.accent
     }
 
     SequentialAnimation {
         id: clickFlashAnim
-        NumberAnimation { target: clickFlash; property: "opacity"; to: 0.3; duration: 70 }
-        NumberAnimation { target: clickFlash; property: "opacity"; to: 0; duration: 200 }
+        NumberAnimation { target: clickFlash; property: "opacity"; to: 0.3; duration: Theme.durFlash }
+        NumberAnimation { target: clickFlash; property: "opacity"; to: 0; duration: Theme.durFlashFade }
     }
 
     MouseArea {

@@ -76,6 +76,7 @@ FetchContent_MakeAvailable(monocypher)
 # trust: the TEST-ONLY signing key lives in a separate trust library that only
 # test targets link, so one build tree is both shippable and testable.
 option(GAMEHQ_BUILD_TESTS "Build the automated test target" OFF)
+option(GAMEHQ_INTERNAL_OVERLAY_PANELS "Enable the development overlay panel prototype" OFF)
 # Explicitly enabled only by the Beta 4 packaging build; normal builds stay OFF.
 option(GAMEHQ_SONY_HID_READER_DEFAULT "Enable the bounded Sony HID reader by build default" OFF)
 # Beta number of a GitHub pre-release build ("beta3" for tag v<VERSION>-beta3),
@@ -177,6 +178,8 @@ function(gamehq_add_release_trust_library target trust_test_keys)
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseTrust.h"
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseManifest.cpp"
         "${CMAKE_SOURCE_DIR}/src/security/ReleaseManifest.h"
+        "${CMAKE_SOURCE_DIR}/src/core/Sha256.cpp"
+        "${CMAKE_SOURCE_DIR}/src/core/Sha256.h"
         "${GAMEHQ_MONOCYPHER_SOURCE_DIR}/src/monocypher.c"
         "${GAMEHQ_MONOCYPHER_SOURCE_DIR}/src/optional/monocypher-ed25519.c")
     target_include_directories(${target} PUBLIC
@@ -223,12 +226,13 @@ if(WIN32)
     enable_language(RC)
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS
+find_package(Qt6 6.8 REQUIRED COMPONENTS
     Core Gui Quick Sql Widgets Svg Multimedia Network LinguistTools)
 
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
+include(cmake/GameHQTranslations.cmake)
 add_subdirectory(src)
 
 if(GAMEHQ_BUILD_TESTS)

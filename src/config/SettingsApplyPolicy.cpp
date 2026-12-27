@@ -21,13 +21,17 @@ constexpr std::array restartKeys{
 
 constexpr std::array liveKeys{
     ConfigKeys::CaptureMode,
+    ConfigKeys::CaptureBackground,
+    ConfigKeys::CaptureAllowedExecutables,
     ConfigKeys::CaptureHideBorder,
     ConfigKeys::CaptureScreenshotFormat,
     ConfigKeys::CaptureJpegQuality,
     ConfigKeys::CaptureScreenshotSound,
     ConfigKeys::CaptureScreenshotNotify,
+    ConfigKeys::CaptureScreenshotCursor,
     ConfigKeys::ReplayClipSound,
     ConfigKeys::ReplayClipNotify,
+    ConfigKeys::ReplayCursor,
     ConfigKeys::ReplayManualIdleSeconds,
     ConfigKeys::InputShareHoldMs,
     ConfigKeys::InputDefaultHoldMs,
@@ -38,6 +42,7 @@ constexpr std::array liveKeys{
     ConfigKeys::InputSteamConflictHelp,
     ConfigKeys::StorageScreenshotsRoot,
     ConfigKeys::StorageClipsRoot,
+    ConfigKeys::LibraryAutoRemoveImports,
     ConfigKeys::StartupEnabled,
     ConfigKeys::StartupMinimized,
     ConfigKeys::SoundsEnabled,
@@ -61,6 +66,7 @@ constexpr std::array liveKeys{
     ConfigKeys::UiMainSidebarWidth,
     ConfigKeys::UiOverlaySidebarWidth,
     ConfigKeys::UiMainToolsCollapsed,
+    ConfigKeys::UiTrayStatusDisplay,
     ConfigKeys::UiPinnedGames,
     ConfigKeys::UiOverlayShowHints,
     ConfigKeys::UiOverlayMarginLeft,
@@ -95,7 +101,9 @@ bool contains(const std::array<Key, Size>& keys, const QString& key)
 
 SettingsApplyPolicy::Action SettingsApplyPolicy::actionFor(const QString& key)
 {
-    return contains(restartKeys, key) ? Action::RestartReplayBuffer : Action::ApplyLive;
+    if (key == ConfigKeys::StorageLogsRoot)
+        return Action::RestartApplication;
+    return (key.startsWith(QLatin1StringView("replay.profile.")) || contains(restartKeys, key)) ? Action::RestartReplayBuffer : Action::ApplyLive;
 }
 
 bool SettingsApplyPolicy::requiresReplayBufferRestart(const QString& key)
@@ -115,10 +123,11 @@ bool SettingsApplyPolicy::requiresReplayBufferRestart(const QStringList& keys)
 QStringList SettingsApplyPolicy::classifiedKeys()
 {
     QStringList result;
-    result.reserve(static_cast<qsizetype>(restartKeys.size() + liveKeys.size()));
+    result.reserve(static_cast<qsizetype>(restartKeys.size() + liveKeys.size() + 1));
     for (const Key key : restartKeys)
         result.append(QString(key));
     for (const Key key : liveKeys)
         result.append(QString(key));
+    result.append(QString(ConfigKeys::StorageLogsRoot));
     return result;
 }

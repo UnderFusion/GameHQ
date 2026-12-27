@@ -105,6 +105,7 @@ SettingsSection {
             }
 
             Text {
+                id: nameLabel
                 //% "Name"
                 text: qsTrId("gamehq.settings.presets.name_label")
                 color: Theme.textMuted
@@ -113,6 +114,7 @@ SettingsSection {
             }
             QC.TextField {
                 id: nameField
+                Accessible.name: nameLabel.text
                 Layout.fillWidth: true
                 maximumLength: 48
                 font.family: Theme.fontFamily
@@ -123,11 +125,12 @@ SettingsSection {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bg1
-                    border.width: nameField.activeFocus ? Theme.borderWidth + 1 : 1
+                    border.width: nameField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthHairline
                     border.color: nameField.activeFocus ? Theme.focusRing : Theme.borderLight
                 }
             }
             Text {
+                id: secretLabel
                 //% "Webhook link"
                 text: qsTrId("gamehq.share.settings.webhook_label")
                 color: Theme.textMuted
@@ -136,6 +139,7 @@ SettingsSection {
             }
             QC.TextField {
                 id: secretField
+                Accessible.name: secretLabel.text
                 Layout.fillWidth: true
                 echoMode: TextInput.Password   // a credential: not shown on screen
                 font.family: Theme.fontFamily
@@ -146,7 +150,7 @@ SettingsSection {
                 background: Rectangle {
                     radius: Theme.radiusM
                     color: Theme.bg1
-                    border.width: secretField.activeFocus ? Theme.borderWidth + 1 : 1
+                    border.width: secretField.activeFocus ? Theme.borderWidth + 1 : Theme.borderWidthHairline
                     border.color: secretField.activeFocus ? Theme.focusRing : Theme.borderLight
                 }
                 Keys.onReturnPressed: addButton.clicked()

@@ -1,9 +1,10 @@
 #include "updates/UpdateDownloader.h"
 
+#include "core/Sha256.h"
+#include "updates/UpdateFileWork.h"
 #include "security/ReleaseManifest.h"
 #include "localization/NativeText.h"
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -110,6 +111,7 @@ void UpdateDownloader::start(const ReleaseInfo &release)
     m_manifestPath = QDir(m_stagingRoot).filePath(QStringLiteral("gamehq-release.json"));
     m_signaturePath = QDir(m_stagingRoot).filePath(QStringLiteral("gamehq-release.sig"));
     removeAttemptFiles();
+    removeReplacedPackages();
     qInfo() << "Update download starting: version" << release.version
             << "asset" << release.zipName << "advertised bytes" << release.zipSize;
     // Fetch the authorisation before the payload: a release whose manifest does
@@ -123,6 +125,10 @@ void UpdateDownloader::cancel()
     if (!isActive())
         return;
     m_cancelRequested = true;
+    if (m_verifying) {
+        m_verifying->store(true);
+        m_verifying.reset();
+    }
     clearReply();
     removeAttemptFiles();
     m_transfer = Transfer::None;
@@ -291,10 +297,8 @@ void UpdateDownloader::finishTransfer()
         return;
     }
 
-    QString error;
     const QByteArray expectedDigest = QByteArray::fromHex(m_verified.artifactSha256.toLatin1());
-    QByteArray actualDigest;
-    if (expectedDigest.size() != QCryptographicHash::hashLength(QCryptographicHash::Sha256)) {
+    if (expectedDigest.size() != qsizetype(sha256::kDigestBytes)) {
         fail(NativeText::get(
             //: Signed update manifest validation failure.
             //% "The signed manifest artifact hash is malformed."
@@ -302,10 +306,25 @@ void UpdateDownloader::finishTransfer()
             "The signed manifest artifact hash is malformed."));
         return;
     }
-    if (!verifyFile(m_packagePath, expectedDigest, actualDigest, error)) {
-        fail(error);
-        return;
-    }
+    struct Check { QByteArray digest; QString error; bool ok = false; };
+    const auto token = m_verifying = std::make_shared<std::atomic_bool>(false);
+    UpdateFileWork::run(this, token, [path = m_packagePath, expectedDigest, token] {
+        Check result;
+        result.ok = verifyFile(path, expectedDigest, result.digest, result.error, token.get());
+        return result;
+    }, [this, completedBytes, token](const Check& result) {
+        if (m_verifying != token)
+            return;
+        m_verifying.reset();
+        if (!result.ok)
+            fail(result.error);
+        else
+            finishVerification(completedBytes, result.digest);
+    });
+}
+
+void UpdateDownloader::finishVerification(qint64 completedBytes, const QByteArray& actualDigest)
+{
     if (completedBytes != m_verified.artifactSize) {
         fail(NativeText::get(
             //: Signed update package integrity failure.
@@ -500,11 +519,12 @@ bool UpdateDownloader::parseChecksum(const QByteArray &contents, const QString &
         return false;
     }
     digestOut = QByteArray::fromHex(match.captured(1).toLatin1());
-    return digestOut.size() == QCryptographicHash::hashLength(QCryptographicHash::Sha256);
+    return digestOut.size() == qsizetype(sha256::kDigestBytes);
 }
 
 bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expectedDigest,
-                                  QByteArray &actualDigestOut, QString &errorOut)
+                                  QByteArray &actualDigestOut, QString &errorOut,
+                                  const std::atomic_bool* cancelled)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -515,8 +535,22 @@ bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expecte
             "GameHQ could not read the downloaded update package.");
         return false;
     }
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (!hash.addData(&file)) {
+    // Streamed in bounded chunks: the package can be hundreds of megabytes.
+    sha256::Hasher hasher;
+    std::vector<char> buffer(1024 * 1024);
+    bool hashed = hasher.ready();
+    while (hashed) {
+        if (cancelled && cancelled->load())
+            return false;
+        const qint64 count = file.read(buffer.data(), qint64(buffer.size()));
+        if (count <= 0) {
+            hashed = count == 0;
+            break;
+        }
+        hashed = hasher.update(buffer.data(), std::size_t(count));
+    }
+    sha256::Digest digest{};
+    if (!hashed || !hasher.finish(digest)) {
         errorOut = NativeText::get(
             //: Update package integrity-check failure.
             //% "GameHQ could not calculate the update checksum."
@@ -524,7 +558,8 @@ bool UpdateDownloader::verifyFile(const QString &path, const QByteArray &expecte
             "GameHQ could not calculate the update checksum.");
         return false;
     }
-    actualDigestOut = hash.result();
+    actualDigestOut = QByteArray(reinterpret_cast<const char *>(digest.data()),
+                                 qsizetype(digest.size()));
     if (actualDigestOut != expectedDigest) {
         errorOut = NativeText::get(
             //: Update package integrity-check failure.
@@ -569,6 +604,20 @@ void UpdateDownloader::removeAttemptFiles()
     for (const QString &path : paths) {
         if (!path.isEmpty())
             QFile::remove(path);
+    }
+}
+
+// The manifest and signature have fixed names, so an earlier package that was
+// never installed has already lost its authorisation here: only disk use is left.
+void UpdateDownloader::removeReplacedPackages()
+{
+    const QDir downloads(m_stagingRoot);
+    for (const QString &name : downloads.entryList({ QStringLiteral("GameHQ-*-win64-update.zip") },
+                                                   QDir::Files)) {
+        if (QFile::remove(downloads.filePath(name)))
+            qInfo() << "Removed replaced update package" << name;
+        else
+            qWarning() << "Could not remove replaced update package" << name;
     }
 }
 

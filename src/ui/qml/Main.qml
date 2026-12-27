@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 import QtQuick.Window
 import GameHQ
 import "components"
+import "helpers/DesktopGalleryZoom.js" as DesktopGalleryZoom
 import "helpers/SidebarCategories.js" as SidebarCategories
 import "helpers/UpdateUi.js" as UpdateUi
 
@@ -31,7 +32,7 @@ ApplicationWindow {
     // screens that are actually connected: a saved place on a monitor left of or
     // above the primary keeps its negative coordinates, and only a rectangle no
     // screen can show is recentred. See core/WindowPlacement.h.
-    readonly property var restoredGeometry: app ? app.restoredWindowGeometry()
+    readonly property var restoredGeometry: app ? app.windowPlacement.restoredWindowGeometry()
                                                 : Qt.rect(0, 0, 1280, 760)
     width: restoredGeometry.width
     height: restoredGeometry.height
@@ -41,15 +42,9 @@ ApplicationWindow {
     minimumWidth: 1024
     minimumHeight: 640
     title: Brand.name
-    // ThemeBackdrop paints the window; this stays as the fill behind it so a
-    // resize never flashes the default white.
+    // The fill behind ThemeBackdrop, so a resize never flashes the
+    // default white.
     color: Theme.bg0
-
-    ThemeBackdrop {
-        parent: uiSurface.contentItem
-        anchors.fill: parent
-        z: -2
-    }
 
     // Debounce timer for geometry persistence (avoid writing config.json on
     // every pixel of a drag). Fires 500ms after the last resize/move.
@@ -63,6 +58,13 @@ ApplicationWindow {
     BulkSelection {
         id: bulkSelection
         galleryModel: app.gallery
+        onSelectedChanged: app.gallery.cancelDeletionPreview()
+    }
+    onBulkModeChanged: if (!bulkMode) app.gallery.cancelDeletionPreview()
+    onVisibleChanged: if (!visible) app.gallery.cancelDeletionPreview()
+    Connections {
+        target: app.gallery
+        function onDeletionPreviewReady(targets) { window.showBulkPreview(targets) }
     }
 
     onWidthChanged: window.persistGeometry()
@@ -75,7 +77,7 @@ ApplicationWindow {
     // Last-view memory: the page is remembered as the user moves between the
     // gallery and Settings. Help is deliberately never remembered — it is a
     // dialog you dismiss, not a place to reopen on.
-    onSettingsOpenChanged: app.setPage(window.settingsOpen ? "settings" : "gallery")
+    onSettingsOpenChanged: app.navigation.rememberPage(window.settingsOpen ? "settings" : "gallery")
     property string pendingPostUpdateVersion: app
         ? app.config("internal.updates.pending_post_update_version", "") : ""
     property string whatsNewSeenVersion: app
@@ -119,12 +121,14 @@ ApplicationWindow {
         return window.toolsToggleIndex() + 5
     }
 
+    property Item aboutReturnItem: null
     function openAbout(asPostUpdateGreeting) {
         if (lightbox.visible || helpDialog.visible)
             return
         window.menuOpen = false
         window.closeSidebarLanguageList()
         window.sidebarFocused = false
+        window.aboutReturnItem = window.activeFocusItem
         aboutDialog.open(asPostUpdateGreeting)
         sounds.play("nav_tick")
     }
@@ -133,7 +137,17 @@ ApplicationWindow {
         app.setConfig("internal.ui.whats_new_seen_version", app.version)
         if (pendingPostUpdateVersion !== "")
             window.acknowledgePostUpdateGreeting()
-        Qt.callLater(window.focusGalleryOrSidebar)
+        const item = window.aboutReturnItem
+        window.aboutReturnItem = null
+        Qt.callLater(window.leaveAbout, item)
+    }
+    // Back to the Settings control the user came from, or to the page.
+    function leaveAbout(item) {
+        if (window.settingsOpen && !window.surfaceCovered() && item && item.visible && item.enabled
+                && settingsView.isInside(item, settingsView))
+            item.forceActiveFocus()
+        else
+            window.focusGalleryOrSidebar()
     }
 
     function openHelp() {
@@ -153,6 +167,7 @@ ApplicationWindow {
     }
 
     function openAboutSettings() {
+        window.aboutReturnItem = null
         aboutDialog.close()
         window.helpOpen = false
         window.settingsOpen = true
@@ -207,30 +222,13 @@ ApplicationWindow {
     // backs out, Triangle favorites, Square opens the action menu.
     // Pad input only reaches here while this window has real OS focus (see
     // onActiveChanged below) — never steals the pad from a focused game.
-    readonly property var sidebarCategoryLabels: ({
-        //% "All"
-        "all": qsTrId("gamehq.navigation.category.all"),
-        //% "Recent"
-        "recent": qsTrId("gamehq.navigation.category.recent"),
-        //% "Favorites"
-        "favorites": qsTrId("gamehq.navigation.category.favorites"),
-        //% "Screenshots"
-        "screenshots": qsTrId("gamehq.navigation.category.screenshots"),
-        //% "Clips"
-        "clips": qsTrId("gamehq.navigation.category.clips"),
-        //% "Game"
-        "game": qsTrId("gamehq.navigation.category.game"),
-        //% "Game favorites"
-        "game_favorites": qsTrId("gamehq.navigation.category.game_favorites")
-    })
-    property var sidebarCategories: SidebarCategories.categories(app.currentGameAvailable)
-        .map(function (category) {
-            return {
-                key: category.key,
-                label: window.sidebarCategoryLabels[category.key],
-                glyph: category.glyph
-            }
-        })
+    SidebarRows {
+        id: sidebarRows
+        extraRows: 7  // tools toggle, Settings, Help, About, Support, mode, language
+        onRowLost: window.refreshSidebarHoverIndex()
+    }
+    readonly property alias sidebarCategoryLabels: sidebarRows.labels
+    readonly property alias sidebarCategories: sidebarRows.categories
     property bool menuOpen: false
     property int menuIndex: 0
     property bool bulkMode: false
@@ -243,8 +241,58 @@ ApplicationWindow {
     // the restore request alive until activation so QML focus is not assigned
     // to an inactive window and silently lost.
     property bool controllerFocusRestorePending: false
-    // Sidebar focus region: when true the "cursor" has left the grid (L1 from
-    // the pad — the only entry path) and now lives in the sidebar. UP/DOWN
+
+    // One cursor for mouse, keyboard and controller. Its position is the
+    // sidebar row or the grid tile below (or the focused Settings control),
+    // and a mouse click moves it just like navigation does. Only its ring
+    // depends on the input: hidden after a mouse press, shown by the next key
+    // or controller command. Components read navCursorVisible through
+    // Theme.focusVisible().
+    readonly property bool navCursorVisible: navCursor.visible
+    NavigationCursor {
+        id: navCursor
+        target: window
+        onClicked: function(x, y) {
+            if (!window.settingsOpen || window.sidebarLanguageListOpen()
+                    || window.surfaceCovered() || window.bannerAt(x, y))
+                return
+            const control = settingsView.controlAt(x, y)
+            if (control)
+                Qt.callLater(window.focusClickedSetting, control)
+        }
+    }
+    // A modal, the share dialog or the viewer owns the click, also when that
+    // very click opened it.
+    function surfaceCovered() {
+        return window.activeModal() !== null || window.activeShareDialog() !== null
+                || lightbox.visible
+    }
+    function bannerAt(x, y) {
+        return [updateBanner, controllerBanner].some(
+            banner => banner.visible && banner.contains(banner.mapFromItem(null, x, y)))
+    }
+    function focusClickedSetting(control) {
+        if (!window.surfaceCovered())
+            settingsView.focusClicked(control)
+    }
+    function noteNavigationInput() {
+        window.usingGamepad = true
+        navCursor.show()
+    }
+    // A button, field or dialog has real key focus and draws its own ring, so
+    // the sidebar/grid cursor must not show a second one.
+    readonly property bool controlHasFocus: window.activeFocusItem !== null
+        && window.activeFocusItem !== grid.keyItem
+        && window.activeFocusItem.activeFocusOnTab === true
+    readonly property bool surfaceCursorVisible: window.navCursorVisible && !window.controlHasFocus
+    onActiveFocusItemChanged: {
+        // A click or Tab into Settings takes the cursor out of the sidebar.
+        if (window.settingsOpen && window.sidebarFocused && window.activeFocusItem
+                && settingsView.isInside(window.activeFocusItem, settingsView))
+            window.sidebarFocused = false
+    }
+    // Sidebar focus region: when true the "cursor" has left the grid (L1 or
+    // Left from the pad, or a click on a row) and now lives in the sidebar. UP/DOWN
     // walks the flat sidebar list (categories → games → Settings → Help → About),
     // R1 (or activating an entry, or Esc) returns focus to the grid.
     property bool sidebarFocused: false
@@ -255,7 +303,8 @@ ApplicationWindow {
     //   catCount+gameCount+1                             → Help
     //   catCount+gameCount+2                             → About / What's New
     //   catCount+gameCount+3                             → Sidebar mode toggle
-    property int sidebarHoverIndex: 0
+    // It stays on its row, not on its number, when rows shift (SidebarRows).
+    property alias sidebarHoverIndex: sidebarRows.index
 
     // Sidebar presentation (ui.main_sidebar_mode): expanded (default) | auto |
     // collapsed.
@@ -267,7 +316,7 @@ ApplicationWindow {
     property bool sidebarPointerHold: false
     readonly property bool sidebarExpanded: window.sidebarMode === "expanded"
         || (window.sidebarMode === "auto"
-            && (window.sidebarFocused || window.sidebarPointerHold
+            && ((window.sidebarFocused && window.navCursorVisible) || window.sidebarPointerHold
                 || window.settingsOpen || window.helpOpen || grid.count === 0))
 
     function normalizedSidebarMode(value) {
@@ -308,40 +357,26 @@ ApplicationWindow {
     // "ui.zoom_level" and restored on startup.
     property int zoomLevel: 280
 
-    // Min/max columns for a given width, derived from the 160/480 tile limits.
-    function minColumns(w) {
-        if (w <= 0) return 1
-        return Math.max(1, Math.floor(w / 480))
-    }
-    function maxColumns(w) {
-        if (w <= 0) return 1
-        return Math.max(1, Math.floor(w / 160))
-    }
-
     // Number of columns the grid shows for the given width + current zoom target.
     function gridColumns(w) {
         if (w <= 0)
             return 1
-        return Math.max(1, Math.round(w / window.zoomLevel))
+        return DesktopGalleryZoom.columnCount(w, window.zoomLevel)
     }
 
-    // Zoom IN = bigger tiles = one fewer column. Steps to the exact zoomLevel
-    // that yields (curCols − 1) so every click is guaranteed to change the grid.
     function zoomIn() {
-        var w = grid.width
-        if (w <= 0) return
-        var cur = gridColumns(w)
-        if (cur <= minColumns(w)) return
-        window.zoomLevel = Math.round(w / (cur - 1))
+        const next = DesktopGalleryZoom.zoomInLevel(grid.width, window.zoomLevel)
+        if (next === null)
+            return
+        window.zoomLevel = next
         sounds.play("nav_tick")
     }
-    // Zoom OUT = smaller tiles = one more column. Same boundary-stepping logic.
+
     function zoomOut() {
-        var w = grid.width
-        if (w <= 0) return
-        var cur = gridColumns(w)
-        if (cur >= maxColumns(w)) return
-        window.zoomLevel = Math.round(w / (cur + 1))
+        const next = DesktopGalleryZoom.zoomOutLevel(grid.width, window.zoomLevel)
+        if (next === null)
+            return
+        window.zoomLevel = next
         sounds.play("nav_tick")
     }
 
@@ -350,43 +385,71 @@ ApplicationWindow {
     function persistGeometry() {
         persistTimer.restart()
     }
-    // Idempotent flush of the current view. Every navigation already writes
-    // through AppController; this only guarantees a view that was merely
-    // restored is durable too. ConfigManager drops writes that change nothing.
+    // Idempotent flush of the current view, including the live gallery filter,
+    // so a view that was merely restored is durable too.
     function persistNavigation() {
-        app.persistNavigationState(window.settingsOpen ? "settings" : "gallery")
+        app.navigation.persistView(window.settingsOpen ? "settings" : "gallery",
+                                   app.category, app.gameId)
     }
 
     function doPersistGeometry() {
-        app.setConfig("ui.window_width", window.width)
-        app.setConfig("ui.window_height", window.height)
-        app.setConfig("ui.window_x", window.x)
-        app.setConfig("ui.window_y", window.y)
-        app.setConfig("ui.zoom_level", window.zoomLevel)
+        persistTimer.stop()
+        // Only a settled normal window is saved: a rectangle measured while Qt
+        // ties the window to the wrong display, or while it is maximized,
+        // minimized or hidden, would reopen GameHQ in the wrong place or at
+        // the wrong size (t61).
+        if (!app.windowPlacement.windowPlacementSettled(window)) {
+            app.setConfigValues({ "ui.zoom_level": window.zoomLevel })
+            return
+        }
+        // One write for the whole geometry instead of one per value.
+        app.setConfigValues({
+            "ui.window_width": window.width,
+            "ui.window_height": window.height,
+            "ui.window_x": window.x,
+            "ui.window_y": window.y,
+            "ui.zoom_level": window.zoomLevel
+        })
     }
 
-    // Windows can squeeze the window below its minimum when a monitor sleeps or
-    // the DPI/topology changes, which shrinks the whole scaled interface. Snap it
-    // back whenever the window is focused or moves to another screen.
-    function repairShrunkGeometry() {
-        if (window.visibility !== Window.Windowed)
-            return
-        const repaired = app.repairedWindowGeometry(Qt.rect(window.x, window.y,
-                                                            window.width, window.height))
-        if (repaired.x === window.x && repaired.y === window.y
-                && repaired.width === window.width && repaired.height === window.height)
-            return
-        window.x = repaired.x
-        window.y = repaired.y
-        window.width = repaired.width
-        window.height = repaired.height
+    function flushPendingGeometry() {
+        if (persistTimer.running)
+            window.doPersistGeometry()
     }
-    onScreenChanged: Qt.callLater(window.repairShrunkGeometry)
+
+    // Mixed monitors (t61): a sleeping or reconnecting display, a DPI change or
+    // an HDR switch can leave Qt with a stale view of where the window is. Once
+    // the window has settled after a screen change or focus, AppController
+    // checks it against the monitor Windows says it is on: it fixes Qt's view
+    // or repairs the size on that same monitor, and never moves the window to
+    // another monitor while the chosen one is connected.
+    property int placementRetries: 0
+    Timer {
+        id: placementTimer
+        interval: 400
+        repeat: false
+        onTriggered: window.settlePlacement()
+    }
+    function schedulePlacement() {
+        window.placementRetries = 0
+        placementTimer.restart()
+    }
+    function settlePlacement() {
+        const outcome = app.windowPlacement.settleWindowPlacement(window)
+        if (outcome === 2 && window.placementRetries < 5) {
+            window.placementRetries += 1
+            placementTimer.restart()
+        } else if (outcome === 0) {
+            // Settled: save where the user put it (no-op when unchanged).
+            window.persistGeometry()
+        }
+    }
+    onScreenChanged: window.schedulePlacement()
 
     onActiveChanged: {
         input.setDesktopFocused(window.active || lightbox.active)
         if (window.active) {
-            Qt.callLater(window.repairShrunkGeometry)
+            window.schedulePlacement()
             Qt.callLater(window.finishControllerFocusRestore)
             Qt.callLater(window.maybeShowPostUpdateGreeting)
         }
@@ -417,7 +480,7 @@ ApplicationWindow {
         input.setDesktopFocused(window.active)
         // Restore the last normal page. Help never comes back, and the
         // post-update greeting still opens on top of whatever is restored.
-        window.settingsOpen = app.restoredPage() === "settings"
+        window.settingsOpen = app.navigation.page() === "settings"
         // Restore saved zoom level (if any) from config.json.
         var savedZoom = app.config("ui.zoom_level", 0)
         if (savedZoom >= 160 && savedZoom <= 480)
@@ -541,18 +604,18 @@ ApplicationWindow {
         return bulkSelection.rows()
     }
 
-    // The files the open bulk confirmation listed, frozen by path when it
-    // opened. Confirm deletes exactly these, re-resolved to current rows, so a
-    // selection change or gallery refresh behind the dialog cannot widen it.
+    // Freeze database and file identities before displaying the confirmation.
     property var pendingBulkDeletePaths: []
 
     function bulkAskDelete() {
         if (window.confirmDialogOpen())
             return
-        var rows = window.bulkRows()
-        var paths = []
-        for (var i = 0; i < rows.length; ++i)
-            paths.push(app.gallery.get(rows[i]).filePath)
+        app.gallery.previewDeletion(window.bulkRows())
+    }
+
+    function showBulkPreview(paths) {
+        if (!window.visible || !window.bulkMode || window.confirmDialogOpen() || window.settingsOpen)
+            return
         var n = paths.length
         if (n === 0)
             return
@@ -565,24 +628,41 @@ ApplicationWindow {
     function bulkConfirmDelete() {
         var paths = window.pendingBulkDeletePaths
         window.pendingBulkDeletePaths = []
-        var rows = []
-        for (var i = 0; i < paths.length; ++i) {
-            var row = app.gallery.rowOf(paths[i])
-            if (row >= 0)
-                rows.push(row)
-        }
-        if (rows.length === 0) {
+        if (paths.length === 0) {
             window.bulkExit()
             return
         }
         sounds.play("confirm")
-        app.deleteCaptures(rows)
+        app.deleteConfirmedCaptures(paths)
         window.bulkExit()
     }
 
     // ───────────────── Flat sidebar list helpers (sidebarFocused mode) ─────────────────
     function sidebarFlatCount() {
         return window.toolsToggleIndex() + 7  // +tools toggle +Settings +Help +About +Support +mode +language
+    }
+
+    // A mouse click on a sidebar row puts the cursor there; the ring stays
+    // hidden until a key or the pad continues from it.
+    function sidebarRowClicked(i) {
+        if (window.bulkMode)
+            return   // a selection in progress keeps the cursor in the grid
+        window.menuOpen = false
+        window.sidebarFocused = true
+        window.sidebarHoverIndex = i
+        Qt.callLater(window.focusNavigationTarget)
+    }
+
+    // Puts real key focus on the surface that owns the cursor. The grid holds
+    // the gallery key handlers; with Settings open it is hidden, so the
+    // sidebar cursor gets its own key target.
+    function focusNavigationTarget() {
+        if (window.surfaceCovered())
+            return
+        if (!window.settingsOpen)
+            grid.forceActiveFocus()
+        else if (window.sidebarFocused)
+            sidebarKeys.forceActiveFocus()
     }
 
     function refreshSidebarHoverIndex() {
@@ -773,6 +853,7 @@ ApplicationWindow {
                 return
             window.sidebarFocused = true
             window.refreshSidebarHoverIndex()
+            window.focusNavigationTarget()
         } else {
             // R1: enter the thumbnail grid (right panel). No-op if already there.
             if (grid.count === 0) {
@@ -812,12 +893,14 @@ ApplicationWindow {
             if (!settingsView.padPanelStep(direction)) {
                 window.sidebarFocused = true
                 window.refreshSidebarHoverIndex()
+                window.focusNavigationTarget()
                 sounds.play("nav_tick")
             }
             return
         }
         if (window.menuOpen || window.helpOpen)
             return
+        window.focusNavigationTarget()
         if (window.sidebarFocused) {
             // RIGHT returns to the grid — the mirror of LEFT-at-the-edge
             // entering the sidebar below. LEFT stays a no-op; L1/R1 still
@@ -833,8 +916,6 @@ ApplicationWindow {
             window.focusGalleryOrSidebar()
             return
         }
-        // Refresh the nav-lock so hover-follow can't override this move.
-        grid._navLockUntil = Date.now() + 250
         const cols = window.gridColumnCount()
         const col = grid.currentIndex % cols
         if (direction < 0) {
@@ -886,6 +967,7 @@ ApplicationWindow {
         }
         if (window.helpOpen)
             return
+        window.focusNavigationTarget()
         if (window.menuOpen) {
             const menuCount = padMenu.entries.length
             window.menuIndex = (window.menuIndex + direction + menuCount) % menuCount
@@ -896,8 +978,6 @@ ApplicationWindow {
             window.focusGalleryOrSidebar()
             window.sidebarStepVertical(direction)
         } else {
-            // Refresh the nav-lock so hover-follow can't override this move.
-            grid._navLockUntil = Date.now() + 250
             // Explicit boundary clamp so spurious events (or a stuck analog
             // stick reading) can't wrap or jump: no item above the first row,
             // no item below the last row.
@@ -1102,14 +1182,26 @@ ApplicationWindow {
         }
     }
 
-    // Background gradient (design-system §1: never flat black)
-    Rectangle {
+    // The active skin's background (design-system §1: never flat black). Nothing
+    // opaque may be painted between it and the content.
+    ThemeBackdrop {
         parent: uiSurface.contentItem
         anchors.fill: parent
         z: -1
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.bg1 }
-            GradientStop { position: 1; color: Theme.bg0 }
+    }
+
+    // Key target for the sidebar cursor while Settings hides the grid: same
+    // routing as the grid's own key handlers.
+    Item {
+        id: sidebarKeys
+        parent: uiSurface.contentItem
+        Keys.onPressed: (event) => {
+            window.usingGamepad = false
+            event.accepted = input.handleKeyPressed(event.key, event.modifiers,
+                                                    event.isAutoRepeat)
+        }
+        Keys.onReleased: (event) => {
+            event.accepted = input.handleKeyReleased(event.key, event.modifiers)
         }
     }
 
@@ -1158,6 +1250,8 @@ ApplicationWindow {
             availableVersion: updates.latestVersion
             sidebarFocused: window.sidebarFocused
             sidebarHoverIndex: window.sidebarHoverIndex
+            cursorVisible: window.surfaceCursorVisible
+            onRowClicked: (index) => window.sidebarRowClicked(index)
             mode: window.sidebarMode
             expanded: window.sidebarExpanded
             toolsCollapsed: window.toolsCollapsed
@@ -1178,6 +1272,9 @@ ApplicationWindow {
             onSettingsRequested: {
                 window.helpOpen = false
                 window.settingsOpen = true
+                // Settings opens on its own category list, for every input.
+                window.sidebarFocused = false
+                Qt.callLater(window.focusGalleryOrSidebar)
             }
             onHelpRequested: {
                 window.openHelp()
@@ -1230,6 +1327,9 @@ ApplicationWindow {
                 bulkIsChecked: window.bulkIsChecked
                 deleteDialog: deleteDialog
                 bulkDeleteDialog: bulkDeleteDialog
+                ownsCursor: !window.sidebarFocused
+                cursorVisible: window.surfaceCursorVisible
+                onTileClicked: window.sidebarFocused = false
                 onCaptureActivated: (index) => lightbox.openAt(index)
                 onDeleteRequested: (index, gameName, dateText) => window.askDelete(index, gameName, dateText)
                 onShareRequested: (index) => window.openShare(app.gallery.get(index))
@@ -1293,12 +1393,11 @@ ApplicationWindow {
     }
 
     // ───────────────────────── Delete confirmation ─────────────────────────
-    // Keyed by file path, not row: the gallery follows the disk live, so rows
-    // can shift while the confirmation is open.
-    property string pendingDeletePath: ""
+    property var pendingDeletePath: []
 
     function askDelete(row, name, date) {
-        window.pendingDeletePath = app.gallery.get(row).filePath || ""
+        window.pendingDeletePath = app.gallery.deletionTargets([row])
+        if (!window.pendingDeletePath.length) return
         //% "%1 · %2\nThe file will be moved to the Recycle Bin. Files in watched folders are left untouched."
         deleteDialog.message = qsTrId("gamehq.gallery.delete_capture.message").arg(name).arg(date)
         deleteDialog.open()
@@ -1315,12 +1414,14 @@ ApplicationWindow {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: {
             sounds.play("confirm")
-            const row = app.gallery.rowOf(window.pendingDeletePath)
+            const row = app.gallery.confirmedRows(window.pendingDeletePath)[0]
             if (row >= 0)
                 app.deleteCapture(row)
-            window.pendingDeletePath = ""
+            window.pendingDeletePath = []
         }
-        onCanceled: window.pendingDeletePath = ""
+        onCanceled: window.pendingDeletePath = []
+        // The tile that had the focus may be the one that was deleted.
+        onVisibleChanged: if (!visible) Qt.callLater(window.focusNavigationTarget)
     }
 
     ConfirmDialog {
@@ -1334,6 +1435,7 @@ ApplicationWindow {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: window.bulkConfirmDelete()
         onCanceled: window.pendingBulkDeletePaths = []
+        onVisibleChanged: if (!visible) Qt.callLater(window.focusNavigationTarget)
     }
 
     AboutWhatsNewDialog {

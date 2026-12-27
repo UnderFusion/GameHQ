@@ -11,13 +11,13 @@ import QtQuick
 // focused game never loses the pad to the gallery.
 Connections {
     // The gallery window (Main.qml): pad* handlers, activeShareDialog(),
-    // activeModal(), usingGamepad and the page flags.
+    // activeModal(), noteNavigationInput() and the page flags.
     property var host: null
     // The lightbox window.
     property var viewer: null
 
     function onDesktopNavigate(direction) {
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (host.activeShareDialog())
             return
         if (viewer.visible) {
@@ -27,7 +27,7 @@ Connections {
         host.padNavigate(direction)
     }
     function onDesktopNavigateVertical(direction) {
-        host.usingGamepad = true
+        host.noteNavigationInput()
         const share = host.activeShareDialog()
         if (share) {
             share.padNavigate(direction)
@@ -40,7 +40,7 @@ Connections {
         host.padNavigateVertical(direction)
     }
     function onDesktopConfirm() {
-        host.usingGamepad = true
+        host.noteNavigationInput()
         const share = host.activeShareDialog()
         if (share) {
             share.padConfirm()
@@ -55,7 +55,7 @@ Connections {
     function onDesktopFavorite() {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible) {
             viewer.padReveal()
             viewer.toggleFavorite()
@@ -64,7 +64,7 @@ Connections {
         host.padFavorite()
     }
     function onDesktopMenu() {
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (host.activeShareDialog())
             return   // Share is modal
         if (viewer.visible) {
@@ -76,7 +76,7 @@ Connections {
     function onDesktopTabStep(direction) {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible) {
             viewer.padStep(direction)
             return
@@ -84,7 +84,7 @@ Connections {
         host.padTabStep(direction)
     }
     function onDesktopBack() {
-        host.usingGamepad = true
+        host.noteNavigationInput()
         const share = host.activeShareDialog()
         if (share) {
             share.padBack()
@@ -95,7 +95,7 @@ Connections {
     function onDesktopSettings() {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible || host.activeModal())
             return
         host.openSettings()
@@ -103,7 +103,7 @@ Connections {
     function onDesktopZoom(direction) {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible || host.activeModal() || host.settingsOpen || host.helpOpen)
             return
         if (direction > 0)
@@ -114,7 +114,7 @@ Connections {
     function onDesktopScroll(direction) {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible)
             return
         host.padScroll(direction)
@@ -122,7 +122,7 @@ Connections {
     function onDesktopBulkToggle() {
         if (host.activeShareDialog())
             return   // Share is modal
-        host.usingGamepad = true
+        host.noteNavigationInput()
         if (viewer.visible || host.activeModal() || host.settingsOpen || host.helpOpen)
             return
         host.padBulkToggle()

@@ -55,6 +55,15 @@ inline Offsets locate(unsigned char reportId, Family family, int len)
     return {};
 }
 
+// Menu-navigation thresholds for the stick-as-D-pad rule on Sony pads (raw
+// 0..255 axes): a direction is entered beyond kStickNavEnter from center and
+// left again inside kStickNavLeave (hysteresis, see StickNav.h). The decoder
+// (DualSenseDevice::decodeStickNav) and the direct-HID forwarding queue's
+// edge key (SonyReportQueue::edgeKey) must agree on them, so they live here.
+constexpr int kStickNavCenter = 128;
+constexpr int kStickNavEnter = 60;
+constexpr int kStickNavLeave = 30;
+
 // The bytes a state report contributes to decoded controls — report id, the
 // four stick axes and the three button bytes — packed into one value. Sensor,
 // counter and battery bytes are excluded, so an idle pad streaming at 250+ Hz
@@ -71,8 +80,17 @@ inline quint64 controlSignature(const unsigned char* d, int len, Family family)
     quint64 sig = d[0];
     for (int i = 0; i < 4; ++i)
         sig = (sig << 8) | d[o.axes + i];
-    for (int i = 0; i < 3; ++i)
-        sig = (sig << 8) | d[o.buttons + i];
+    for (int i = 0; i < 3; ++i) {
+        unsigned char b = d[o.buttons + i];
+        // On DS4-layout reports the upper six bits of the third button byte
+        // are a frame counter that changes on every report; left in, it made
+        // every idle DS4 (and DSX virtual DS4) report look like a control
+        // change and defeated the reader's filter (aud3-p7). Only PS (bit 0)
+        // and the touchpad click (bit 1) live there.
+        if (i == 2 && family == Family::Ds4)
+            b &= 0x03;
+        sig = (sig << 8) | b;
+    }
     return sig;
 }
 } // namespace SonyReportLayout

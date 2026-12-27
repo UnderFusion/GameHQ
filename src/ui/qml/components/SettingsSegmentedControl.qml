@@ -28,9 +28,13 @@ Rectangle {
                 id: segment
                 required property var modelData
                 property bool selected: root.currentValue === modelData.value
+                readonly property bool showsFocus: activeFocus && Theme.focusVisible(segment.Window.window)
                 implicitWidth: labelText.implicitWidth + Theme.s24
                 implicitHeight: 32
                 focusPolicy: Qt.StrongFocus
+                Accessible.name: modelData.label
+                Accessible.role: Accessible.RadioButton
+                Accessible.checked: selected
                 onClicked: root.activated(modelData.value)
                 contentItem: Text {
                     id: labelText
@@ -45,8 +49,8 @@ Rectangle {
                 background: Rectangle {
                     radius: Math.max(0, Theme.radiusS - 2)
                     color: segment.selected ? Theme.accent
-                                            : (segment.hovered || segment.activeFocus ? Theme.surfaceHover : "transparent")
-                    border.width: segment.activeFocus ? 1 : 0
+                                            : (segment.hovered || segment.showsFocus ? Theme.surfaceHover : "transparent")
+                    border.width: segment.showsFocus ? Theme.borderWidthHairline : Theme.borderWidthNone
                     border.color: Theme.focusRing
                 }
             }

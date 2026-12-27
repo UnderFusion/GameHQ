@@ -82,18 +82,37 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int)
     // A running helper stages its replacement under a non-running name. The
     // first later launcher validates and promotes it only after the helper's
     // global activity mutex has disappeared.
-    launcher::promotePendingUpdater(std::filesystem::path(root));
+    const auto recovery = postUpdateLaunch ? maintenance::RecoveryAction::None
+        : maintenance::assessRecovery(root).action;
+    const bool interactive = !launcher::hasSwitch(commandLine, L"--smoke-test");
+    if (recovery == maintenance::RecoveryAction::Blocked) {
+        if (interactive)
+            showMessage(instance, language, IDS_LAUNCHER_RECOVERY_FAILED, MB_ICONERROR);
+        return 3;
+    }
+    const bool recover = recovery != maintenance::RecoveryAction::None;
+    if (!recover)
+        launcher::promotePendingUpdater(std::filesystem::path(root));
 
-    const std::wstring exe = root + L"\\app\\GameHQ.exe";
+    // A swap can leave app/ temporarily missing or containing mixed DLLs.
+    // The installed static helper can restore it without loading those files.
+    const std::wstring exe = root + (recover ? L"\\GameHQUpdater.exe" : L"\\app\\GameHQ.exe");
     if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        showMessage(instance, language, IDS_LAUNCHER_EXE_MISSING, MB_ICONERROR);
+        if (!recover || interactive)
+            showMessage(instance, language, recover ? IDS_LAUNCHER_RECOVERY_FAILED
+                                                    : IDS_LAUNCHER_EXE_MISSING, MB_ICONERROR);
         return 1;
     }
 
     // Pass the original arguments through untouched — quoting, embedded spaces
     // and trailing backslashes included — and quote only the child exe path.
-    const std::wstring childCommandLine = launcher::buildChildCommandLine(
-        exe, launcher::argumentTail(commandLine));
+    std::wstring arguments = launcher::argumentTail(commandLine);
+    if (recover) {
+        const wchar_t* mode = recovery == maintenance::RecoveryAction::ConfirmHealth
+            ? L" --confirm-health \"" : L" --recover \"";
+        arguments = mode + root + L"\\.update\\transaction.json\"";
+    }
+    const std::wstring childCommandLine = launcher::buildChildCommandLine(exe, arguments);
     if (childCommandLine.empty()) {
         showMessage(instance, language, IDS_LAUNCHER_COMMAND_TOO_LONG, MB_ICONERROR);
         return 1;
@@ -105,9 +124,17 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int)
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
     // Working dir = package root so portable.flag/data resolution stays obvious.
-    if (!CreateProcessW(exe.c_str(), mutableCommandLine.data(), nullptr, nullptr, FALSE, 0,
+    if (recover && interactive) {
+        const auto message = launcher::localization::loadString(
+            instance, IDS_LAUNCHER_RECOVERY_FAILED, language);
+        SetEnvironmentVariableW(L"GAMEHQ_LAUNCHER_RECOVERY_ERROR", message.c_str());
+    }
+    if (!CreateProcessW(exe.c_str(), mutableCommandLine.data(), nullptr, nullptr, FALSE,
+                        recover ? CREATE_NO_WINDOW : 0,
                         nullptr, root.c_str(), &si, &pi)) {
-        showMessage(instance, language, IDS_LAUNCHER_START_FAILED, MB_ICONERROR);
+        if (!recover || interactive)
+            showMessage(instance, language, recover ? IDS_LAUNCHER_RECOVERY_FAILED
+                                                    : IDS_LAUNCHER_START_FAILED, MB_ICONERROR);
         return 1;
     }
     CloseHandle(pi.hThread);

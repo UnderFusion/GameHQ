@@ -1,5 +1,6 @@
 #include "app/App.h"
-#include "app/StartupManager.h"
+#include "app/CaptureWiring.h"
+#include "config/StartupManager.h"
 #include "config/ConfigKeys.h"
 #include "capture/FramePumpService.h"
 #include "capture/ReplayBufferState.h"
@@ -23,6 +24,7 @@
 #include "localization/NativeText.h"
 #include "games/GameDetector.h"
 #include "core/UpdateMaintenance.h"
+#include "core/MainThreadScope.h"
 #include "notify/NotificationCenter.h"
 #include "overlay/ForegroundAcquirer.h"
 #include "overlay/ForegroundApi.h"
@@ -38,8 +40,10 @@
 #include "share/providers/DiscordWebhookProvider.h"
 #include "share/providers/TelegramDesktopProvider.h"
 #include "tray/TrayIcon.h"
+#include "ui/NativeDisplays.h"
 #include "ui/AppController.h"
 #include "ui/GalleryModel.h"
+#include "ui/NavigationCursor.h"
 #include "ui/SteamInputHelper.h"
 #include "updates/UpdateSchedule.h"
 #include "updates/UpdateService.h"
@@ -53,6 +57,7 @@
 #include <QQmlContext>
 #include <qqml.h>
 #include <QQuickWindow>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QUrl>
 
@@ -73,7 +78,20 @@ App::~App()
     //    reach the destroyed engine.
     if (m_overlay)
         m_overlay->setNeutralHandoffSource(nullptr);
-    // 3. Input and capture stop in their own destructors. The session marker
+    // 3. Callbacks that cross the destruction order. m_sounds and
+    //    m_screenshots die before m_overlay and m_controller (reverse
+    //    declaration order), so the overlay's visibleChanged sound lambda and
+    //    the controller's raw service pointers must not outlive them; the
+    //    QML retranslate hook must not outlive m_engine, which goes first.
+    if (m_overlay)
+        disconnect(m_overlay.get(), nullptr, this, nullptr);
+    if (m_controller) {
+        m_controller->setSoundEngine(nullptr);
+        m_controller->setScreenshotService(nullptr);
+    }
+    if (m_languageManager)
+        m_languageManager->setQmlRetranslateCallback({});
+    // 4. Input and capture stop in their own destructors. The session marker
     //    is removed by main() only after all of this has finished.
 }
 
@@ -87,6 +105,73 @@ void App::recordPostUpdateSuccess(const QString& version)
     if (!m_postUpdateValidation || !m_controller)
         return;
     m_controller->setConfig(QString(ConfigKeys::InternalUpdatesPendingPostUpdateVersion), version);
+}
+
+void App::wireTray()
+{
+    m_tray = std::make_unique<TrayIcon>();
+    connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
+            m_tray.get(), &TrayIcon::retranslate);
+    connect(m_tray.get(), &TrayIcon::openGalleryRequested, this, &App::showWindow);
+    connect(m_tray.get(), &TrayIcon::rescanRequested,
+            m_controller.get(), &AppController::rescan);
+    connect(m_tray.get(), &TrayIcon::screenshotRequested, m_screenshots.get(), [this] {
+        m_screenshots->capture(CaptureRequest::create(CaptureRequest::Source::Tray));
+    });
+    // Tray status (issue #38) is fed by confirmed facts only: the foreground
+    // game verdict from the frame pump, the replay buffer state, and the
+    // success/failure signals of the two capture services. Nothing polls.
+    m_tray->setConfigManager(m_config.get());
+    TrayStatus* trayStatus = m_tray->status();
+    connect(m_framePump.get(), &FramePumpService::captureTargetChanged, trayStatus,
+            &TrayStatus::setCaptureTarget);
+    connect(m_tray.get(), &TrayIcon::captureMenuOpening, this, [this] {
+        const auto targets = m_framePump->captureTargets();
+        m_tray->setCaptureTargets(targets, m_framePump->hasPinnedTarget());
+    });
+    connect(m_tray.get(), &TrayIcon::captureTargetPinned,
+            m_framePump.get(), &FramePumpService::pinTarget);
+    connect(m_tray.get(), &TrayIcon::automaticCaptureRequested,
+            m_framePump.get(), &FramePumpService::useAutomaticCapture);
+    connect(m_framePump.get(), &FramePumpService::selectedBufferStateChanged,
+            trayStatus, &TrayStatus::setReplayBufferState);
+    // Screenshot: only the confirmed save counts. `grabbed()` (pixels in hand)
+    // and `skipped()` do not light the success badge.
+    connect(m_screenshots.get(), &ScreenshotService::captured, trayStatus,
+            [trayStatus](const QString&, const QString&, const QString&, quint64) {
+                trayStatus->reportScreenshotSaved();
+            });
+    connect(m_screenshots.get(), &ScreenshotService::failed, trayStatus,
+            [trayStatus](const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // A screenshot the user asked for with no window GameHQ may capture is a
+    // capture problem, as the same rejection is for a replay (#38). Only this
+    // rejection warns: a skip while an update is prepared or while earlier
+    // screenshots are still being saved is not a problem with the window.
+    connect(m_framePump.get(), &FramePumpService::windowScreenshotSkipped, trayStatus,
+            [trayStatus](const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // Clip: clipSaved is the remux-finished signal. clipSaving fires ~1 s
+    // earlier, before the file exists, and is deliberately not used here.
+    connect(m_framePump.get(), &FramePumpService::clipSaved, trayStatus,
+            [trayStatus](const QString&, const QString&, const QString&,
+                         const QString&, quint64) {
+                trayStatus->reportClipSaved();
+            });
+    connect(m_framePump.get(), &FramePumpService::clipFailed, trayStatus,
+            [trayStatus](const QString&, const QString&, quint64) {
+                trayStatus->reportCaptureProblem();
+            });
+    // Keep the Windows GUI dispatcher available to capture and encoder
+    // teardown until the worker has released its apartment.
+    connect(m_tray.get(), &TrayIcon::quitRequested,
+            this, &App::requestExit, Qt::QueuedConnection);
+    connect(m_controller.get(), &AppController::exitRequested,
+            this, &App::requestExit, Qt::QueuedConnection);
+    connect(m_framePump.get(), &FramePumpService::shutdownFinished,
+            qApp, &QCoreApplication::quit, Qt::QueuedConnection);
 }
 
 bool App::init()
@@ -196,11 +281,15 @@ bool App::init()
         qCritical() << "Failed to open database — aborting startup";
         return false;
     }
+    // Pins keep a game's row. On a quarantined config they are unknown, so the
+    // cleanup waits for a start that can read them.
+    if (m_configQuarantinedPath.isEmpty())
+        m_db->removeUnusedGames(m_config->value(ConfigKeys::UiPinnedGames).toStringList());
 
     m_scanner = std::make_unique<CaptureScanner>(m_db.get(), m_locations.get(),
                                                  Paths::thumbnailsDir());
     m_gallery = std::make_unique<GalleryModel>(m_db.get());
-    m_overlayGallery = std::make_unique<GalleryModel>(m_db.get());
+    m_overlayGallery = std::make_unique<GalleryModel>(m_db.get(), nullptr, GalleryModel::Load::OnFirstFilter);
     m_controller = std::make_unique<AppController>(m_db.get(), m_scanner.get(),
                                                    m_gallery.get(), m_overlayGallery.get(),
                                                    m_config.get(), m_locations.get(), m_startup.get(),
@@ -212,19 +301,10 @@ bool App::init()
     connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
             m_overlayGallery.get(), &GalleryModel::retranslate);
 
-    wireCaptureFeedback();
+    (new CaptureWiring(m_config, m_locations, m_controller, m_sounds, m_notify, m_screenshots,
+                       m_framePump, this))->wireCaptureFeedback();
 
-    m_tray = std::make_unique<TrayIcon>();
-    connect(m_languageManager.get(), &LanguageManager::retranslationRequested,
-            m_tray.get(), &TrayIcon::retranslate);
-    connect(m_tray.get(), &TrayIcon::openGalleryRequested, this, &App::showWindow);
-    connect(m_tray.get(), &TrayIcon::rescanRequested,
-            m_controller.get(), &AppController::rescan);
-    connect(m_tray.get(), &TrayIcon::screenshotRequested, m_screenshots.get(), [this] {
-        m_screenshots->capture(CaptureRequest::create(CaptureRequest::Source::Tray));
-    });
-    connect(m_tray.get(), &TrayIcon::quitRequested,
-            qApp, &QCoreApplication::quit, Qt::QueuedConnection);
+    wireTray();
 
     // cpo-o06c: one owner of the process-wide GameInput focus policy, created
     // before anything that may use it (overlay, input stack) so it outlives both.
@@ -284,6 +364,7 @@ bool App::init()
     wireInput();
 
     m_languageManager->setQmlRetranslateCallback([this] { m_engine.retranslate(); });
+    qmlRegisterType<NavigationCursor>("GameHQ", 1, 0, "NavigationCursor");
     qmlRegisterUncreatableType<ReplayBufferState>("GameHQ", 1, 0, "ReplayBufferState",
                                                 QStringLiteral("Replay state is owned by the capture service"));
     qmlRegisterUncreatableMetaObject(CaptureBorder::staticMetaObject, "GameHQ", 1, 0,
@@ -306,6 +387,11 @@ bool App::init()
         qCritical() << "Failed to load QML root — aborting startup";
         return false;
     }
+    // Tray Exit and the updater can quit without a QML window-close event.
+    auto* mainWindow = m_engine.rootObjects().first();
+    connect(qApp, &QCoreApplication::aboutToQuit, mainWindow, [mainWindow] {
+        QMetaObject::invokeMethod(mainWindow, "flushPendingGeometry");
+    });
     if (m_pendingOpenGallery)
         openGallery();
     else if (m_pendingActivation)
@@ -328,12 +414,51 @@ bool App::init()
     QTimer::singleShot(0, m_controller.get(), &AppController::rescan);
     QTimer::singleShot(0, m_controller.get(), &AppController::refreshHdrStatus);
 
-    // Topology changes get a full refresh; AppController also performs a
-    // lightweight one-second check for Windows' HDR toggle itself.
-    connect(qApp, &QGuiApplication::screenAdded, m_controller.get(), &AppController::refreshHdrStatus);
-    connect(qApp, &QGuiApplication::screenRemoved, m_controller.get(), &AppController::refreshHdrStatus);
-    connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(), &AppController::refreshHdrStatus);
+    // Topology changes get one coalesced display-state refresh off the GUI
+    // thread; AppController also checks Windows' HDR toggle every second the
+    // same way. The encoder does not change with the displays (t60).
+    connect(qApp, &QGuiApplication::screenAdded, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
+    connect(qApp, &QGuiApplication::screenRemoved, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
+    connect(qApp, &QGuiApplication::primaryScreenChanged, m_controller.get(),
+            &AppController::scheduleHdrTopologyRefresh);
+    // Qt can miss a monitor that comes back (sleep, reconnect, HDR switch) and
+    // keep a screen list without it, or keep the scale it read on the way,
+    // which misplaces the tray menu and draws the window at the wrong size
+    // (t60, t61). A cheap check every few seconds, also while the window is in
+    // the tray: when Qt's list or scales still differ from Windows' on the next
+    // check, ask Qt to read the displays again, at most once a minute while
+    // they stay different, and log that once per episode.
+    auto* displayGuard = new QTimer(this);
+    displayGuard->setInterval(5000);
+    displayGuard->setTimerType(Qt::VeryCoarseTimer);
+    connect(displayGuard, &QTimer::timeout, this,
+            [mismatches = 0, asked = QElapsedTimer()]() mutable {
+                const MainThreadScope scope("display check");
+                if (NativeDisplays::qtMatchesWindows()) {
+                    if (asked.isValid())
+                        qInfo().noquote() << "Displays: Qt's monitors match Windows' again";
+                    mismatches = 0;
+                    asked.invalidate();
+                    return;
+                }
+                if (++mismatches < 2 || (asked.isValid() && !asked.hasExpired(60000)))
+                    return;
+                if (!asked.isValid())
+                    qInfo().noquote() << "Displays: Qt's monitors or scales differ from "
+                                         "Windows'; reading them again";
+                asked.start();
+                NativeDisplays::askQtToReadDisplays();
+            });
+    displayGuard->start();
     return true;
+}
+
+void App::requestExit()
+{
+    qInfo() << "App: Exit requested for PID" << QCoreApplication::applicationPid();
+    m_framePump->shutdownForExit();
 }
 
 void App::completePostUpdateValidation()
@@ -429,6 +554,31 @@ void App::toggleDesktopWindow()
     showWindow();
     m_desktopFocus->acquire(reinterpret_cast<void*>(window->winId()),
                             QStringLiteral("desktop show"));
+    releaseGameCursorConfinement();
+}
+
+// A game confines the cursor (ClipCursor, usually a tiny rectangle in the
+// middle of the screen) while it plays and should lift it when it loses the
+// foreground. Summoned over a game by a controller hold, the desktop window
+// takes focus through the AttachThreadInput bypass and some games miss that
+// deactivation: the mouse stayed pinned to the screen centre and could not
+// reach GameHQ. The user explicitly left the game here, so lift a leftover
+// confinement now and once more after the game has handled its deactivation.
+// The overlay never does this: it is controller-driven and returns to the game.
+void App::releaseGameCursorConfinement()
+{
+    if (!m_foregroundApi)
+        return;
+    if (m_foregroundApi->releaseCursorConfinement())
+        qInfo() << "Desktop summon: released a cursor confinement left by the game";
+    QTimer::singleShot(250, this, [this] {
+        auto* window = m_engine.rootObjects().isEmpty()
+            ? nullptr : qobject_cast<QQuickWindow*>(m_engine.rootObjects().first());
+        if (!window || !window->isVisible() || !window->isActive() || !m_foregroundApi)
+            return;
+        if (m_foregroundApi->releaseCursorConfinement())
+            qInfo() << "Desktop summon: released a cursor confinement the game re-applied";
+    });
 }
 
 void App::openGallery()

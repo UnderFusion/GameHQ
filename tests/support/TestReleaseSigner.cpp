@@ -50,12 +50,14 @@ std::string sign(const std::vector<std::uint8_t> &message)
 
 std::vector<std::uint8_t> buildManifest(const std::string &version, std::uint64_t releaseSequence,
                                         const std::vector<ArtifactSpec> &artifacts,
-                                        const std::string &keyId, const std::string &productId)
+                                        const std::string &keyId, const std::string &productId,
+                                        const std::string &minimumUpdaterVersion)
 {
     std::string json = "{\"schemaVersion\":1,\"productId\":\"" + productId
         + "\",\"version\":\"" + version
         + "\",\"releaseSequence\":" + std::to_string(releaseSequence)
-        + ",\"publishedAtUtc\":\"2026-07-25T00:00:00Z\",\"minimumUpdaterVersion\":\"" + version
+        + ",\"publishedAtUtc\":\"2026-07-25T00:00:00Z\",\"minimumUpdaterVersion\":\""
+        + (minimumUpdaterVersion.empty() ? version : minimumUpdaterVersion)
         + "\",\"artifacts\":[";
     for (std::size_t i = 0; i < artifacts.size(); ++i) {
         if (i > 0)

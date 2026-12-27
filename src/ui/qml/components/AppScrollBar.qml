@@ -15,7 +15,7 @@ QC.ScrollBar {
     contentItem: Rectangle {
         implicitWidth: 6
         implicitHeight: 64
-        radius: 3
+        radius: Theme.radiusBar
         color: bar.hovered || bar.pressed ? Theme.accent : Theme.textFaint
         opacity: bar.pressed ? 1.0 : bar.hovered ? 0.85 : 0.5
         Behavior on color {
@@ -28,6 +28,6 @@ QC.ScrollBar {
     background: Rectangle {
         implicitWidth: 6
         color: "transparent"
-        radius: 3
+        radius: Theme.radiusBar
     }
 }

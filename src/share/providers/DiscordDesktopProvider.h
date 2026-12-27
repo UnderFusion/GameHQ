@@ -1,8 +1,6 @@
 #pragma once
 
-#include "share/ShareProvider.h"
-
-#include <QStringList>
+#include "share/providers/DesktopHandoffProvider.h"
 
 #include <functional>
 
@@ -16,19 +14,10 @@ namespace share
 // user pastes it into a chat. The outcome is `handed_off` (result detail
 // "paste") when Discord was opened, `copied` when it could not be, and never
 // `sent`.
-class DiscordDesktopProvider : public Provider
+class DiscordDesktopProvider : public DesktopHandoffProvider
 {
     Q_OBJECT
 public:
-    struct Installation
-    {
-        QString executable;      // Update.exe (stock installer) or Discord.exe
-        QStringList launchArgs;  // e.g. {"--processStart", "Discord.exe"}
-        bool isValid() const { return !executable.isEmpty(); }
-    };
-    using Locator = std::function<Installation()>;
-    // Starts a detached process; returns false if it could not start.
-    using Launcher = std::function<bool(const QString& program, const QStringList& args)>;
     // Puts the capture on the clipboard; returns false if that failed.
     using ClipboardWriter = std::function<bool(const Request& request)>;
 
@@ -38,18 +27,8 @@ public:
     QString id() const override { return QStringLiteral("discord.desktop"); }
     QString displayName() const override { return QStringLiteral("Discord"); }
     QString iconSource() const override { return QStringLiteral(""); }   // Segoe Fluent: Chat
-    Capabilities capabilities() const override
-    {
-        return Capability::Image | Capability::Video | Capability::ExternalHandoff;
-    }
-    Availability availability() const override;
     QString availabilityReason() const override;
     QString privacyNotice() const override;
-    int jobTimeoutMs() const override { return 15000; }
-
-    void requestTargets(const QString& queryId, const Request& request,
-                        const QString& query) override;
-    void start(const Job& job, const Request& request, const Target& target) override;
 
     // Parses the registered `discord` URL handler command line: the launcher
     // plus the "--processStart <exe>" pair that starts (or focuses) Discord.
@@ -61,13 +40,12 @@ public:
     // or Discord*.exe. The URL handler lives in HKCU, which any program of the
     // user can rewrite, so its target is checked rather than run blindly.
     static bool isDiscordLauncher(const QString& path);
-    static bool startDetached(const QString& program, const QStringList& args);
+
+protected:
+    QString targetId() const override { return QStringLiteral("discord-desktop"); }
+    void handOff(const Installation& install, const Request& request, Result& result) override;
 
 private:
-    Installation installation() const;
-
-    Locator m_locator;
-    Launcher m_launcher;
     ClipboardWriter m_clipboard;
 };
 

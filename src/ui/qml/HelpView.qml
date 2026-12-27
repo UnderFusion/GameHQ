@@ -8,6 +8,15 @@ import "components"
 Item {
     id: root
 
+    // Read whenever Help comes up, so a changed or removed shortcut is never
+    // shown as the default one.
+    readonly property var shortcuts: root.visible && input.bindingEditor
+                                     ? input.bindingEditor.keyboardShortcuts() : ({})
+    function shortcut(actionId) {
+        //% "Unassigned"
+        return root.shortcuts[actionId] || qsTrId("gamehq.input.model.unassigned")
+    }
+
     function resetScroll() {
         flick.contentY = 0
     }
@@ -53,7 +62,7 @@ Item {
             implicitHeight: keysCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {
@@ -65,17 +74,17 @@ Item {
                 Repeater {
                     model: [
                         {
-                            binding: "Alt+Shift+G",
+                            binding: root.shortcut("global.toggle_overlay"),
                             //% "Open / close overlay"
                             act: qsTrId("gamehq.help.keyboard.open_overlay")
                         },
                         {
-                            binding: "Ctrl+Shift+S",
+                            binding: root.shortcut("global.screenshot"),
                             //% "Take screenshot"
                             act: qsTrId("gamehq.help.keyboard.take_screenshot")
                         },
                         {
-                            binding: "Ctrl+Shift+E",
+                            binding: root.shortcut("global.save_replay"),
                             //% "Save last N seconds as clip"
                             act: qsTrId("gamehq.help.keyboard.save_replay")
                         },
@@ -91,7 +100,7 @@ Item {
                             act: qsTrId("gamehq.help.keyboard.select_mode")
                         },
                         {
-                            binding: "F",
+                            binding: root.shortcut("desktop.favorite"),
                             //% "Favorite / unfavorite selected"
                             act: qsTrId("gamehq.help.keyboard.toggle_favorite")
                         },
@@ -154,7 +163,7 @@ Item {
             implicitHeight: ctrlCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {
@@ -291,7 +300,7 @@ Item {
             implicitHeight: featCol.implicitHeight + Theme.s16 * 2
             radius: Theme.radiusM
             color: Theme.surface
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.stroke
 
             ColumnLayout {

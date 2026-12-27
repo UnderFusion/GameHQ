@@ -70,7 +70,8 @@ sharing between machines, and a preset-switch hotkey (finding 5).
   (group-wide rows) and "This controller" (the active backend's profile,
   `BindingEditorModel::selectedProfile()`). Keyboard and mouse rows are always group-wide.
 - Game identity exists: `GameDetector` + `CurrentGameService` resolve the foreground game to a
-  `games` row (created by `rememberGameExecutable()` even before any capture exists);
+  `games` row (created by the first capture, or by `rememberGameExecutable()` before it
+  for a game Playnite confirms);
   `GameIdentity::key()` canonicalizes names; `GameRowRepair` may delete duplicate rows, so a row
   id alone is not a durable game key. Per-game persistence precedent: the overlay's per-game
   gallery category (`NavigationState::overlayCategory`, keyed by `gameId`).
@@ -482,7 +483,7 @@ reaches the input engine, and what keeps it stable.
 - **The overlay is not a session event.** GameHQ's own window is an excluded
   process, so while the overlay is open the foreground detector reports no game -
   but the game process is still running, so the session keeps it (foreground-miss
-  grace plus the running-process fallback). Opening, browsing or closing the
+  grace plus the running-process check, done on a worker thread). Opening, browsing or closing the
   overlay therefore never retargets, clears or re-resolves the mapping game
   context, and `InputEngine::setOverlayVisible()` does not touch the winner.
 - **Exit is removal, not replacement.** When the game stops, the session clears
@@ -507,7 +508,7 @@ reaches the input engine, and what keeps it stable.
 - **Boundary (open decision, not a promise).** The session is the identity the
   overlay already binds to, i.e. a game the app can resolve (name match, running
   process, row present). A game that has never been captured can still hold an
-  assignment - the row exists via `rememberGameExecutable()` and resolution
+  assignment - the assignment stores the executable key itself and resolution
   matches it by key - but it cannot become the session game, so that assignment is
   inert until the game has a capture and the session can hold it. Widening the
   session to never-captured foreground games is a change to the overlay's own
@@ -551,9 +552,8 @@ diagnostics"), extended in place rather than duplicated:
   row id.
 - Game start/exit are exactly the switch events of section 5; with the overlay open they must not
   close it (`cpo-p07`).
-- Games without captures are supported by storage and by resolution: `rememberGameExecutable()`
-  already creates their row, an assignment can be written for them, and matching is by executable
-  key - it never requires captures to exist. What the *runtime* game context follows is the
+- Games without captures are supported by storage and by resolution: an assignment can be written
+  for them, and matching is by executable key - it never requires captures or a `games` row to exist. What the *runtime* game context follows is the
   session game (section 7c).
 
 ## 9. Exclusions — what a preset does not own

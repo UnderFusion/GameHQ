@@ -3,6 +3,7 @@
 #include "storage/GameIconCache.h"
 #include "storage/CaptureQueries.h"
 #include "storage/GameRowRepair.h"
+#include "storage/SqlTransaction.h"
 #include "config/Paths.h"
 
 #include <QDateTime>
@@ -42,7 +43,13 @@ bool CaptureDatabase::open()
         qCritical() << "DB: open failed:" << m_db.lastError().text();
         return false;
     }
-    QSqlQuery(QStringLiteral("PRAGMA foreign_keys = ON"), m_db);
+    // Not fatal: the schema's ON DELETE rules and composite keys stop being
+    // enforced, but every write path validates its own rows, and refusing to
+    // open would hide the whole library. Logged so a report shows it.
+    QSqlQuery foreignKeys(m_db);
+    if (!foreignKeys.exec(QStringLiteral("PRAGMA foreign_keys = ON")))
+        qWarning() << "DB: could not enable foreign key enforcement:"
+                   << foreignKeys.lastError().text();
     // Session-only: the capture listings exclude these paths, so the table
     // must exist before the first query. TEMP never touches the database file.
     QSqlQuery missing(m_db);
@@ -59,6 +66,15 @@ int CaptureDatabase::schemaVersion() const
 {
     QSqlQuery q(QStringLiteral("PRAGMA user_version"), m_db);
     return q.next() ? q.value(0).toInt() : 0;
+}
+
+std::optional<CaptureRecord> CaptureDatabase::captureInView(int captureId, const QString& category,
+                                                            int gameId) const
+{
+    const QVector<CaptureRecord> one = CaptureQueries::listCaptures(m_db, category, gameId, captureId);
+    if (one.isEmpty())
+        return std::nullopt;
+    return one.first();
 }
 
 QVector<CaptureRecord> CaptureDatabase::listCaptures(const QString& category, int gameId) const
@@ -109,13 +125,88 @@ int CaptureDatabase::insertCapture(const QString& filePath, const QString& type,
     return q.lastInsertId().toInt();
 }
 
+bool CaptureDatabase::isListed(const QString& path) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT 1 FROM captures WHERE file_path=:p AND deleted_at IS NULL "
+                             "AND file_path NOT IN (SELECT file_path FROM temp.missing_captures)"));
+    q.bindValue(QStringLiteral(":p"), storedPathKey(path));
+    return q.exec() && q.next();
+}
+
+bool CaptureDatabase::thumbnailUnused(const QString& path) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT 1 FROM captures WHERE deleted_at IS NULL AND "
+                             "(thumbnail_path=:p COLLATE NOCASE OR file_path=:p COLLATE NOCASE "
+                             "OR thumbnail_path=:raw COLLATE NOCASE OR file_path=:raw COLLATE NOCASE) LIMIT 1"));
+    q.bindValue(QStringLiteral(":p"), storedPathKey(path));
+    q.bindValue(QStringLiteral(":raw"), path);
+    return q.exec() && !q.next() && !q.lastError().isValid();
+}
+
+int CaptureDatabase::publishCapture(const QString& path, const QString& type, const QString& game,
+                                    const QString& executable, const QString& thumbnail)
+{
+    SqlTransaction transaction(m_db);
+    if (!transaction.beginImmediate())
+        return -1;
+    const QString key = storedPathKey(path);
+    QSqlQuery q(m_db);
+    // Retire only a deleted identity. Rollback restores it if insertion fails.
+    for (const QString& sql : {
+             QStringLiteral("DELETE FROM captures WHERE file_path=:p AND deleted_at IS NOT NULL"),
+             QStringLiteral("DELETE FROM temp.missing_captures WHERE file_path=:p")}) {
+        q.prepare(sql);
+        q.bindValue(QStringLiteral(":p"), key);
+        if (!q.exec())
+            return -1;
+    }
+    q.prepare(QStringLiteral("SELECT id FROM captures WHERE file_path=:p AND deleted_at IS NULL"));
+    q.bindValue(QStringLiteral(":p"), key);
+    if (!q.exec())
+        return -1;
+    int id = q.next() ? q.value(0).toInt() : -1;
+    q.finish();
+    if (id < 0) {
+        id = insertCapture(path, type, game, QDateTime::currentDateTimeUtc().toString(Qt::ISODate),
+                           QStringLiteral("GameHQ"), executable);
+    } else {
+        // A scanner can reach the newly published file before the queued callback.
+        q.prepare(QStringLiteral("UPDATE captures SET source='GameHQ' WHERE id=:id"));
+        q.bindValue(QStringLiteral(":id"), id);
+        if (!q.exec())
+            return -1;
+    }
+    if (id <= 0 || (!thumbnail.isEmpty() && !setThumbnail(id, thumbnail)))
+        return -1;
+    return transaction.commit() ? id : -1;
+}
+
 bool CaptureDatabase::setFavorite(int captureId, bool favorite)
 {
     QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("UPDATE captures SET is_favorite = :f WHERE id = :id"));
+    q.prepare(QStringLiteral("UPDATE captures SET is_favorite = :f WHERE id = :id AND deleted_at IS NULL"));
     q.bindValue(QStringLiteral(":f"), favorite ? 1 : 0);
     q.bindValue(QStringLiteral(":id"), captureId);
-    return q.exec();
+    if (!q.exec() || q.numRowsAffected() != 1)
+        return false;
+    emit favoriteChanged(captureId, favorite);
+    return true;
+}
+
+bool CaptureDatabase::beginWriteBatch()
+{
+    return m_db.transaction();
+}
+
+bool CaptureDatabase::commitWriteBatch()
+{
+    if (m_db.commit())
+        return true;
+    qWarning() << "DB: write batch commit failed:" << m_db.lastError().text();
+    m_db.rollback();
+    return false;
 }
 
 bool CaptureDatabase::setThumbnail(int captureId, const QString& thumbnailPath)
@@ -127,13 +218,25 @@ bool CaptureDatabase::setThumbnail(int captureId, const QString& thumbnailPath)
     return q.exec();
 }
 
+bool CaptureDatabase::setLiveThumbnail(int captureId, const QString& filePath,
+                                       const QString& thumbnailPath)
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("UPDATE captures SET thumbnail_path = :t "
+                             "WHERE id = :id AND file_path = :p AND deleted_at IS NULL"));
+    q.bindValue(QStringLiteral(":t"), Paths::toStoredPath(thumbnailPath));
+    q.bindValue(QStringLiteral(":id"), captureId);
+    q.bindValue(QStringLiteral(":p"), Paths::toStoredPath(filePath));
+    return q.exec() && q.numRowsAffected() > 0;
+}
+
 QString CaptureDatabase::thumbnailForCapture(const QString& filePath) const
 {
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
         "SELECT thumbnail_path FROM captures WHERE file_path = :path AND deleted_at IS NULL LIMIT 1"));
     q.bindValue(QStringLiteral(":path"), Paths::toStoredPath(filePath));
-    return q.exec() && q.next() ? Paths::repairMovedPath(q.value(0).toString()) : QString();
+    return q.exec() && q.next() ? Paths::fromStoredPath(q.value(0).toString()) : QString();
 }
 
 bool CaptureDatabase::setThumbnailForCapture(const QString& filePath, const QString& thumbnailPath)
@@ -180,7 +283,14 @@ int CaptureDatabase::setCapturesMissing(const QStringList& storedKeys, bool miss
         ? QStringLiteral("INSERT OR IGNORE INTO temp.missing_captures (file_path) VALUES (:p)")
         : QStringLiteral("DELETE FROM temp.missing_captures WHERE file_path = :p"));
     int changed = 0;
-    m_db.transaction();
+    // The transaction only batches the journal work. If it cannot be opened
+    // the rows are still written one by one; once it is open, a failed commit
+    // rolls everything back (the guard), so nothing changed state.
+    SqlTransaction transaction(m_db);
+    const bool batched = transaction.begin();
+    if (!batched)
+        qWarning() << "DB: setCapturesMissing could not open a transaction:"
+                   << m_db.lastError().text();
     for (const QString& key : storedKeys) {
         q.bindValue(QStringLiteral(":p"), key);
         if (q.exec())
@@ -188,18 +298,43 @@ int CaptureDatabase::setCapturesMissing(const QStringList& storedKeys, bool miss
         else
             qWarning() << "DB: setCapturesMissing failed:" << q.lastError().text();
     }
-    m_db.commit();
+    if (batched && !transaction.commit()) {
+        qWarning() << "DB: setCapturesMissing commit failed:" << m_db.lastError().text();
+        return 0;
+    }
     return changed;
 }
 
 QVector<GameEntry> CaptureDatabase::listGames() const
 {
-    return CaptureQueries::listGames(m_db);
+    const QString revision = contentRevision();
+    if (revision.isEmpty() || revision != m_gamesRevision) {
+        m_games = CaptureQueries::listGames(m_db);
+        m_gamesRevision = revision;
+    }
+    return m_games;
+}
+
+QString CaptureDatabase::contentRevision() const
+{
+    QSqlQuery changes(m_db);
+    QSqlQuery version(m_db);
+    if (!changes.exec(QStringLiteral("SELECT total_changes()")) || !changes.next()
+        || !version.exec(QStringLiteral("PRAGMA data_version")) || !version.next())
+        return {};
+    return changes.value(0).toString() + QLatin1Char(':') + version.value(0).toString();
+}
+
+void CaptureDatabase::removeUnusedGames(const QStringList& pinnedKeys)
+{
+    GameRowRepair::removeUnusedGames(m_db, pinnedKeys);
 }
 
 bool CaptureDatabase::rememberGameExecutable(const QString& displayName,
-                                             const QString& executablePath)
+                                             const QString& executablePath, bool* stored)
 {
+    if (stored)
+        *stored = false;
     if (displayName.isEmpty() || executablePath.isEmpty() || !QFileInfo::exists(executablePath))
         return false;
 
@@ -235,6 +370,8 @@ bool CaptureDatabase::rememberGameExecutable(const QString& displayName,
     if (!after.exec() || !after.next())
         return false;
 
+    if (stored)
+        *stored = after.value(0).toString() == executablePath;
     return oldExecutable != after.value(0).toString()
            || (oldIcon.isEmpty() && !after.value(1).toString().isEmpty());
 }
@@ -293,7 +430,7 @@ QStringList CaptureDatabase::watchedFolders() const
     QStringList out;
     QSqlQuery q(QStringLiteral("SELECT path FROM folders WHERE is_watched = 1"), m_db);
     while (q.next())
-        out.append(Paths::repairMovedPath(q.value(0).toString()));
+        out.append(Paths::fromStoredPath(q.value(0).toString()));
     return out;
 }
 
@@ -357,7 +494,7 @@ int CaptureDatabase::findOrCreateGame(const QString& displayName, const QString&
     const QString iconPath = GameIconCache::iconPathForExecutable(executablePath);
     q.bindValue(QStringLiteral(":n"), name);
     q.bindValue(QStringLiteral(":exe"), executablePath.isEmpty() ? QVariant() : QVariant(executablePath));
-    q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(iconPath));
+    q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(Paths::toStoredPath(iconPath)));
     q.bindValue(QStringLiteral(":c"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     if (!q.exec()) {
         qWarning() << "DB: findOrCreateGame failed:" << q.lastError().text();
@@ -371,14 +508,21 @@ void CaptureDatabase::updateGameExecutable(int gameId, const QString& executable
     if (gameId < 0 || executablePath.isEmpty() || !QFileInfo::exists(executablePath))
         return;
 
-    const QString iconPath = GameIconCache::iconPathForExecutable(executablePath);
+    const QString iconPath = Paths::toStoredPath(GameIconCache::iconPathForExecutable(executablePath));
+    QSqlQuery current(m_db);
+    current.prepare(QStringLiteral("SELECT executable_path, icon_path FROM games WHERE id = :id"));
+    current.bindValue(QStringLiteral(":id"), gameId);
+    if (current.exec() && current.next() && current.value(0).toString() == executablePath
+        && (iconPath.isEmpty() || current.value(1).toString() == iconPath))
+        return;
+    current.finish();
+
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
-        "UPDATE games SET executable_path = :exe, icon_path = COALESCE(:icon, icon_path), "
-        "last_seen_at = :seen WHERE id = :id"));
+        "UPDATE games SET executable_path = :exe, icon_path = COALESCE(:icon, icon_path) "
+        "WHERE id = :id"));
     q.bindValue(QStringLiteral(":exe"), executablePath);
     q.bindValue(QStringLiteral(":icon"), iconPath.isEmpty() ? QVariant() : QVariant(iconPath));
-    q.bindValue(QStringLiteral(":seen"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     q.bindValue(QStringLiteral(":id"), gameId);
     if (!q.exec())
         qWarning() << "DB: could not update game executable/icon:" << q.lastError().text();

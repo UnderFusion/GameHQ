@@ -1,5 +1,5 @@
 #include "share/ShareService.h"
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 
 #include "config/ConfigKeys.h"
 #include "config/ConfigManager.h"
@@ -14,6 +14,8 @@ namespace share
 
 namespace
 {
+constexpr int kMaxHistory = 256;
+
 QString newId()
 {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -130,14 +132,26 @@ QVariantList Service::providerSettings() const
 Service::Service(QObject* parent)
     : QObject(parent)
     , m_registry(new ProviderRegistry(this))
+    , m_targetsTimer(new QTimer(this))
     , m_watchdog(new QTimer(this))
 {
+    m_targetsTimer->setSingleShot(true);
+    connect(m_targetsTimer, &QTimer::timeout, this, [this] {
+        // Forgetting the query id makes an answer that still arrives stale.
+        m_pendingQueryId.clear();
+        qInfo() << "Share: provider" << m_targetsProviderId << "did not answer with targets";
+        setLastError(QStringLiteral("timeout"));
+        emit targetsChanged();
+    });
     m_watchdog->setSingleShot(true);
     connect(m_watchdog, &QTimer::timeout, this, [this] {
         if (!m_hasActive)
             return;
+        const auto id = m_active.job.id;
         if (m_active.provider)
-            m_active.provider->cancel(m_active.job.id);
+            m_active.provider->expire(id);
+        if (!m_hasActive || m_active.job.id != id)
+            return;
         Result r;
         r.jobId = m_active.job.id;
         r.providerId = m_active.job.providerId;
@@ -204,9 +218,7 @@ bool Service::open(const QString& filePath, const QString& gameName)
         return false;
     }
     m_request = request;
-    m_targets.clear();
-    m_targetsProviderId.clear();
-    m_pendingQueryId.clear();
+    clearTargets();
     m_lastResult.clear();
     setLastError({});
     setPhase(Phase::Choosing);
@@ -225,13 +237,19 @@ bool Service::close()
         return false;
     }
     m_request = Request();
-    m_targets.clear();
-    m_targetsProviderId.clear();
-    m_pendingQueryId.clear();
+    clearTargets();
     setPhase(Phase::Idle);
     emit sessionChanged();
     emit targetsChanged();
     return true;
+}
+
+void Service::clearTargets()
+{
+    m_targetsTimer->stop();
+    m_targets.clear();
+    m_targetsProviderId.clear();
+    m_pendingQueryId.clear();
 }
 
 QVariantList Service::providers() const
@@ -281,6 +299,7 @@ bool Service::requestTargets(const QString& providerId, const QString& query)
     m_targets.clear();
     m_pendingQueryId = newId();
     setLastError({});
+    m_targetsTimer->start(p->targetsTimeoutMs());
     emit targetsChanged();
     p->requestTargets(m_pendingQueryId, m_request, query);
     return true;
@@ -306,6 +325,7 @@ void Service::onTargetsReady(Provider* provider, const QString& queryId,
 {
     if (queryId.isEmpty() || queryId != m_pendingQueryId || provider->id() != m_targetsProviderId)
         return;   // stale answer for a superseded query or another provider
+    m_targetsTimer->stop();
     m_pendingQueryId.clear();
     m_targets.clear();
     const Capability needed = m_request.requiredCapability();
@@ -330,6 +350,15 @@ QString Service::dedupeKey(const QString& providerId, const QString& targetId) c
         + QString::number(m_request.sizeBytes()) + QLatin1Char('|')
         + QString::number(m_request.modifiedUtc().toMSecsSinceEpoch()) + QLatin1Char('|')
         + providerId + QLatin1Char('|') + targetId;
+}
+
+void Service::rememberDelivery(const QString& key, Outcome outcome)
+{
+    m_historyOrder.removeOne(key);
+    m_historyOrder.append(key);
+    m_history.insert(key, outcome);
+    while (m_historyOrder.size() > kMaxHistory)
+        m_history.remove(m_historyOrder.takeFirst());
 }
 
 QString Service::share(const QString& providerId, const QString& targetId, bool confirmResend)
@@ -405,11 +434,21 @@ void Service::cancel()
 {
     if (!m_hasActive)
         return;
-    const bool nothingLeft = m_active.job.state == JobState::Pending
-                             || m_active.job.state == JobState::Preparing;
+    // A provider that handed work off may already have delivered, whatever
+    // job state it reports (a peer can report Preparing again): only a
+    // provider that says nothing left GameHQ can be settled locally.
+    const bool providerMayHaveIt = m_active.provider
+                                   && !m_active.provider->canCancelLocally(m_active.job.id);
+    const bool nothingLeft = !providerMayHaveIt
+                             && (m_active.job.state == JobState::Pending
+                                 || m_active.job.state == JobState::Preparing);
+    const auto id = m_active.job.id;
+    // Set the guard before cancel, which can finish the job synchronously.
+    if (providerMayHaveIt)
+        rememberDelivery(m_active.dedupeKey, Outcome::Unconfirmed);
     if (m_active.provider)
-        m_active.provider->cancel(m_active.job.id);
-    if (!nothingLeft)
+        m_active.provider->cancel(id);
+    if (!nothingLeft || !m_hasActive || m_active.job.id != id)
         return;   // data may be in flight; wait for the provider's own verdict
     Result r;
     r.jobId = m_active.job.id;
@@ -549,7 +588,8 @@ void Service::finishActive(Result result)
         result.detail.clear();
     // The detail is shown to the user and may echo server text.
     result.detail = redactSecrets(result.detail);
-    m_history.insert(m_active.dedupeKey, result.outcome);
+    if (result.outcome == Outcome::Sent || result.outcome == Outcome::Unconfirmed)
+        rememberDelivery(m_active.dedupeKey, result.outcome);
     m_active.job.state = JobState::Finished;
     m_lastResult = resultToVariant(result);
     qInfo() << "Share: job" << result.jobId << "ended" << outcomeName(result.outcome)

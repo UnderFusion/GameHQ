@@ -7,6 +7,9 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <atomic>
+#include <functional>
+#include <memory>
 #include <optional>
 
 class RemoteReleaseNotes;
@@ -109,9 +112,17 @@ public:
     // only buys a 304 that resolves to "up to date".
     QString conditionalEtag() const;
 
+    // Command policy (docs/updater.md): discovery commands - checkNow(),
+    // skipVersion(), downloadUpdate() - run only while the service is idle
+    // (Idle, UpToDate, UpdateAvailable, Failed); while busy() they are ignored
+    // here, not only disabled in QML. A channel change while busy is recorded
+    // and its check deferred. cancelDownload() acts only on Downloading,
+    // installAndRestart() only on ReadyToInstall, and downloadAndInstall() on
+    // an idle offer, a running download or a ready package.
     Q_INVOKABLE void checkNow();
-    // True while a check, download or install owns the service. Automatic
-    // checks wait instead of interrupting it.
+    // True while a check, download or install owns the service, including a
+    // pre-install revalidation still on the wire. Automatic checks wait
+    // instead of interrupting it.
     bool busy() const;
     // Test hook: send release discovery to a local fixture instead of GitHub.
     void setReleaseApiBase(const QString &base);
@@ -126,6 +137,13 @@ public:
     void markQuiescent();
     void markInstalling();
     void cancelPreparation(const QString &reason);
+#ifdef GAMEHQ_UPDATE_SERVICE_TEST_HOOKS
+    // Test-only seam, compiled solely into tst_updatediscovery: stands in for a
+    // signed package the downloader verified, which needs an HTTPS origin.
+    void deliverVerifiedDownloadForTesting(const VerifiedUpdate &verified);
+    // Lifts the 5 s manual re-check guard so a sequence of answers runs at once.
+    void resetRequestGuardForTesting() { m_lastCheckRequest.invalidate(); }
+#endif
 
 Q_SIGNALS:
     void stateChanged();
@@ -141,6 +159,10 @@ Q_SIGNALS:
     void nextAllowedCheckChanged(const QDateTime &when);
     void prepareForUpdateRequested();
     void quiescenceReached();
+    // Emitted whenever a preparation or quiescence ends without installing,
+    // whoever ended it (a failed revalidation, a changed release, the owner),
+    // so the caller always resumes the capture work it paused.
+    void preparationCancelled();
     void installApproved(const VerifiedUpdate &verified);
 
 private:
@@ -152,12 +174,20 @@ private:
     // "0.7.10" or "0.7.10-beta2"; what the user sees, skips and compares.
     static QString identityOf(const ReleaseInfo &release);
     State fallbackAfterCheck() const;
+    void retireRelease();
     void applyRelease(const ReleaseInfo &release);
     void onSucceeded(const ReleaseInfo &release, const QString &etag);
     void onUnchanged(const QString &etag);
     void onNotFound();
     void onRateLimited(qint64 resetEpochSeconds);
     void onFailed(const QString &errorText);
+    void onDownloadReady(const VerifiedUpdate &verified);
+    // Checks the installation on the update worker, then continues here. A
+    // failure ends in Failed with its reason. The state set before the call
+    // (Downloading or PreparingForUpdate) keeps other commands out meanwhile.
+    void runPreflight(bool beforeDownload, std::function<void()> proceed);
+    void cancelPreflight();
+    bool discardStaleRevalidation();
     void scheduleChannelCheck();
     bool finishObsoleteChannelCheck();
 
@@ -177,6 +207,7 @@ private:
     QDateTime m_lastChecked;
     QString m_etag;
     VerifiedUpdate m_verified;
+    std::shared_ptr<std::atomic_bool> m_preflight; // set while a preflight runs
     QString m_packageRoot;
     QString m_releaseCachePath;
     QElapsedTimer m_lastCheckRequest;

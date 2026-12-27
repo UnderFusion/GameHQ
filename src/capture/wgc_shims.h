@@ -137,7 +137,7 @@ IGraphicsCaptureItemInterop : public IUnknown {
 struct __declspec(uuid("FA50C623-38DA-4B32-ACF3-FA9734AD800E"))
 IDirect3D11CaptureFrame : public IInspectable {
     virtual HRESULT STDMETHODCALLTYPE get_Surface(IDirect3DSurface** value) = 0;    // slot 6
-    virtual HRESULT STDMETHODCALLTYPE get_SystemRelativeTime(WgcTimeSpan* value) = 0; // slot 7 (stub)
+    virtual HRESULT STDMETHODCALLTYPE get_SystemRelativeTime(WgcTimeSpan* value) = 0; // slot 7
     virtual HRESULT STDMETHODCALLTYPE get_ContentSize(WgcSizeInt32* value) = 0;     // slot 8
 };
 
@@ -194,6 +194,16 @@ IGraphicsCaptureSession : public IInspectable {
     virtual HRESULT STDMETHODCALLTYPE StartCapture() = 0;                           // slot 6
 };
 
+// Windows.Graphics.Capture.IGraphicsCaptureSession2 : IInspectable
+//   {2C39AE40-7D2E-5044-804E-8B6799D4CF9E}  — get/put IsCursorCaptureEnabled
+// (Windows 10 2004+). Session-wide: one value for every frame the session
+// delivers. A missing interface means Windows always composites the pointer.
+struct __declspec(uuid("2C39AE40-7D2E-5044-804E-8B6799D4CF9E"))
+IGraphicsCaptureSession2 : public IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE get_IsCursorCaptureEnabled(unsigned char* value) = 0; // slot 6
+    virtual HRESULT STDMETHODCALLTYPE put_IsCursorCaptureEnabled(unsigned char value) = 0;  // slot 7
+};
+
 // Windows.Graphics.Capture.IGraphicsCaptureSession3 : IInspectable
 //   {F2CDD966-22AE-5EA1-9596-3A289344C3BE}  — get/put IsBorderRequired (Win11).
 // NOT declared by mingw's headers (only forward-declared); this is the public SDK
@@ -203,6 +213,16 @@ struct __declspec(uuid("F2CDD966-22AE-5EA1-9596-3A289344C3BE"))
 IGraphicsCaptureSession3 : public IInspectable {
     virtual HRESULT STDMETHODCALLTYPE get_IsBorderRequired(unsigned char* value) = 0; // slot 6
     virtual HRESULT STDMETHODCALLTYPE put_IsBorderRequired(unsigned char value) = 0;  // slot 7
+};
+
+// Windows.Graphics.Capture.IGraphicsCaptureSession5 : IInspectable
+//   {67C0EA62-1F85-5061-925A-239BE0AC09CB}  — get/put MinUpdateInterval
+// (Windows 11 24H2). Missing on older builds: QueryInterface then fails and
+// Windows delivers every composed frame.
+struct __declspec(uuid("67C0EA62-1F85-5061-925A-239BE0AC09CB"))
+IGraphicsCaptureSession5 : public IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE get_MinUpdateInterval(WgcTimeSpan* value) = 0;  // slot 6
+    virtual HRESULT STDMETHODCALLTYPE put_MinUpdateInterval(WgcTimeSpan value) = 0;   // slot 7
 };
 
 // ============================================================================
@@ -249,6 +269,16 @@ IAsyncInfoShim : public IInspectable {
     virtual HRESULT STDMETHODCALLTYPE Close() = 0;                            // slot 10
 };
 
+// Windows.Foundation.IClosable : IInspectable  {30D5A829-7FA4-4026-83BB-D75BAE4EA99E}
+// Close() is how WinRT disposes a capture session (stops capture) and a frame
+// pool (frees its buffers). A bare Release() leaves a started free-threaded
+// pool registered, pinning its D3D device and buffers after teardown.
+// Always obtain it by QueryInterface, never by extending another shim's vtable.
+struct __declspec(uuid("30D5A829-7FA4-4026-83BB-D75BAE4EA99E"))
+IClosableShim : public IInspectable {
+    virtual HRESULT STDMETHODCALLTYPE Close() = 0;                            // slot 6
+};
+
 // Windows.Foundation.AsyncStatus
 enum WgcAsyncStatus : INT32 {
     WgcAsyncStatus_Started   = 0,
@@ -284,10 +314,16 @@ static const GUID IID_IDirect3D11CaptureFramePoolStatics2 =
     { 0x589B103F, 0x6BBC, 0x5DF5, { 0xA9, 0x91, 0x02, 0xE2, 0x8B, 0x3B, 0x66, 0xD5 } };
 static const GUID IID_IGraphicsCaptureSession =
     { 0x814E42A9, 0xF70F, 0x4AD7, { 0x93, 0x9B, 0xFD, 0xDC, 0xC6, 0xEB, 0x88, 0x0D } };
+static const GUID IID_IGraphicsCaptureSession2 =
+    { 0x2C39AE40, 0x7D2E, 0x5044, { 0x80, 0x4E, 0x8B, 0x67, 0x99, 0xD4, 0xCF, 0x9E } };
 static const GUID IID_IGraphicsCaptureSession3 =
     { 0xF2CDD966, 0x22AE, 0x5EA1, { 0x95, 0x96, 0x3A, 0x28, 0x93, 0x44, 0xC3, 0xBE } };
+static const GUID IID_IGraphicsCaptureSession5 =
+    { 0x67C0EA62, 0x1F85, 0x5061, { 0x92, 0x5A, 0x23, 0x9B, 0xE0, 0xAC, 0x09, 0xCB } };
 static const GUID IID_IGraphicsCaptureAccessStatics =
     { 0x743ED370, 0x06EC, 0x5040, { 0xA5, 0x8A, 0x90, 0x1F, 0x0F, 0x75, 0x70, 0x95 } };
+static const GUID IID_IClosableShim =
+    { 0x30D5A829, 0x7FA4, 0x4026, { 0x83, 0xBB, 0xD7, 0x5B, 0xAE, 0x4E, 0xA9, 0x9E } };
 static const GUID IID_IAsyncInfoShim =
     { 0x00000036, 0x0000, 0x0000, { 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46 } };
 
@@ -306,3 +342,19 @@ static const wchar_t* const kWgcCaptureAccessClass =
 // ============================================================================
 typedef HRESULT (WINAPI *PFN_CreateDirect3D11DeviceFromDXGIDevice)(
     IDXGIDevice* dxgiDevice, IInspectable** graphicsDevice);
+
+// Dispose a WinRT object through IClosable (if it supports it), then drop our
+// reference. Safe on null; Close() failures are ignored because teardown must
+// always proceed.
+inline void wgcCloseAndRelease(IInspectable*& obj)
+{
+    if (!obj) return;
+    IClosableShim* closable = nullptr;
+    if (SUCCEEDED(obj->QueryInterface(IID_IClosableShim, reinterpret_cast<void**>(&closable)))
+        && closable) {
+        closable->Close();
+        closable->Release();
+    }
+    obj->Release();
+    obj = nullptr;
+}

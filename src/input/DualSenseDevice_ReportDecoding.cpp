@@ -2,6 +2,7 @@
 // parsing, active-pad routing and edge emission. Split out of
 // DualSenseDevice.cpp; the class itself is declared in DualSenseDevice.h.
 #include "input/DualSenseDevice.h"
+#include "input/ButtonEdges.h"
 #include "input/DualSenseDeviceInternal.h"
 
 #include "input/ControllerArbitration.h"
@@ -17,6 +18,8 @@
 using namespace DualSenseInternal;
 
 // Face buttons, shoulder/trigger edges, Share/Options/PS, and the D-pad hat.
+// Reading a new bit here means adding it to SonyReportQueue::edgeKey too, or
+// the direct-HID queue may collapse that control's edges.
 quint32 DualSenseDevice::decodeButtons(const unsigned char* d, int base)
 {
     const unsigned char b0 = d[base];        // dpad hat (low nibble) + face buttons
@@ -65,10 +68,13 @@ quint32 DualSenseDevice::decodeButtons(const unsigned char* d, int base)
 // emitEdges() in the caller only fires once per direction crossed, same as
 // a real button — no auto-repeat while held, matching the D-pad.
 // Hysteresis state comes from st.stick (last frame's stick bits).
+// SonyReportQueue::edgeKey keys on the zones of exactly these axes.
 quint32 DualSenseDevice::decodeStickNav(const DeviceState& st, const unsigned char* d,
                                         int axisBase, int len)
 {
-    constexpr StickNav::AxisConfig kNav{ 128, 60, 30, false };
+    constexpr StickNav::AxisConfig kNav{ SonyReportLayout::kStickNavCenter,
+                                         SonyReportLayout::kStickNavEnter,
+                                         SonyReportLayout::kStickNavLeave, false };
 
     if (axisBase < 1 || len <= axisBase + 1)
         return 0;
@@ -129,23 +135,30 @@ void DualSenseDevice::parseReport(void* handle, DeviceState& st,
     quint32 s = decodeButtons(d, layout.buttons);
     st.stick = decodeStickNav(st, d, layout.axes, len);
     s |= st.stick;
+    if (st.waitForNeutral) {
+        st.waitForNeutral = s != 0;
+        return;
+    }
 
-    const bool changed = (s != st.buttons);
+    const quint32 before = st.buttons;
+    const bool changed = (s != before);
     if (changed && m_probing)
-        noteProbeButtonChange(st, st.buttons, s);
+        noteProbeButtonChange(st, before, s);
     st.buttons = s;
     if (changed)
         st.lastChangeMs = st.lastReportMs;
 
-    routeReport(handle, st, s, changed, reportId, d, len);
+    routeReport(handle, st, before, reportId, d, len);
 }
 
 // Decide which pad the decoded state drives: first reporting pad becomes
 // active, the active pad just emits, and a non-active pad may steal the
 // active role only on a real input change while the active pad is silent.
-void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s, bool changed,
+void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 before,
                                   unsigned char reportId, const unsigned char* d, int len)
 {
+    const quint32 s = st.buttons;
+    const bool changed = s != before;
     if (!m_activeHandle) {
         // First reporting pad (or the previous one just vanished) takes over.
         m_activeHandle = handle;
@@ -155,21 +168,23 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
             m_connectedState = true;
             emit connected(true);
         }
-        emitEdges(s);
+        emitActiveState(s);
         return;
     }
 
     if (handle == m_activeHandle) {
-        // On any button change, dump the raw report so offsets can be
-        // confirmed/corrected against real hardware.
-        if (changed) {
+        // On a button change, dump the raw report so offsets can be
+        // confirmed/corrected against real hardware - only while the
+        // controller diagnostics probe is running: every press otherwise paid
+        // for a hex string and a log line on the window thread (aud3-p2).
+        if (changed && InputDiagnostics::instance().probeActive()) {
             const int n = qMin(len, 16);
             QString hex;
             for (int i = 0; i < n; ++i)
                 hex += QString::asprintf("%02X ", d[i]);
             qInfo().noquote() << "Gamepad: report" << hex.trimmed();
         }
-        emitEdges(s);
+        emitActiveState(s);
         return;
     }
 
@@ -178,39 +193,51 @@ void DualSenseDevice::routeReport(void* handle, const DeviceState& st, quint32 s
     // when the active device has stopped producing real control changes.
     // Idle report traffic no longer pins a noisy virtual pad forever.
     auto activeIt = m_devices.constFind(m_activeHandle);
+    // One physical pad can be visible twice (DSX's virtual copy next to the
+    // real one). While the active pad still reports and both hold the same
+    // control, this is that copy: switching now would cancel the user's press
+    // halfway, or act on it twice.
+    const bool mirrorsHeldControl = activeIt != m_devices.cend()
+        && (activeIt->buttons & (before | s))
+        && st.lastReportMs - activeIt->lastReportMs <= kActiveSilenceMs;
     const bool shouldSwitch = activeIt == m_devices.cend()
-        || ControllerArbitration::sonyDeviceMayTakeOver(
+        || (!mirrorsHeldControl && ControllerArbitration::sonyDeviceMayTakeOver(
             changed,
             devicePriority(st.vendorId, st.productId),
             devicePriority(activeIt->vendorId, activeIt->productId),
             st.lastChangeMs,
             activeIt->lastChangeMs,
-            kActiveSilenceMs);
+            kActiveSilenceMs));
     if (shouldSwitch) {
         qInfo() << "Gamepad: switching active pad to" << padName(st.layout)
                 << "(better device or previous control source went idle)";
+        cancelHeldControls();   // under the old pad's identity
         m_activeHandle = handle;
+        m_heldOver = before;
         if (!m_connectedState) {
             m_connectedState = true;
             emit connected(true);
         }
-        emitEdges(s);
+        emitActiveState(s);
     }
+}
+
+void DualSenseDevice::emitActiveState(quint32 buttons)
+{
+    m_heldOver &= buttons;
+    emitEdges(buttons & ~m_heldOver);
 }
 
 void DualSenseDevice::emitEdges(quint32 buttons)
 {
-    const quint32 changed = buttons ^ m_emittedButtons;
-    if (changed == 0)
+    if (buttons == m_emittedButtons)
         return;
-    for (int b = 0; b < MaxButtons; ++b) {
-        const quint32 mask = 1u << b;
-        if (!(changed & mask))
-            continue;
-        if (buttons & mask)
-            publishButtonPressed(b);
+    ButtonEdges::forEach(m_emittedButtons, buttons, ButtonEdges::ShareBit::Capture,
+                         [this](const QString& control, bool pressed) {
+        if (pressed)
+            publishControlPressed(control);
         else
-            publishButtonReleased(b);
-    }
+            publishControlReleased(control);
+    });
     m_emittedButtons = buttons;
 }

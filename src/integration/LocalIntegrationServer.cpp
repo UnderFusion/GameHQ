@@ -1,4 +1,5 @@
 #include "integration/LocalIntegrationServer.h"
+#include "integration/BoundedFrameReader.h"
 
 #include <QJsonObject>
 #include <QLocalSocket>
@@ -65,6 +66,10 @@ void LocalIntegrationServer::acceptConnections()
         state.peer = integration::identifyLocalPeer(socket);
         qInfo().noquote() << "Integration client" << state.id << "is"
                           << integration::describeLocalPeer(state.peer);
+        // Qt's socket buffer is unlimited by default: a burst arriving while
+        // the GUI thread is busy would sit there in full. Hold no more than
+        // the decoder may; the rest waits in the pipe (the writer's backpressure).
+        socket->setReadBufferSize(integration::MaximumBufferedBytes);
         m_clients.insert(socket, state);
         emit clientConnected(state.id);
         connect(socket, &QLocalSocket::readyRead, this,
@@ -106,9 +111,12 @@ void LocalIntegrationServer::readClient(QLocalSocket *socket)
     if (it == m_clients.end())
         return;
     const quint64 id = it->id;
+    it->drainScheduled = false;
     QList<integration::Message> messages;
     QString error;
-    if (!it->decoder.append(socket->readAll(), messages, error)) {
+    if (!integration::readBoundedFrames(socket, it->decoder, integration::MaximumBufferedBytes,
+                                        kMaxMessagesPerTurn, messages, error,
+                                        m_peakBufferedBytes, m_peakMessagesPerRead)) {
         rejectClient(socket, error);
         return;
     }
@@ -125,6 +133,11 @@ void LocalIntegrationServer::readClient(QLocalSocket *socket)
             return;
         emit messageReceived(id, message);
     }
+    const auto again = m_clients.find(socket);
+    if (again == m_clients.end() || again->id != id)
+        return;
+    integration::scheduleFrameDrain(socket, again->decoder, again->drainScheduled,
+                                    [this, socket] { readClient(socket); });
 }
 
 void LocalIntegrationServer::rejectClient(QLocalSocket *socket, const QString &reason)

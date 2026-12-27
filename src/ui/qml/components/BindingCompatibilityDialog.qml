@@ -30,23 +30,10 @@ DialogShell {
 
     function open() { root.present() }
 
-    Text {
-        width: parent.width
-        text: root.title
-        color: Theme.warning
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontTitle
-        font.weight: Font.DemiBold
-        wrapMode: Text.WordWrap
-    }
-    Text {
-        width: parent.width
-        visible: root.message !== ""
-        text: root.message
-        color: Theme.textMuted
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontBody
-        wrapMode: Text.WordWrap
+    DialogPromptText {
+        title: root.title
+        message: root.message
+        titleColor: Theme.warning
     }
     Row {
         anchors.right: parent.right

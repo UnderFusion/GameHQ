@@ -17,6 +17,9 @@ Rectangle {
     property bool padHovered: false
     readonly property alias hovered: mouse.containsMouse
     signal clicked()
+    // Mouse click, before clicked(); see SidebarItem.pointerClicked.
+    signal pointerClicked()
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
 
     //% "Sidebar: Auto"
     readonly property string autoLabel: qsTrId("gamehq.navigation.sidebar_mode.auto")
@@ -38,7 +41,7 @@ Rectangle {
     implicitHeight: Theme.s32
     radius: Theme.radiusS
     color: root.padHovered ? Theme.surfaceAlt
-         : mouse.containsMouse || root.activeFocus ? Theme.hoverTint
+         : mouse.containsMouse || root.showsFocus ? Theme.hoverTint
          : "transparent"
 
     activeFocusOnTab: true
@@ -78,7 +81,7 @@ Rectangle {
                 anchors.bottom: frame.bottom
                 anchors.margins: Math.max(1, Theme.borderWidth) + 1
                 width: root.mode === "expanded" ? frame.width / 2 - 1 : Theme.s4 / 2
-                radius: 1
+                radius: Theme.radiusMicro
                 color: Theme.accent
                 opacity: root.mode === "auto" ? 0.55 : 1
             }
@@ -100,7 +103,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: "transparent"
-        border.width: (root.activeFocus || root.padHovered) ? 2 : 0
+        border.width: (root.showsFocus || root.padHovered) ? Theme.borderWidthStrong : Theme.borderWidthNone
         border.color: Theme.accent
     }
 
@@ -113,6 +116,9 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            root.pointerClicked()
+            root.clicked()
+        }
     }
 }

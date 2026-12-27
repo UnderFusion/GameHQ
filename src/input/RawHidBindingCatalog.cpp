@@ -3,7 +3,7 @@
 #include "input/BindingPattern.h"
 #include "input/BindingRuntime.h"
 #include "input/ControlId.h"
-#include "storage/CaptureDatabase.h"
+#include "input/StoredControllerBindings.h"
 
 #include <QSet>
 
@@ -15,26 +15,22 @@ QStringList persistedRawHidControls(const BindingRuntime& runtime,
                                     const CaptureDatabase* database)
 {
     QSet<QString> controls;
-    const auto addTrigger = [&](const QString& serialized) {
-        const auto parsed = TriggerSpec::parse(serialized);
-        if (!parsed.ok)
-            return;
-        for (const QString& control : parsed.trigger.controls) {
+    const auto addControls = [&controls](const QStringList& candidates) {
+        for (const QString& control : candidates) {
             if (ControlId::isRawHidUsage(control))
                 controls.insert(control);
         }
     };
 
     for (const auto& binding : runtime.effectiveBindings(QStringLiteral("controller"))) {
-        if (!binding.unbound)
-            addTrigger(binding.triggerCode);
+        if (binding.unbound)
+            continue;
+        const auto parsed = TriggerSpec::parse(binding.triggerCode);
+        if (parsed.ok)
+            addControls(parsed.trigger.controls);
     }
-    if (database) {
-        for (const BindingOverrideRow& row : database->listBindingOverrides()) {
-            if (row.deviceGroup == QLatin1String("controller") && !row.unbound)
-                addTrigger(row.triggerCode);
-        }
-    }
+    for (const StoredControllerBinding& binding : storedControllerBindings(database))
+        addControls(binding.controls);
 
     QStringList result(controls.cbegin(), controls.cend());
     std::sort(result.begin(), result.end());

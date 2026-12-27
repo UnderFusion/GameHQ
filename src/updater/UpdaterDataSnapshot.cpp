@@ -9,8 +9,13 @@
 
 namespace
 {
-constexpr std::array<const wchar_t *, 4> kStateFiles = {
-    L"config.json", L"gamehq.db", L"gamehq.db-wal", L"gamehq.db-shm"
+// The database is only consistent together with its sidecars. The app uses the
+// default rollback journal, and SQLite applies a leftover gamehq.db-journal to
+// whatever gamehq.db it finds next to it: a restore that left the failed
+// version's journal behind would damage the restored library. Snapshots made
+// before the journal was listed simply do not name it.
+constexpr std::array<const wchar_t *, 5> kStateFiles = {
+    L"config.json", L"gamehq.db", L"gamehq.db-journal", L"gamehq.db-wal", L"gamehq.db-shm"
 };
 
 bool safeRegularFile(const std::filesystem::path &path)
@@ -67,13 +72,14 @@ bool createDataSnapshot(const std::filesystem::path &dataDir,
         error = "could not create data snapshot directory";
         return false;
     }
+    std::ofstream manifest(snapshotDir / L"snapshot.manifest", std::ios::binary | std::ios::trunc);
     const auto reject = [&](const std::string &reason) {
+        manifest.close();  // Windows cannot remove the directory while this is open.
         std::error_code ignored;
         std::filesystem::remove_all(snapshotDir, ignored);
         error = reason;
         return false;
     };
-    std::ofstream manifest(snapshotDir / L"snapshot.manifest", std::ios::binary | std::ios::trunc);
     if (!manifest)
         return reject("could not create data snapshot manifest");
     manifest << "GAMEHQ_DATA_SNAPSHOT_V1\n";
@@ -88,7 +94,7 @@ bool createDataSnapshot(const std::filesystem::path &dataDir,
             return reject("could not copy a file into the data snapshot");
         manifest << std::filesystem::path(name).string() << '\n';
     }
-    manifest.flush();
+    manifest.close();
     if (!manifest)
         return reject("could not finish the data snapshot manifest");
     return true;

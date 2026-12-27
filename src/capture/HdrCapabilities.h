@@ -49,6 +49,8 @@ struct HdrReport
 
 // All queries are synchronous COM calls that create and release their own DXGI
 // factory, so they are safe to call from any thread and from any apartment.
+// The encoder probe joins the MTA itself when the calling thread has no COM
+// apartment yet (a plain QThreadPool worker), and leaves it again afterwards.
 namespace HdrCapabilities {
 
 HdrReport query(bool experimentalHdrEnabled);

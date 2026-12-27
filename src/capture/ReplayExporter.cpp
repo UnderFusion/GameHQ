@@ -1,4 +1,6 @@
 #include "capture/ReplayExporter.h"
+#include "capture/Fmp4Index.h"
+#include "capture/ReplayExporterDetail.h"
 
 #include <windows.h>
 #include <mfapi.h>
@@ -11,9 +13,11 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QScopeGuard>
 
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -192,16 +196,21 @@ bool beginConcatWriter(const std::wstring& outFile, const SegmentSource& src, Co
     return true;
 }
 
-enum class CopyStatus { Ok, ReadFailed, WriteFailed };
+using ReplayExporter::detail::CopyStatus;
+using ReplayExporter::detail::copySamples;
+constexpr LONGLONG kSegmentDurationTolerance100ns = 500000; // 50 ms
 
-// Copy every compressed sample of one stream into the output, shifting sample
-// times by `offset` so the timeline stays continuous. The first sample of each
-// segment is flagged as a discontinuity (each seg starts with IDR).
+} // namespace
+
+namespace ReplayExporter::detail {
+
 CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* writer,
                        DWORD dstStream, LONGLONG offset, LONGLONG fallbackDur,
-                       const char* what, LONGLONG& segMaxEnd, int& samples)
+                       const char* what, LONGLONG& segMaxEnd, int& samples,
+                       LONGLONG& lastTs, DWORD& lastLen)
 {
     bool firstOfSeg = true;
+    int emptyReads = 0;   // consecutive successful reads that returned no sample
     for (;;) {
         DWORD      streamFlags = 0;
         LONGLONG   ts          = 0;
@@ -214,7 +223,19 @@ CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* 
             return CopyStatus::ReadFailed;
         }
         if (streamFlags & MF_SOURCE_READERF_ENDOFSTREAM) { if (sample) sample->Release(); return CopyStatus::Ok; }
-        if (!sample) continue;   // stream tick / gap, no payload
+        if (!sample) {
+            // Stream tick / gap, no payload. Legitimate ones are followed by a
+            // sample soon; an endless run is a stalled reader. Fail the
+            // segment (ReadFailed) so the export reports failure and nothing
+            // partial is published, instead of hanging the export worker.
+            if (++emptyReads >= kMaxConsecutiveEmptyReads) {
+                qWarning().nospace() << "ReplayExporter: " << what << " read stalled - "
+                                     << emptyReads << " reads in a row returned no sample";
+                return CopyStatus::ReadFailed;
+            }
+            continue;
+        }
+        emptyReads = 0;
 
         LONGLONG dur = 0;
         if (FAILED(sample->GetSampleDuration(&dur)) || dur <= 0)
@@ -235,9 +256,205 @@ CopyStatus copySamples(IMFSourceReader* reader, DWORD srcStream, IMFSinkWriter* 
 
         const LONGLONG end = ts + dur;
         if (end > segMaxEnd) segMaxEnd = end;
+        lastTs = ts;
+        lastLen = 0;
+        sample->GetTotalLength(&lastLen);
         sample->Release();
         ++samples;
     }
+}
+
+} // namespace ReplayExporter::detail
+
+namespace {
+
+// Media Foundation's MPEG-4 source sometimes stops at a valid fragment and
+// reports end of stream early (it depends only on the fragment's position in
+// the file). Compare what it returned with the segment's own sample index and
+// copy any missing samples straight from the file, unchanged, in the form the
+// source would have produced (#39). Nothing is ever invented: a sample that
+// cannot be read, or an index that does not line up with what Media
+// Foundation returned, makes the segment incomplete and the export fails.
+CopyStatus recoverTail(const QString& path, const Fmp4Index::Track& track, bool video,
+                       IMFMediaType* nativeType, int readCount, LONGLONG lastTs, DWORD lastLen,
+                       IMFSinkWriter* writer, DWORD dstStream, LONGLONG offset,
+                       LONGLONG& segMaxEnd, int& samples, const QString& tag, int segmentIndex)
+{
+    const int total = int(track.samples.size());
+    if (readCount >= total)
+        return CopyStatus::Ok;
+    const char* what = video ? "video" : "audio";
+    QByteArray sequenceHeader;
+    if (video && nativeType) {
+        UINT32 len = 0;
+        if (SUCCEEDED(nativeType->GetBlobSize(MF_MT_MPEG_SEQUENCE_HEADER, &len)) && len) {
+            sequenceHeader.resize(int(len));
+            nativeType->GetBlob(MF_MT_MPEG_SEQUENCE_HEADER,
+                                reinterpret_cast<UINT8*>(sequenceHeader.data()), len, &len);
+        }
+    }
+    const auto expectedLength = [&](const Fmp4Index::Sample& s) {
+        return DWORD(s.size) + DWORD(video && s.sync ? sequenceHeader.size() : 0);
+    };
+    // Anchor on the last sample Media Foundation delivered: it must be the
+    // index entry at the same position, or the two views disagree.
+    LONGLONG anchorTs = 0, anchorIndexTime = 0;
+    if (readCount > 0) {
+        const Fmp4Index::Sample& last = track.samples[size_t(readCount - 1)];
+        if (lastLen != expectedLength(last)) {
+            qWarning().noquote() << QStringLiteral(
+                "ReplaySave[%1]: segment %2 %3 ended after %4 of %5 samples and the file index does "
+                "not match the last one read (%6 vs %7 bytes) - segment incomplete")
+                .arg(tag).arg(segmentIndex).arg(QLatin1String(what)).arg(readCount).arg(total)
+                .arg(lastLen).arg(expectedLength(last));
+            return CopyStatus::ReadFailed;
+        }
+        anchorTs = lastTs;
+        anchorIndexTime = last.time;
+    }
+    for (int i = readCount; i < total; ++i) {
+        const Fmp4Index::Sample& s = track.samples[size_t(i)];
+        QByteArray payload;
+        if (!Fmp4Index::readPayload(path, s, payload)
+            || (video && !Fmp4Index::lengthPrefixedToAnnexB(payload))) {
+            qWarning().noquote() << QStringLiteral(
+                "ReplaySave[%1]: segment %2 %3 sample %4 of %5 could not be recovered from the file - "
+                "segment incomplete")
+                .arg(tag).arg(segmentIndex).arg(QLatin1String(what)).arg(i + 1).arg(total);
+            return CopyStatus::ReadFailed;
+        }
+        if (video && s.sync)
+            payload.prepend(sequenceHeader);   // as the MP4 source does for IDR frames
+        IMFMediaBuffer* buffer = nullptr;
+        IMFSample* sample = nullptr;
+        BYTE* dst = nullptr;
+        HRESULT hr = MFCreateMemoryBuffer(DWORD(payload.size()), &buffer);
+        if (SUCCEEDED(hr)) hr = buffer->Lock(&dst, nullptr, nullptr);
+        if (SUCCEEDED(hr)) {
+            memcpy(dst, payload.constData(), size_t(payload.size()));
+            buffer->Unlock();
+            buffer->SetCurrentLength(DWORD(payload.size()));
+            hr = MFCreateSample(&sample);
+        }
+        if (SUCCEEDED(hr)) hr = sample->AddBuffer(buffer);
+        if (buffer) buffer->Release();
+        if (FAILED(hr)) {
+            if (sample) sample->Release();
+            return CopyStatus::ReadFailed;
+        }
+        // Keep the file's own spacing, continued from the last delivered sample.
+        const LONGLONG ts = anchorTs + (s.time - anchorIndexTime);
+        sample->SetSampleTime(ts + offset);
+        sample->SetSampleDuration(s.duration);
+        if (s.sync)
+            sample->SetUINT32(MFSampleExtension_CleanPoint, TRUE);
+        if (readCount == 0 && i == 0)
+            sample->SetUINT32(MFSampleExtension_Discontinuity, TRUE);
+        hr = writer->WriteSample(dstStream, sample);
+        sample->Release();
+        if (FAILED(hr)) {
+            qWarning().nospace() << "ReplayExporter: recovered " << what << " write failed hr=0x"
+                                 << Qt::hex << quint32(hr);
+            return CopyStatus::WriteFailed;
+        }
+        if (ts + s.duration > segMaxEnd) segMaxEnd = ts + s.duration;
+        ++samples;
+    }
+    qWarning().noquote() << QStringLiteral(
+        "ReplaySave[%1]: segment %2 %3: Media Foundation stopped after %4 of %5 samples; "
+        "recovered the remaining %6 from the file")
+        .arg(tag).arg(segmentIndex).arg(QLatin1String(what)).arg(readCount).arg(total).arg(total - readCount);
+    return CopyStatus::Ok;
+}
+
+const Fmp4Index::Track* findTrack(const std::vector<Fmp4Index::Track>& tracks, bool video)
+{
+    for (const Fmp4Index::Track& t : tracks)
+        if (video ? t.video : t.audio) return &t;
+    return nullptr;
+}
+
+struct SegmentCopyResult {
+    LONGLONG maxEnd = 0;
+    int videoSamples = 0;
+    int audioSamples = 0;
+    bool readFailed = false;
+    bool writeFailed = false;
+};
+
+// The reader and writer are borrowed for this segment. The track pointers
+// returned by findTrack stay within the lifetime of the local index.
+SegmentCopyResult copySegmentTracks(const std::wstring& path, const SegmentSource& src,
+                                    const ConcatWriter& w, LONGLONG offset,
+                                    const QString& tag, int segmentIndex)
+{
+    SegmentCopyResult result;
+    // The segment's own sample index: the exact count Media Foundation
+    // must return, and the source for anything it fails to return.
+    const QString qPath = fromWide(path);
+    std::vector<Fmp4Index::Track> index;
+    QString indexWhy;
+    const bool indexed = Fmp4Index::read(qPath, index, &indexWhy);
+    if (!indexed)
+        qWarning().noquote() << QStringLiteral("ReplaySave[%1]: segment %2 has no usable sample index (%3) - "
+                                               "checking its length against the file duration instead")
+                                    .arg(tag).arg(segmentIndex).arg(indexWhy);
+    const Fmp4Index::Track* videoIndex = indexed ? findTrack(index, true) : nullptr;
+    const Fmp4Index::Track* audioIndex = indexed ? findTrack(index, false) : nullptr;
+    LONGLONG lastTs = 0;
+    DWORD lastLen = 0;
+    CopyStatus vs = copySamples(src.reader, (DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+                                w.writer, w.videoStream, offset, w.frameDurGuess,
+                                "video", result.maxEnd, result.videoSamples, lastTs, lastLen);
+    if (vs == CopyStatus::Ok && videoIndex)
+        vs = recoverTail(qPath, *videoIndex, true, src.videoType, result.videoSamples, lastTs, lastLen,
+                         w.writer, w.videoStream, offset, result.maxEnd, result.videoSamples,
+                         tag, segmentIndex);
+    if (vs == CopyStatus::ReadFailed)
+        result.readFailed = true;
+    else if (vs == CopyStatus::WriteFailed)
+        result.writeFailed = true;
+
+    if (!result.writeFailed && w.haveAudio && src.hasAudio) {
+        lastTs = 0;
+        lastLen = 0;
+        CopyStatus as = copySamples(src.reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM,
+                                    w.writer, w.audioStream, offset,
+                                    213333 /* ~1024 samples @ 48kHz fallback */,
+                                    "audio", result.maxEnd, result.audioSamples, lastTs, lastLen);
+        if (as == CopyStatus::Ok && audioIndex)
+            as = recoverTail(qPath, *audioIndex, false, src.audioType, result.audioSamples, lastTs, lastLen,
+                             w.writer, w.audioStream, offset, result.maxEnd, result.audioSamples,
+                             tag, segmentIndex);
+        if (as == CopyStatus::ReadFailed)
+            result.readFailed = true;
+        else if (as != CopyStatus::Ok)
+            result.writeFailed = true;
+    }
+    return result;
+}
+
+// A finalized segment's duration is where its last sample ends. Ending
+// earlier means samples are missing that neither Media Foundation nor
+// the index could supply (a truncated file loses whole fragments and
+// its index shrinks with it): report it instead of exporting less.
+bool checkSegmentDuration(IMFSourceReader* reader, LONGLONG segMaxEnd,
+                          const QString& tag, int segmentIndex)
+{
+    PROPVARIANT duration;
+    PropVariantInit(&duration);
+    const bool incomplete =
+        SUCCEEDED(reader->GetPresentationAttribute(DWORD(MF_SOURCE_READER_MEDIASOURCE),
+                                                   MF_PD_DURATION, &duration))
+        && duration.vt == VT_UI8
+        && LONGLONG(duration.uhVal.QuadPart) > segMaxEnd + kSegmentDurationTolerance100ns;
+    if (incomplete) {
+        qWarning().noquote() << QStringLiteral("ReplaySave[%1]: segment %2 read %3 ms of %4 ms - segment incomplete")
+                                    .arg(tag).arg(segmentIndex).arg(segMaxEnd / 10000)
+                                    .arg(LONGLONG(duration.uhVal.QuadPart) / 10000);
+    }
+    PropVariantClear(&duration);
+    return !incomplete;
 }
 
 bool remuxConcatImpl(const std::vector<std::wstring>& inFiles, const std::wstring& outFile,
@@ -297,39 +514,28 @@ bool remuxConcatImpl(const std::vector<std::wstring>& inFiles, const std::wstrin
             break;
         }
 
-        LONGLONG segMaxEnd   = 0;
-        int      videoSamples = 0;
-        int      audioSamples = 0;
-        const CopyStatus vs = copySamples(src.reader, (DWORD)MF_SOURCE_READER_FIRST_VIDEO_STREAM,
-                                          w.writer, w.videoStream, offset, w.frameDurGuess,
-                                          "video", segMaxEnd, videoSamples);
-        if (vs == CopyStatus::ReadFailed)
+        const SegmentCopyResult copied = copySegmentTracks(path, src, w, offset, tag, segmentIndex);
+        if (copied.readFailed)
             skippedSegment = true;
-        else if (vs == CopyStatus::WriteFailed)
+        if (copied.writeFailed)
             writeFailed = true;
-        if (videoSamples > 0)
+        if (copied.videoSamples > 0)
             wroteAnything = true;
 
-        if (!writeFailed && w.haveAudio && src.hasAudio) {
-            const CopyStatus as = copySamples(src.reader, (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM,
-                                              w.writer, w.audioStream, offset,
-                                              213333 /* ~1024 samples @ 48kHz fallback */,
-                                              "audio", segMaxEnd, audioSamples);
-            if (as != CopyStatus::Ok)
-                writeFailed = true;
-        }
-        totalAudioSamples += audioSamples;
+        if (!writeFailed && !checkSegmentDuration(src.reader, copied.maxEnd, tag, segmentIndex))
+            skippedSegment = true;
+        totalAudioSamples += copied.audioSamples;
 
-        if (videoSamples == 0) {
+        if (copied.videoSamples == 0) {
             skippedSegment = true;
             qWarning().noquote() << QStringLiteral("ReplaySave[%1]: segment %2 wrote no video samples")
                                         .arg(tag).arg(segmentIndex);
         }
         qInfo().noquote() << QStringLiteral("ReplaySave[%1]: segment %2 done videoSamples=%3 audioSamples=%4 durationMs=%5 elapsedMs=%6")
                                  .arg(tag).arg(segmentIndex)
-                                 .arg(videoSamples).arg(audioSamples)
-                                 .arg(segMaxEnd / 10000).arg(segTimer.elapsed());
-        offset += segMaxEnd;   // next segment picks up where this one ended
+                                 .arg(copied.videoSamples).arg(copied.audioSamples)
+                                 .arg(copied.maxEnd / 10000).arg(segTimer.elapsed());
+        offset += copied.maxEnd;   // next segment picks up where this one ended
         src.release();
         if (writeFailed)
             break;
@@ -362,13 +568,13 @@ bool remuxConcatImpl(const std::vector<std::wstring>& inFiles, const std::wstrin
     return ok;
 }
 
-// Decode the first frame of an MP4 to RGB32 (== BGRA == QImage::Format_RGB32).
-bool hasReadableVideoImpl(const std::wstring& path)
+// Core probe: opens the segment through Media Foundation and looks for one
+// video sample. The CALLER must already have COM (MTA) and MF started on this
+// thread - a source reader cannot be created otherwise.
+bool probeReadableVideo(const std::wstring& path)
 {
     if (QFileInfo(fromWide(path)).size() <= 0)
         return false;   // the empty fMP4 a crash leaves behind
-    const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const bool startedMf = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
     bool readable = false;
     SegmentSource src;
     if (openSegment(path, 0, QStringLiteral("restore-check"), src)) {
@@ -389,6 +595,15 @@ bool hasReadableVideoImpl(const std::wstring& path)
         }
         src.release();
     }
+    return readable;
+}
+
+// Standalone probe: brings COM and MF up for the call and tears them down again.
+bool hasReadableVideoImpl(const std::wstring& path)
+{
+    const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool startedMf = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
+    const bool readable = probeReadableVideo(path);
     if (startedMf)
         MFShutdown();
     if (SUCCEEDED(hrCo))
@@ -396,6 +611,55 @@ bool hasReadableVideoImpl(const std::wstring& path)
     return readable;
 }
 
+bool copyRgb32Rows(QImage& out, const BYTE* buffer, DWORD length, qint64 firstRow, qint64 pitch,
+                   UINT32 width, UINT32 height)
+{
+    const qint64 rowBytes = qint64(width) * 4;
+    const qint64 lastRow = firstRow + pitch * (height - 1);
+    if (!buffer || qAbs(pitch) < rowBytes || qMin(firstRow, lastRow) < 0
+        || qMax(firstRow, lastRow) > qint64(length) - rowBytes)
+        return false;
+
+    QImage image(int(width), int(height), QImage::Format_RGB32);
+    if (image.isNull())
+        return false;
+    for (UINT32 y = 0; y < height; ++y)
+        std::memcpy(image.scanLine(int(y)), buffer + firstRow + pitch * y, size_t(rowBytes));
+    out = std::move(image);
+    return true;
+}
+
+bool copyRgb32Frame(IMFMediaBuffer* media, UINT32 width, UINT32 height, LONG defaultStride, QImage& out)
+{
+    // The packed media length does not describe the padding in a 2-D lock.
+    IMF2DBuffer2* surface = nullptr;
+    if (SUCCEEDED(media->QueryInterface(IID_IMF2DBuffer2, reinterpret_cast<void**>(&surface)))) {
+        const auto releaseSurface = qScopeGuard([surface] { surface->Release(); });
+        BYTE* scan0 = nullptr;
+        BYTE* buffer = nullptr;
+        LONG pitch = 0;
+        DWORD length = 0;
+        if (SUCCEEDED(surface->Lock2DSize(MF2DBuffer_LockFlags_Read, &scan0, &pitch, &buffer, &length))) {
+            const auto unlockSurface = qScopeGuard([surface] { surface->Unlock2D(); });
+            const auto rowStart = reinterpret_cast<quintptr>(scan0);
+            const auto bufferStart = reinterpret_cast<quintptr>(buffer);
+            return scan0 && rowStart >= bufferStart && rowStart - bufferStart <= length
+                && copyRgb32Rows(out, buffer, length, qint64(rowStart - bufferStart), pitch, width, height);
+        }
+    }
+
+    // MediaBuffer::Lock gives a contiguous view even on older 2-D buffers.
+    BYTE* data = nullptr;
+    DWORD length = 0;
+    if (FAILED(media->Lock(&data, nullptr, &length)))
+        return false;
+    const auto unlockMedia = qScopeGuard([media] { media->Unlock(); });
+    const qint64 pitch = defaultStride ? defaultStride : qint64(width) * 4;
+    const qint64 firstRow = pitch < 0 ? -pitch * (height - 1) : 0;
+    return copyRgb32Rows(out, data, length, firstRow, pitch, width, height);
+}
+
+// Decode the first frame of an MP4 to RGB32 (== BGRA == QImage::Format_RGB32).
 bool grabThumbnailImpl(const std::wstring& file, QImage& out)
 {
     const bool startedMf = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
@@ -464,54 +728,7 @@ bool grabThumbnailImpl(const std::wstring& file, QImage& out)
     hr = sample->ConvertToContiguousBuffer(&buf);   // flattens multi-buffer samples
     if (FAILED(hr) || !buf) { sample->Release(); reader->Release(); if (startedMf) MFShutdown(); return false; }
 
-    bool okResult = false;
-
-    IMF2DBuffer* buf2d = nullptr;
-    if (SUCCEEDED(buf->QueryInterface(IID_IMF2DBuffer, (void**)&buf2d)) && buf2d) {
-        BYTE* scan0 = nullptr;
-        LONG  pitch = 0;
-        DWORD contiguous = 0;
-        buf->GetCurrentLength(&contiguous);
-        if (SUCCEEDED(buf2d->Lock2D(&scan0, &pitch))) {
-            QImage img((int)width, (int)height, QImage::Format_RGB32);
-            const bool bottomUp = pitch < 0;
-            const LONG absPitch = pitch < 0 ? -pitch : pitch;
-            const quint64 needed = quint64(absPitch) * (height - 1) + quint64(width) * 4;
-            const bool fits = !img.isNull() && quint64(absPitch) >= quint64(width) * 4
-                && (contiguous == 0 || needed <= contiguous);
-            for (UINT y = 0; fits && y < height; ++y) {
-                const BYTE* srcRow = bottomUp
-                    ? scan0 - (LONG)y * absPitch
-                    : scan0 + (LONG)y * absPitch;
-                memcpy(img.scanLine((int)y), srcRow, (size_t)width * 4);
-            }
-            if (fits) {
-                out = img.copy();                            // detach before Unlock
-                okResult = true;
-            }
-            buf2d->Unlock2D();
-        }
-        buf2d->Release();
-    } else {
-        BYTE* data = nullptr; DWORD len = 0;
-        if (SUCCEEDED(buf->Lock(&data, nullptr, &len))) {
-            const bool bottomUp = defStride < 0;
-            const LONG absStride = defStride < 0 ? -defStride : (defStride ? defStride : (LONG)width * 4);
-            QImage img((int)width, (int)height, QImage::Format_RGB32);
-            const quint64 needed = quint64(absStride) * (height - 1) + quint64(width) * 4;
-            const bool fits = !img.isNull() && quint64(absStride) >= quint64(width) * 4
-                && needed <= len;
-            for (UINT y = 0; fits && y < height; ++y) {
-                const UINT srcY = bottomUp ? (height - 1 - y) : y;
-                memcpy(img.scanLine((int)y), data + (size_t)srcY * absStride, (size_t)width * 4);
-            }
-            if (fits) {
-                out = img.copy();
-                okResult = true;
-            }
-            buf->Unlock();
-        }
-    }
+    const bool okResult = copyRgb32Frame(buf, width, height, defStride, out);
 
     buf->Release();
     sample->Release();
@@ -542,6 +759,11 @@ bool grabThumbnail(const QString& file, QImage& out)
 bool hasReadableVideo(const QString& file)
 {
     return hasReadableVideoImpl(file.toStdWString());
+}
+
+bool hasReadableVideoStarted(const QString& file)
+{
+    return probeReadableVideo(file.toStdWString());
 }
 
 } // namespace ReplayExporter

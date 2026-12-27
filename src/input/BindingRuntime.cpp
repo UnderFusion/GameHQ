@@ -313,9 +313,63 @@ bool BindingRuntime::release(const QString& group, const QString& profile,
     }
     const auto it = m_pressContexts.constFind(group + QChar(0x1f) + profile
                                               + QChar(0x1f) + trigger);
-    if (it == m_pressContexts.cend())
+    if (it == m_pressContexts.cend()) {
+        // The route was invalidated since the press. No pattern is left to end,
+        // but the button is up: still counting it as down would make the next
+        // mapping switch gate it and swallow the user's next press.
+        m_recognizer.notePhysicalRelease(group, profile, trigger);
         return false;
+    }
     return m_recognizer.release(*it, trigger);
+}
+
+void BindingRuntime::forgetRoute(const QString& deviceGroup, const QString& deviceProfile)
+{
+    if (m_recognizer.hasPendingState(deviceGroup, deviceProfile)) {
+        // Something still depends on it; the per-route caches stay with it.
+        m_recognizer.forgetRoute(deviceGroup, deviceProfile);
+        return;
+    }
+    m_recognizer.forgetRoute(deviceGroup, deviceProfile);
+    const QString prefix = deviceGroup + QChar(0x1f) + deviceProfile + QChar(0x1f);
+    const auto dropPrefixed = [&prefix](QSet<QString>& set) {
+        for (auto it = set.begin(); it != set.end();) {
+            if (it->startsWith(prefix))
+                it = set.erase(it);
+            else
+                ++it;
+        }
+    };
+    dropPrefixed(m_nativeSystemControls);
+    dropPrefixed(m_releaseGates);
+    for (auto it = m_pressContexts.begin(); it != m_pressContexts.end();) {
+        if (it.key().startsWith(prefix))
+            it = m_pressContexts.erase(it);
+        else
+            ++it;
+    }
+    m_relations.remove(deviceGroup + QLatin1Char('\x1f') + deviceProfile);
+    if (!deviceProfile.isEmpty())
+        m_resolver.setProfileAliases(deviceProfile, {});
+}
+
+bool BindingRuntime::hasPendingGesture(const QString& deviceGroup,
+                                       const QString& deviceProfile) const
+{
+    return m_recognizer.hasPendingState(deviceGroup, deviceProfile);
+}
+
+BindingRuntime::RetainedState BindingRuntime::retainedState() const
+{
+    RetainedState s;
+    s.recognizerStates = m_recognizer.stateCount();
+    s.recognizerTimers = m_recognizer.timerCount();
+    s.pressContexts = int(m_pressContexts.size());
+    s.nativeSystemControls = int(m_nativeSystemControls.size());
+    s.relations = int(m_relations.size());
+    s.releaseGates = int(m_releaseGates.size());
+    s.profileAliases = m_resolver.aliasedProfileCount();
+    return s;
 }
 
 void BindingRuntime::cancelAll()
@@ -415,6 +469,16 @@ void BindingRuntime::invalidateGestureStateFor(const QString& deviceGroup,
     m_relations.remove(deviceGroup + QLatin1Char('\x1f') + deviceProfile);
 }
 
+void BindingRuntime::cancelLostRoute(const QString& deviceGroup, const QString& deviceProfile)
+{
+    const QStringList down = downControls(deviceGroup, deviceProfile);
+    invalidateGestureStateFor(deviceGroup, deviceProfile);
+    for (const QString& control : down)
+        m_recognizer.notePhysicalRelease(deviceGroup, deviceProfile, control);
+    const QString prefix = deviceGroup + QChar(0x1f) + deviceProfile + QChar(0x1f);
+    m_releaseGates.removeIf([&prefix](const QString& gate) { return gate.startsWith(prefix); });
+}
+
 void BindingRuntime::notePhysicalRelease(const QString& deviceGroup, const QString& deviceProfile,
                                          const QString& control)
 {
@@ -457,6 +521,12 @@ QStringList BindingRuntime::downControls(const QString& deviceGroup,
                                          const QString& deviceProfile) const
 {
     return m_recognizer.downControls(deviceGroup, deviceProfile);
+}
+
+bool BindingRuntime::hasPendingState(const QString& deviceGroup,
+                                     const QString& deviceProfile) const
+{
+    return m_recognizer.hasPendingState(deviceGroup, deviceProfile);
 }
 
 QString BindingRuntime::tableFingerprint(const QVector<BindingResolver::Binding>& table)

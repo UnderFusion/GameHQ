@@ -1,4 +1,7 @@
 #include "config/PortableProfileImporter.h"
+#include "config/ConfigKeys.h"
+#include "config/PortableProfileDestination.h"
+#include "core/DatabaseSchema.h"
 #include <QDebug>
 #include <QDirIterator>
 #include "security/ReleaseTrust.h"
@@ -23,6 +26,11 @@
 
 namespace
 {
+using PortableProfileDestination::destinationIsEmpty;
+using PortableProfileDestination::isQuarantinedConfig;
+using PortableProfileDestination::kReleaseTrustStateFile;
+using PortableProfileDestination::readConfig;
+
 QString databaseOperationError(const QString &detail)
 {
     return NativeText::get(
@@ -31,8 +39,6 @@ QString databaseOperationError(const QString &detail)
         QT_TRID_NOOP("gamehq.error.portable_import.database_operation_failed"),
         "A portable-profile database operation failed: %1").arg(detail);
 }
-
-constexpr int SupportedSchemaVersion = 3;
 
 QString normalizedAbsolute(const QString& path)
 {
@@ -46,6 +52,26 @@ bool isWithin(const QString& root, const QString& path)
         || (relative != QStringLiteral("..")
             && !relative.startsWith(QStringLiteral("../"))
             && !QDir::isAbsolutePath(relative));
+}
+
+// SQLite keeps committed WAL pages and rollback-journal recovery state in
+// sidecar files named after the database. Copying only gamehq.db would drop a
+// committed WAL row or import pages a hot journal still protects, so a
+// portable library is only safe to import when it has no sidecars.
+const QStringList& sqliteSidecarSuffixes()
+{
+    static const QStringList kSuffixes{QStringLiteral("-wal"), QStringLiteral("-shm"),
+                                       QStringLiteral("-journal")};
+    return kSuffixes;
+}
+
+bool hasSqliteSidecars(const QString& databasePath)
+{
+    for (const QString& suffix : sqliteSidecarSuffixes()) {
+        if (QFileInfo::exists(databasePath + suffix))
+            return true;
+    }
+    return false;
 }
 
 bool validateExistingCanonicalPath(const QString& root, const QString& path, QString& error)
@@ -208,21 +234,118 @@ bool removeTree(const QString& path, QString& error)
     return false;
 }
 
-bool writeTransaction(const QString& path, const QString& phase,
-                      const QString& stageName, const QString& backupName,
-                      QString& error)
+bool failAt(PortableProfileImporter::FailurePoint actual,
+            PortableProfileImporter::FailurePoint requested, QString& error)
 {
-    return writeJson(path, QJsonObject {
-        { QStringLiteral("schemaVersion"), 1 },
-        { QStringLiteral("phase"), phase },
-        { QStringLiteral("stageName"), stageName },
-        { QStringLiteral("backupName"), backupName }
-    }, error);
+    if (actual != requested)
+        return false;
+    error = QStringLiteral("Injected portable-import failure.");
+    return true;
 }
 
-bool recoverInterruptedTransaction(const QString& destinationRoot, QString& error)
+// A transaction is inactive while it inspects an earlier journal. Only a
+// successful first journal write arms rollback. All transitions run under
+// the caller's destination lock, including the destructor on early returns.
+class ImportTransaction
 {
-    const QString transactionPath = transactionPathFor(destinationRoot);
+    using FailurePoint = PortableProfileImporter::FailurePoint;
+    using Result = PortableProfileImporter::Result;
+    Q_DISABLE_COPY_MOVE(ImportTransaction)
+
+public:
+    ImportTransaction(const QString& root, QString& detail)
+        : destinationRoot(root),
+          parent(QFileInfo(root).absolutePath()),
+          transactionPath(transactionPathFor(root)),
+          stagePrefix(QStringLiteral(".%1.import-stage-").arg(QFileInfo(root).fileName())),
+          backupPrefix(QStringLiteral(".%1.import-backup-").arg(QFileInfo(root).fileName())),
+          error(detail)
+    {}
+
+    ~ImportTransaction();
+    bool recover(Result& result);
+    bool begin();
+    const QString& stagingDirectory() const { return stageRoot; }
+    bool publish(Result& result, FailurePoint failurePoint);
+
+private:
+    // The in-memory state advances immediately after a rename. The journal
+    // can lag it by one write if the process stops between those operations.
+    enum class State { Inactive, Staging, BackedUp, Published };
+    static inline const QString staging = QStringLiteral("staging");
+    static inline const QString backedUp = QStringLiteral("destination-backed-up");
+    static inline const QString restoring = QStringLiteral("restoring");
+    static inline const QString published = QStringLiteral("published");
+
+    bool record(const QString& phase, QString& detail) const;
+    bool readEvidence(Result& result) const;
+    bool restoreBackup(bool alreadyRestoring, QString& detail) const;
+    bool rollback(QString& detail) const;
+
+    const QString destinationRoot;
+    const QDir parent;
+    const QString transactionPath;
+    const QString stagePrefix;
+    const QString backupPrefix;
+    QString& error;
+    QString stageRoot;
+    QString backupRoot;
+    bool destinationExisted = false;
+    State state = State::Inactive;
+};
+
+bool ImportTransaction::record(const QString& phase, QString& detail) const
+{
+    return writeJson(transactionPath, QJsonObject {
+        { QStringLiteral("schemaVersion"), 1 },
+        { QStringLiteral("phase"), phase },
+        { QStringLiteral("stageName"), QFileInfo(stageRoot).fileName() },
+        { QStringLiteral("backupName"), QFileInfo(backupRoot).fileName() },
+        { QStringLiteral("destinationExisted"), destinationExisted }
+    }, detail);
+}
+
+bool ImportTransaction::readEvidence(Result& result) const
+{
+    QFile evidenceFile(QDir(destinationRoot).filePath(QStringLiteral("import-evidence.json")));
+    if (!evidenceFile.open(QIODevice::ReadOnly))
+        return false;
+    QJsonParseError evidenceError{};
+    const QJsonDocument evidenceDocument
+        = QJsonDocument::fromJson(evidenceFile.readAll(), &evidenceError);
+    if (evidenceError.error != QJsonParseError::NoError || !evidenceDocument.isObject())
+        return false;
+    const QJsonObject evidence = evidenceDocument.object();
+    if (evidence.value(QStringLiteral("schemaVersion")).toInt() != 1
+        || evidence.value(QStringLiteral("stageName")).toString() != QFileInfo(stageRoot).fileName())
+        return false;
+    result.evidencePath = evidenceFile.fileName();
+    result.captures = evidence.value(QStringLiteral("captures")).toInt();
+    result.games = evidence.value(QStringLiteral("games")).toInt();
+    result.watchedFolders = evidence.value(QStringLiteral("watchedFolders")).toInt();
+    result.copiedSounds = evidence.value(QStringLiteral("copiedSounds")).toInt();
+    return true;
+}
+
+bool ImportTransaction::restoreBackup(bool alreadyRestoring, QString& detail) const
+{
+    // Never rename over a profile created since the interrupted import.
+    if (!QFileInfo::exists(destinationRoot)) {
+        if (!alreadyRestoring && !record(restoring, detail))
+            return false;
+        if (QDir().rename(backupRoot, destinationRoot))
+            return true;
+    }
+    detail = NativeText::get(
+        //: Portable-profile import recovery failure.
+        //% "The interrupted portable import could not restore its destination backup."
+        QT_TRID_NOOP("gamehq.error.portable_import.destination_restore_failed"),
+        "The interrupted portable import could not restore its destination backup.");
+    return false;
+}
+
+bool ImportTransaction::recover(Result& result)
+{
     if (!QFileInfo::exists(transactionPath))
         return true;
 
@@ -247,19 +370,18 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
         return false;
     }
     const QJsonObject journal = document.object();
-    const QFileInfo destination(destinationRoot);
-    const QString leaf = destination.fileName();
     const QString stageName = journal.value(QStringLiteral("stageName")).toString();
     const QString backupName = journal.value(QStringLiteral("backupName")).toString();
     const QString phase = journal.value(QStringLiteral("phase")).toString();
-    const QString stagePrefix = QStringLiteral(".%1.import-stage-").arg(leaf);
-    const QString backupPrefix = QStringLiteral(".%1.import-backup-").arg(leaf);
+    const QJsonValue destinationExistedValue = journal.value(QStringLiteral("destinationExisted"));
     if (journal.value(QStringLiteral("schemaVersion")).toInt() != 1
         || QFileInfo(stageName).fileName() != stageName || !stageName.startsWith(stagePrefix)
         || QFileInfo(backupName).fileName() != backupName || !backupName.startsWith(backupPrefix)
-        || (phase != QStringLiteral("staging")
-            && phase != QStringLiteral("destination-backed-up")
-            && phase != QStringLiteral("published"))) {
+        || (phase != staging
+            && phase != backedUp
+            && phase != restoring
+            && phase != published)
+        || (!destinationExistedValue.isUndefined() && !destinationExistedValue.isBool())) {
         error = NativeText::get(
             //: Portable-profile import recovery failure.
             //% "The interrupted portable-import journal is invalid."
@@ -268,14 +390,22 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
         return false;
     }
 
-    const QDir parent(destination.absolutePath());
-    const QString stageRoot = parent.filePath(stageName);
-    const QString backupRoot = parent.filePath(backupName);
+    // Legacy journals lack this flag. Preserve the conservative assumption
+    // that a missing backup may contain the only copy of the old profile.
+    destinationExisted = destinationExistedValue.toBool(true);
+    stageRoot = parent.filePath(stageName);
+    backupRoot = parent.filePath(backupName);
     const bool destinationExists = QFileInfo::exists(destinationRoot);
     const bool backupExists = QFileInfo::exists(backupRoot);
+    const bool stageExists = QFileInfo::exists(stageRoot);
 
-    if (phase == QStringLiteral("published")) {
-        if (!destinationExists) {
+    // A rename can finish before the published marker. Require this exact
+    // stage's evidence even when the marker was already written.
+    // A restore marker supersedes any evidence left by the attempted publish.
+    const bool verified = phase != restoring && destinationExists && (phase == published || !stageExists)
+        && readEvidence(result);
+    if (phase == published || verified) {
+        if (!verified) {
             error = NativeText::get(
                 //: Portable-profile import recovery failure.
                 //% "The published portable-import destination is missing."
@@ -283,34 +413,26 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
                 "The published portable-import destination is missing.");
             return false;
         }
-        if (!removeTree(backupRoot, error) || !removeTree(stageRoot, error))
+        if (phase != published && !record(published, error))
+            return false;
+        if (!removeTree(backupRoot, error))
             return false;
     } else if (backupExists) {
-        if (destinationExists && !removeTree(destinationRoot, error))
+        if (!restoreBackup(phase == restoring, error))
             return false;
-        if (!QDir().rename(backupRoot, destinationRoot)) {
-            error = NativeText::get(
-                //: Portable-profile import recovery failure.
-                //% "The interrupted portable import could not restore its destination backup."
-                QT_TRID_NOOP("gamehq.error.portable_import.destination_restore_failed"),
-                "The interrupted portable import could not restore its destination backup.");
-            return false;
-        }
-        if (!removeTree(stageRoot, error))
-            return false;
-    } else {
-        if (phase == QStringLiteral("destination-backed-up") || !destinationExists) {
-            error = NativeText::get(
-                //: Portable-profile import recovery failure.
-                //% "The interrupted portable-import backup is missing."
-                QT_TRID_NOOP("gamehq.error.portable_import.backup_missing"),
-                "The interrupted portable-import backup is missing.");
-            return false;
-        }
-        if (!removeTree(stageRoot, error))
-            return false;
+    } else if (phase == backedUp || (!destinationExists && (phase != staging || destinationExisted))) {
+        // A restoring journal with only the destination left means the
+        // restore already finished. A first installation had no backup.
+        error = NativeText::get(
+            //: Portable-profile import recovery failure.
+            //% "The interrupted portable-import backup is missing."
+            QT_TRID_NOOP("gamehq.error.portable_import.backup_missing"),
+            "The interrupted portable-import backup is missing.");
+        return false;
     }
 
+    if (!removeTree(stageRoot, error))
+        return false;
     if (!QFile::remove(transactionPath) && QFileInfo::exists(transactionPath)) {
         error = NativeText::get(
             //: Portable-profile import recovery filesystem failure.
@@ -322,37 +444,165 @@ bool recoverInterruptedTransaction(const QString& destinationRoot, QString& erro
     return true;
 }
 
-bool readConfig(const QString& path, QJsonObject& object, QString& error)
+bool ImportTransaction::begin()
 {
-    QFile file(path);
-    if (!file.exists()) {
-        object = {};
+    const QString suffix = QUuid::createUuid().toString(QUuid::Id128);
+    stageRoot = parent.filePath(stagePrefix + suffix);
+    backupRoot = parent.filePath(backupPrefix + suffix);
+    if (!QDir().mkpath(stageRoot)) {
+        error = NativeText::get(
+            //: Portable-profile import filesystem failure.
+            //% "The import staging directory cannot be created."
+            QT_TRID_NOOP("gamehq.error.portable_import.staging_directory_failed"),
+            "The import staging directory cannot be created.");
+        return false;
+    }
+    destinationExisted = QFileInfo::exists(destinationRoot);
+    if (!record(staging, error)) {
+        removeTree(stageRoot, error);
+        return false;
+    }
+    state = State::Staging;
+    return true;
+}
+
+bool ImportTransaction::publish(Result& result, FailurePoint failurePoint)
+{
+    QJsonObject evidence {
+        { QStringLiteral("schemaVersion"), 1 },
+        { QStringLiteral("stageName"), QFileInfo(stageRoot).fileName() },
+        { QStringLiteral("completedAtUtc"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate) },
+        { QStringLiteral("sourceProfileUnchanged"), true },
+        { QStringLiteral("captures"), result.captures },
+        { QStringLiteral("games"), result.games },
+        { QStringLiteral("watchedFolders"), result.watchedFolders },
+        { QStringLiteral("copiedSounds"), result.copiedSounds }
+    };
+    if (!writeJson(stageRoot + QStringLiteral("/import-evidence.json"), evidence, error)
+        || failAt(FailurePoint::BeforePublish, failurePoint, error)) {
+        return false;
+    }
+
+    if (failurePoint == FailurePoint::InterruptBeforeDestinationBackup) {
+        state = State::Inactive;
+        error = QStringLiteral("Injected hard interruption before destination backup.");
+        return false;
+    }
+    // Staging may have taken a while. Never replace a new profile that
+    // appeared after the initial destination check.
+    if (!destinationIsEmpty(destinationRoot, error))
+        return false;
+    if (destinationExisted) {
+        if (!QDir().rename(destinationRoot, backupRoot)) {
+            error = NativeText::get(
+                //: Portable-profile import destination backup failure.
+                //% "The empty installed profile cannot be backed up for import."
+                QT_TRID_NOOP("gamehq.error.portable_import.destination_backup_failed"),
+                "The empty installed profile cannot be backed up for import.");
+            return false;
+        }
+        state = State::BackedUp;
+        if (!record(backedUp, error)) {
+            return false;
+        }
+    }
+    if (failurePoint == FailurePoint::InterruptAfterDestinationBackup) {
+        state = State::Inactive;
+        error = QStringLiteral("Injected hard interruption after destination backup.");
+        return false;
+    }
+    if (failAt(FailurePoint::AfterDestinationBackup, failurePoint, error)) {
+        return false;
+    }
+    if (QFileInfo::exists(destinationRoot) || !QDir().rename(stageRoot, destinationRoot)) {
+        error = NativeText::get(
+            //: Portable-profile import publish failure.
+            //% "The staged profile cannot be published."
+            QT_TRID_NOOP("gamehq.error.portable_import.publish_failed"),
+            "The staged profile cannot be published.");
+        return false;
+    }
+    state = State::Published;
+    if (failurePoint == FailurePoint::InterruptAfterPublish) {
+        state = State::Inactive;
+        error = QStringLiteral("Injected hard interruption after publish.");
+        return false;
+    }
+    if (failAt(FailurePoint::AfterPublish, failurePoint, error)) {
+        return false;
+    }
+    if (!record(published, error)) {
+        return false;
+    }
+    state = State::Inactive;
+    result.evidencePath = destinationRoot + QStringLiteral("/import-evidence.json");
+    // The import is published and complete. A backup that cannot be removed
+    // now is only clutter: the journal stays in its "published" phase, so the
+    // next start's recovery removes it.
+    QString cleanupError;
+    if (destinationExisted && !removeTree(backupRoot, cleanupError)) {
+        result.warning = cleanupError;
+        qWarning() << "Portable import: published, but the old profile backup could not be removed:"
+                   << cleanupError;
         return true;
     }
-    if (!file.open(QIODevice::ReadOnly)) {
-        error = NativeText::get(
-            //: Portable-profile import configuration failure; keep config.json unchanged.
-            //% "Cannot read the portable config.json."
-            QT_TRID_NOOP("gamehq.error.portable_import.config_read_failed"),
-            "Cannot read the portable config.json.");
-        return false;
-    }
-    QJsonParseError parseError{};
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        error = NativeText::get(
-            //: Portable-profile import configuration failure; keep config.json unchanged.
-            //% "The portable config.json is malformed."
-            QT_TRID_NOOP("gamehq.error.portable_import.config_malformed"),
-            "The portable config.json is malformed.");
-        return false;
-    }
-    object = document.object();
+    QFile::remove(transactionPath);
     return true;
+}
+
+bool ImportTransaction::rollback(QString& detail) const
+{
+    const bool needsBackup = state == State::BackedUp
+        || (state == State::Published && destinationExisted);
+    if (needsBackup && !QFileInfo::exists(backupRoot)) {
+        detail = NativeText::get(
+            //: Portable-profile import recovery failure.
+            //% "The interrupted portable-import backup is missing."
+            QT_TRID_NOOP("gamehq.error.portable_import.backup_missing"),
+            "The interrupted portable-import backup is missing.");
+        return false;
+    }
+    if (state == State::Published && QFileInfo::exists(destinationRoot)) {
+        // Undo only the verified rename. Moving it back under the stage
+        // name leaves a recoverable journal even if cleanup is interrupted.
+        Result ignored;
+        if (!readEvidence(ignored) || QFileInfo::exists(stageRoot)
+            || !QDir().rename(destinationRoot, stageRoot)) {
+            detail = NativeText::get(
+                //: Portable-profile import rollback failure.
+                //% "The installed profile backup could not be restored."
+                QT_TRID_NOOP("gamehq.error.portable_import.rollback_restore_failed"),
+                "The installed profile backup could not be restored.");
+            return false;
+        }
+    }
+    if (needsBackup && !restoreBackup(false, detail))
+        return false;
+    if (!removeTree(stageRoot, detail))
+        return false;
+    QFile::remove(transactionPath);
+    return true;
+}
+
+ImportTransaction::~ImportTransaction()
+{
+    if (state == State::Inactive)
+        return;
+    QString rollbackError;
+    if (!rollback(rollbackError))
+        error = NativeText::get(
+                    //: Portable-profile import compound failure; %1 is the original error and %2 is the unchanged rollback detail.
+                    //% "%1 Recovery required: %2"
+                    QT_TRID_NOOP("gamehq.error.portable_import.recovery_required"),
+                    "%1 Recovery required: %2")
+                    .arg(error, rollbackError);
 }
 
 bool rewriteConfig(QJsonObject& config, const QString& sourceRoot, QString& error)
 {
+    // Logs are not imported, and the installed copy must not write into the
+    // portable copy's diagnostics folder.
+    config.remove(ConfigKeys::StorageLogsRoot);
     const QStringList pathKeys = {
         QStringLiteral("storage.screenshots_root"),
         QStringLiteral("storage.clips_root")
@@ -425,41 +675,6 @@ bool rewriteConfig(QJsonObject& config, const QString& sourceRoot, QString& erro
     return true;
 }
 
-const QString kReleaseTrustStateFile = QStringLiteral("release-trust-state.json");
-
-// ConfigManager keeps an unreadable settings file as
-// config.json.corrupt-<stamp>[-n].json. It is the user's, so it is kept.
-bool isQuarantinedConfig(const QString& fileName)
-{
-    return fileName.startsWith(QStringLiteral("config.json.corrupt-"))
-        && fileName.endsWith(QStringLiteral(".json"));
-}
-
-// True when share/ holds anything but empty files or empty JSON containers.
-bool shareHoldsUserData(const QString& shareRoot)
-{
-    QDirIterator it(shareRoot, QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden
-                                   | QDir::System, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QFileInfo info(it.next());
-        if (info.isSymLink())
-            return true;
-        if (info.isDir())
-            continue;
-        if (info.size() == 0)
-            continue;
-        QFile file(info.absoluteFilePath());
-        if (!file.open(QIODevice::ReadOnly))
-            return true;
-        const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
-        const bool empty = (document.isObject() && document.object().isEmpty())
-            || (document.isArray() && document.array().isEmpty());
-        if (!empty)
-            return true;
-    }
-    return false;
-}
-
 // Files that belong to the installed profile and survive the import as they
 // are: quarantined settings copies.
 QStringList keptDestinationFiles(const QString& root)
@@ -518,183 +733,6 @@ bool stageReleaseTrustState(const QString& destinationRoot, const QString& sourc
         return false;
     }
     return true;
-}
-
-bool destinationIsEmpty(const QString& root, QString& error)
-{
-    const QFileInfo rootInfo(root);
-    if (rootInfo.exists() && rootInfo.isSymLink()) {
-        error = NativeText::get(
-            //: Portable-profile import destination safety failure.
-            //% "The installed profile root must not be a symbolic link or junction."
-            QT_TRID_NOOP("gamehq.error.portable_import.destination_root_link"),
-            "The installed profile root must not be a symbolic link or junction.");
-        return false;
-    }
-    QDir directory(root);
-    if (!directory.exists())
-        return true;
-
-    // GameHQ refills these itself from the captures and the database, so
-    // whatever they hold is a cache the import may replace.
-    const QSet<QString> regenerableDirectories = {
-        QStringLiteral("logs"), QStringLiteral("thumbnails"), QStringLiteral("game-icons"),
-        QStringLiteral("replay-cache"), QStringLiteral("release-notes-cache")
-    };
-    // Per-run state that means nothing to another profile: the crash marker
-    // of an earlier session and the journal of .part files it reserved.
-    const QSet<QString> disposableFiles = {
-        QStringLiteral("session.marker"), QStringLiteral("pending-captures.journal")
-    };
-    // Nothing seeds sound-packs — every file in it was put there by the user,
-    // and the import writes into that same folder. Allowing the directory
-    // without looking inside it is how custom sounds got overwritten.
-    const QSet<QString> mustBeEmptyDirectories = { QStringLiteral("sound-packs") };
-    // release-trust-state.json is anti-rollback state, not a cache: it is
-    // allowed here and carried into the imported profile (see
-    // stageReleaseTrustState), never dropped.
-    const QSet<QString> allowedFiles = {
-        QStringLiteral("config.json"), QStringLiteral("gamehq.db"),
-        QStringLiteral("import-evidence.json"), kReleaseTrustStateFile
-    };
-    for (const QFileInfo& entry : directory.entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries)) {
-        if (entry.isSymLink()) {
-            error = NativeText::get(
-                        //: Portable-profile import destination safety failure; %1 is an unchanged path.
-                        //% "The installed profile contains a symbolic link or junction: %1."
-                        QT_TRID_NOOP("gamehq.error.portable_import.destination_contains_link"),
-                        "The installed profile contains a symbolic link or junction: %1.")
-                .arg(entry.fileName());
-            return false;
-        }
-        if (entry.isDir() && mustBeEmptyDirectories.contains(entry.fileName())) {
-            if (!QDir(entry.absoluteFilePath()).isEmpty(QDir::NoDotAndDotDot | QDir::AllEntries)) {
-                error = NativeText::get(
-                            //: Portable-profile import destination validation failure; %1 is an unchanged file name.
-                            //% "The installed profile already has its own %1."
-                            QT_TRID_NOOP("gamehq.error.portable_import.destination_file_exists"),
-                            "The installed profile already has its own %1.")
-                    .arg(entry.fileName());
-                return false;
-            }
-            continue;
-        }
-        if ((entry.isDir() && regenerableDirectories.contains(entry.fileName()))
-            || (entry.isFile() && allowedFiles.contains(entry.fileName()))
-            || (entry.isFile() && disposableFiles.contains(entry.fileName()))
-            || (entry.isFile() && isQuarantinedConfig(entry.fileName())))
-            continue;
-        // share/ is created at startup, but what it holds (webhooks, provider
-        // settings) is the user's. Only an empty or content-free share/ goes.
-        if (entry.isDir() && entry.fileName() == QStringLiteral("share")) {
-            if (!shareHoldsUserData(entry.absoluteFilePath()))
-                continue;
-            error = NativeText::get(
-                        //% "The installed profile already has its own %1."
-                        QT_TRID_NOOP("gamehq.error.portable_import.destination_file_exists"),
-                        "The installed profile already has its own %1.")
-                .arg(entry.fileName());
-            return false;
-        }
-        error = NativeText::get(
-            //: Portable-profile import destination validation failure; %1 is an unchanged file name.
-            //% "The installed profile contains unsupported data: %1."
-            QT_TRID_NOOP("gamehq.error.portable_import.destination_data_unsupported"),
-            "The installed profile contains unsupported data: %1.").arg(entry.fileName());
-        return false;
-    }
-
-    const QString configPath = directory.filePath(QStringLiteral("config.json"));
-    if (QFileInfo::exists(configPath)) {
-        QJsonObject config;
-        if (!readConfig(configPath, config, error))
-            return false;
-        for (auto it = config.constBegin(); it != config.constEnd(); ++it) {
-            // A first launch necessarily records window/category state and may
-            // record internal update metadata before the user reaches Import.
-            // Neither represents library/profile content and both are replaced.
-            if (!it.key().startsWith(QStringLiteral("ui."))
-                && !it.key().startsWith(QStringLiteral("internal."))) {
-                error = NativeText::get(
-                    //: Portable-profile import destination validation failure.
-                    //% "The installed profile has non-default configuration."
-                    QT_TRID_NOOP("gamehq.error.portable_import.destination_config_not_default"),
-                    "The installed profile has non-default configuration.");
-                return false;
-            }
-        }
-    }
-
-    const QString databasePath = directory.filePath(QStringLiteral("gamehq.db"));
-    if (!QFileInfo::exists(databasePath))
-        return true;
-    const QString connection = QStringLiteral("destination-empty-%1").arg(QUuid::createUuid().toString(QUuid::Id128));
-    bool empty = true;
-    {
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
-        db.setDatabaseName(databasePath);
-        if (!db.open()) {
-            error = NativeText::get(
-                //: Portable-profile import destination database failure.
-                //% "The installed database cannot be inspected."
-                QT_TRID_NOOP("gamehq.error.portable_import.destination_database_inspection_failed"),
-                "The installed database cannot be inspected.");
-            empty = false;
-        } else {
-            // Every table the database actually has, not a fixed list: a table
-            // a newer schema adds would otherwise carry the user's data
-            // straight past this check and be overwritten.
-            //
-            // Two are exempt because a first launch fills them on its own:
-            // `settings` holds internal.* sentinels written by the startup
-            // repair, and `bindings` is the legacy table seeded with the
-            // built-in defaults (the editor writes `binding_overrides`, which
-            // is checked like everything else).
-            for (const QString& table : db.tables()) {
-                if (table.startsWith(QStringLiteral("sqlite_"), Qt::CaseInsensitive)
-                    || table == QStringLiteral("bindings"))
-                    continue;
-                if (table == QStringLiteral("settings")) {
-                    QSqlQuery keys(db);
-                    if (!keys.exec(QStringLiteral("SELECT key FROM settings"))) {
-                        error = NativeText::get(
-                            //% "The installed database cannot be inspected."
-                            QT_TRID_NOOP("gamehq.error.portable_import.destination_database_inspection_failed"),
-                            "The installed database cannot be inspected.");
-                        empty = false;
-                        break;
-                    }
-                    while (keys.next()) {
-                        if (keys.value(0).toString().startsWith(QStringLiteral("internal.")))
-                            continue;
-                        error = NativeText::get(
-                            //: Portable-profile import destination validation failure.
-                            //% "The installed profile is not empty."
-                            QT_TRID_NOOP("gamehq.error.portable_import.destination_not_empty"),
-                            "The installed profile is not empty.");
-                        empty = false;
-                        break;
-                    }
-                    if (!empty)
-                        break;
-                    continue;
-                }
-                QSqlQuery query(db);
-                if (!query.exec(QStringLiteral("SELECT 1 FROM \"%1\" LIMIT 1").arg(table))
-                    || query.next()) {
-                    error = NativeText::get(
-                        //% "The installed profile is not empty."
-                        QT_TRID_NOOP("gamehq.error.portable_import.destination_not_empty"),
-                        "The installed profile is not empty.");
-                    empty = false;
-                    break;
-                }
-            }
-            db.close();
-        }
-    }
-    QSqlDatabase::removeDatabase(connection);
-    return empty;
 }
 
 bool execSql(QSqlQuery& query, const QString& sql, QString& error)
@@ -876,7 +914,7 @@ bool rewriteDatabase(const QString& databasePath, const QString& sourceRoot,
                     //% "The portable database schema cannot be read."
                     QT_TRID_NOOP("gamehq.error.portable_import.database_schema_read_failed"),
                     "The portable database schema cannot be read.");
-            } else if (query.value(0).toInt() < 1 || query.value(0).toInt() > SupportedSchemaVersion) {
+            } else if (query.value(0).toInt() < 1 || query.value(0).toInt() > database_schema::kCurrentVersion) {
                 error = NativeText::get(
                     //: Portable-profile import database validation failure.
                     //% "The portable database schema is unsupported."
@@ -967,14 +1005,6 @@ bool rewriteDatabase(const QString& databasePath, const QString& sourceRoot,
     return success;
 }
 
-bool failAt(PortableProfileImporter::FailurePoint actual,
-            PortableProfileImporter::FailurePoint requested, QString& error)
-{
-    if (actual != requested)
-        return false;
-    error = QStringLiteral("Injected portable-import failure.");
-    return true;
-}
 } // namespace
 
 bool PortableProfileImporter::importProfile(const Options& options, Result& result, QString& error)
@@ -1022,8 +1052,12 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
             "Source and destination profiles must be separate.");
         return false;
     }
-    if (!recoverInterruptedTransaction(destinationRoot, error)
-        || !destinationIsEmpty(destinationRoot, error))
+    ImportTransaction transaction(destinationRoot, error);
+    if (!transaction.recover(result))
+        return false;
+    if (!result.evidencePath.isEmpty())
+        return true;
+    if (!destinationIsEmpty(destinationRoot, error))
         return false;
 
     const QString sourceConfig = sourceRoot + QStringLiteral("/gamehq-data/config.json");
@@ -1036,6 +1070,14 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
             "The portable profile has no gamehq.db.");
         return false;
     }
+    if (hasSqliteSidecars(sourceDatabase)) {
+        error = NativeText::get(
+            //: Portable-profile import source validation failure; keep gamehq.db unchanged.
+            //% "The portable database cannot be staged."
+            QT_TRID_NOOP("gamehq.error.portable_import.database_stage_failed"),
+            "The portable database cannot be staged.");
+        return false;
+    }
     const QByteArray configHashBefore = QFileInfo::exists(sourceConfig)
         ? sha256File(sourceConfig, error) : QByteArray();
     if (!error.isEmpty())
@@ -1044,57 +1086,9 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
     if (!error.isEmpty())
         return false;
 
-    const QString parent = QFileInfo(destinationRoot).absolutePath();
-    const QString leaf = QFileInfo(destinationRoot).fileName();
-    const QString suffix = QUuid::createUuid().toString(QUuid::Id128);
-    const QString stageRoot = QDir(parent).filePath(QStringLiteral(".%1.import-stage-%2").arg(leaf, suffix));
-    const QString backupRoot = QDir(parent).filePath(QStringLiteral(".%1.import-backup-%2").arg(leaf, suffix));
-    const QString transactionPath = transactionPathFor(destinationRoot);
-    const QString stageName = QFileInfo(stageRoot).fileName();
-    const QString backupName = QFileInfo(backupRoot).fileName();
-    if (!QDir().mkpath(stageRoot)) {
-        error = NativeText::get(
-            //: Portable-profile import filesystem failure.
-            //% "The import staging directory cannot be created."
-            QT_TRID_NOOP("gamehq.error.portable_import.staging_directory_failed"),
-            "The import staging directory cannot be created.");
+    if (!transaction.begin())
         return false;
-    }
-    if (!writeTransaction(transactionPath, QStringLiteral("staging"),
-                          stageName, backupName, error)) {
-        removeTree(stageRoot, error);
-        return false;
-    }
-
-    bool destinationBackedUp = false;
-    bool published = false;
-    auto rollback = [&] {
-        QString rollbackError;
-        bool ok = true;
-        if (published && QFileInfo::exists(destinationRoot))
-            ok = removeTree(destinationRoot, rollbackError);
-        if (ok && destinationBackedUp && QFileInfo::exists(backupRoot)
-            && !QDir().rename(backupRoot, destinationRoot)) {
-            rollbackError = NativeText::get(
-                //: Portable-profile import rollback failure.
-                //% "The installed profile backup could not be restored."
-                QT_TRID_NOOP("gamehq.error.portable_import.rollback_restore_failed"),
-                "The installed profile backup could not be restored.");
-            ok = false;
-        }
-        if (ok)
-            ok = removeTree(stageRoot, rollbackError);
-        if (ok)
-            QFile::remove(transactionPath);
-        if (!ok)
-            error = NativeText::get(
-                        //: Portable-profile import compound failure; %1 is the original error and %2 is the unchanged rollback detail.
-                        //% "%1 Recovery required: %2"
-                        QT_TRID_NOOP("gamehq.error.portable_import.recovery_required"),
-                        "%1 Recovery required: %2")
-                        .arg(error, rollbackError);
-    };
-
+    const QString& stageRoot = transaction.stagingDirectory();
     QJsonObject config;
     if (!readConfig(sourceConfig, config, error)
         || !rewriteConfig(config, sourceRoot, error)
@@ -1106,38 +1100,36 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                 //% "The portable database cannot be staged."
                 QT_TRID_NOOP("gamehq.error.portable_import.database_stage_failed"),
                 "The portable database cannot be staged.");
-        rollback();
         return false;
     }
     if (failAt(FailurePoint::AfterStaging, options.failurePoint, error)) {
-        rollback();
         return false;
     }
     if (!rewriteDatabase(stageRoot + QStringLiteral("/gamehq.db"), sourceRoot,
                          stageRoot, destinationRoot, result, error)
         || failAt(FailurePoint::AfterDatabaseRewrite, options.failurePoint, error)) {
-        rollback();
         return false;
     }
 
     const QByteArray configHashAfter = QFileInfo::exists(sourceConfig)
         ? sha256File(sourceConfig, error) : QByteArray();
     const QByteArray databaseHashAfter = sha256File(sourceDatabase, error);
+    // A sidecar that appeared while staging also means the portable library is
+    // no longer the consistent snapshot that was validated above.
     if (!error.isEmpty() || configHashBefore != configHashAfter
-        || databaseHashBefore != databaseHashAfter) {
+        || databaseHashBefore != databaseHashAfter
+        || hasSqliteSidecars(sourceDatabase)) {
         if (error.isEmpty())
             error = NativeText::get(
                 //: Portable-profile import integrity failure.
                 //% "The portable source changed during import."
                 QT_TRID_NOOP("gamehq.error.portable_import.source_changed"),
                 "The portable source changed during import.");
-        rollback();
         return false;
     }
 
     if (!stageReleaseTrustState(destinationRoot, sourceRoot + QStringLiteral("/gamehq-data"),
                                 stageRoot, error)) {
-        rollback();
         return false;
     }
     for (const QString& name : keptDestinationFiles(destinationRoot)) {
@@ -1148,85 +1140,9 @@ bool PortableProfileImporter::importProfile(const Options& options, Result& resu
                         QT_TRID_NOOP("gamehq.error.portable_import.stage_file_failed"),
                         "Cannot stage %1.")
                 .arg(name);
-            rollback();
             return false;
         }
     }
 
-    QJsonObject evidence {
-        { QStringLiteral("schemaVersion"), 1 },
-        { QStringLiteral("completedAtUtc"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate) },
-        { QStringLiteral("sourceProfileUnchanged"), true },
-        { QStringLiteral("captures"), result.captures },
-        { QStringLiteral("games"), result.games },
-        { QStringLiteral("watchedFolders"), result.watchedFolders },
-        { QStringLiteral("copiedSounds"), result.copiedSounds }
-    };
-    if (!writeJson(stageRoot + QStringLiteral("/import-evidence.json"), evidence, error)
-        || failAt(FailurePoint::BeforePublish, options.failurePoint, error)) {
-        rollback();
-        return false;
-    }
-
-    if (QFileInfo::exists(destinationRoot)) {
-        if (!QDir().rename(destinationRoot, backupRoot)) {
-            error = NativeText::get(
-                //: Portable-profile import destination backup failure.
-                //% "The empty installed profile cannot be backed up for import."
-                QT_TRID_NOOP("gamehq.error.portable_import.destination_backup_failed"),
-                "The empty installed profile cannot be backed up for import.");
-            rollback();
-            return false;
-        }
-        destinationBackedUp = true;
-        if (!writeTransaction(transactionPath, QStringLiteral("destination-backed-up"),
-                              stageName, backupName, error)) {
-            rollback();
-            return false;
-        }
-    }
-    if (options.failurePoint == FailurePoint::InterruptAfterDestinationBackup) {
-        error = QStringLiteral("Injected hard interruption after destination backup.");
-        return false;
-    }
-    if (failAt(FailurePoint::AfterDestinationBackup, options.failurePoint, error)) {
-        rollback();
-        return false;
-    }
-    if (!QDir().rename(stageRoot, destinationRoot)) {
-        error = NativeText::get(
-            //: Portable-profile import publish failure.
-            //% "The staged profile cannot be published."
-            QT_TRID_NOOP("gamehq.error.portable_import.publish_failed"),
-            "The staged profile cannot be published.");
-        rollback();
-        return false;
-    }
-    published = true;
-    if (options.failurePoint == FailurePoint::InterruptAfterPublish) {
-        error = QStringLiteral("Injected hard interruption after publish.");
-        return false;
-    }
-    if (failAt(FailurePoint::AfterPublish, options.failurePoint, error)) {
-        rollback();
-        return false;
-    }
-    if (!writeTransaction(transactionPath, QStringLiteral("published"),
-                          stageName, backupName, error)) {
-        rollback();
-        return false;
-    }
-    result.evidencePath = destinationRoot + QStringLiteral("/import-evidence.json");
-    // The import is published and complete. A backup that cannot be removed
-    // now is only clutter: the journal stays in its "published" phase, so the
-    // next start's recovery removes it.
-    QString cleanupError;
-    if (destinationBackedUp && !removeTree(backupRoot, cleanupError)) {
-        result.warning = cleanupError;
-        qWarning() << "Portable import: published, but the old profile backup could not be removed:"
-                   << cleanupError;
-        return true;
-    }
-    QFile::remove(transactionPath);
-    return true;
+    return transaction.publish(result, options.failurePoint);
 }

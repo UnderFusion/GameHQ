@@ -169,6 +169,33 @@ bool CaptureDatabase::clearBindingOverride(const QString& deviceGroup, const QSt
     return q.exec();
 }
 
+bool CaptureDatabase::clearBindingOverridesAtomically(const QString& deviceGroup,
+                                                      const QString& deviceProfile,
+                                                      const QString& actionId,
+                                                      const QVector<int>& slotNumbers)
+{
+    if (slotNumbers.isEmpty())
+        return true;
+    SqlTransaction transaction(m_db);
+    if (!transaction.begin()) {
+        qWarning() << "DB: could not open binding override transaction:"
+                   << m_db.lastError().text();
+        return false;
+    }
+    for (int slot : slotNumbers) {
+        if (clearBindingOverride(deviceGroup, deviceProfile, actionId, slot))
+            continue;
+        qWarning() << "DB: clearBindingOverride failed:" << m_db.lastError().text();
+        return false;
+    }
+    if (!transaction.commit()) {
+        qWarning() << "DB: binding override transaction commit failed:"
+                   << m_db.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 bool CaptureDatabase::clearBindingOverridesForGroup(const QString& deviceGroup)
 {
     QSqlQuery q(m_db);

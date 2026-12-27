@@ -137,12 +137,13 @@ QStringList p4ThreeSourceFiles()
         root + QStringLiteral("app/App.cpp"),
         root + QStringLiteral("app/App_CaptureWiring.cpp"),
         root + QStringLiteral("app/App_UpdateWiring.cpp"),
-        root + QStringLiteral("ui/AppController.cpp"),
-        root + QStringLiteral("ui/AppController_Hdr.cpp"),
+        root + QStringLiteral("ui/HdrStatusMonitor.cpp"),
+        root + QStringLiteral("ui/ReleaseNotesProvider.cpp"),
         root + QStringLiteral("ui/AppController_Profile.cpp"),
         root + QStringLiteral("ui/AppController_Settings.cpp"),
         root + QStringLiteral("config/CaptureLocations.cpp"),
         root + QStringLiteral("config/PortableProfileImporter.cpp"),
+        root + QStringLiteral("config/PortableProfileDestination.cpp"),
         root + QStringLiteral("updates/UpdateService.cpp"),
         root + QStringLiteral("updates/UpdatePreflight.cpp"),
         root + QStringLiteral("updates/UpdateDownloader.cpp"),
@@ -158,8 +159,8 @@ QStringList p4FourSourceFiles()
         root + QStringLiteral("input/BindingEditorModel.cpp"),
         root + QStringLiteral("input/BindingPattern.cpp"),
         root + QStringLiteral("tray/TrayIcon.cpp"),
-        root + QStringLiteral("ui/AppController.cpp"),
-        root + QStringLiteral("ui/AppController_Hdr.cpp"),
+        root + QStringLiteral("ui/HdrStatusMonitor.cpp"),
+        root + QStringLiteral("ui/ReleaseNotesProvider.cpp"),
         root + QStringLiteral("ui/AppController_Profile.cpp"),
         root + QStringLiteral("ui/AppController_Settings.cpp"),
     };
@@ -596,7 +597,7 @@ void LocalizationCatalogTest::p4FourCachedPresentationIsIdDriven()
     const QString tray = readSource(QStringLiteral("tray/TrayIcon.cpp"));
     const QString editorHeader = readSource(QStringLiteral("input/BindingEditorModel.h"));
     const QString controller = readSource(QStringLiteral("ui/AppController.cpp"))
-        + readSource(QStringLiteral("ui/AppController_Hdr.cpp"));
+        + readSource(QStringLiteral("ui/HdrStatusMonitor.cpp"));
     QVERIFY(!actionCatalog.isEmpty());
     QVERIFY(actionCatalog.contains(QStringLiteral("PresentationSpec")));
     QVERIFY(!actionCatalog.contains(QStringLiteral("QStringLiteral(\"Screenshot\")")));
@@ -671,7 +672,7 @@ void LocalizationCatalogTest::p4FiveFormattingUsesLocaleAwareSafeBoundaries()
         return QString::fromUtf8(file.readAll());
     };
 
-    const QString releaseNotes = readSource(QStringLiteral("app/ReleaseNotes.cpp"));
+    const QString releaseNotes = readSource(QStringLiteral("updates/ReleaseNotes.cpp"));
     const QString gallery = readSource(QStringLiteral("ui/GalleryModel.cpp"));
     const QString app = readSource(QStringLiteral("app/App.cpp"));
     const QString toast = readSource(QStringLiteral("ui/qml/components/Toast.qml"));
@@ -728,9 +729,12 @@ void LocalizationCatalogTest::sidebarFooterStringsAndExternalLinkAreReleaseReady
                                  "/src/ui/qml/components/DesktopSidebar.qml"));
     QFile sidebarItem(QStringLiteral(GAMEHQ_SOURCE_DIR
                                      "/src/ui/qml/components/SidebarItem.qml"));
+    QFile sidebarGames(QStringLiteral(GAMEHQ_SOURCE_DIR
+                                      "/src/ui/qml/components/SidebarGameList.qml"));
     QFile brand(QStringLiteral(GAMEHQ_SOURCE_DIR "/src/ui/qml/Brand.qml"));
     QVERIFY(sidebar.open(QIODevice::ReadOnly));
     QVERIFY(sidebarItem.open(QIODevice::ReadOnly));
+    QVERIFY(sidebarGames.open(QIODevice::ReadOnly));
     QVERIFY(brand.open(QIODevice::ReadOnly));
     const QString sidebarSource = QString::fromUtf8(sidebar.readAll());
     const QString sidebarItemSource = QString::fromUtf8(sidebarItem.readAll());
@@ -769,7 +773,8 @@ void LocalizationCatalogTest::sidebarFooterStringsAndExternalLinkAreReleaseReady
     const qsizetype brandTextIndex = sidebarSource.indexOf(QStringLiteral("text: Brand.name"));
     QVERIFY(brandTextIndex >= 0);
     QVERIFY(sidebarSource.mid(brandTextIndex, 80).contains(QStringLiteral("elide: Text.ElideRight")));
-    QVERIFY(sidebarSource.contains(QStringLiteral("ScrollBar.vertical: AppScrollBar")));
+    QVERIFY(sidebarSource.contains(QStringLiteral("SidebarGameList {")));
+    QVERIFY(sidebarGames.readAll().contains("ScrollBar.vertical: AppScrollBar"));
     QVERIFY(sidebarSource.contains(QStringLiteral("qsTrId(\"gamehq.settings.advanced.diagnostics.title\")")));
     QVERIFY(sidebarSource.contains(QStringLiteral("objectName: \"sidebarLanguageSelector\"")));
     QVERIFY(sidebarSource.contains(QStringLiteral("frameVisible: false")));
@@ -819,6 +824,9 @@ void LocalizationCatalogTest::productionQmlHasNoHardcodedUserText()
 
     QStringList failures;
     for (const QString &path : productionQmlFiles()) {
+        // These two prototype labels are only reachable when
+        // GAMEHQ_INTERNAL_OVERLAY_PANELS is enabled in a development build.
+        const bool internalPanel = path.endsWith(QStringLiteral("/components/InternalOverlayPanelHost.qml"));
         QFile file(path);
         QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(path));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n');
@@ -826,6 +834,10 @@ void LocalizationCatalogTest::productionQmlHasNoHardcodedUserText()
             auto matches = assignment.globalMatch(lines[index]);
             while (matches.hasNext()) {
                 const QString literal = matches.next().captured(1).trimmed();
+                if (internalPanel && (literal == QStringLiteral("Internal test panel")
+                                      || literal == QStringLiteral("Back to gallery"))) {
+                    continue;
+                }
                 if (!literal.contains(alphabetic) || color.match(literal).hasMatch()
                     || escapedGlyph.match(literal).hasMatch()
                     || stableUiToken.match(literal).hasMatch()) {

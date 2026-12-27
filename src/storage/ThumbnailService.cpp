@@ -1,15 +1,15 @@
 #include "storage/ThumbnailService.h"
 #include "capture/ReplayExporter.h"
+#include "core/AtomicImageFile.h"
+#include "core/ThumbnailCachePath.h"
 
-#include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
-#include <QImageWriter>
 #include <QDir>
-#include <QSaveFile>
-#include <QThread>
+#include <QThreadPool>
+#include <QSemaphore>
 
 #ifdef Q_OS_WIN
 #include <objbase.h>
@@ -34,45 +34,21 @@ bool isCurrentThumbnail(const QString& thumbnailPath, const QString& filePath,
 {
     if (!isUsableThumbnail(thumbnailPath))
         return false;
-    if (type != QLatin1String("screenshot"))
-        return true;
+    Q_UNUSED(type)
     const QFileInfo source(filePath);
     return !source.exists()
         || QFileInfo(thumbnailPath).lastModified() >= source.lastModified();
 }
 
-bool saveThumbnail(const QImage& image, const QString& thumbnailPath,
-                   const QByteArray& format, int quality)
+QString cachePath(const QString& filePath, const QString& thumbnailsDir)
 {
-    if (image.isNull() || thumbnailPath.isEmpty())
-        return false;
-
-    QSaveFile output(thumbnailPath);
-    output.setDirectWriteFallback(false);
-    if (!output.open(QIODevice::WriteOnly))
-        return false;
-
-    bool written = false;
-    {
-        QImageWriter writer(&output, format);
-        if (quality >= 0)
-            writer.setQuality(quality);
-        written = writer.write(image);
-    }
-    if (!written) {
-        output.cancelWriting();
-        return false;
-    }
-    return output.commit();
+    return ThumbnailCachePath::forSource(filePath, thumbnailsDir);
 }
 
 QString ensureThumbnail(const QString& filePath, const QString& type,
                         const QString& thumbnailsDir)
 {
-    const QString hash = QString::fromLatin1(
-        QCryptographicHash::hash(filePath.toUtf8(), QCryptographicHash::Md5).toHex());
-    const QString thumbPath = thumbnailsDir + QLatin1Char('/') + hash + QLatin1String(".jpg");
-
+    const QString thumbPath = cachePath(filePath, thumbnailsDir);
     if (isCurrentThumbnail(thumbPath, filePath, type))
         return thumbPath;
     if (QFileInfo::exists(thumbPath))
@@ -80,32 +56,27 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
 
     QDir().mkpath(thumbnailsDir);
     if (type == QLatin1String("video")) {
-        // Early replay builds named previews after the clip instead of the
-        // path hash. Reattach those orphaned previews before decoding again.
-        const QString legacyThumb = thumbnailsDir + QLatin1Char('/')
-                                    + QFileInfo(filePath).completeBaseName()
-                                    + QStringLiteral("_clip.png");
-        if (isUsableThumbnail(legacyThumb))
-            return legacyThumb;
-        if (QFileInfo::exists(legacyThumb))
-            QFile::remove(legacyThumb);
-
         bool saved = false;
-        QThread* worker = QThread::create([&] {
+        // Media Foundation requires an MTA. Reuse a dedicated pool instead
+        // of creating and joining a Windows thread for every video.
+        static QThreadPool decoders;
+        static const bool configured = [] { decoders.setMaxThreadCount(2); decoders.setObjectName(QStringLiteral("GameHQ video decode")); return true; }();
+        Q_UNUSED(configured)
+        QSemaphore done;
+        decoders.start([&] {
 #ifdef Q_OS_WIN
             const HRESULT initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
             QImage frame;
             saved = ReplayExporter::grabThumbnail(filePath, frame)
-                    && !frame.isNull() && saveThumbnail(frame, thumbPath, "JPG", 85);
+                    && !frame.isNull() && AtomicImageFile::write(frame, thumbPath, "JPG", 85);
 #ifdef Q_OS_WIN
             if (SUCCEEDED(initialized))
                 CoUninitialize();
 #endif
+            done.release();
         });
-        worker->start();
-        worker->wait();
-        delete worker;
+        done.acquire();
         return saved ? thumbPath : QString();
     }
     if (type != QLatin1String("screenshot"))
@@ -115,13 +86,15 @@ QString ensureThumbnail(const QString& filePath, const QString& type,
     reader.setAutoTransform(true);
     // Decode downscaled to keep the scan pass fast on 4K screenshots.
     const QSize original = reader.size();
-    if (original.isValid() && original.width() > 512)
-        reader.setScaledSize(QSize(512, qMax(1, original.height() * 512 / original.width())));
+    if (!original.isEmpty() && (original.width() > 512 || original.height() > 512)) {
+        auto scaled = original.scaled(512, 512, Qt::KeepAspectRatio);
+        reader.setScaledSize(scaled.expandedTo(QSize(1, 1)));
+    }
 
     const QImage image = reader.read();
     if (image.isNull())
         return {};
-    if (!saveThumbnail(image, thumbPath, "JPG", 85))
+    if (!AtomicImageFile::write(image, thumbPath, "JPG", 85))
         return {};
     return thumbPath;
 }

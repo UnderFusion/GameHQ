@@ -55,9 +55,14 @@ Window {
     onVisibleChanged: {
         if (!overlayWindow.visible) {
             content.keyboardDriving = false
+            // Close the viewer first: it reports the capture it ended on to
+            // the strip, so the remembered selection is the one actually
+            // being viewed when the overlay went away.
+            viewer.close()
             content.rememberSelection()
             content.menuOpen = false
             content.menuIndex = 0
+            content.menuDeleteTargets = []
             content.layoutPanelOpen = false
             content.optionsToggleFocused = false
             // A finished or unstarted Share never survives a hide; a send in
@@ -65,17 +70,24 @@ Window {
             overlayShare.close()
             // A delete confirmation never survives a hide: reopening must not
             // land on a dialog asking about a capture the user left behind.
-            if (deleteDialog.visible) {
+            if (deleteDialog.visible)
                 deleteDialog.close()
-                overlayWindow.pendingDeletePath = ""
-            }
-            viewer.close()
+            overlayWindow.pendingDeletePath = []
             content.stopVideoFocus()
             content.collapseAutoSidebar()
             content.sidebarPointerHold = false
-        } else if (!content.restoreSelection()) {
-            content.selectDefaultSection()
+        } else {
+            if (!content.restoreSelection())
+                content.selectDefaultSection()
+            previewStage.showThumbnail()
         }
+    }
+
+    // Alt+F4 or any other native close takes the same route as Circle, so the
+    // controller goes back to the game and nothing keeps playing.
+    onClosing: function(close) {
+        close.accepted = false
+        overlay.hide()
     }
 
     // Tracks which input source was used last so the footer, strip and
@@ -97,7 +109,22 @@ Window {
     // Row queued by the mouse delete path until the confirm dialog answers.
     // Keyed by file path, not row: the gallery follows the disk live, so rows
     // can shift while the confirmation is open.
-    property string pendingDeletePath: ""
+    property var pendingDeletePath: []
+
+    readonly property bool galleryActive: !panelHost.item
+        || panelHost.item.activePanelId === panelHost.item.galleryPanel.id
+
+    function openTestPanel() {
+        if (!panelHost.item || !galleryActive || overlay.closing || overlayShare.isOpen
+                || deleteDialog.visible || viewer.open || content.menuOpen
+                || content.layoutPanelOpen)
+            return
+        content.stopVideoFocus()
+        content.collapseAutoSidebar()
+        sidebarPointerGrace.stop()
+        content.sidebarPointerHold = false
+        panelHost.item.activateTest()
+    }
 
     // The delete confirmation is modal: while it is visible every pad (and
     // keyboard, which emits the same signals) command goes to it or is
@@ -114,6 +141,26 @@ Window {
             deleteDialog.padConfirm()
         else if (command === "back")
             deleteDialog.padBack()
+        return true
+    }
+
+    // Only overlay-scoped commands come through here. Global capture stays
+    // in InputEngine, including Share's screenshot route outside playback.
+    function modalOrPanelTakesInput(command, direction) {
+        if (deleteDialogTakesInput(command, direction))
+            return true
+        if (galleryActive)
+            return false
+        if (overlayShare.isOpen) {
+            if (command === "navigateVertical")
+                overlayShare.padNavigate(direction)
+            else if (command === "confirm")
+                overlayShare.padConfirm()
+            else if (command === "back")
+                overlayShare.padBack()
+        } else if (!overlay.closing && (command === "back" || command === "confirm")) {
+            panelHost.item.activateGallery()
+        }
         return true
     }
 
@@ -152,14 +199,16 @@ Window {
     // Overlay options (gear panel). Each value is read from config and written
     // straight back on change, so the layout follows live and persists. The
     // interface size is the same theme.overlay_scale the General settings edit.
-    QtObject {
-        id: layoutPrefs
+    component OverlayLayoutPreferences: QtObject {
+        required property ScaledSurface surface
+        signal sidebarResetRequested()
+
         property bool showHints: true
         property int marginLeft: Theme.overlayMarginDefault
         property int marginTop: Theme.overlayMarginDefault
         property int marginRight: Theme.overlayMarginDefault
         property int marginBottom: Theme.overlayMarginDefault
-        property int uiScale: scaledViewport.requestedPercent
+        property int uiScale: surface.requestedPercent
         property int thumbScale: 100
         // One gap between the panels: sidebar | captures and strip | preview.
         property int spacing: Theme.overlaySpacingDefault
@@ -206,13 +255,13 @@ Window {
                     return
                 app.setConfig(marginKeys[key], next)
             } else if (key === "scale") {
-                const presets = scaledViewport.presets
-                const at = Math.max(0, presets.indexOf(scaledViewport.requestedPercent))
+                const presets = surface.presets
+                const at = Math.max(0, presets.indexOf(surface.requestedPercent))
                 const next = presets[Math.max(0, Math.min(presets.length - 1, at + direction))]
-                if (next === scaledViewport.requestedPercent)
+                if (next === surface.requestedPercent)
                     return
                 app.setConfig("theme.overlay_scale", next)
-                scaledViewport.refresh()
+                surface.refresh()
             } else if (key === "spacing") {
                 const next = clampStep(spacing + direction * Theme.overlayMarginStep, 0,
                                        Theme.overlaySpacingMax, Theme.overlayMarginStep, spacing)
@@ -250,8 +299,8 @@ Window {
                 app.setConfig("ui.overlay_spacing", Theme.overlaySpacingDefault)
                 app.setConfig("ui.overlay_sidebar_mode", "expanded")
                 app.setConfig("ui.overlay_sidebar_width", Theme.overlaySidebarWidth)
-                content.sidebarMode = "expanded"
-                scaledViewport.refresh()
+                sidebarResetRequested()
+                surface.refresh()
             } else {
                 return
             }
@@ -261,6 +310,13 @@ Window {
 
         Component.onCompleted: refresh()
     }
+
+    OverlayLayoutPreferences {
+        id: layoutPrefs
+        surface: scaledViewport
+        onSidebarResetRequested: content.sidebarMode = "expanded"
+    }
+
     Connections {
         target: app
         function onConfigChanged(key, value) {
@@ -284,7 +340,7 @@ Window {
         height: focusWarningText.implicitHeight + Theme.s12
         radius: Theme.radiusM
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.warning
         z: 10
         Text {
@@ -312,8 +368,13 @@ Window {
         focus: true
 
         property bool menuOpen: false
-        property int sidebarIndex: 0
+        property alias sidebarIndex: sidebarRows.index
         property int menuIndex: 0
+        // Deletion snapshot of the capture the menu was opened on: Delete
+        // confirms that target even if a new capture arrives meanwhile.
+        property var menuDeleteTargets: []
+        onMenuOpenChanged: menuDeleteTargets = menuOpen
+            ? overlayGallery.deletionTargets([strip.currentIndex]) : []
         property bool videoFocused: false   // X (Cross) enters clip-player mode in the big preview
         // A non-repeat key is down; see overlayWindow.notePadInput().
         property bool keyboardDriving: false
@@ -321,13 +382,18 @@ Window {
         // grab) apply to the inline clip and to a clip shown full screen.
         // A menu, the options card or Share over the clip takes the pad:
         // Cross must pick their entry, not play/pause the clip behind them.
-        readonly property bool playbackActive: !content.menuOpen
+        readonly property bool playbackActive: overlayWindow.galleryActive && !content.menuOpen
             && !content.layoutPanelOpen && !overlayShare.isOpen
             && !deleteDialog.visible
             && (content.videoFocused || (viewer.open && viewer.currentIsVideo))
         onPlaybackActiveChanged: input.setPlaybackActive(content.playbackActive)
-        property var categories: SidebarCategories.categories(app.currentGameAvailable)
-        function totalSidebarCount() { return content.categories.length + app.games.length }
+        readonly property alias categories: sidebarRows.categories
+        SidebarRows {
+            id: sidebarRows
+            // The highlight always names the filter the strip shows. A hidden
+            // overlay picks its section when it opens.
+            onRowLost: if (overlayWindow.visible) content.selectDefaultSection()
+        }
 
         // Sidebar presentation (ui.overlay_sidebar_mode): expanded (default) |
         // auto | collapsed. Auto opens on the icon rail, widens while Up/Down walks
@@ -343,6 +409,7 @@ Window {
         property bool sidebarPointerHold: false
         property bool modeToggleFocused: false
         property bool optionsToggleFocused: false
+        property bool testPanelFocused: false
         // Overlay options card (gear): open state and its row cursor.
         property bool layoutPanelOpen: false
         property int layoutIndex: 0
@@ -370,6 +437,7 @@ Window {
             content.sidebarNavActive = false
             content.modeToggleFocused = false
             content.optionsToggleFocused = false
+            content.testPanelFocused = false
         }
 
         function toggleLayoutPanel() {
@@ -409,9 +477,9 @@ Window {
                 // Remember the category under the foreground game only: the
                 // game binding itself always follows the foreground.
                 if (app.currentGameAvailable)
-                    app.setOverlayCategory(app.currentGameId, f.category)
+                    app.navigation.rememberOverlayCategory(app.currentGameId, f.category)
             } else {
-                const game = app.games[idx - content.categories.length]
+                const game = sidebarRows.games[idx - content.categories.length]
                 if (!game)
                     return
                 overlayGallery.setFilter("all", game.id)
@@ -426,7 +494,7 @@ Window {
         // to restore and the whole library opens on "all".
         function selectDefaultSection() {
             const gameId = app.currentGameAvailable ? app.currentGameId : -1
-            const saved = app.overlayCategory(gameId)
+            const saved = gameId >= 0 ? app.navigation.overlayCategory(gameId) : "all"
             const key = gameId >= 0 && saved === "all" ? "game"
                       : gameId >= 0 && saved === "favorites" ? "game_favorites"
                       : saved
@@ -446,7 +514,7 @@ Window {
             const newest = overlayGallery.get(0)
             content.savedSelection = {
                 gameId: app.currentGameAvailable ? app.currentGameId : -1,
-                sidebarIndex: content.sidebarIndex,
+                sidebarKey: sidebarRows.key,
                 category: overlayGallery.category,
                 filterGameId: overlayGallery.gameId,
                 selectedPath: current.filePath || "",
@@ -457,11 +525,11 @@ Window {
             const saved = content.savedSelection
             content.savedSelection = null
             const gameId = app.currentGameAvailable ? app.currentGameId : -1
-            if (!saved || saved.gameId !== gameId
-                    || saved.sidebarIndex >= content.totalSidebarCount())
+            const sidebarRow = saved ? sidebarRows.rowOf(saved.sidebarKey) : -1
+            if (sidebarRow < 0 || saved.gameId !== gameId)
                 return false
             overlayGallery.setFilter(saved.category, saved.filterGameId)
-            content.sidebarIndex = saved.sidebarIndex
+            content.sidebarIndex = sidebarRow
             const newestNow = overlayGallery.get(0).filePath || ""
             const row = newestNow === saved.newestPath ? overlayGallery.rowOf(saved.selectedPath) : -1
             strip.currentIndex = Math.max(0, row)
@@ -469,17 +537,19 @@ Window {
         }
 
         function sidebarStep(direction) {
-            const count = content.totalSidebarCount()
+            const count = sidebarRows.firstExtraRow
             if (count <= 0)
                 return
             content.noteSidebarNavigation()
-            const slots = count + 2   // + the options gear and the mode toggle
+            const slots = count + 2 + (panelHost.item ? 1 : 0)
             const current = content.optionsToggleFocused ? count
                           : content.modeToggleFocused ? count + 1
+                          : content.testPanelFocused ? count + 2
                           : content.sidebarIndex
             const idx = (current + direction + slots) % slots
             content.optionsToggleFocused = idx === count
             content.modeToggleFocused = idx === count + 1
+            content.testPanelFocused = idx === count + 2
             if (idx >= count) {
                 sounds.play("nav_tick")
                 return
@@ -497,8 +567,22 @@ Window {
             content.runMenuAction(actionMenu.currentActionId())
         }
 
+        // One confirmed-delete entry point for the strip (mouse) and the
+        // action menu (pad/keyboard). targets is a GalleryModel::deletionTargets
+        // snapshot (id, path, MediaIdentity) of the capture on screen, kept
+        // until the dialog answers so a new capture can never become the one
+        // that gets deleted.
+        function requestDelete(targets) {
+            if (!targets || targets.length === 0)
+                return false
+            overlayWindow.pendingDeletePath = targets
+            deleteDialog.open()
+            return true
+        }
+
         // Acts on the stable action id of a menu entry, never on its position.
         function runMenuAction(actionId) {
+            const deleteTargets = content.menuDeleteTargets
             content.menuOpen = false
             switch (actionId) {
             case "share":
@@ -508,7 +592,8 @@ Window {
                 app.showInFolderFrom(overlayGallery, strip.currentIndex)
                 break
             case "delete":
-                app.deleteCaptureFrom(overlayGallery, strip.currentIndex)
+                if (!content.requestDelete(deleteTargets))
+                    return
                 break
             default:
                 return
@@ -645,6 +730,10 @@ Window {
                 viewer.toggleVideoPlayback()
                 return
             }
+            if (content.testPanelFocused) {
+                overlayWindow.openTestPanel()
+                return
+            }
             if (content.optionsToggleFocused) {
                 content.toggleLayoutPanel()
                 return
@@ -720,7 +809,7 @@ Window {
                 viewer.close()   // Circle leaves full screen before anything else
             else if (content.layoutPanelOpen)
                 content.toggleLayoutPanel()
-            else if (content.modeToggleFocused || content.optionsToggleFocused)
+            else if (content.modeToggleFocused || content.optionsToggleFocused || content.testPanelFocused)
                 content.collapseAutoSidebar()
             else if (content.menuOpen)
                 content.menuOpen = false
@@ -756,34 +845,34 @@ Window {
             // seeks once a clip is playing (see handleSeekStep).
             function onOverlayNavigate(direction) {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("navigate", direction))
+                if (overlayWindow.modalOrPanelTakesInput("navigate", direction))
                     return
                 content.handleSeekStep(direction)
             }
             function onOverlayNavigateVertical(direction) {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("navigateVertical", direction))
+                if (overlayWindow.modalOrPanelTakesInput("navigateVertical", direction))
                     return
                 content.revealControls()
                 content.handleNavigateVertical(direction)
             }
             function onOverlayConfirm() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("confirm", 0))
+                if (overlayWindow.modalOrPanelTakesInput("confirm", 0))
                     return
                 content.revealControls()
                 content.handleConfirm()
             }
             function onOverlayFavorite() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("favorite", 0))
+                if (overlayWindow.modalOrPanelTakesInput("favorite", 0))
                     return
                 content.revealControls()
                 content.handleFavorite()
             }
             function onOverlayMenu() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("menu", 0))
+                if (overlayWindow.modalOrPanelTakesInput("menu", 0))
                     return
                 content.revealControls()
                 content.toggleMenu()
@@ -794,27 +883,27 @@ Window {
             // above), so the two stay fully independent.
             function onOverlayGameStep(direction) {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("gameStep", direction))
+                if (overlayWindow.modalOrPanelTakesInput("gameStep", direction))
                     return
                 content.revealControls()
                 content.handleCaptureStep(direction)
             }
             function onOverlayHideRequested() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("back", 0))
+                if (overlayWindow.modalOrPanelTakesInput("back", 0))
                     return
                 content.revealControls()
                 content.handleBack()
             }
             function onPlaybackPlayPause() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("playPause", 0))
+                if (overlayWindow.modalOrPanelTakesInput("playPause", 0))
                     return
                 content.togglePlayback()
             }
             function onPlaybackSeek(direction) {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("seek", direction))
+                if (overlayWindow.modalOrPanelTakesInput("seek", direction))
                     return
                 content.handleSeekStep(direction)
             }
@@ -822,7 +911,7 @@ Window {
             // screenshot instead of the global foreground screenshot.
             function onFrameGrabRequested() {
                 overlayWindow.notePadInput()
-                if (overlayWindow.deleteDialogTakesInput("frameGrab", 0))
+                if (overlayWindow.modalOrPanelTakesInput("frameGrab", 0))
                     return
                 if (overlayShare.isOpen)
                     return
@@ -839,6 +928,8 @@ Window {
         // instead) â€” body now owns the space the header used to take.
         Item {
             id: body
+            objectName: "overlayGalleryBody"
+            visible: overlayWindow.galleryActive
             anchors.top: parent.top
             // Hidden hints hand their height back to the preview.
             anchors.bottom: layoutPrefs.showHints ? footer.top : parent.bottom
@@ -851,8 +942,7 @@ Window {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                categories: content.categories
-                sidebarIndex: content.sidebarIndex
+                rows: sidebarRows
                 mode: content.sidebarMode
                 expanded: content.sidebarExpanded
                 modeFocused: content.modeToggleFocused
@@ -862,11 +952,15 @@ Window {
                 onEntrySelected: function(index) {
                     content.modeToggleFocused = false
                     content.optionsToggleFocused = false
+                    content.testPanelFocused = false
                     content.selectSidebarEntryAt(index, "confirm")
                 }
                 onModeCycleRequested: content.cycleSidebarMode()
                 onPointerInsideChanged: {
-                    if (pointerInside) {
+                    if (!overlayWindow.galleryActive) {
+                        sidebarPointerGrace.stop()
+                        content.sidebarPointerHold = false
+                    } else if (pointerInside) {
                         sidebarPointerGrace.stop()
                         content.sidebarPointerHold = true
                     } else {
@@ -877,6 +971,7 @@ Window {
 
             OverlayCaptureStrip {
                 id: strip
+                objectName: "overlayCaptureStrip"
                 anchors.top: parent.top
                 anchors.left: sidebarPane.right
                 anchors.leftMargin: layoutPrefs.spacing
@@ -886,8 +981,7 @@ Window {
                 videoFocused: content.videoFocused
                 thumbScale: layoutPrefs.thumbScale / 100
                 onDeleteRequested: function(index) {
-                    overlayWindow.pendingDeletePath = overlayGallery.get(index).filePath || ""
-                    deleteDialog.open()
+                    content.requestDelete(overlayGallery.deletionTargets([index]))
                 }
                 onShareRequested: function(index) {
                     content.openShare(overlayGallery.get(index))
@@ -903,6 +997,7 @@ Window {
             }
             OverlayPreview {
                 id: previewStage
+                objectName: "overlayPreview"
                 anchors.top: strip.bottom
                 anchors.topMargin: layoutPrefs.spacing
                 anchors.bottom: parent.bottom
@@ -912,6 +1007,8 @@ Window {
                 galleryModel: overlayGallery
                 currentIndex: strip.currentIndex
                 videoFocused: content.videoFocused
+                // A hidden overlay keeps no full-size image in memory.
+                suspended: !overlayWindow.galleryActive || !overlayWindow.visible
                 onPlayPauseRequested: content.toggleVideoPlayback()
                 onSeekRequested: function(deltaMs) { content.seekVideo(deltaMs) }
                 onBackRequested: content.handleBack()
@@ -954,11 +1051,26 @@ Window {
 
         OverlayFooter {
             id: footer
-            visible: layoutPrefs.showHints
+            visible: layoutPrefs.showHints && overlayWindow.galleryActive
             usingGamepad: overlayWindow.usingGamepad
             menuOpen: content.menuOpen
             layoutPanelOpen: content.layoutPanelOpen
             videoFocused: content.videoFocused
+        }
+
+        Loader {
+            id: panelHost
+            objectName: "internalPanelHostLoader"
+            anchors.fill: parent
+            active: overlay.internalPanelsEnabled && overlayWindow.visible
+            sourceComponent: InternalOverlayPanelHost {
+                entryHighlighted: content.testPanelFocused
+                onTestRequested: overlayWindow.openTestPanel()
+                onGalleryRequested: {
+                    if (!overlay.closing && !overlayShare.isOpen && !deleteDialog.visible)
+                        panelHost.item.activateGallery()
+                }
+            }
         }
     }
 
@@ -994,6 +1106,8 @@ Window {
     OverlayViewer {
         parent: uiSurface.contentItem
         id: viewer
+        objectName: "overlayViewer"
+        previewDecodeSize: previewStage.decodeSize
         anchors.fill: parent
         z: 5
         galleryModel: overlayGallery
@@ -1022,6 +1136,7 @@ Window {
     ShareDialog {
         parent: uiSurface.contentItem
         id: overlayShare
+        objectName: "overlayCaptureShareDialog"
         // Set when the user still has a step to read before the overlay may
         // step aside (see the Connections below).
         property bool hideOverlayOnClose: false
@@ -1059,6 +1174,7 @@ Window {
     ConfirmDialog {
         parent: uiSurface.contentItem
         id: deleteDialog
+        objectName: "overlayDeleteDialog"
         anchors.fill: parent
         z: 200
         //% "Delete capture?"
@@ -1067,11 +1183,11 @@ Window {
         confirmLabel: qsTrId("gamehq.action.delete")
         onConfirmed: {
             sounds.play("confirm")
-            const row = overlayGallery.rowOf(overlayWindow.pendingDeletePath)
+            const row = overlayGallery.confirmedRows(overlayWindow.pendingDeletePath)[0]
             if (row >= 0)
                 app.deleteCaptureFrom(overlayGallery, row)
-            overlayWindow.pendingDeletePath = ""
+            overlayWindow.pendingDeletePath = []
         }
-        onCanceled: overlayWindow.pendingDeletePath = ""
+        onCanceled: overlayWindow.pendingDeletePath = []
     }
 }

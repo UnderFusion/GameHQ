@@ -1,7 +1,7 @@
 #pragma once
 #include <QLatin1StringView>
 
-// The complete set of config.json keys (docs/configuration.md). ConfigManager
+// The complete set of config.json keys (docs/settings-reference.md). ConfigManager
 // stores flat, dotted keys; these constants are the single place a key is
 // spelled, so a typo is a compile error instead of a silent fall back to the
 // default value.
@@ -16,11 +16,14 @@ namespace ConfigKeys
 {
 // capture.* — screenshot behavior and when capture is allowed at all.
 inline constexpr QLatin1StringView CaptureMode{ "capture.mode" };                          // only_in_games | whitelist | always
+inline constexpr QLatin1StringView CaptureBackground{ "capture.background" };              // keep the last eligible game
+inline constexpr QLatin1StringView CaptureAllowedExecutables{ "capture.allowed_executables" };
 inline constexpr QLatin1StringView CaptureHideBorder{ "capture.hide_border" };            // request suppression on the next WGC session
 inline constexpr QLatin1StringView CaptureScreenshotFormat{ "capture.screenshot_format" }; // png | jpg
 inline constexpr QLatin1StringView CaptureJpegQuality{ "capture.jpeg_quality" };           // 1-100, only when format=jpg
 inline constexpr QLatin1StringView CaptureScreenshotSound{ "capture.screenshot_sound" };
 inline constexpr QLatin1StringView CaptureScreenshotNotify{ "capture.screenshot_notify" };
+inline constexpr QLatin1StringView CaptureScreenshotCursor{ "capture.screenshot_cursor" }; // OS mouse pointer in screenshots (#41)
 
 // replay.* — rolling buffer and saved-clip encoding.
 inline constexpr QLatin1StringView ReplayClipSound{ "replay.clip_sound" };
@@ -31,6 +34,7 @@ inline constexpr QLatin1StringView ReplayBitrateMbps{ "replay.bitrate_mbps" };
 inline constexpr QLatin1StringView ReplayLengthSeconds{ "replay.length_seconds" };   // UI set {30,60,180,300,600,900}
 inline constexpr QLatin1StringView ReplaySegmentSeconds{ "replay.segment_seconds" }; // ring granularity, not in the UI
 inline constexpr QLatin1StringView ReplayAuto{ "replay.auto" };                      // auto-arm master switch
+inline constexpr QLatin1StringView ReplayCursor{ "replay.cursor" };                  // OS mouse pointer in replays (#41)
 inline constexpr QLatin1StringView ReplayManualIdleSeconds{ "replay.manual_idle_s" }; // cold manual arm, 10-600 s
 
 // input.* / audio.*
@@ -58,6 +62,8 @@ inline constexpr QLatin1StringView AudioSource{ "audio.source" };
 // storage.* — empty means "use the managed default root" (see CaptureLocations).
 inline constexpr QLatin1StringView StorageScreenshotsRoot{ "storage.screenshots_root" };
 inline constexpr QLatin1StringView StorageClipsRoot{ "storage.clips_root" };
+inline constexpr QLatin1StringView StorageLogsRoot{ "storage.logs_root" }; // applied on app restart
+inline constexpr QLatin1StringView LibraryAutoRemoveImports{ "library.auto_remove_imports" };
 
 // startup.* / tray.* / sounds.* / notifications.*
 inline constexpr QLatin1StringView StartupEnabled{ "startup.enabled" };
@@ -91,6 +97,9 @@ inline constexpr QLatin1StringView ShareProviderSuffix{ ".enabled" };
 // ui.* — application presentation preferences. The explicit value "system"
 // is retained so first-run bootstrap can distinguish it from an absent key.
 inline constexpr QLatin1StringView UiLanguage{ "ui.language" };
+// Tray icon presentation: badge | replace | static. Badge is the default —
+// the original GameHQ icon plus a small corner status badge.
+inline constexpr QLatin1StringView UiTrayStatusDisplay{ "ui.tray_status_display" };
 // Last-view memory (docs/product-spec.md "Navigation memory"). NavigationState
 // owns the spelling and the validation; a normal launch, tray open or window
 // summon restores these, Help is never restored and an explicit jump can skip
@@ -176,6 +185,13 @@ inline constexpr QLatin1StringView InternalUiWhatsNewSeenVersion{ "internal.ui.w
 // pool format, so the default changes nothing on an SDR-only machine.
 inline constexpr QLatin1StringView InternalCaptureExperimentalHdr{ "internal.capture.experimental_hdr" };
 inline constexpr bool InternalCaptureExperimentalHdrDefault{ true };
+
+// #39: keep one hardware H.264 encoder for the whole recording instead of a
+// new one per replay segment (that path leaks Windows handles). Hidden; set
+// false to force the per-segment encoder. Unsupported hardware falls back on
+// its own and logs why.
+inline constexpr QLatin1StringView InternalCaptureEncoderReuse{ "internal.capture.encoder_reuse" };
+inline constexpr bool InternalCaptureEncoderReuseDefault{ true };
 
 // Group prefixes used by resetGroup() and the settings reset taxonomy.
 namespace Group

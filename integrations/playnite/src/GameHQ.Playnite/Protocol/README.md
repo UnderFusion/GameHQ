@@ -9,7 +9,8 @@ folder implements it, it does not redefine it.
 - `IntegrationMessage.cs` — a loosely-typed message wrapper (JSON in/out).
 - `IntegrationClient.cs` — owns the `NamedPipeClientStream`, the handshake,
   a background reconnect loop with bounded backoff, a bounded outgoing
-  queue, and `app.maintenance` awareness. Never blocks the caller.
+  queue, `app.maintenance` awareness, and a `status.request` probe that ends a
+  connection GameHQ no longer answers. Never blocks the caller.
 
 Game-lifecycle message sending (`playnite.game.*`, `playnite.state.sync`)
 lands in plan item p5-3.

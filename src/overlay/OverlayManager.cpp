@@ -1,26 +1,6 @@
 #include "overlay/OverlayManager.h"
 #include "overlay/OverlayManagerInternal.h"
 
-#include "input/InputDiagnostics.h"
-#include "gameinput/GameInputFocusPolicy.h"
-#include "gameinput/IsolationCapability.h"
-#include "overlay/ForegroundAcquirer.h"
-#include "overlay/ForegroundApi.h"
-#include "overlay/OverlayFocusTrace.h"
-#include "overlay/OverlayLifetimePolicy.h"
-#include "overlay/OverlayPresenter.h"
-
-#include <QGuiApplication>
-#include <QQmlApplicationEngine>
-#include <QQuickWindow>
-#include <QScreen>
-#include <QStringList>
-#include <QTimer>
-#include <QDebug>
-
-#include <windows.h>
-#include <dwmapi.h>
-
 using namespace OverlayManagerInternal;
 
 namespace {
@@ -128,6 +108,15 @@ bool OverlayManager::isVisible() const
     return m_window && m_window->isVisible();
 }
 
+bool OverlayManager::internalPanelsEnabled() const
+{
+#if defined(GAMEHQ_INTERNAL_OVERLAY_PANELS) && GAMEHQ_INTERNAL_OVERLAY_PANELS
+    return true;
+#else
+    return false;
+#endif
+}
+
 bool OverlayManager::ensureLoaded()
 {
     if (m_window)
@@ -204,6 +193,13 @@ void OverlayManager::show()
     }
     if (!ensureLoaded() || isVisible())
         return;
+    // No screen at all (every monitor off or unplugged, remote session
+    // reconnecting): there is nothing to cover, and the open must not change
+    // any state it would then have to undo. Refused before the first change.
+    if (!QGuiApplication::primaryScreen()) {
+        qWarning() << "Overlay: show ignored - no screen is attached";
+        return;
+    }
 
     // Remember the app that owns the screen right now (usually the game): its
     // handle for the Win32 calls that need one, and its process id as the
@@ -230,7 +226,10 @@ void OverlayManager::show()
     emit aboutToShow();
 
     // Cover the screen the previous app is on; fall back to primary.
+    // Never null here: show() refused above when no primary screen exists,
+    // and targetScreenForGameWindow falls back to it.
     QScreen* target = targetScreenForGameWindow(m_previousForeground);
+    Q_ASSERT(target);
     // Every open starts from the proven non-activating presentation: the
     // window appears without disturbing the game, and only then does the
     // explicit foreground request below run. No claim is made until it settles.

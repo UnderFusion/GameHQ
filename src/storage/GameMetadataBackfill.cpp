@@ -5,6 +5,7 @@
 #include "storage/GameIconCache.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -21,7 +22,7 @@ bool updateGameExecutable(QSqlDatabase& db, int gameId, const QString& executabl
     if (gameId < 0 || executablePath.isEmpty() || !QFileInfo::exists(executablePath))
         return true;
 
-    const QString iconPath = GameIconCache::iconPathForExecutable(executablePath);
+    const QString iconPath = Paths::toStoredPath(GameIconCache::iconPathForExecutable(executablePath));
     QSqlQuery q(db);
     q.prepare(QStringLiteral(
         "UPDATE games SET executable_path = :exe, icon_path = COALESCE(:icon, icon_path), "
@@ -48,6 +49,18 @@ const QRegularExpression& detectorLineRegex()
 constexpr int kCaptureForRank[] = { 5, 3, 1, 2 };
 constexpr int kRankCount = 4;
 constexpr int kRankProduct = 1;
+
+// The writer closes the file right before the line is logged. A second or two
+// the other way covers file systems with coarse timestamps.
+constexpr qint64 kWrittenBeforeLogMs = 10000;
+constexpr qint64 kWrittenAfterLogMs = 2000;
+
+const QRegularExpression& savedScreenshotRegex()
+{
+    static const QRegularExpression re(QStringLiteral(
+        R"re(^(\S+) INF Screenshot: saved "((?:[^"\\]|\\.)+)" .* (\d+) bytes encode\+write )re"));
+    return re;
+}
 } // namespace
 
 QHash<int, QString> GameMetadataBackfill::selectBestPaths(
@@ -159,5 +172,61 @@ bool GameMetadataBackfill::run(QSqlDatabase& db, const QString& logFilePath)
 
     if (updates > 0)
         qInfo() << "DB: backfilled" << updates << "game icon(s) from gamehq.log";
+    return true;
+}
+
+bool GameMetadataBackfill::claimLoggedScreenshots(QSqlDatabase& db, const QStringList& logDirectories)
+{
+    QHash<QString, int> imported;   // stored path, case-folded -> capture id
+    QSqlQuery q(db);
+    if (!q.exec(QStringLiteral("SELECT id, file_path FROM captures WHERE source = 'Imported' "
+                               "AND type = 'screenshot' AND deleted_at IS NULL"))) {
+        qWarning() << "DB: could not list imported screenshots:" << q.lastError().text();
+        return false;
+    }
+    while (q.next())
+        imported.insert(q.value(1).toString().toCaseFolded(), q.value(0).toInt());
+    if (imported.isEmpty())
+        return true;
+
+    int claimed = 0;
+    for (const QString& directory : logDirectories) {
+        const QDir logs(directory);
+        for (const QString& name : logs.entryList({ QStringLiteral("gamehq*.log") }, QDir::Files)) {
+            QFile log(logs.filePath(name));
+            if (!log.open(QIODevice::ReadOnly))
+                continue;
+            while (!log.atEnd()) {
+                const QByteArray line = log.readLine();
+                if (!line.contains("Screenshot: saved "))
+                    continue;
+                const auto match = savedScreenshotRegex().match(QString::fromUtf8(line));
+                if (!match.hasMatch())
+                    continue;
+                const QString path = match.captured(2).replace(QLatin1String("\\\\"), QLatin1String("\\"));
+                const auto it = imported.constFind(Paths::toStoredPath(path).toCaseFolded());
+                if (it == imported.cend())
+                    continue;
+                const QFileInfo file(path);
+                const qint64 writtenBefore = file.lastModified().msecsTo(
+                    QDateTime::fromString(match.captured(1), Qt::ISODateWithMs));
+                if (!file.isFile() || file.size() != match.captured(3).toLongLong()
+                    || writtenBefore > kWrittenBeforeLogMs || writtenBefore < -kWrittenAfterLogMs)
+                    continue;
+                QSqlQuery claim(db);
+                claim.prepare(QStringLiteral("UPDATE captures SET source = 'GameHQ' WHERE id = :id"));
+                claim.bindValue(QStringLiteral(":id"), *it);
+                if (!claim.exec()) {
+                    qWarning() << "DB: could not correct a screenshot's origin:"
+                               << claim.lastError().text();
+                    return false;
+                }
+                imported.erase(it);
+                ++claimed;
+            }
+        }
+    }
+    if (claimed > 0)
+        qInfo() << "DB:" << claimed << "screenshot(s) GameHQ logged as its own were listed as imported";
     return true;
 }

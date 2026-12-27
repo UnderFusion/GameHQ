@@ -76,7 +76,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & packaging/update-public-downloads.ps1 -Check
-          & integrations/playnite/packaging/verify.ps1
+          $stable = $env:GITHUB_REF -eq 'refs/heads/main' -or
+            $env:GITHUB_REF -like 'refs/heads/release/*' -or
+            $env:GITHUB_BASE_REF -eq 'main' -or $env:GITHUB_BASE_REF -like 'release/*'
+          & integrations/playnite/packaging/verify.ps1 -AllowUnlistedCandidate:(-not $stable)
 
       - name: Bootstrap pinned Ninja
         shell: pwsh
@@ -107,10 +110,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          $toolchain = Import-PowerShellDataFile packaging/qt-toolchain.psd1
+          $qtModules = $toolchain.Modules
           python -m pip install --disable-pip-version-check aqtinstall==3.3.0
-          python -m aqt install-qt windows desktop 6.8.3 win64_mingw `
-            -O "$PWD\tools\Qt" -m qtmultimedia
-          python -m aqt install-tool windows desktop tools_mingw1310 `
+          python -m aqt install-qt windows desktop $toolchain.Version $toolchain.Architecture `
+            -O "$PWD\tools\Qt" -m @qtModules
+          python -m aqt install-tool windows desktop $toolchain.CompilerPackage `
             -O "$PWD\tools\Qt"
 
       - name: Verify localization extraction is current
@@ -118,7 +123,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $lupdate = "$PWD\tools\Qt\6.8.3\mingw_64\bin\lupdate.exe"
+          . packaging/resolve-qt.ps1
+          $kit = Resolve-GameHQQtKit -Root $PWD.Path
+          $lupdate = Join-Path $kit.Bin 'lupdate.exe'
           & tools/i18n/sync.ps1 -Check -LUpdate $lupdate
 
       - name: Configure and build release binaries
@@ -126,14 +133,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $qt = "$PWD\tools\Qt\6.8.3\mingw_64"
-          $mingw = "$PWD\tools\Qt\Tools\mingw1310_64\bin"
-          $env:PATH = "$mingw;$qt\bin;$env:PATH"
+          . packaging/resolve-qt.ps1
+          $kit = Resolve-GameHQQtKit -Root $PWD.Path
+          $mingw = $kit.CompilerBin
+          $env:PATH = "$mingw;$($kit.Bin);$env:PATH"
           cmake -S . -B out -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DGAMEHQ_BUILD_TESTS=ON `
             -DGAMEHQ_ENABLE_PSEUDO_LOCALES=OFF `
-            "-DCMAKE_PREFIX_PATH=$qt" `
+            -DGAMEHQ_RELEASE_TRUST_TEST_KEYS=OFF `
+            "-DCMAKE_PREFIX_PATH=$($kit.Prefix)" `
+            "-DQt6_DIR=$($kit.Prefix)/lib/cmake/Qt6" `
             "-DCMAKE_C_COMPILER=$mingw\gcc.exe" `
             "-DCMAKE_CXX_COMPILER=$mingw\g++.exe" `
             "-DCMAKE_MAKE_PROGRAM=$env:NINJA_EXE"
@@ -144,20 +154,25 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $qt = "$PWD\tools\Qt\6.8.3\mingw_64"
-          $env:PATH = "$qt\bin;$env:PATH"
-          ctest --test-dir out --output-on-failure
-          # The concurrency-sensitive suites again, three times each. A race in
-          # IPC handshakes, updater interruption, importer recovery, capture
-          # naming, process identity or database repair passes most runs; one
-          # pass is not evidence that it is gone. Every test is time-limited in
-          # tests/CMakeLists.txt, so a hang fails here instead of eating the
-          # job budget.
-          ctest --test-dir out --repeat until-fail:3 --output-on-failure `
-            -R 'tst_(integrationservice|integrationclient|integrationprotocol|capturepublisher|capturedatabaserepair|processidentity|portableprofileimporter|updatertransaction)'
+          . packaging/resolve-qt.ps1
+          $kit = Resolve-GameHQQtKit -Root $PWD.Path -BuildDirectory out
+          $env:PATH = "$($kit.CompilerBin);$($kit.Bin);$env:PATH"
+          python -B tools/testing/test_run_regression.py
+          python tools/testing/run_regression.py --build-dir out `
+            --output-dir out/test-evidence --profile ci
           dotnet restore integrations/playnite/tests/GameHQ.Playnite.Tests/GameHQ.Playnite.Tests.csproj --locked-mode
           dotnet test integrations/playnite/tests/GameHQ.Playnite.Tests/GameHQ.Playnite.Tests.csproj `
-            --configuration Release --no-restore
+            --configuration Release --no-restore --logger 'trx;LogFilePrefix=Playnite' `
+            --results-directory "$PWD\out\test-evidence\playnite"
+
+      - name: Upload automated regression evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: GameHQ-regression-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: out/test-evidence/
 
       - name: Bootstrap pinned Inno Setup
         shell: pwsh
@@ -169,9 +184,6 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $qt = "$PWD\tools\Qt\6.8.3\mingw_64"
-          $mingw = "$PWD\tools\Qt\Tools\mingw1310_64\bin"
-          $env:PATH = "$mingw;$qt\bin;$env:PATH"
           & packaging/make-dist.ps1 -TrustMode unsigned-beta -ManifestMode test `
             -NinjaPath $env:NINJA_EXE
           & packaging/assert-beta-artifact-set.ps1

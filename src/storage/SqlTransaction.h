@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QSqlDatabase>
+#include <QSqlQuery>
 
 // Scoped QSqlDatabase transaction. begin() opens it; every exit that has not
 // committed successfully rolls back when the guard leaves scope, including a
@@ -23,6 +24,14 @@ public:
     bool begin()
     {
         m_open = m_db.transaction();
+        return m_open;
+    }
+
+    // Reserve the SQLite write lock before validating an off-thread snapshot.
+    bool beginImmediate()
+    {
+        QSqlQuery query(m_db);
+        m_open = query.exec(QStringLiteral("BEGIN IMMEDIATE"));
         return m_open;
     }
 

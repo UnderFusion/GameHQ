@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const source = fs.readFileSync('src/ui/qml/components/AboutWhatsNewDialog.qml', 'utf8');
+const path = require('node:path');
+const source = fs.readFileSync(
+    path.join(__dirname, '../src/ui/qml/components/AboutWhatsNewDialog.qml'), 'utf8');
 const functions = ['bundledUpdateRelease', 'selectedUsesRemoteNotes', 'selectedStructuredSections', 'summaryItems'];
 const code = functions.map(name => source.match(new RegExp('    function ' + name + '\\(\\) \\{([\\s\\S]*?)\\n    \\}'))[0]).join('\n');
 const run = new Function('app', 'bundledReleases', 'updateVersion', 'hasUpdateRelease', 'updateReleaseSelected', 'selectedBundledRelease', 'updates', code + '\nreturn {remote: selectedUsesRemoteNotes(), sections: selectedStructuredSections(), summary: summaryItems()};');

@@ -32,13 +32,8 @@ DialogShell {
 
     function open() {
         nameField.text = root.suggestedName
-        visible = true
-        Qt.callLater(function() {
-            if (!root.visible)
-                return
-            nameField.forceActiveFocus()
-            nameField.selectAll()
-        })
+        root.present(nameField)
+        nameField.selectAll()
     }
     function accept() {
         root.accepted(nameField.text)
@@ -71,6 +66,7 @@ DialogShell {
     }
     QC.TextField {
         id: nameField
+        Accessible.name: root.fieldLabel
         width: parent.width
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontBody

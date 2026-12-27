@@ -7,11 +7,17 @@ import GameHQ
 Rectangle {
     id: root
 
+    // What the button does, for screen readers; it shows only the glyph.
+    property string label: ""
     property string glyph: ""
     property color glyphColor: Theme.text
     property real diameter: 30
     property alias hovered: mouse.containsMouse
     signal clicked()
+
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.onPressAction: root.clicked()
 
     implicitWidth: diameter
     implicitHeight: diameter
@@ -19,7 +25,7 @@ Rectangle {
     height: diameter
     radius: diameter / 2
     color: mouse.containsMouse ? Theme.tileButtonHover : Theme.tileButtonIdle
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
 
     scale: mouse.containsMouse ? 1.08 : 1.0

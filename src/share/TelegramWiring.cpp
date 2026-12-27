@@ -4,7 +4,7 @@
 #include "share/providers/TelegramDesktopProvider.h"
 
 #if GAMEHQ_TELEGRAM_INTEGRATED_BUILD
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 #include "share/providers/TelegramIntegratedProvider.h"
 #include "telegram/TdJsonTransport.h"
 #include "telegram/TdRuntime.h"

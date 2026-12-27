@@ -1,13 +1,18 @@
 {
   "schema_version": 2,
   "source_locale": "en-US",
-  "current_version": "0.8.2",
+  "current_version": "0.8.3",
   "history_limit": 12,
   "documents": [
     {
+      "version": "0.8.3",
+      "date": "2026-12-16",
+      "source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef"
+    },
+    {
       "version": "0.8.2",
-      "date": "2026-10-30",
-      "source_integrity": "sha256:ff216e048ecf512789a317feced3a0ad162f784057fca735efa7b5d8c8d01323"
+      "date": "2026-12-10",
+      "source_integrity": "sha256:c4a407d37ac07bcd61fd675a6fce7110ac1e3d8ca44268a1e785522136453d01"
     },
     {
       "version": "0.8.1",
@@ -64,98 +69,98 @@
     {
       "locale": "en-US",
       "filename": "release-notes.en-US.json",
-      "size": 56513,
-      "sha256": "1258a690623005f0512600be58afee871628cd52034c625e23aba294fdee00a4"
+      "size": 60781,
+      "sha256": "92c49a119db97a66fb6db78b807be7add455e8e48f3987e666d01617d0de5548"
     },
     {
       "locale": "zh-Hans",
       "filename": "release-notes.zh-Hans.json",
-      "size": 56373,
-      "sha256": "44cdc605346c486b537d33c4aa30799279abb092df7d83131f38d9526290306d"
+      "size": 60661,
+      "sha256": "2b99bb9c9c9edd03bcbd08f71f591d3ceec1ea1efc288768df600df7c20e9937"
     },
     {
       "locale": "ru-RU",
       "filename": "release-notes.ru-RU.json",
-      "size": 82307,
-      "sha256": "3c4e7942d4ad4c83fb08d4e083790aefbbb5f23c39eb8e19ca53cd9a31fe6fd8"
+      "size": 86595,
+      "sha256": "708320c8a4a836f1ba1e4b27c5da00ed76f446e219fe416ab6ba877a014f347d"
     },
     {
       "locale": "es-ES",
       "filename": "release-notes.es-ES.json",
-      "size": 62506,
-      "sha256": "9b32e89ae76b6a6fb2608541ed165d9ad397cbf85978b955431f16e82adad237"
+      "size": 66794,
+      "sha256": "6bf29c63cc7c5f71c25b8807bee2db45720ebb2c47bd1d6704cb3280866aee29"
     },
     {
       "locale": "pt-BR",
       "filename": "release-notes.pt-BR.json",
-      "size": 61571,
-      "sha256": "076187db98e0957abfc002a49debb19a90f513cbee9fa14d3535edac9d043021"
+      "size": 65859,
+      "sha256": "6b3d35120fcb4138d921ed72018ddcc52c4030aac1d69453fffa8fec88f40641"
     },
     {
       "locale": "de-DE",
       "filename": "release-notes.de-DE.json",
-      "size": 63272,
-      "sha256": "5e1c543d20d299868339bd648cf18f0808680b10a001f5330026d2613f085305"
+      "size": 67560,
+      "sha256": "1388c944b6f48f7d05420e36dc5db801698fa0cb39286bb8a732528c9ab82762"
     },
     {
       "locale": "ja-JP",
       "filename": "release-notes.ja-JP.json",
-      "size": 71788,
-      "sha256": "0d97a738cce989718913b827279dd780002ef57716c86ab79157015dd065acf4"
+      "size": 76076,
+      "sha256": "c3afc458e2f56c6aa56499f88ff10779374d6b4f107309a083ce3812114d3934"
     },
     {
       "locale": "fr-FR",
       "filename": "release-notes.fr-FR.json",
-      "size": 64668,
-      "sha256": "91f11631c1cd782888f71591b31c564d20b094e240fd789928d8baf1949fe20f"
+      "size": 68956,
+      "sha256": "b1b3ad2bb3b810265e847e7549bbc034ad27725bbafe598ddd6c1d71fb564233"
     },
     {
       "locale": "pl-PL",
       "filename": "release-notes.pl-PL.json",
-      "size": 61917,
-      "sha256": "2851f829b7b082257e189a985885d31fe2cf4ecb64682d37c174c9c2ff1c582c"
+      "size": 66205,
+      "sha256": "ad5f38ce712ec37db071c8e67c1cc8b2933e28a7f7db5d660e657ab2a882f755"
     },
     {
       "locale": "ko-KR",
       "filename": "release-notes.ko-KR.json",
-      "size": 64640,
-      "sha256": "b4313485584d0341628451b87220304a8a8b0071e9953f3efe94a1c4175861a0"
+      "size": 68928,
+      "sha256": "aeff44c9db18fb42f7cb1efa90d3cf326049f8fce7ed583eefd63ca39b5c50fc"
     },
     {
       "locale": "zh-Hant",
       "filename": "release-notes.zh-Hant.json",
-      "size": 57331,
-      "sha256": "8976ce8d41a1761407b97bcc5dd3cbf5ada49e7c65ca18719706451e846379d7"
+      "size": 61619,
+      "sha256": "88a1153b042ff42319d73f3873f32f03330c45b4d6214b5981d615b43ed428a1"
     },
     {
       "locale": "tr-TR",
       "filename": "release-notes.tr-TR.json",
-      "size": 62465,
-      "sha256": "29e242aa1d0655e9ab3bc60cd53c44c7b3f87569d9bc882e7f0fdf9ee927ba06"
+      "size": 66753,
+      "sha256": "a164287d4d917aac2818f83acdb99e69dec205cec13c45bdeeba948861cdfaa7"
     },
     {
       "locale": "th-TH",
       "filename": "release-notes.th-TH.json",
-      "size": 97981,
-      "sha256": "18f353e4fb3432bfd11c04e362c5fb15e49cc9a059410c453c29b77a27065e67"
+      "size": 102269,
+      "sha256": "fa462dd2e011df213b0040dee0ea2224a67b4290c34062437000def27c9a12b7"
     },
     {
       "locale": "es-419",
       "filename": "release-notes.es-419.json",
-      "size": 62822,
-      "sha256": "ad03d051c4d0cc5229456ca32ef7839b7448cb808b597f46318769ee788f0ce7"
+      "size": 67110,
+      "sha256": "c91ce3125f2a132ef274c007cb0bfe2cb175048bbeb1965ac087ecd50e1a2415"
     },
     {
       "locale": "uk-UA",
       "filename": "release-notes.uk-UA.json",
-      "size": 82149,
-      "sha256": "52becb5419577e51a116526ae852308f55e9633ea0470526b1de4545b1d1d359"
+      "size": 86437,
+      "sha256": "d9de43399a839beb0d6b064b44e748af344f343e10e2f279e362386a9ecad255"
     },
     {
       "locale": "it-IT",
       "filename": "release-notes.it-IT.json",
-      "size": 62276,
-      "sha256": "e95f76358f26aa5076cd37bc4c1157627f5bbe096efda461d169a1b9f2dbf14a"
+      "size": 66564,
+      "sha256": "221440b2879df93640ca7383ead87cbbbd632acfa5ed2b1c21e66d9144028c98"
     }
   ]
 }

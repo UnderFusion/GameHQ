@@ -6,10 +6,12 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QSaveFile>
+#include <QSignalBlocker>
 #include <QDebug>
 
 ConfigManager::ConfigManager(QString filePath, QObject* parent)
@@ -22,11 +24,15 @@ QJsonObject ConfigManager::defaults()
 {
     return {
         { ConfigKeys::CaptureMode,             "only_in_games" }, // only_in_games | whitelist | always
+        { ConfigKeys::CaptureBackground,       false },
+        { ConfigKeys::CaptureAllowedExecutables, QJsonArray{} },
         { ConfigKeys::CaptureHideBorder,       true },           // next WGC session only
         { ConfigKeys::CaptureScreenshotFormat, "jpg" },           // jpg | png
         { ConfigKeys::CaptureJpegQuality,      90 },              // 1-100, only used when format=jpg
         { ConfigKeys::CaptureScreenshotSound,  true },
         { ConfigKeys::CaptureScreenshotNotify, true },
+        // #41: Beta 3 screenshots had no Windows pointer, replays had one.
+        { ConfigKeys::CaptureScreenshotCursor, false },
         { ConfigKeys::ReplayClipSound,         true },
         { ConfigKeys::ReplayClipNotify,        true },
         { ConfigKeys::ReplayResolution,        "1920x1080" },
@@ -41,6 +47,7 @@ QJsonObject ConfigManager::defaults()
         // Always-on recording: auto-arm the replay buffer whenever a game is
         // foreground (per capture.mode). Settings → Replay is the master switch.
         { ConfigKeys::ReplayAuto,              true },
+        { ConfigKeys::ReplayCursor,            true },
         { ConfigKeys::ReplayManualIdleSeconds, 90 },
         // Gesture timing. The legacy input.share_hold_ms default stays listed so
         // an existing file that still carries it canonicalizes away instead of
@@ -57,6 +64,8 @@ QJsonObject ConfigManager::defaults()
         { ConfigKeys::AudioSource,             "auto" },
         { ConfigKeys::StorageScreenshotsRoot,  "" },
         { ConfigKeys::StorageClipsRoot,        "" },
+        { ConfigKeys::StorageLogsRoot,         "" },
+        { ConfigKeys::LibraryAutoRemoveImports, false },
         { ConfigKeys::StartupEnabled,          false },
         { ConfigKeys::StartupMinimized,        false },
         { ConfigKeys::SoundsEnabled,           true },
@@ -71,6 +80,7 @@ QJsonObject ConfigManager::defaults()
         { ConfigKeys::ShareExternalProviders,  false },
         { ConfigKeys::ShareEnabled,            true },
         { ConfigKeys::UiLanguage,              "system" },
+        { ConfigKeys::UiTrayStatusDisplay,     "badge" },
         // Last-view memory. Defaults are the state a first run opens on, so a
         // user who never navigates keeps these out of config.json entirely.
         { ConfigKeys::UiPage,                  "gallery" },
@@ -114,6 +124,7 @@ QStringList ConfigManager::defaultKeys()
 bool ConfigManager::load()
 {
     m_overrides = {};
+    m_dirty = true;   // until a file is read back exactly
     QFile file(m_filePath);
     if (!file.exists())
         return true; // first run → defaults
@@ -132,12 +143,18 @@ bool ConfigManager::load()
     // away while unknown keys remain untouched for forward compatibility.
     const QJsonObject loaded = doc.object();
     const QJsonObject builtIns = defaults();
+    bool canonicalized = false;
     for (auto it = loaded.begin(); it != loaded.end(); ++it) {
         if (builtIns.contains(it.key()) && builtIns.value(it.key()) == it.value()
-            && !preservesExplicitDefault(it.key()))
+            && !preservesExplicitDefault(it.key())) {
+            canonicalized = true;
             continue;
+        }
         m_overrides.insert(it.key(), it.value());
     }
+    // The file says exactly what memory holds unless defaults were dropped;
+    // then the next save rewrites it, as before.
+    m_dirty = canonicalized;
     return true;
 }
 
@@ -146,6 +163,7 @@ ConfigManager::LoadResult ConfigManager::loadOrQuarantine()
     m_quarantinedPath.clear();
     if (!QFile::exists(m_filePath)) {
         m_overrides = {};
+        m_dirty = true;   // the first save creates the file
         return LoadResult::Missing;
     }
     if (load())
@@ -168,20 +186,66 @@ ConfigManager::LoadResult ConfigManager::loadOrQuarantine()
     }
     m_quarantinedPath = target;
     m_overrides = {};
+    m_dirty = true;
     qWarning() << "Config: preserved the unreadable settings file as" << target
                << "and started with defaults";
     return LoadResult::Quarantined;
 }
 
+bool ConfigManager::saveEdit(const std::function<void()>& edit, QStringList& effectiveChanges,
+                             const QString& resetPrefix)
+{
+    effectiveChanges.clear();
+    const auto previous = m_overrides;
+    const bool dirty = m_dirty;
+    QSignalBlocker blocker(this);
+    edit();
+    if (!save()) {
+        m_overrides = previous;
+        m_dirty = dirty;
+        return false;
+    }
+    const auto builtIns = defaults();
+    QStringList keys = previous.keys() + m_overrides.keys();
+    keys.removeDuplicates();
+    blocker.unblock();
+    for (const auto& key : keys) {
+        if (previous.value(key) == m_overrides.value(key))
+            continue;
+        const auto old = previous.contains(key) ? previous.value(key) : builtIns.value(key);
+        if (old.toVariant() != value(key))
+            effectiveChanges.append(key);
+        emit valueChanged(key, value(key));
+    }
+    if (!resetPrefix.isNull() && previous != m_overrides)
+        emit groupReset(resetPrefix);
+    return true;
+}
+
 bool ConfigManager::save() const
 {
+    // An unchanged value used to rewrite the whole file (and its temp file
+    // and rename) on every settings interaction.
+    if (!m_dirty)
+        return true;
     QSaveFile file(m_filePath);
     if (!file.open(QIODevice::WriteOnly)) {
         qWarning() << "Config: cannot write" << m_filePath;
         return false;
     }
-    file.write(QJsonDocument(m_overrides).toJson(QJsonDocument::Indented));
-    return file.commit();
+    const QByteArray contents = QJsonDocument(m_overrides).toJson(QJsonDocument::Indented);
+    if (file.write(contents) != contents.size()) {
+        qWarning() << "Config: cannot write" << m_filePath << file.errorString();
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        qWarning() << "Config: cannot replace" << m_filePath << file.errorString();
+        return false;   // still dirty: the next save retries
+    }
+    m_dirty = false;
+    ++m_fileWrites;
+    return true;
 }
 
 QVariant ConfigManager::value(const QString& key, const QVariant& fallback) const
@@ -202,11 +266,36 @@ bool ConfigManager::preservesExplicitDefault(const QString& key)
     return key == ConfigKeys::UiLanguage;
 }
 
-void ConfigManager::setValue(const QString& key, const QVariant& value)
+bool ConfigManager::setCaptureExecutableAllowed(const QString& path, bool allowed)
+{
+    const QStringList before = value(ConfigKeys::CaptureAllowedExecutables).toStringList();
+    QStringList after = before;
+    if (allowed) {
+        const QFileInfo file(path);
+        const QString canonical = file.canonicalFilePath();
+        if (!file.isAbsolute() || !file.isFile() || canonical.isEmpty()
+            || !canonical.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive))
+            return false;
+        if (!after.contains(canonical, Qt::CaseInsensitive))
+            after.append(canonical);
+    } else {
+        // A removed or uninstalled executable must still be removable from the list.
+        after.removeAll(path);
+    }
+    if (after == before)
+        return true;
+    setValue(ConfigKeys::CaptureAllowedExecutables, after);
+    if (save())
+        return true;
+    setValue(ConfigKeys::CaptureAllowedExecutables, before);
+    return false;
+}
+
+bool ConfigManager::setValue(const QString& key, const QVariant& value)
 {
     if (this->value(key) == value
         && (m_overrides.contains(key) || !preservesExplicitDefault(key)))
-        return;
+        return false;
 
     const QJsonValue jsonValue = QJsonValue::fromVariant(value);
     const QJsonObject builtIns = defaults();
@@ -215,7 +304,9 @@ void ConfigManager::setValue(const QString& key, const QVariant& value)
         m_overrides.remove(key);
     else
         m_overrides.insert(key, jsonValue);
+    m_dirty = true;
     emit valueChanged(key, this->value(key));
+    return true;
 }
 
 QVariant ConfigManager::defaultValue(const QString& key, const QVariant& fallback) const
@@ -249,6 +340,7 @@ bool ConfigManager::resetValue(const QString& key)
     if (!m_overrides.contains(key))
         return false;
     m_overrides.remove(key);
+    m_dirty = true;
     emit valueChanged(key, defaultValue(key));
     return true;
 }
@@ -264,6 +356,7 @@ bool ConfigManager::resetGroup(const QString& prefix)
     }
     for (const QString& key : removed) {
         m_overrides.remove(key);
+        m_dirty = true;
         emit valueChanged(key, defaultValue(key));
     }
     if (!removed.isEmpty())
@@ -285,6 +378,7 @@ bool ConfigManager::resetAll()
         return false;
     for (const QString& key : removed) {
         m_overrides.remove(key);
+        m_dirty = true;
         emit valueChanged(key, defaultValue(key));
     }
     emit groupReset(QString());

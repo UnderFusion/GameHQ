@@ -9,9 +9,11 @@ FocusScope {
 
     property bool postUpdateGreeting: false
     property bool showFullNotes: false
-    property bool updateReleaseSelected: false
+    // Explicit user choice by stable release key; "" uses the default offer.
+    property string requestedReleaseKey: ""
     property int padIndex: 0
-    property int bundledReleaseIndex: 0
+    readonly property bool updateReleaseSelected: releaseSelection().isUpdate
+    readonly property int bundledReleaseIndex: releaseSelection().bundledIndex
     signal closed(bool wasPostUpdateGreeting)
     signal updateSettingsRequested()
     signal updateDeferred()
@@ -162,11 +164,13 @@ FocusScope {
     function releaseEntries() {
         const entries = []
         if (hasUpdateRelease())
-            entries.push({ version: updateVersion(), suffix: availableSuffix(),
+            entries.push({ key: UpdateUi.updateReleaseKey(updateVersion()),
+                           version: updateVersion(), suffix: availableSuffix(),
                            isUpdate: true, bundledIndex: -1 })
         const releases = bundledReleases()
         for (let index = 0; index < releases.length; ++index) {
-            entries.push({ version: releases[index].version,
+            entries.push({ key: UpdateUi.bundledReleaseKey(index),
+                           version: releases[index].version,
                            suffix: index === 0 ? currentSuffix() : "",
                            isUpdate: false, bundledIndex: index })
         }
@@ -187,6 +191,33 @@ FocusScope {
         return bundledReleases().find(release => release.version === updateVersion()) || null
     }
 
+    function releaseSelection() {
+        const entries = releaseEntries()
+        const releases = bundledReleases()
+        const entry = UpdateUi.resolveReleaseEntry(entries, requestedReleaseKey, 0)
+        const isUpdate = !!(entry && entry.isUpdate)
+        let release = null
+        if (isUpdate) {
+            release = bundledUpdateRelease()
+                || { version: updateVersion(), date: "", sections: [] }
+        } else if (releases.length > 0) {
+            const index = entry ? entry.bundledIndex : 0
+            release = releases[Math.max(0, Math.min(releases.length - 1, index))]
+        } else {
+            release = { version: app.version, date: "",
+                        sections: app.releaseNotesSections || [] }
+        }
+        return {
+            entries: entries,
+            entry: entry,
+            key: entry ? UpdateUi.releaseEntryKey(entry) : "",
+            version: isUpdate ? updateVersion() : (release.version || app.version),
+            isUpdate: isUpdate,
+            bundledIndex: isUpdate ? 0 : (entry ? entry.bundledIndex : 0),
+            release: release
+        }
+    }
+
     function selectedUsesRemoteNotes() {
         return updateReleaseSelected && hasUpdateRelease() && !bundledUpdateRelease()
     }
@@ -200,11 +231,12 @@ FocusScope {
     }
 
     function displayedVersion() {
-        if (hasUpdateRelease() && updateReleaseSelected)
-            return updateVersion()
+        const selection = releaseSelection()
+        if (selection.isUpdate)
+            return selection.version
         if (!showFullNotes)
             return app.version
-        return selectedBundledRelease().version || app.version
+        return selection.version || app.version
     }
 
     function bundledReleases() {
@@ -212,31 +244,24 @@ FocusScope {
     }
 
     function selectedBundledRelease() {
-        const releases = bundledReleases()
-        if (releases.length === 0)
-            return { version: app.version, date: "", sections: app.releaseNotesSections || [] }
-        const index = Math.max(0, Math.min(releases.length - 1, bundledReleaseIndex))
-        return releases[index]
+        return releaseSelection().release
     }
 
     function selectBundledRelease(index) {
         const releases = bundledReleases()
         if (index < 0 || index >= releases.length)
             return
-        updateReleaseSelected = false
-        bundledReleaseIndex = index
+        requestedReleaseKey = UpdateUi.bundledReleaseKey(index)
         fullNotesFlick.contentY = 0
         Qt.callLater(focusPadIndex)
     }
 
     function selectReleaseEntry(entry) {
-        if (entry.isUpdate) {
-            updateReleaseSelected = true
-            fullNotesFlick.contentY = 0
-            Qt.callLater(focusPadIndex)
+        if (!entry)
             return
-        }
-        selectBundledRelease(entry.bundledIndex)
+        requestedReleaseKey = entry.key || UpdateUi.releaseEntryKey(entry)
+        fullNotesFlick.contentY = 0
+        Qt.callLater(focusPadIndex)
     }
 
     function releaseVersionControls() {
@@ -268,19 +293,20 @@ FocusScope {
     }
 
     function selectedReleaseFooter() {
-        if (updateReleaseSelected && hasUpdateRelease()
-                && updates.publishedAt.getTime() > 0) {
+        const selection = releaseSelection()
+        if (selection.isUpdate && updates.publishedAt.getTime() > 0) {
             //% "Published %1"
             return qsTrId("gamehq.update.published_on")
                     .arg(languageManager.formatDate(updates.publishedAt))
         }
-        const release = selectedBundledRelease()
-        if (release.date) {
+        const release = selection.release
+        if (!selection.isUpdate && release.date) {
             //% "Released %1"
             return qsTrId("gamehq.update.released_on").arg(release.date)
         }
         //% "Bundled with GameHQ %1"
-        return qsTrId("gamehq.update.bundled_with_version").arg(app.version)
+        return qsTrId("gamehq.update.bundled_with_version")
+                .arg(selection.isUpdate ? selection.version : app.version)
     }
 
     function statusText() {
@@ -431,7 +457,7 @@ FocusScope {
 
     function summaryItems() {
         const result = []
-        if (hasUpdateRelease() && !bundledUpdateRelease()) {
+        if (updateReleaseSelected && hasUpdateRelease() && !bundledUpdateRelease()) {
             for (const block of updates.noteBlocks) {
                 if (block.kind !== "heading")
                     result.push(block.text)
@@ -440,10 +466,9 @@ FocusScope {
             }
             return result
         }
-        const updateRelease = hasUpdateRelease() ? bundledUpdateRelease() : null
-        const sections = hasUpdateRelease()
-                       ? (updateRelease ? updateRelease.sections || [] : [])
-                       : app.releaseNotesSections || []
+        const sections = updateReleaseSelected && hasUpdateRelease()
+                       ? (bundledUpdateRelease() || {}).sections || []
+                       : selectedBundledRelease().sections || []
         for (const section of sections) {
             const items = section.items || []
             for (const item of items) {
@@ -479,7 +504,7 @@ FocusScope {
                 controls.push(backLink)
             if (hasUpdateRelease())
                 controls.push(updateNowAction, remindLaterAction, skipUpdateAction)
-            if (releaseEntries().length > 1)
+            if (releaseSelection().entries.length > 1)
                 controls.push(...releaseVersionControls())
             controls.push(notesQuickActions.primaryControl, notesQuickActions.settingsControl,
                           notesQuickActions.betaControl, notesQuickActions.skipControl)
@@ -561,8 +586,9 @@ FocusScope {
 
     function openReleaseNotes() {
         showFullNotes = true
-        updateReleaseSelected = hasUpdateRelease()
-        bundledReleaseIndex = 0
+        requestedReleaseKey = hasUpdateRelease()
+                ? UpdateUi.updateReleaseKey(updateVersion())
+                : UpdateUi.bundledReleaseKey(0)
         fullNotesFlick.contentY = 0
         padIndex = 0
         Qt.callLater(focusPadIndex)
@@ -574,6 +600,7 @@ FocusScope {
             return
         }
         showFullNotes = false
+        requestedReleaseKey = UpdateUi.bundledReleaseKey(0)
         aboutFlick.contentY = 0
         padIndex = 0
         Qt.callLater(focusPadIndex)
@@ -582,8 +609,9 @@ FocusScope {
     function open(asPostUpdateGreeting) {
         postUpdateGreeting = !!asPostUpdateGreeting
         showFullNotes = hasUpdateRelease()
-        updateReleaseSelected = hasUpdateRelease()
-        bundledReleaseIndex = 0
+        requestedReleaseKey = hasUpdateRelease()
+                ? UpdateUi.updateReleaseKey(updateVersion())
+                : UpdateUi.bundledReleaseKey(0)
         visible = true
         root.forceActiveFocus()
         aboutFlick.contentY = 0
@@ -599,7 +627,7 @@ FocusScope {
         visible = false
         showFullNotes = false
         postUpdateGreeting = false
-        updateReleaseSelected = false
+        requestedReleaseKey = ""
         closed(wasPostUpdate)
     }
 
@@ -608,6 +636,8 @@ FocusScope {
         when: root.visible
         PropertyChanges { target: root; opacity: 1 }
     }
+
+    TabFence { scope: root }
 
     HoverHandler {
         blocking: true
@@ -668,75 +698,11 @@ FocusScope {
             anchors.margins: Theme.s24
             spacing: Theme.s12
 
-            RowLayout {
+            AboutProductHeader {
                 visible: !root.showFullNotes
-                Layout.fillWidth: true
-                Layout.rightMargin: Theme.s48
-                spacing: Theme.s16
-
-                Image {
-                    source: "qrc:/icons/gamehq.svg"
-                    Layout.preferredWidth: Theme.s48
-                    Layout.preferredHeight: Theme.s48
-                    sourceSize.width: Theme.s48
-                    sourceSize.height: Theme.s48
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.s4
-
-                    Text {
-                        text: {
-                            if (root.postUpdateGreeting) {
-                                //% "%1 updated"
-                                return qsTrId("gamehq.about.product_updated").arg(Brand.name)
-                            }
-                            return Brand.name
-                        }
-                        color: Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontTitle
-                        font.weight: Font.DemiBold
-                    }
-
-                    RowLayout {
-                        spacing: Theme.s8
-
-                        Text {
-                            //% "Version %1"
-                            text: qsTrId("gamehq.about.version").arg(app.version)
-                            color: Theme.textMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontBody
-                        }
-
-                        Rectangle {
-                            implicitWidth: modeText.implicitWidth + Theme.s12
-                            implicitHeight: 22
-                            radius: Theme.radiusPill
-                            color: Theme.hoverTint
-                            border.width: 1
-                            border.color: Theme.borderLight
-                            Text {
-                                id: modeText
-                                anchors.centerIn: parent
-                                text: {
-                                    if (app.portableMode) {
-                                        //% "Portable"
-                                        return qsTrId("gamehq.about.mode.portable")
-                                    }
-                                    //% "Installed"
-                                    return qsTrId("gamehq.about.mode.installed")
-                                }
-                                color: Theme.textMuted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontCaption
-                            }
-                        }
-                    }
-                }
-
+                postUpdateGreeting: root.postUpdateGreeting
+                version: app.version
+                portableMode: app.portableMode
             }
 
             RowLayout {
@@ -785,9 +751,10 @@ FocusScope {
                     onClicked: root.closeReleaseNotes()
                 }
                 Text {
+                    objectName: "releaseNotesTitle"
                     Layout.fillWidth: true
                     text: {
-                        if (root.hasUpdateRelease()) {
+                        if (root.updateReleaseSelected) {
                             //% "New version available"
                             return qsTrId("gamehq.update.new_version_available")
                         }
@@ -992,6 +959,7 @@ FocusScope {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
+                            objectName: "releaseVersionTitle"
                             Layout.fillWidth: true
                             //% "Version %1"
                             text: qsTrId("gamehq.about.version").arg(root.displayedVersion())
@@ -1005,7 +973,7 @@ FocusScope {
                             implicitHeight: 24
                             radius: Theme.radiusPill
                             color: Theme.hoverTint
-                            border.width: 1
+                            border.width: Theme.borderWidthHairline
                             border.color: root.releaseBadgeColor()
                             Text {
                                 id: latestText
@@ -1123,7 +1091,7 @@ FocusScope {
                             QuickActions { id: notesQuickActions }
 
                             ColumnLayout {
-                                visible: root.releaseEntries().length > 1
+                                visible: root.releaseSelection().entries.length > 1
                                 Layout.fillWidth: true
                                 spacing: Theme.s8
 
@@ -1143,16 +1111,13 @@ FocusScope {
                                     spacing: Theme.s16
 
                                     Repeater {
-                                        model: root.releaseEntries()
+                                        model: root.releaseSelection().entries
                                         delegate: TextLink {
                                             required property int index
                                             required property var modelData
                                             property bool releaseVersionControl: true
                                             label: modelData.version
-                                            selected: modelData.isUpdate
-                                                      ? root.updateReleaseSelected
-                                                      : !root.updateReleaseSelected
-                                                        && modelData.bundledIndex === root.bundledReleaseIndex
+                                            selected: root.releaseSelection().key === modelData.key
                                             suffix: modelData.suffix
                                             suffixColor: modelData.isUpdate
                                                          ? Theme.success : Theme.textFaint
@@ -1177,6 +1142,7 @@ FocusScope {
                                     spacing: 0
 
                                     Text {
+                                        objectName: "remoteNoteBlockText"
                                         visible: modelData.kind === "heading"
                                         Layout.fillWidth: true
                                         text: modelData.text.toUpperCase()
@@ -1200,6 +1166,7 @@ FocusScope {
                                             font.pixelSize: Theme.fontBody
                                         }
                                         Text {
+                                            objectName: "remoteNoteBlockText"
                                             Layout.fillWidth: true
                                             text: root.releaseBlockText(modelData)
                                             textFormat: Text.StyledText
@@ -1211,6 +1178,7 @@ FocusScope {
                                     }
 
                                     Text {
+                                        objectName: "remoteNoteBlockText"
                                         visible: modelData.kind === "paragraph"
                                         Layout.fillWidth: true
                                         text: root.releaseBlockText(modelData)
@@ -1241,6 +1209,7 @@ FocusScope {
                                     spacing: Theme.s8
 
                                     Text {
+                                        objectName: "releaseNoteSectionTitle"
                                         text: modelData.title.toUpperCase()
                                         color: Theme.textFaint
                                         font.family: Theme.fontFamily
@@ -1261,6 +1230,7 @@ FocusScope {
                                                 font.pixelSize: Theme.fontBody
                                             }
                                             Text {
+                                                objectName: "releaseNoteItemText"
                                                 Layout.fillWidth: true
                                                 text: modelData
                                                 textFormat: Text.PlainText

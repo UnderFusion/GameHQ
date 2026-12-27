@@ -4,21 +4,152 @@ Public release history and the current local release candidate.
 
 ## [Unreleased]
 
-## [0.8.2] - 2026-10-30
+## [0.8.3 Beta 3] - Release candidate
 
-Beta 1 (`v0.8.2-beta1`) tests native Share/Guide routing and update-dialog feedback. GameHQ 0.8.1 remains Latest Stable; real DualSense + DS4Windows + HidHide confirmation is required before 0.8.2 Stable.
+[Beta 3 release notes](docs/releases/0.8.3-beta3.md)
 
 ### Changed
+
+- Mouse, keyboard and controller share one position in the gallery window. A click selects without the blue frame, and the next key or controller move continues from the last click. Hovering a capture no longer moves the selection.
+- The sidebar cursor stays on its row when a game starts or quits instead of jumping to another entry.
+- Themes show their own window background again, such as the purple fade and fine lines of Synthwave.
+- Repeated replay saves keep more of the requested history. Resizing a window that then stands still no longer freezes the previous picture into the recording.
+- Interrupted imports preserve a newly created profile. A failed update backup leaves the live library untouched.
+- Disconnecting a controller leaves gestures on other controllers alone. Late Telegram replies cannot complete a different share.
+
+### Fixed
+
+- A completed replay can be restored after a failed rename or an unavailable drive. Retrying recovery avoids duplicate library entries.
+- Deletion checks keep the gallery responsive on slow drives. The overlay checks the original capture again before deleting it.
+- Resetting a shortcut restores both slots if a write fails. A timed-out share no longer blocks the next request.
+- Replay settings discover storage in the background. Update cleanup keeps files needed by a new download or an interrupted installation.
+- Screenshots are added to the gallery and confirmed on screen again. 0.8.3 Beta 2 saved the file but did neither. Beta 2 screenshots listed as imported can be deleted in GameHQ again when its log proves it took them.
+- Replay keeps recording, and keeps its footage, while the picture stands still. Repeated recording failures wait longer between tries. Desktop sound follows a change of the Windows output, and windows with an odd size no longer risk a slanted picture.
+- Importing a portable profile works again for profiles opened by recent versions, including controller presets.
+- Rolling back a failed update cannot leave a database journal beside the restored library. An interrupted update is recovered even without its download, and another update can be installed right after updating.
+- Disconnecting a controller while holding a button no longer triggers that button. Switching between two PlayStation controllers, changing focus and using several controllers no longer lose, repeat or invent presses.
+- Extra controller buttons and mouse shortcuts in a preset work after setup, after a restart and when presets change.
+- Clicks in About, other dialogs and the update banner no longer reach the settings behind them. Tab stays inside a dialog and focus returns when it closes.
+- The overlay game list scrolls and always highlights the game being shown. Alt+F4 in the overlay or viewer cleans up like the normal close.
+- Advanced settings show the real folder, capture and HDR state, and Help shows your current shortcuts.
+- Captures return when a disconnected drive comes back, failed thumbnails are not retried until the file changes, renaming a folder by letter case keeps one entry per capture, and a large delete finishes after changing the filter.
+- Unfinished Telegram sign-ins close by themselves, a cancelled one no longer ends the next, and share destinations that cannot be loaded show why and can be retried.
+
+### Performance
+
+- GameHQ backs up the library and removes thousands of unused game entries left by browser titles, and no longer adds new ones.
+- Without a game in front, GameHQ no longer inspects every running program every 1.5 seconds. While you play, it no longer writes to its database on every check.
+- Large libraries open without rewriting every entry, and filtering no longer checks every file on disk.
+- Recording copies only the frames it needs, does not wait for the graphics card on every frame, and resumes without reopening stored footage.
+- The hidden overlay releases its large images, and unneeded controller polling slows down.
+
+### Accessibility and diagnostics
+
+- Buttons, tiles and settings announce their name, role and state to screen readers. Enter opens the sidebar language list.
+- Freeze warnings in the log name the work that was running, and repeated short ones are summarised.
+- Release checks fail when a critical test is skipped or the source has uncommitted changes.
+
+## [0.8.3 Beta 2] - 2026-12-19
+
+- Replay settings show capture health, estimated disk usage and per-game recording presets.
+- Failed recordings no longer silently export older footage. Finished exports interrupted before publication can be recovered.
+- The gallery handles reused filenames, sorting and large selections more reliably and limits preview work while recording.
+- Settings, controller reconnects, Playnite synchronization and update verification have additional safeguards.
+
+[Beta 2 release notes](docs/releases/0.8.3-beta2.md)
+
+## [0.8.3 Beta 1] - 2026-12-16
+
+- Replay cleanup retires closed sessions, limits retained history across windows, and removes abandoned segments from earlier runs.
+- Replay recording pauses after emergency cleanup if disk space remains critically low, then resumes when enough space returns.
+
+[Beta 1 release notes](docs/releases/0.8.3-beta1.md)
+
+## [0.8.2] - 2026-12-10
+
+- Capture in the background, pin a game, and choose the Windows pointer separately for screenshots and replays.
+- Clear unwatched library imports without deleting originals, and choose media and log folders directly in Settings.
+- More reliable window capture, replay export, tray feedback, controller gestures, keyboard shortcuts, and Playnite detection.
+- Install updates directly from the banner and recover more safely from interrupted installs.
+
+[Full stable notes and Beta 1-11 release links](docs/releases/0.8.2.md). Remaining community reports and hardware checks stay open.
+
+### 0.8.2 Beta 11
+
+- Library can clear imports from unwatched folders without deleting original media. Automatic cleanup is off by default and always keeps favorites. Manual cleanup previews what it will remove and lets you include favorites explicitly (#45).
+- Change the screenshot and replay folders directly in Library, and choose a log folder under Advanced settings.
+- The updater checks that its helper meets the signed minimum version and handles interrupted installs more safely. See the [Beta 11 release notes](docs/releases/0.8.2-beta11.md).
+
+### 0.8.2 Beta 10
+
+- In **Always** mode, maximized Paint.NET is captured, and the taskbar no longer drops the replay of the window in use or retries every 1.5 seconds. The taskbar and desktop stay screenshot targets; a window too small for the video encoder gets screenshots only, and a failed replay start is retried after 30 seconds (#37).
+- A saved screenshot shows a light blue camera and a saved replay a yellow dot (#38).
+- In **Only in games**, a program found only through the install folder counts only when a program outside the folder, such as Steam, started it (#43). The tray menu opens on a listed monitor when Qt misses one. See the [Beta 10 release notes](docs/releases/0.8.2-beta10.md).
+
+### 0.8.2 Beta 9
+
+- In **Always** mode the tray names the window being captured instead of showing Idle (#37). A saved replay shows a light orange dot and a capture problem a red exclamation mark, and a screenshot rejected for having no window to capture now shows the warning (#38).
+- A game started from Playnite through a launcher that closes is matched by its install folder, also when Playnite connects late (#43). It hasn't been tried with a real Playnite and Steam launch yet.
+- The tray menu opens beside its icon, and the window stays on the monitor you chose after a display sleeps, reconnects or switches HDR mode. See the [Beta 9 release notes](docs/releases/0.8.2-beta9.md).
+
+### 0.8.2 Beta 8
+
+- The log explains how a game launched from Playnite was matched and why a screenshot or replay was skipped, without window titles (#43). Detection and whitelist rules are unchanged, and TF2 Classified is not fixed yet. See the [Beta 8 release notes](docs/releases/0.8.2-beta8.md).
+
+### 0.8.2 Beta 7
+
+- With **Always** capture mode, screenshots of still windows such as browsers no longer time out, and with **Background capture** on the window in front is captured when no game is being kept (#37).
+- Game icons from executables without a large icon are cropped to the exact size Windows uses on scaled displays; library icons are re-extracted once (#42).
+- Playnite detection of windowed Steam games is unchanged; it gained tests with the integration's real messages (#43). See the [Beta 7 release notes](docs/releases/0.8.2-beta7.md).
+
+### 0.8.2 Beta 6
+
+- Game icons from executables without a large icon fill their square instead of showing as a tiny glyph in a corner; library icons are re-extracted once (#42).
+- With **Any games**, windowed Steam games launched from Playnite are captured when their program starts inside the game's folder during that launch (#43). See the [Beta 6 release notes](docs/releases/0.8.2-beta6.md).
+
+### 0.8.2 Beta 5
+
+- Screenshots and replays have separate **Show mouse cursor** settings: screenshots off and replays on by default (#41). A screenshot never changes the pointer in an ongoing recording, and game-drawn cursors and crosshairs are always kept. The settings are hidden on Windows 10 before version 2004, which always captures the pointer.
+- On multi-GPU PCs, GameHQ no longer retries a hardware encoder that already refused the recording settings, cutting the Windows handles kept per game switch from about four to about one on the test system.
+- The Windows pointer was confirmed visually only for the default combination; AMD-only encoder behavior and one unreproduced test crash remain open. See the [Beta 5 release notes](docs/releases/0.8.2-beta5.md).
+
+### 0.8.2 Beta 4
+
+- Optional background capture keeps capturing the last active game after you switch apps. The tray can pin a game, select a capture target and return to automatic capture, and its tooltip shows pinned, background and paused states.
+- Screenshots and replays capture only the selected game's client area, without title bars, the taskbar, overlapping windows or desktop pixels when the game is covered or partly off-screen (#40). Moving the window keeps recording; resizing re-arms once.
+- Fixed the client-area capture disabling hardware encoder reuse in SDR recordings, and fixed replays failing to save after a static scene when the encoder is reused (#39).
+- Real-game, Playnite, audio-routing, overlay, controller, mixed-DPI and AMD acceptance are collected from community testing. See the [Beta 4 release notes](docs/releases/0.8.2-beta4.md).
+
+### 0.8.2 Beta 3
+
+- Replay capture reuses a hardware encoder where supported, reducing memory and stopping Windows handle growth in the measured NVIDIA run. Capture releases Windows frame resources on teardown.
+- Replay export restores audio and video samples skipped at the ends of some segments. Recording can ride out brief encoder stalls and falls back to per-segment encoding if reuse fails.
+- Large watched folders, new capture entries and screenshot thumbnails take less work on the interface thread. Controller delivery and local integration work are bounded, and unchanged settings avoid repeat disk writes.
+- Update offers are cleared when a release is withdrawn. Capture can resume when update preparation is cancelled or fails.
+- Windows packages use Qt 6.11.3 and FFmpeg 7.1.5, including the upstream fixes for CVE-2026-105946 and CVE-2026-8461.
+- Long recordings with hardware encoder reuse still need validation on AMD GPUs. See the [Beta 3 release-note draft](docs/releases/0.8.2-beta3.md).
+
+### 0.8.2 Betas 1-2
+
+Beta 2 (`v0.8.2-beta2`) adds fixes for community reports #33, #34, #36 and #37 and a Discord report about games paused by Playnite Console Overlay. Use it with GameHQ Integration 0.4.14 for Playnite, published as the `playnite-v0.4.14` pre-release. Beta 1 (`v0.8.2-beta1`) tested native Share/Guide routing and update-dialog feedback. GameHQ 0.8.1 was Latest Stable at the time. Outstanding real-device checks remain tracked separately.
+
+#### Changed
 
 - **Install updates straight from the banner.** Install and restart is the first, primary banner action; it downloads, verifies and installs the new version without opening release notes first.
 - **Download progress stays beside the update action.** The About dialog pins its update controls, status and progress above the scrolling notes; the banner mirrors the same download and installation state.
 - **No About dialog after an update.** After an update restarts GameHQ, a short notification confirms the new version instead of the About dialog opening on its own; the About row keeps its dot until you read the notes.
 
-### Fixed
+#### Fixed
 
 - Native Share and Guide gestures survive ordinary controller-source switches, and Input feedback clears the previous action when a new button is pressed.
 - Opening or closing About cancels navigation repeats from the previous view, and the gallery cannot select tiles or play navigation ticks behind a modal. About navigation stops silently at either end of its control list.
 - Release notes bundled with GameHQ no longer show raw link markup such as `[@name](https://...)`.
+- Tray Exit no longer hangs while a frame or recording is still being prepared; shutdown releases the encoder before waiting for capture work (#34).
+- Keyboard shortcuts can be changed, removed and saved again. A replacement key that another app already owns keeps the previous working shortcut (#36).
+- Games launched from Playnite are detected even when Playnite reports no process ID, using the verified executable sent by GameHQ Integration 0.4.14; the allowed-games list controls capture and removing a game stops it immediately (#37).
+- A double press of View/Back runs only its assigned action, and extra controller buttons that Windows reports separately can be assigned (#33).
+- Capture survives a game being paused by an overlay such as Playnite Console Overlay, so screenshots and replays work again after it resumes.
+- A window that Windows shrank below its minimum after a monitor sleep or display change returns to its normal size.
 
 
 ## [0.8.1] - 2026-10-29

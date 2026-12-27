@@ -12,16 +12,19 @@ Item {
 
     property var galleryModel
     property bool usingGamepad: true
+    // How the overlay's preview decoded the still it shows.
+    property size previewDecodeSize: Qt.size(-1, -1)
 
     readonly property bool open: root.index >= 0
-    property int index: -1
-    property int _modelRevision: 0
-
-    readonly property var current: {
-        root._modelRevision
-        return (root.index >= 0 && root.galleryModel && root.index < root.galleryModel.rowCount())
-            ? root.galleryModel.get(root.index) : ({})
+    property alias index: viewerCursor.index
+    readonly property var current: viewerCursor.current
+    ViewerCursor {
+        id: viewerCursor
+        galleryModel: root.galleryModel
+        active: root.open
+        onEmptied: root.close()
     }
+
     readonly property bool currentIsVideo: root.current.captureType === "video"
     readonly property int seekStepMs: playerControls.seekStepMs
 
@@ -44,7 +47,9 @@ Item {
         if (!root.galleryModel || row < 0 || row >= root.galleryModel.rowCount())
             return
         root.index = row
-        mediaStage.committedUrl = root._targetUrl
+        // The preview's copy is there at once; the full image follows it.
+        mediaStage.commitNow(root._targetUrl, root.currentIsVideo ? Qt.size(-1, -1)
+                                                                  : root.previewDecodeSize)
     }
     function close() {
         if (!root.open)
@@ -96,37 +101,6 @@ Item {
             playerControls.revealControls()
     }
 
-    Connections {
-        target: root.galleryModel
-        function onModelReset() { root._modelRevision += 1; root._clampIndex() }
-        // Live disk sync inserts/removes rows around the open capture; shift
-        // the index so the viewer keeps showing the same one.
-        function onRowsInserted(parent, first, last) {
-            if (root.open && first <= root.index)
-                root.index += last - first + 1
-            root._modelRevision += 1
-        }
-        function onRowsRemoved(parent, first, last) {
-            if (root.open && last < root.index)
-                root.index -= last - first + 1
-            root._modelRevision += 1
-            root._clampIndex()
-        }
-        function onRowsMoved() { root._modelRevision += 1 }
-        function onDataChanged() { root._modelRevision += 1 }
-    }
-    // A delete (or filter reset) under the open viewer keeps it on a valid
-    // row, and closes it once nothing is left to show.
-    function _clampIndex() {
-        if (!root.open)
-            return
-        const count = root.galleryModel ? root.galleryModel.rowCount() : 0
-        if (count <= 0)
-            root.close()
-        else if (root.index >= count)
-            root.index = count - 1
-    }
-
     // Opaque enough to hide the strip behind it; a click on bare background
     // closes like Circle does.
     Rectangle {
@@ -151,6 +125,7 @@ Item {
 
         MediaStage {
             id: mediaStage
+            objectName: "viewerMedia"
             anchors.fill: parent
             targetUrl: root._targetUrl
             stillVisible: true
@@ -231,7 +206,7 @@ Item {
         label: root.usingGamepad ? "R1" : "→"
         direction: 1
         available: {
-            root._modelRevision
+            viewerCursor.revision
             return root.galleryModel && root.index < root.galleryModel.rowCount() - 1
         }
     }

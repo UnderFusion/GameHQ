@@ -1105,6 +1105,9 @@ private slots:
         fallback.setBoundControls({control});
         QSignalSpy edges(&pad, &DualSenseDevice::rawHidControl);
         QSignalSpy removed(&pad, &DualSenseDevice::rawHidDeviceRemoved);
+        int edgesBeforeInterruption = -1;
+        connect(&pad, &DualSenseDevice::rawHidInterrupted, &pad,
+                [&] { edgesBeforeInterruption = int(edges.size()); });
 
         api->devices[gamesir].pressedUsages = {(quint32(0x09) << 16) | 0x15};
         pad.onRawInput(gamesir);
@@ -1116,6 +1119,7 @@ private slots:
         pad.onDeviceChange(false, gamesir);
         QTRY_COMPARE(edges.size(), 2);
         QCOMPARE(edges.at(1).at(2).toBool(), false);
+        QCOMPARE(edgesBeforeInterruption, 1);   // announced before the release
         QTRY_COMPARE(removed.size(), 1);
         QCOMPARE(removed.at(0).at(0).toString(), identity);
         QCOMPARE(api->parserBuilds, 1);
@@ -1139,6 +1143,35 @@ private slots:
         QVERIFY(!pad.hidReaderEnabled());
         QCOMPARE(pad.hidReaderCount(), 0);
         QCOMPARE(api->payloadReads, 1);
+    }
+
+    void lostHidEdgesRequireNeutralBeforeAnotherPress()
+    {
+        FakeHidReaders readers;
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        pad.setHidReaderFactory(readers.factory());
+        QSignalSpy pressed(&pad, &Gamepad::controlPressed);
+
+        void* usb = handle(0x8211);
+        api->devices.insert(usb, FakeRawInputApi::hidDevice(kSonyVid, kDualSensePid,
+                                                            kUsageGamepad, kUsbPath));
+        pad.onDeviceChange(true, usb);
+        const quint64 usbReader = readers.idFor(kUsbPath);
+        QVERIFY(usbReader != 0);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08));
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));   // Create
+        QCOMPARE(controlIds(pressed), QStringList{ControlId::Capture});
+        QSignalSpy released(&pad, &Gamepad::controlReleased);
+        QSignalSpy interrupted(&pad, &Gamepad::inputInterrupted);
+        pad.onHidOverflow(usbReader);
+        QCOMPARE(interrupted.size(), 1);
+        QCOMPARE(released.size(), 1);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));
+        QCOMPARE(pressed.size(), 1);
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08));
+        pad.onHidReport(usbReader, dsReport(DsTransport::Usb, 0x08, 0x10));
+        QCOMPARE(pressed.size(), 2);
     }
 
     // Test 1: USB endpoint removed, Bluetooth endpoint arrives in the same
@@ -1325,6 +1358,104 @@ private slots:
         pad.onDeviceChange(false, second);   // unplugged while held
         QCOMPARE(controlIds(released), QStringList{ControlId::Capture});
         QCOMPARE(readers.alive.size(), 0);
+    }
+
+    // Two tracked pads: what the first one holds ends under the FIRST pad's
+    // identity, interruption before release, before the second one speaks.
+    void switchingPadsEndsTheHoldUnderTheOldIdentity_data()
+    {
+        QTest::addColumn<bool>("unplugged");
+        QTest::newRow("active pad unplugged") << true;
+        QTest::newRow("better pad takes over") << false;
+    }
+
+    void switchingPadsEndsTheHoldUnderTheOldIdentity()
+    {
+        QFETCH(bool, unplugged);
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        void* virtualPad = handle(0x8261);
+        void* realPad = handle(0x8262);
+        api->devices.insert(virtualPad, FakeRawInputApi::hidDevice(kSonyVid, 0x0ECC,
+                                                                   kUsageGamepad, kBtPath));
+        api->devices.insert(realPad, FakeRawInputApi::hidDevice(kSonyVid, kDualSensePid,
+                                                                kUsageGamepad, kUsbPath));
+        const auto feed = [&](void* h, const QByteArray& report) {
+            api->devices[h].report = report;
+            pad.onRawInput(h);
+        };
+        const QByteArray neutral = dsReport(DsTransport::Usb, 0x08);
+        const QByteArray create = dsReport(DsTransport::Usb, 0x08, 0x10);
+        feed(virtualPad, neutral);
+        const QString virtualId = pad.profile().fingerprint;
+        const QString realId = ControllerIdentity::endpointFingerprint(kUsbPath);
+        QVERIFY(virtualId != realId);
+
+        QStringList log;
+        connect(&pad, &Gamepad::inputInterrupted, &pad,
+                [&](const QString& id) { log << QStringLiteral("lost ") + id; });
+        connect(&pad, &Gamepad::controlPressed, &pad,
+                [&](const QString& c, int, const QString&, const QString& id) { log << c + QStringLiteral(" down ") + id; });
+        connect(&pad, &Gamepad::controlReleased, &pad,
+                [&](const QString& c, int, const QString&, const QString& id) { log << c + QStringLiteral(" up ") + id; });
+
+        feed(virtualPad, create);
+        QStringList expected{ControlId::Capture + QStringLiteral(" down ") + virtualId};
+        if (unplugged) {
+            feed(realPad, create);   // the same press, seen twice
+            QCOMPARE(log, expected);
+            api->devices.remove(virtualPad);
+            pad.onDeviceChange(false, virtualPad);
+        } else {
+            feed(realPad, dsReport(DsTransport::Usb, 0x28));   // Cross
+        }
+        expected << QStringLiteral("lost ") + virtualId
+                 << ControlId::Capture + QStringLiteral(" up ") + virtualId;
+        if (!unplugged)
+            expected << ControlId::FaceSouth + QStringLiteral(" down ") + realId;
+        QCOMPARE(log, expected);
+
+        // Neutral ends the carry-over; the next press belongs to the new pad.
+        feed(realPad, neutral);
+        log.clear();
+        feed(realPad, create);
+        QCOMPARE(log, QStringList{ControlId::Capture + QStringLiteral(" down ") + realId});
+    }
+
+    // One physical pad visible twice: a press both copies hold stays with the
+    // copy that delivered it, whatever else moves meanwhile.
+    void aMirroredHoldStaysWithThePadThatDeliveredIt()
+    {
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        void* active = handle(0x8271);
+        void* mirror = handle(0x8272);
+        api->devices.insert(active, FakeRawInputApi::hidDevice(kSonyVid, kDualSensePid,
+                                                               kUsageGamepad, kUsbPath));
+        api->devices.insert(mirror, FakeRawInputApi::hidDevice(kSonyVid, 0x0ECC,
+                                                               kUsageGamepad, kBtPath));
+        const auto feed = [&](void* h, const QByteArray& report) {
+            api->devices[h].report = report;
+            pad.onRawInput(h);
+        };
+        feed(active, dsReport(DsTransport::Usb, 0x08));
+        feed(mirror, dsReport(DsTransport::Usb, 0x08));
+        feed(active, dsReport(DsTransport::Usb, 0x08, 0x10));
+        feed(mirror, dsReport(DsTransport::Usb, 0x08, 0x10));
+        QSignalSpy interrupted(&pad, &Gamepad::inputInterrupted);
+        QSignalSpy pressed(&pad, &Gamepad::controlPressed);
+        QSignalSpy released(&pad, &Gamepad::controlReleased);
+        QTest::qWait(1100);   // past the idle takeover threshold
+        feed(active, dsReport(DsTransport::Usb, 0x08, 0x10));   // still streaming
+        feed(mirror, dsReport(DsTransport::Usb, 0x28, 0x10));   // the copy moves first
+        feed(active, dsReport(DsTransport::Usb, 0x28, 0x10));
+        QCOMPARE(controlIds(pressed), QStringList{ControlId::FaceSouth});
+        QVERIFY(released.isEmpty());
+        QVERIFY(interrupted.isEmpty());
+        feed(mirror, dsReport(DsTransport::Usb, 0x08));
+        feed(active, dsReport(DsTransport::Usb, 0x08));
+        QCOMPARE(released.size(), 2);
+        QVERIFY(interrupted.isEmpty());
     }
 
     // Test 5: repeated USB <-> Bluetooth switching in one process. Every

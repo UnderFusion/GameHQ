@@ -37,7 +37,30 @@ losing recordings, settings, or their portable/installed choice · a failed
 update always rolls back · Playnite users get faster, more reliable game
 detection · GameHQ keeps working fully standalone without Playnite.
 
-## 0.7 — Storage & Cleanup
+## 0.7.x and 0.8.x — shipped lines (history)
+The version numbers moved past this roadmap's original 0.7 milestone, which
+did not ship (below). This list is shipped history only; which version is
+current is stated in one place, [versioning.md](versioning.md). Shipped work is
+recorded in `CHANGELOG.md`; highlights:
+
+- **0.7.x** (0.7.0-0.7.9 stable): sixteen UI languages (0.7.7); Share to
+  Telegram Desktop, Discord and other destinations, reliable DualSense over
+  USB and Bluetooth, overlay options and full-screen viewer, and a gallery
+  that follows Explorer changes (0.7.9).
+- **0.8.0** (includes the 0.7.10 betas): game-only audio source, reported
+  audio failures instead of silent clips, A/V sync across stalls, dependable
+  HDR screenshots, Recycle Bin deletes that keep imported originals, improved
+  update detection and an opt-in beta update channel.
+- **0.8.1**: startup and controller hotfixes.
+- **0.8.2** (Betas 1-11, then Stable): native Share/Guide routing,
+  update-dialog feedback, community capture/controller/Playnite fixes. Notes:
+  [releases/0.8.2.md](releases/0.8.2.md).
+- **0.8.3 Beta 1, Beta 2**: replay storage maintenance, then recording
+  diagnostics and safer clip handling. Notes:
+  [releases/0.8.3-beta2.md](releases/0.8.3-beta2.md).
+
+## Storage & Cleanup (planned; originally 0.7, not shipped)
+GameHQ still has no quota or automatic capture cleanup ([storage.md](storage.md#cleanup)).
 Limits, auto-cleanup, favorite protection, disk warnings, manual cleanup screen, per-game usage.
 **Accept:** limit respected, oldest non-favorites deleted, favorites untouchable, per-game view, imports never modified without opt-in.
 

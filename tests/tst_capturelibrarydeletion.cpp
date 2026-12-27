@@ -1,6 +1,10 @@
 #include "storage/CaptureDatabase.h"
 #include "ui/CaptureLibraryService.h"
 #include "ui/GalleryModel.h"
+#include "core/MediaIdentity.h"
+#include <QSignalSpy>
+#include <QElapsedTimer>
+#include <QTimer>
 
 #include <QFile>
 #include <QSqlDatabase>
@@ -154,6 +158,117 @@ private:
     }
 
 private slots:
+    void largePreviewYieldsAndDropsCancelledResults()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QVariantList rows;
+        QString file;
+        for (int i = 0; i < 80; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        auto* model = lib.model.get();
+        const auto slow = [](const QString& path) {
+            QThread::msleep(2);
+            return MediaIdentity::snapshot(path);
+        };
+        QElapsedTimer elapsed;
+        elapsed.start();
+        for (int i = 0; i < rows.size(); ++i)
+            QVERIFY(!slow(model->record(i)->filePath).isEmpty());
+        const auto serial = elapsed.restart();
+        QSignalSpy ready(model, &GalleryModel::deletionPreviewReady);
+        model->startDeletionPreview(rows, slow);
+        const auto dispatch = elapsed.restart();
+        model->cancelDeletionPreview();
+        bool ticked = false;
+        QTimer::singleShot(0, model, [&] { ticked = true; });
+        model->startDeletionPreview(rows, [slow, file](const QString& path) {
+            return path == file ? QString() : slow(path);
+        });
+        QTRY_COMPARE(ready.count(), 1);
+        QVERIFY(ticked);
+        qInfo() << "80 simulated slow files, synchronous / dispatch / ready (ms)"
+                << serial << dispatch << elapsed.elapsed();
+        const auto targets = ready.first().first().toList();
+        QCOMPARE(targets.size(), 80);
+        QCOMPARE(model->confirmedRows(targets).size(), 79);
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), model, nullptr, localOps(&trashed));
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        QTRY_COMPARE(outcome.requested, 80);
+        QCOMPARE(outcome.failed, 1);
+        QCOMPARE(outcome.removed, 79);
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(ready.count(), 1);
+    }
+
+    void confirmedBatchesYieldAndProtectReplacements()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), lib.model.get(), nullptr, localOps(&trashed));
+        QVariantList rows;
+        QString file;
+        for (int i = 0; i < 20; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        const auto targets = lib.model->deletionTargets(rows);
+        QCOMPARE(targets.size(), 20);
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        QVERIFY(trashed.isEmpty());
+        QVERIFY(QFile::rename(file, file + ".old"));
+        QVERIFY(!lib.writeFile(QFileInfo(file).fileName()).isEmpty());
+        QTRY_COMPARE(outcome.requested, 20);
+        QCOMPARE(outcome.removed, 19);
+        QCOMPARE(outcome.failed, 1);
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(lib.model->rowCount(), 1);
+    }
+
+    // The confirmed list is what gets deleted, not whatever the gallery shows
+    // by the time each slice runs. Identity and origin still decide per file.
+    void confirmedBatchSurvivesAFilterChange()
+    {
+        Library lib;
+        QVERIFY(lib.open());
+        QStringList trashed;
+        CaptureLibraryService service(lib.db.get(), lib.model.get(), nullptr, localOps(&trashed));
+        QVariantList rows;
+        QString file;
+        QString imported;
+        for (int i = 0; i < 40; ++i) {
+            QVERIFY(lib.addCapture(QString::number(i) + ".png", {}, &file, nullptr) > 0);
+            rows.append(i);
+        }
+        QVERIFY(lib.addCapture(QStringLiteral("theirs.png"), {}, &imported, nullptr,
+                               QStringLiteral("Imported")) > 0);
+        rows.append(40);
+        const auto targets = lib.model->deletionTargets(rows);
+        QCOMPARE(targets.size(), 41);
+
+        CaptureDeletionResult outcome;
+        service.deleteConfirmed(targets, [&](CaptureDeletionResult r) { outcome = r; });
+        lib.model->setFilter(QStringLiteral("clips"));
+        QCOMPARE(lib.model->rowCount(), 0);
+        QVERIFY(QFile::rename(file, file + ".old"));
+        QVERIFY(!lib.writeFile(QFileInfo(file).fileName()).isEmpty());
+        QTRY_COMPARE(outcome.requested, 41);
+        QCOMPARE(outcome.removed, 39);
+        QCOMPARE(outcome.failed, 1);         // replaced after the confirmation
+        QCOMPARE(outcome.keptImported, 1);
+        QCOMPARE(trashed.size(), 39);
+        QVERIFY(QFile::exists(file));
+        QVERIFY(QFile::exists(imported));
+        lib.model->setFilter(QStringLiteral("all"));
+        QCOMPARE(lib.model->rowCount(), 2);
+    }
+
     // Nothing exotic: file and row both go away, and the caller learns the
     // library changed.
     void removesFileAndRow()
@@ -171,14 +286,14 @@ private slots:
                                       localOps(&trashed));
         const CaptureDeletionResult r = service.deleteCapture(lib.model.get(), lib.rowOf(id));
 
-        QCOMPARE(trashed, QStringList{ media });   // media to the Recycle Bin, thumbnail removed
+        QCOMPARE(trashed, QStringList{ media });   // media to the Recycle Bin, unrelated file retained
         QCOMPARE(r.requested, 1);
         QCOMPARE(r.removed, 1);
         QCOMPARE(r.failed, 0);
         QCOMPARE(r.inconsistent, 0);
         QVERIFY(r.libraryChanged());
         QVERIFY(!QFile::exists(media));
-        QVERIFY(!QFile::exists(thumb));
+        QVERIFY(QFile::exists(thumb)); // unrelated path outside the owned cache
         RawConnection raw(lib.dbPath());
         QVERIFY(!stillInLibrary(raw.db, id));
     }

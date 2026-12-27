@@ -41,13 +41,20 @@ struct Transaction
     std::string artifactName;
     long long artifactSize = 0;
     std::string artifactSha256;
+    // Filled from the verified signed manifest by loadAndValidateTransaction,
+    // never from the transaction JSON. Installing modes refuse to run when
+    // this helper is older (UpdaterStaging helperMeetsSignedMinimum).
+    std::string signedMinimumUpdaterVersion;
 
     std::string phase;
 };
 
 // Re-verifies the signed manifest referenced by the transaction and confirms it
-// authorises exactly this package. Reads only; advances no trust state.
-bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &errorOut);
+// authorises exactly this package. Reads only; advances no trust state. When
+// minimumUpdaterVersionOut is given it receives the signed minimum helper
+// version of the verified manifest.
+bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &errorOut,
+                                std::string *minimumUpdaterVersionOut = nullptr);
 
 // Opens the exact process that authorised this transaction, confirming both the
 // process id and its creation time. Returns a handle with SYNCHRONIZE rights,
@@ -56,8 +63,16 @@ bool verifyReleaseAuthorisation(const Transaction &transaction, std::string &err
 void *openAuthorisingCaller(const Transaction &transaction, bool &alreadyExitedOut,
                             std::string &errorOut);
 
+// Full check for every mode that reads the package: all fields, the package
+// itself and the signed manifest that authorises it.
 bool loadAndValidateTransaction(const std::filesystem::path &transactionPath,
                                 Transaction &transactionOut, std::string &errorOut);
+// For --recover and --confirm-health only. They put back or confirm what is
+// already on disk, so a lost download must not stop them. Validates product,
+// version and every path they touch, and leaves the package, evidence and
+// caller fields empty: a transaction loaded this way can never install.
+bool loadTransactionForRestore(const std::filesystem::path &transactionPath,
+                               Transaction &transactionOut, std::string &errorOut);
 std::vector<std::string> plannedOperations(const Transaction &transaction);
 std::string pathToUtf8(const std::filesystem::path &path);
 } // namespace updater

@@ -1,13 +1,15 @@
 # Replay Buffer
 
-> Milestone 0.5. PlayStation-style "save the last 5 minutes" without storing raw frames in RAM.
+> Rolling "save the last N minutes" without storing raw frames in RAM (first shipped in 0.5).
+>
+> Related: [capture-engine.md](capture-engine.md) covers the WGC frame pump, H.264 segment writer, replay audio and HDR path this buffer records through.
 
 ## Design
 
-Continuously encode **5-second segments** to `gamehq-data/replay-cache/<Game>/<media-format>/` (fragmented MP4). The media-format folder fingerprints dimensions/FPS and audio sample rate/channels, preventing incompatible segments from being restored together after a setting or device change. Buffer length is `replay.length_seconds`; ring size = `ceil(length_seconds / replay.segment_seconds)` - e.g. a 5-minute buffer = 60 x 5 s segments. The writer deletes the oldest as it rolls. Segments are named `<yyyy-MM-dd_HH-mm-ss-zzz>_clip.mp4` (with a collision suffix if needed); the milliseconds keep a save-time close/reopen from reusing the same path. The media-format folder is named `<video|audio|gameaudio>-<W>x<H>-<fps>fps[-<rate>hz-<n>ch]` from the encode size, frame rate and audio format. The WGC frame pool is sized at arm time; when the game's content size changes and holds for 500 ms, the buffer re-arms at the new size, so segments of different sizes never share a folder.
+Continuously encode **5-second segments** to `gamehq-data/replay-cache/<Game>/<media-format>/` (fragmented MP4). The media-format folder fingerprints dimensions/FPS and audio sample rate/channels, preventing incompatible segments from being restored together after a setting or device change. Buffer length is `replay.length_seconds`; a five-minute buffer normally contains sixty 5-second segments. Short segments closed by a save can increase the file count. The writer deletes the oldest as it rolls. Segments are named `<yyyy-MM-dd_HH-mm-ss-zzz>_clip.mp4` (with a collision suffix if needed); the milliseconds keep a save-time close/reopen from reusing the same path. The media-format folder is named `<video|audio|gameaudio>-<W>x<H>-<fps>fps[-<rate>hz-<n>ch]` from the encode size, frame rate and audio format. The WGC frame pool is sized at arm time; when the game's content size changes and holds for 500 ms, the buffer re-arms at the new size, so segments of different sizes never share a folder.
 
 ```txt
-Share hold -> freeze ring -> snapshot the last N segments
+Share hold -> freeze ring -> snapshot the newest segments within the time window
 -> reserve <stamp>.mp4 (.part) -> remux-concat into it (no re-encode)
 -> rename into <ClipsRoot>/<Game>/Clips/ -> DB insert -> thumbnail
 -> replay_saved sound -> notification -> gallery refresh
@@ -15,15 +17,18 @@ Share hold -> freeze ring -> snapshot the last N segments
 
 ## Why segments
 
-Low RAM, crash-resistant fMP4 segments, trivial cleanup, replay length equals segment count, export is fast remux.
+Short fMP4 segments keep RAM use low, limit the footage at risk during a crash and allow fast remuxing on export.
 
 ## Config
+
+Every key with its default and timing is listed in [settings-reference.md](settings-reference.md).
 
 - `replay.length_seconds` - buffer length; allowed set `{30, 60, 180, 300, 600, 900}` (30 s / 1 m / 3 m / 5 m / 10 m / 15 m), default `300`. Exposed as the **REPLAY** dropdown in Settings.
 - `replay.segment_seconds` - internal ring granularity, default `5` (not in the UI).
 - `replay.fps` - target frame rate, `30` (default) or `60`. Exposed as the **Frame rate** dropdown in Settings.
 - `replay.resolution` - encode cap, `1280x720` / `1920x1080` (default) / `3840x2160`. Exposed as the **Resolution** dropdown in Settings (720p / 1080p / 4K). Captured frames are fed to Media Foundation with the full source size and this cap as the output size, so conversion/scaling is handled by the sink-writer pipeline instead of a manual CPU loop.
 - `replay.bitrate_mbps` (`14`, not in the UI).
+- `replay.profile.<game>` - per-game quality preset, where `<game>` is the SHA-256 of the case-folded executable path. `0` or no entry uses `replay.fps` and `replay.bitrate_mbps`; `1` records at 30 fps and 8 Mbps, `2` at 60 fps and 20 Mbps. Exposed as **Recording quality** in Settings once a replay has started for a game with a known executable path. Every other replay setting stays global.
 - Values read when the buffer starts are clamped before they reach the encoder: fps 1-240, bitrate 1-500 Mbps, segment 1-60 s, length 5-7200 s.
 - `SettingsApplyPolicy` is the single restart classifier used by individual changes, individual resets, group resets and reset-all. Unknown forward-compatible keys default to live, while a completeness test requires every built-in default to be listed explicitly.
 - `FramePumpService::recordingStateChanged(active, gameName)` drives `AppController::replayBufferActive`/`replayBufferGame`, shown as a live "Buffer state" row in Replay Settings.
@@ -33,10 +38,11 @@ Low RAM, crash-resistant fMP4 segments, trivial cleanup, replay length equals se
 
 | Application | Keys | Effect |
 |---|---|---|
-| Restart replay buffer | `replay.resolution`, `replay.fps`, `replay.bitrate_mbps`, `replay.length_seconds`, `replay.segment_seconds`, `replay.auto`, `audio.enabled`, `audio.source` | A running buffer re-arms once with the new recording parameters. |
-| Apply live | `replay.clip_sound`, `replay.clip_notify`, `replay.manual_idle_s` | Feedback changes immediately; the manual idle deadline uses the value on its next evaluation. |
+| Restart replay buffer | `replay.resolution`, `replay.fps`, `replay.bitrate_mbps`, `replay.length_seconds`, `replay.segment_seconds`, `replay.auto`, `replay.profile.<game>`, `audio.enabled`, `audio.source` | A running buffer re-arms once with the new recording parameters. |
+| Apply live | `replay.clip_sound`, `replay.clip_notify`, `replay.cursor`, `replay.manual_idle_s` | Feedback and the recorded mouse pointer change immediately; the manual idle deadline uses the value on its next evaluation. |
 | Apply live | All `capture.*` keys | Screenshot options affect the next screenshot. `capture.hide_border` affects the next WGC capture session without restarting the current session or buffer. |
-| Apply live | All `sounds.*`, `notifications.*`, `storage.*`, `startup.*`, `tray.*`, `input.*`, `ui.*`, `theme.*` and `updates.*` keys | The owning service or next operation reads the new value without rebuilding the replay pipeline. |
+| Apply live | All `sounds.*`, `notifications.*`, `startup.*`, `tray.*`, `input.*`, `library.*`, `share.*`, `ui.*`, `theme.*` and `updates.*` keys, `storage.screenshots_root`, `storage.clips_root` | The owning service or next operation reads the new value without rebuilding the replay pipeline. `share.external_providers` is read only when GameHQ starts. |
+| Restart GameHQ | `storage.logs_root` | New logs and crash dumps use the folder from the next launch; the current session keeps its folder. |
 
 A mixed Replay group reset requests at most one buffer restart. Resetting only
 live Replay keys, or the Sounds, Capture or Notifications groups, requests none.
@@ -59,11 +65,13 @@ derived from that same confirmed state.
 | `Starting` | Worker startup has not yet succeeded | Reject and ask the user to retry shortly |
 | `Recording` | Capture session started and replay recorder is active | Finalize available footage and save if it contains usable video |
 | `Ready` | The current recorder has finalized a segment containing video | Queue the save with the current generation |
-| `Failed` | Startup or the active recording failed | Request a fresh start, then reject this save explicitly |
+| `Failed` | Startup or the active recording failed | Request a fresh start unless a retry wait is running, then reject this save explicitly |
 
-The configured replay length is a maximum window, not a minimum save duration.
-A save during `Recording` finalizes the current partial segment immediately;
-it need not wait for the first five-second segment or the full replay window.
+The configured replay length sets the maximum window at segment granularity.
+A save during `Recording` finalizes the current partial segment immediately.
+The ring counts short segments by recorded video time and keeps only whole
+files that fit. A live rearm retains those durations for unchanged files.
+Files recovered from an earlier process count as full segments.
 Empty or unusable snapshots still fail explicitly, and `Ready` continues to mean
 that finalized video has been confirmed rather than merely requested.
 
@@ -128,9 +136,10 @@ and idle expiry without releasing other owners.
 - **Async export**: Share-hold finalizes the current segment and returns a `SegmentLease` for the newest replay window. Remux + final thumbnail run on an owned `ReplayExportTask`; only one export runs at a time. The task releases its lease on return or exception, before `finished`, independently of worker callbacks. Failed output reservations are also discarded inside the export task.
 - **Lease-aware pruning**: a process-wide registry counts leases by normalized absolute path (case-insensitive on Windows). Restore, stale-cache sweep and ring trimming cannot delete leased paths. The ring retains the newest configured window plus any older leased paths; an old lease does not prevent deleting later expired, unleased segments. A game switch, buffer restart or replacement recorder does not change export ownership. Completion only updates worker/UI state and opportunistically trims the current recorder.
 - **Shutdown**: the worker owns and joins the export thread before apartment shutdown and destruction. A five-second grace timeout logs a warning and continues waiting; it never destroys a running thread or abandons the export. Shutdown can therefore exceed five seconds if the muxer is slow or stuck. Export work captures value inputs and shared result state, with no pipeline/recorder/worker pointers. A generation fence ignores obsolete completion callbacks; neither lease nor reservation cleanup needs the event loop.
-- **Ring restore**: on arm, `SegmentRecorder` re-adopts `*_clip.mp4` segments left in the same cache folder by a previous arm or a crash if they are under 10 minutes old and contain readable video; older or unreadable unleased files are deleted, then the ring is trimmed to the configured window.
-- **Stale-cache sweep (Step 9)**: on worker start, `replay-cache/` is swept for unleased `*_clip.mp4` older than 10 minutes (matching the ring-restore threshold) and emptied format and per-game folders are pruned.
-- **Export `.part` files**: the clip is exported into a reserved `<stamp>.mp4.part` (`CapturePublisher`) and only renamed into place on success; `FramePumpService` sweeps journaled `.part` files older than 10 minutes under the clips root at startup ([threading-and-lifecycle.md](threading-and-lifecycle.md#3-files-gamehq-may-delete)).
+- **Foreground sessions** use a media folder with an additional hash of the window, process instance and external game identity. Losing focus parks the ring. At most two live rings are retained across windows and encoding profiles. Returning to a retained live window restores readable segments up to the configured limit. The worker checks parked windows every two seconds and at teardown. Closing a preview retires its segments even if the editor process stays open. Export files are deleted when the last lease ends.
+- **Cache cleanup** removes abandoned segments from earlier runs at startup. The worker checks untracked files every minute, including while idle, and removes segments over ten minutes old. Cleanup only visits generated segment filenames in recognized media folders under `replay-cache/`, skips links and removes directories only when empty.
+- **Disk pressure** is checked before starting replay and every two seconds during recording or a low-space pause. Below 512 MiB available on the cache volume, GameHQ reclaims untracked segments regardless of age and can drop parked rings if more space is needed. If space is still low, replay pauses and a notification explains why. Automatic recording can resume once 768 MiB is available. Screenshots remain available.
+- **Export `.part` files**: the clip is exported into a reserved `<stamp>.mp4.part` (`CapturePublisher`) and only renamed into place on success; `FramePumpService` sweeps journaled `.part` files older than 10 minutes under the clips root at startup ([threading-and-lifecycle.md](threading-and-lifecycle.md#4-files-gamehq-may-delete)).
 
 ## Status
 
@@ -143,6 +152,6 @@ Focused regression coverage: `tst_segmentrecorder` exercises the actual recorder
 ## Rules
 
 - Buffer runs only per capture mode ("only in games" default); paused means tray status shows why.
-- Segment ring is temp data. Recent per-game segments (under 10 minutes old) are restored after focus churn so a brief disarm does not erase the replay window; older ones are removed by the restore and the startup sweep.
+- The replay ring is temporary. Window lifetime controls foreground recovery during a run. Startup retires footage from earlier runs.
 - A save must never trigger the screenshot action (tap/hold exclusivity; see [controller-input.md](controller-input.md)).
 - Defaults: 1080p30, H.264 14 Mbps, audio controlled by `audio.source`, 5 min.

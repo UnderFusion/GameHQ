@@ -14,6 +14,8 @@
 #include "app/App.h"
 #include "app/PackagedLocalizationProbe.h"
 #include "Brand.h"
+#include "config/ConfigKeys.h"
+#include "config/ConfigManager.h"
 #include "config/Paths.h"
 #include "config/PortableProfileImporter.h"
 #include "input/HidCloakMonitor.h"
@@ -24,7 +26,10 @@
 #include "core/DllSearchPolicy.h"
 #include "core/PathContainment.h"
 #include "core/ProcessIdentity.h"
+#include "core/ShutdownWait.h"
 #include "core/UpdateMaintenance.h"
+#include "updates/UpdateFileWork.h"
+#include "updates/UpdatePreflight.h"
 #include "diagnostics/CrashDump.h"
 #include "diagnostics/Logger.h"
 #include "security/ReleaseTrust.h"
@@ -51,21 +56,6 @@ QString updatePhase()
     if (!file.open(QIODevice::ReadOnly))
         return {};
     return QString::fromUtf8(file.readLine()).trimmed();
-}
-
-bool interruptedUpdateExists()
-{
-    return maintenance::recoveryRequired(Paths::packageRoot().toStdWString());
-}
-
-void cleanCompletedUpdateArtifacts()
-{
-    std::string error;
-    if (maintenance::cleanupCompleted(Paths::packageRoot().toStdWString(), error))
-        qInfo() << "Previous update recovery artifacts cleaned after a second healthy start";
-    else
-        qWarning().noquote() << "Completed update cleanup will be retried on the next start:"
-                             << QString::fromStdString(error);
 }
 
 // A start that cannot continue used to exit with no word at all. Record why,
@@ -293,37 +283,6 @@ int main(int argc, char* argv[])
         postUpdateValidation = true;
     }
 
-    if (!postUpdateValidation && interruptedUpdateExists()) {
-        const QString helper = Paths::packageRoot() + QStringLiteral("/GameHQUpdater.exe");
-        const QString transaction = Paths::packageRoot() + QStringLiteral("/.update/transaction.json");
-        const QString updaterLog = Paths::packageRoot() + QStringLiteral("/.update/updater.log");
-        const QString recoveryFailed = QStringLiteral(
-            "GameHQ could not finish recovering from an interrupted update, so it cannot start.");
-        const QString recoveryFailedMessage = NativeText::get(
-            //: Fatal start-up dialog shown when an interrupted update cannot be recovered.
-            //% "GameHQ could not finish recovering from an interrupted update, so it cannot start."
-            QT_TRID_NOOP("gamehq.startup.fatal.update_recovery_failed"),
-            "GameHQ could not finish recovering from an interrupted update, so it cannot start.");
-        if (!QFileInfo(helper).isExecutable() || !QFileInfo(transaction).isFile()) {
-            qCritical() << "Startup: interrupted update found but the updater helper or its"
-                           " transaction is missing";
-            return failStartup(3, recoveryFailed, recoveryFailedMessage, !smokeTest,
-                               QMessageBox::Critical, updaterLog);
-        }
-        // Recovery restarts the previous version itself. Run before taking the
-        // app lock so that restarted process is not rejected as a duplicate.
-        const int recovery = QProcess::execute(helper, { QStringLiteral("--recover"), transaction });
-        if (recovery == 0)
-            return 0;
-        qCritical() << "Startup: update recovery helper exited with" << recovery;
-        return failStartup(3, recoveryFailed, recoveryFailedMessage, !smokeTest,
-                           QMessageBox::Critical, updaterLog);
-    }
-    const QString phaseAtStart = updatePhase();
-    const bool completedUpdateAtStart = !postUpdateValidation
-        && (phaseAtStart == QStringLiteral("healthy")
-            || phaseAtStart == QStringLiteral("rolled_back"));
-
     if (!postUpdateValidation) {
         const maintenance::Info state = maintenance::inspect(
             Paths::packageRoot().toStdWString());
@@ -340,6 +299,41 @@ int main(int argc, char* argv[])
                                !smokeTest, QMessageBox::Information);
     }
 
+    const auto recoveryAction = postUpdateValidation ? maintenance::RecoveryAction::None
+        : maintenance::assessRecovery(Paths::packageRoot().toStdWString()).action;
+    if (recoveryAction != maintenance::RecoveryAction::None) {
+        const QString helper = Paths::packageRoot() + QStringLiteral("/GameHQUpdater.exe");
+        const QString transaction = Paths::packageRoot() + QStringLiteral("/.update/transaction.json");
+        const QString updaterLog = Paths::packageRoot() + QStringLiteral("/.update/updater.log");
+        const QString recoveryFailed = QStringLiteral(
+            "GameHQ could not finish recovering from an interrupted update, so it cannot start.");
+        const QString recoveryFailedMessage = NativeText::get(
+            //: Fatal start-up dialog shown when an interrupted update cannot be recovered.
+            //% "GameHQ could not finish recovering from an interrupted update, so it cannot start."
+            QT_TRID_NOOP("gamehq.startup.fatal.update_recovery_failed"),
+            "GameHQ could not finish recovering from an interrupted update, so it cannot start.");
+        if (recoveryAction == maintenance::RecoveryAction::Blocked
+            || !QFileInfo(helper).isExecutable() || !QFileInfo(transaction).isFile()) {
+            qCritical() << "Startup: interrupted update has missing or unreadable recovery files";
+            return failStartup(3, recoveryFailed, recoveryFailedMessage, !smokeTest,
+                               QMessageBox::Critical, updaterLog);
+        }
+        // Recovery restarts the previous version itself. Run before taking the
+        // app lock so that restarted process is not rejected as a duplicate.
+        const auto mode = recoveryAction == maintenance::RecoveryAction::ConfirmHealth
+            ? QStringLiteral("--confirm-health") : QStringLiteral("--recover");
+        const int recovery = QProcess::execute(helper, { mode, transaction });
+        if (recovery == 0)
+            return 0;
+        qCritical() << "Startup: update recovery helper exited with" << recovery;
+        return failStartup(3, recoveryFailed, recoveryFailedMessage, !smokeTest,
+                           QMessageBox::Critical, updaterLog);
+    }
+    const QString phaseAtStart = updatePhase();
+    const bool completedUpdateAtStart = !postUpdateValidation
+        && (phaseAtStart == QStringLiteral("healthy")
+            || phaseAtStart == QStringLiteral("rolled_back"));
+
     // QLockFile remains the source of truth. A rejected second process only
     // uses the local channel to ask the existing UI to come forward, then exits.
     QLockFile instanceLock(QDir::tempPath() + QStringLiteral("/gamehq.lock"));
@@ -355,7 +349,17 @@ int main(int argc, char* argv[])
     }
     // This copy owns the instance lock, so the log file is now ours to write;
     // everything buffered since startup goes out first.
-    Logger::install(Paths::logsDir());
+    {
+        ConfigManager startupConfig(Paths::dataDir() + QStringLiteral("/config.json"));
+        // Read only. App::init owns config recovery and any later saves.
+        startupConfig.load();
+        const QString chosen = Paths::configuredLogsDir(
+            startupConfig.value(ConfigKeys::StorageLogsRoot).toString());
+        const QString active = Logger::install(chosen, Paths::defaultLogsDir());
+        Paths::setSessionLogsDir(active);
+        if (active != chosen)
+            qWarning() << "Log folder unavailable:" << chosen << "- using" << active;
+    }
     // From here an unhandled crash leaves a small local minidump next to the log.
     CrashDump::install(Paths::logsDir());
 
@@ -396,7 +400,7 @@ int main(int argc, char* argv[])
             // enter the Qt event loop, then take the same orderly teardown path as the
             // tray Exit action. The session marker and log prove destruction ran.
             if (smokeTest)
-                QTimer::singleShot(2000, &qtApp, &QCoreApplication::quit);
+                QTimer::singleShot(2000, &app, &App::requestExit);
 
             if (postUpdateValidation) {
                 QTimer::singleShot(7000, &app, [&app, postUpdateVersion, postUpdateToken] {
@@ -418,13 +422,19 @@ int main(int argc, char* argv[])
                 // Retain rollback material through the first validation run. Only a
                 // subsequent start that also survives seven seconds may discard it.
                 QTimer::singleShot(7000, &app, [] {
-                    cleanCompletedUpdateArtifacts();
+                    UpdatePreflight::queueCompletedCleanup(Paths::packageRoot());
                 });
             }
 
             exitCode = qtApp.exec();
         }
     }
+    // Keep ownership of the installation until any queued retirement has
+    // finished. A new process must not inherit a worker deleting old files.
+    if (completedUpdateAtStart)
+        ShutdownWait::untilDone("update file cleanup", [](int ms) {
+            return UpdateFileWork::pool().waitForDone(ms);
+        });
     // Reported only after App and its windows are gone; init() has already
     // logged the specific reason.
     if (initFailed)

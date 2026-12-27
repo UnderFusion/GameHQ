@@ -2,11 +2,14 @@
 // 0.5 Step 7 — WASAPI process-loopback activation shims.
 //
 // MinGW's WIDL-generated audioclient.h/mmdeviceapi.h lack the process-loopback
-// activation structures that shipped in Windows 10 21H2+. We hand-declare the
-// stable ABI (GUIDs + structs) the same way wgc_shims.h did for WGC.
+// activation structures. We hand-declare the stable ABI (GUIDs + structs) the
+// same way wgc_shims.h does for WGC.
 //
-// ProcessLoopback: captures audio from a specific process by PID, not the whole
-// desktop. If unavailable (pre-21H2 or blocked), fall back to desktop loopback.
+// ProcessLoopback: captures audio from one process tree by PID, not the whole
+// desktop. GameHQ uses it from Windows build 20348
+// (AudioSourcePolicy::kMinimumProcessLoopbackBuild). Only audio.source "auto"
+// picks desktop loopback on older builds; an explicit "game" fails with a
+// reason instead of falling back (AudioSourcePolicy.h, AudioCapture::start).
 
 #include <windows.h>
 #include <initguid.h>    // DEFINE_GUID for the activation GUID

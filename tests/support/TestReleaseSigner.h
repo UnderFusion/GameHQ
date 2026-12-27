@@ -24,8 +24,10 @@ struct ArtifactSpec
     std::string sha256;
 };
 
+// An empty minimumUpdaterVersion signs the release version itself.
 std::vector<std::uint8_t> buildManifest(const std::string &version, std::uint64_t releaseSequence,
                                         const std::vector<ArtifactSpec> &artifacts,
                                         const std::string &keyId = kTestKeyId,
-                                        const std::string &productId = "underfusion.gamehq");
+                                        const std::string &productId = "underfusion.gamehq",
+                                        const std::string &minimumUpdaterVersion = {});
 } // namespace test_release_signer

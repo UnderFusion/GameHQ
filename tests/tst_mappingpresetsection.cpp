@@ -18,6 +18,8 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QTemporaryDir>
@@ -25,11 +27,33 @@
 
 namespace
 {
-// The page's `input` object, reduced to the one property the section uses.
+// The binding editor, reduced to what InputSettingsPage needs to come up.
+class StubEditor : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool pageOpen MEMBER m_pageOpen NOTIFY pageOpenChanged)
+    Q_PROPERTY(QString deviceGroup MEMBER m_deviceGroup CONSTANT)
+    Q_PROPERTY(QString relationNotice MEMBER m_empty CONSTANT)
+    Q_PROPERTY(QVariantList rows MEMBER m_rows CONSTANT)
+public:
+    using QObject::QObject;
+
+signals:
+    void pageOpenChanged();
+
+private:
+    bool m_pageOpen = false;
+    QString m_deviceGroup = QStringLiteral("controller");
+    QString m_empty;
+    QVariantList m_rows;
+};
+
+// The page's `input` object, reduced to the properties the tested files use.
 class StubInput : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QObject *mappingPresets READ mappingPresets CONSTANT)
+    Q_PROPERTY(QObject *bindingEditor READ bindingEditor CONSTANT)
 public:
     explicit StubInput(QObject *presets, QObject *parent = nullptr)
         : QObject(parent)
@@ -37,9 +61,11 @@ public:
     {
     }
     QObject *mappingPresets() const { return m_presets; }
+    QObject *bindingEditor() { return &m_editor; }
 
 private:
     QObject *m_presets = nullptr;
+    StubEditor m_editor;
 };
 } // namespace
 
@@ -78,6 +104,7 @@ private slots:
     void deleteDialogRefusesWhatStorageWouldRefuse();
     void gameRowFollowsTheSessionAndTheModel();
     void gameRowNamesAWrongGroupAssignment();
+    void inputPageTellsTheEditorWhenItIsVisible();
 };
 
 void MappingPresetSectionTest::initTestCase()
@@ -153,6 +180,26 @@ void MappingPresetSectionTest::init()
 
     m_section.reset(loadSection());
     QVERIFY(m_section);
+}
+
+// The editor stays idle until this page is on screen, so the page has to say so.
+void MappingPresetSectionTest::inputPageTellsTheEditorWhenItIsVisible()
+{
+    auto *input = m_engine.rootContext()->contextProperty(QStringLiteral("input")).value<QObject *>();
+    auto *editor = input->property("bindingEditor").value<QObject *>();
+    QVERIFY(editor);
+    QQmlComponent component(&m_engine, m_sectionUrl.resolved(
+        QUrl(QStringLiteral("InputSettingsPage.qml"))));
+    QQuickWindow window;   // never shown: an item without a visible parent is not visible
+    QScopedPointer<QQuickItem> page(qobject_cast<QQuickItem *>(
+        component.createWithInitialProperties({{QStringLiteral("visible"), false}})));
+    QVERIFY2(page, qPrintable(component.errorString()));
+    page->setParentItem(window.contentItem());
+    QCOMPARE(editor->property("pageOpen").toBool(), false);
+    page->setVisible(true);
+    QCOMPARE(editor->property("pageOpen").toBool(), true);
+    page->setVisible(false);
+    QCOMPARE(editor->property("pageOpen").toBool(), false);
 }
 
 QObject *MappingPresetSectionTest::loadSection()

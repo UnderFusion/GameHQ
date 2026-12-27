@@ -13,10 +13,9 @@
 namespace ModernInput {
 
 // Multi-producer/single-consumer queue used by GameInput callback threads.
-// Discrete events retain arrival order. Only button-stable readings are
-// latest-state-only per logical device; a reading that changes any button
-// bit is a real edge and is queued discretely so a press→release pair that
-// arrives before one drain can never be coalesced away.
+// Events retain arrival order. A reading that changes any button bit is a real
+// edge and is queued like every other event, so a press→release pair that
+// arrives before one drain survives; a reading that changes none is dropped.
 class GameInputEventQueue
 {
 public:
@@ -25,6 +24,15 @@ public:
     bool push(GameInputEvent event);
     GameInputEventBatch take();
     GameInputEventBatch waitTake();
+
+    // Bounded hand-off to a GUI consumer. waitForDrainRequest() blocks until
+    // something is pending and no drain is outstanding, then marks one
+    // outstanding and returns true (false once stopped). takeForDrain()
+    // clears that mark and takes everything under the same lock, so an event
+    // pushed afterwards always wakes the waiter for a new drain: never more
+    // than one outstanding, never a lost wakeup.
+    bool waitForDrainRequest();
+    GameInputEventBatch takeForDrain();
 
     void stopAccepting();
     bool accepting() const { return m_accepting.load(std::memory_order_acquire); }
@@ -40,17 +48,16 @@ private:
     GameInputEventBatch takeLocked();
     void noteOverflowLocked(const QString& deviceId);
 
-    const int m_normalCapacity;
-    const int m_emergencyReserve;
+    const int m_capacity;   // normal capacity plus the emergency reserve
     mutable QMutex m_mutex;
     QWaitCondition m_available;
-    QQueue<GameInputEvent> m_discrete;
-    QHash<QString, GameInputEvent> m_latestStates;
+    QQueue<GameInputEvent> m_events;
     QHash<QString, LastButtons> m_lastButtons;
     QSet<QString> m_uncertainDevices;
     quint64 m_nextSequence = 1;
     quint64 m_overflowCount = 0;
     bool m_forceResync = false;
+    bool m_drainRequested = false;
     std::atomic_bool m_accepting{true};
 };
 

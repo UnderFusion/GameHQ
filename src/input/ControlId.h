@@ -78,6 +78,8 @@ struct DeviceProfile {
     QString endpointId;       // stable anonymized PnP/interface endpoint when known
     QString containerId;      // PnP container evidence when known
     QString deviceRoot;       // physical device-root evidence when known
+
+    bool operator==(const DeviceProfile&) const = default;
 };
 
 // Display label for a canonical code under a given family. Unknown/generic

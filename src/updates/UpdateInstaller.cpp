@@ -1,6 +1,9 @@
 #include "updates/UpdateInstaller.h"
 #include "updates/UpdateDownloader.h"
+#include "updates/UpdateFileWork.h"
 #include "core/PathContainment.h"
+#include "core/UpdateLayout.h"
+#include "core/UpdateMaintenance.h"
 #include "core/UpdaterHandshake.h"
 #include "localization/NativeText.h"
 
@@ -13,16 +16,47 @@
 #include <QProcess>
 #include <QSaveFile>
 #include <QRegularExpression>
+#include <QUuid>
 
+#include <filesystem>
 #include <limits>
 
 #include <windows.h>
+
+namespace
+{
+QString toQString(const std::filesystem::path &path)
+{
+    return QString::fromStdWString(path.wstring());
+}
+
+// Cleared exactly once: explicitly before a failure is reported, or when work
+// that was cancelled before it started is dropped.
+class MaintenanceMarker
+{
+public:
+    explicit MaintenanceMarker(const QString &packageRoot) : m_root(packageRoot.toStdWString()) {}
+    ~MaintenanceMarker() { clear(); }
+    Q_DISABLE_COPY_MOVE(MaintenanceMarker)
+    void handOver() { m_owned = false; }
+    void clear()
+    {
+        if (m_owned)
+            maintenance::finish(m_root);
+        m_owned = false;
+    }
+
+private:
+    std::filesystem::path m_root;
+    bool m_owned = true;
+};
+} // namespace
 
 namespace UpdateInstaller
 {
 bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
                         const VerifiedUpdate &verified, QString &transactionPath,
-                        QString &error)
+                        QString &error, const std::atomic_bool* cancelled)
 {
     error.clear();
     if (!verified.isValid()) {
@@ -37,7 +71,8 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
     const QByteArray sha256 = verified.packageSha256;
     const QString root = QDir::cleanPath(QFileInfo(packageRoot).absoluteFilePath());
     const QString package = QDir::cleanPath(QFileInfo(verified.packagePath).absoluteFilePath());
-    const QString downloads = QDir(root).filePath(QStringLiteral(".update/downloads"));
+    const std::filesystem::path packageRootPath(root.toStdWString());
+    const QString downloads = toQString(update_layout::downloadsDir(packageRootPath));
     // Component-wise: QDir::relativeFilePath returns an absolute path for
     // another drive or share, which slipped past a parent-prefix test.
     const auto insideDownloads = [&downloads](const QString &candidate) {
@@ -78,7 +113,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
     }
     QByteArray actual;
     QString verifyError;
-    if (!UpdateDownloader::verifyFile(package, sha256, actual, verifyError)) {
+    if (!UpdateDownloader::verifyFile(package, sha256, actual, verifyError, cancelled)) {
         error = NativeText::get(
             //: Update installer handoff integrity failure; %1 is the unchanged verification detail.
             //% "The update package changed before installation: %1"
@@ -86,7 +121,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
             "The update package changed before installation: %1").arg(verifyError);
         return false;
     }
-    const QString update = QDir(root).filePath(QStringLiteral(".update"));
+    const QString update = toQString(update_layout::updateDir(packageRootPath));
     if (!QDir().mkpath(update)) {
         error = NativeText::get(
             //: Update installer handoff filesystem failure.
@@ -128,12 +163,12 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
         { QStringLiteral("expectedSha256"), QString::fromLatin1(sha256.toHex()) },
         { QStringLiteral("packageRoot"), QDir::toNativeSeparators(root) },
         { QStringLiteral("packagePath"), QDir::toNativeSeparators(package) },
-        { QStringLiteral("stagingDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("staging"))) },
-        { QStringLiteral("backupDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("backup"))) },
+        { QStringLiteral("stagingDir"), QDir::toNativeSeparators(toQString(update_layout::stagingDir(packageRootPath))) },
+        { QStringLiteral("backupDir"), QDir::toNativeSeparators(toQString(update_layout::backupDir(packageRootPath))) },
         { QStringLiteral("restartExecutable"), QDir::toNativeSeparators(QDir(root).filePath(QStringLiteral("GameHQ.exe"))) },
         { QStringLiteral("healthTokenPath"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("healthy.token"))) },
         { QStringLiteral("dataDir"), QDir::toNativeSeparators(QFileInfo(dataDir).absoluteFilePath()) },
-        { QStringLiteral("dataSnapshotDir"), QDir::toNativeSeparators(QDir(update).filePath(QStringLiteral("data-snapshot"))) },
+        { QStringLiteral("dataSnapshotDir"), QDir::toNativeSeparators(toQString(update_layout::snapshotDir(packageRootPath))) },
         { QStringLiteral("callerPid"), static_cast<qint64>(QCoreApplication::applicationPid()) },
         { QStringLiteral("callerCreationTime"), static_cast<qint64>(creationTime) },
         { QStringLiteral("manifestPath"), QDir::toNativeSeparators(manifest) },
@@ -147,6 +182,8 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
         { QStringLiteral("artifactSha256"), verified.artifactSha256 },
         { QStringLiteral("phase"), QStringLiteral("download_verified") }
     };
+    if (cancelled && cancelled->load())
+        return false;
     QSaveFile output(transactionPath);
     const QByteArray json = QJsonDocument(object).toJson(QJsonDocument::Compact);
     if (!output.open(QIODevice::WriteOnly) || output.write(json) != json.size() || !output.commit()) {
@@ -161,7 +198,7 @@ bool prepareTransaction(const QString &packageRoot, const QString &dataDir,
 }
 
 bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
-                    QString &error)
+                    QString &error, const std::atomic_bool *cancelled)
 {
     const QString root = QFileInfo(packageRoot).absoluteFilePath();
     const QString helper = QDir(root).filePath(QStringLiteral("GameHQUpdater.exe"));
@@ -173,13 +210,9 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
             "%1 is missing or cannot run.").arg(QStringLiteral("GameHQUpdater.exe"));
         return false;
     }
-    // Create the READY event before the helper starts so its SetEvent can
-    // never race ahead of us; only quit the app once the helper has validated
-    // the transaction (docs/updater.md "Handoff").
-    const std::wstring readyName =
-        handshake::readyEventNameFor(transactionPath.toStdWString());
-    HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, readyName.c_str());
-    if (!ready) {
+    const QString attemptId = QUuid::createUuid().toString(QUuid::Id128);
+    handshake::Attempt attempt;
+    if (!attempt.createForCaller(attemptId.toStdWString())) {
         error = NativeText::get(
             //: Update installer handoff process failure.
             //% "GameHQ could not prepare the updater handshake."
@@ -189,9 +222,8 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
     }
     qint64 processId = 0;
     if (!QProcess::startDetached(helper,
-                                 { QStringLiteral("--apply"), transactionPath },
+                                 { QStringLiteral("--apply"), transactionPath, attemptId },
                                  root, &processId) || processId <= 0) {
-        CloseHandle(ready);
         error = NativeText::get(
             //: Update installer handoff process failure.
             //% "GameHQ could not start the updater helper."
@@ -200,15 +232,19 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
         return false;
     }
     HANDLE helperProcess = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(processId));
-    HANDLE waitees[2] = { ready, helperProcess };
-    const DWORD count = helperProcess ? 2 : 1;
-    const DWORD result = WaitForMultipleObjects(count, waitees, FALSE, 15000);
+    const auto decision = attempt.waitAndDecide(helperProcess, 15000, cancelled);
     if (helperProcess)
         CloseHandle(helperProcess);
-    CloseHandle(ready);
-    if (result == WAIT_OBJECT_0)
+    if (decision == handshake::Decision::Committed)
         return true;
-    error = result == WAIT_OBJECT_0 + 1
+    if (decision == handshake::Decision::Failed) {
+        error = NativeText::get(
+            //% "GameHQ could not prepare the updater handshake."
+            QT_TRID_NOOP("gamehq.error.update.install.handshake_failed"),
+            "GameHQ could not prepare the updater handshake.");
+        return false;
+    }
+    error = decision == handshake::Decision::HelperExited
         ? NativeText::get(
               //: Update installer handoff process failure.
               //% "The updater helper rejected the update before it became ready."
@@ -220,5 +256,23 @@ bool launchPrepared(const QString &packageRoot, const QString &transactionPath,
               QT_TRID_NOOP("gamehq.error.update.install.helper_timeout"),
               "The updater helper did not confirm it is ready in time.");
     return false;
+}
+
+void launchPreparedAsync(QObject *receiver, std::shared_ptr<std::atomic_bool> cancelled,
+                         const QString &packageRoot, const QString &transactionPath,
+                         std::function<void(bool, const QString &)> done)
+{
+    struct Launch { QString error; bool ok = false; };
+    UpdateFileWork::run(receiver, cancelled,
+                        [marker = std::make_shared<MaintenanceMarker>(packageRoot), cancelled,
+                         packageRoot, transactionPath] {
+        Launch result;
+        result.ok = launchPrepared(packageRoot, transactionPath, result.error, cancelled.get());
+        if (result.ok)
+            marker->handOver();
+        else
+            marker->clear();
+        return result;
+    }, [done = std::move(done)](const Launch &result) { done(result.ok, result.error); });
 }
 }

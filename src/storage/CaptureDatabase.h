@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <QHash>
 #include <QObject>
 #include <QSet>
@@ -6,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include "core/DatabaseSchema.h"
 
 // SQLite metadata store (gamehq.db). Schema versioned via PRAGMA user_version;
 // see docs/database.md. Hard rule: favorites are never auto-deleted.
@@ -137,14 +139,18 @@ public:
 
     // Highest schema this build understands. A database stamped higher was
     // written by a newer GameHQ and must never be modified by this one.
-    static constexpr int kCurrentSchemaVersion = 9;
+    static constexpr int kCurrentSchemaVersion = database_schema::kCurrentVersion;
 
     bool open();      // opens + runs pending migrations
+    const QString& filePath() const { return m_filePath; }
     int schemaVersion() const;
 
     // Captures. category: all | recent | favorites | screenshots | clips.
     // gameId >= 0 filters to one game. Returns newest first.
     QVector<CaptureRecord> listCaptures(const QString& category, int gameId = -1) const;
+    // The one capture as that view lists it, or nothing if the view excludes it.
+    std::optional<CaptureRecord> captureInView(int captureId, const QString& category,
+                                               int gameId = -1) const;
     bool hasCapture(const QString& filePath) const;
     // Whole-table snapshot keyed by stored path; see CaptureQueries::captureIndex.
     QHash<QString, CaptureIndexEntry> captureIndex() const;
@@ -156,8 +162,22 @@ public:
     int insertCapture(const QString& filePath, const QString& type,
                       const QString& gameName, const QString& createdAt,
                       const QString& source, const QString& executablePath = QString());
+    // Only the publisher can supersede a deletion. Passive scans keep tombstones.
+    int publishCapture(const QString& path, const QString& type, const QString& game,
+                       const QString& executable, const QString& thumbnail);
+    bool isListed(const QString& path) const;
+    bool thumbnailUnused(const QString& path) const;
+    void rollbackWriteBatch() { m_db.rollback(); }
     bool setFavorite(int captureId, bool favorite);
     bool setThumbnail(int captureId, const QString& thumbnailPath);
+    // Only while that row still exists for that file and is not deleted: a
+    // preview finished after its capture was removed or replaced is dropped.
+    bool setLiveThumbnail(int captureId, const QString& filePath, const QString& thumbnailPath);
+    // Groups a run of the small writes above into one commit; an insert each
+    // used to cost a journal sync. Not nestable, and no call inside the batch
+    // may open its own transaction (setCapturesMissing does).
+    bool beginWriteBatch();
+    bool commitWriteBatch();
     QString thumbnailForCapture(const QString& filePath) const;
     bool setThumbnailForCapture(const QString& filePath, const QString& thumbnailPath);
     bool deleteCapture(int captureId);   // removes the DB row (file handled by caller)
@@ -171,9 +191,15 @@ public:
     // Adds/removes keys; returns how many rows actually changed state.
     int setCapturesMissing(const QStringList& storedKeys, bool missing);
 
-    // Games (only those that have captures), alphabetical.
+    // Games (only those that have captures), most recently used first. The list
+    // is read again only after the database changed, so polling it is cheap.
     QVector<GameEntry> listGames() const;
-    bool rememberGameExecutable(const QString& displayName, const QString& executablePath);
+    // Creates or updates the game's row and writes only what differs. Returns
+    // whether the row learned a new executable or its first icon.
+    bool rememberGameExecutable(const QString& displayName, const QString& executablePath,
+                                bool* stored = nullptr);
+    // One-time cleanup after open(); see GameRowRepair::removeUnusedGames().
+    void removeUnusedGames(const QStringList& pinnedKeys);
 
     // Input bindings (docs/controller-input.md). Editing UI is 1.0 scope;
     // for now the defaults are seeded once and read back by InputEngine.
@@ -187,6 +213,10 @@ public:
     bool upsertBindingOverridesAtomically(const QVector<BindingOverrideRow>& rows);
     bool clearBindingOverride(const QString& deviceGroup, const QString& deviceProfile,
                                const QString& actionId, int slot);
+    // Removes several slots of one target in a single transaction: either every
+    // listed override is gone or none is.
+    bool clearBindingOverridesAtomically(const QString& deviceGroup, const QString& deviceProfile,
+                                         const QString& actionId, const QVector<int>& slotNumbers);
     bool clearBindingOverridesForGroup(const QString& deviceGroup);
     bool clearBindingOverridesForProfile(const QString& deviceGroup, const QString& deviceProfile);
     bool clearAllBindingOverrides();
@@ -319,6 +349,9 @@ public:
     bool addWatchedFolder(const QString& path, const QString& source);
     bool removeWatchedFolder(const QString& path);
 
+signals:
+    void favoriteChanged(int captureId, bool favorite);
+
 private:
     bool migrate();
     bool applyV1();
@@ -340,8 +373,8 @@ private:
     // place.
     bool loadLegacyOverridesChecked(QVector<BindingOverrideRow>* sink, QString* error) const;
     bool ensureGameMetadataColumns();
-    bool repairsV1Done() const;
-    bool markRepairsV1Done();
+    bool repairDone(const QString& key) const;
+    bool markRepairDone(const QString& key);
     bool refreshIconsForExtractorFormat();
     int findOrCreateGame(const QString& displayName, const QString& executablePath = QString());
     void updateGameExecutable(int gameId, const QString& executablePath);
@@ -383,4 +416,10 @@ private:
 
     QString m_filePath;
     QSqlDatabase m_db;
+
+    // Changes with every write through this connection (total_changes) and
+    // every commit by another one (data_version); empty when unreadable.
+    QString contentRevision() const;
+    mutable QString m_gamesRevision;
+    mutable QVector<GameEntry> m_games;
 };

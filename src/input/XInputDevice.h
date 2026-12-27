@@ -1,5 +1,6 @@
 #pragma once
 #include "input/Gamepad.h"
+#include "input/RescanCadence.h"
 
 class QTimer;
 
@@ -12,8 +13,8 @@ class QTimer;
 // XInput pitfall), so empty slots are never polled continuously: they are
 // probed once at start, on rescan() — driven by the Raw Input backend's
 // device-topology hint — and by a slow safety-net timer. Connected slots
-// are polled fast; a slot that stops answering emits releases for its held
-// buttons before reporting the disconnect.
+// are polled fast; a slot that stops answering reports the interruption, then
+// releases for its held buttons, then the disconnect.
 class XInputDevice : public Gamepad
 {
     Q_OBJECT
@@ -46,7 +47,7 @@ public:
     }
 
 public slots:
-    void rescan();   // probe empty slots for newly arrived pads
+    void rescan();   // a pad may have arrived: probe empty slots now, then quickly for a while
 
 signals:
     void slotConnectionChanged(int slot, bool connected);
@@ -58,10 +59,12 @@ protected:
 
 private:
     void poll();     // fast-poll connected slots only
+    void probeEmptySlots();
     int connectedCount() const;
 
     QTimer* m_pollTimer = nullptr;     // runs only while a slot is connected
     QTimer* m_rescanTimer = nullptr;   // slow safety net for missed arrivals
+    RescanCadence m_rescanCadence;
     void* m_library = nullptr;
     using XInputGetStateFn = unsigned long(__stdcall*)(unsigned long, void*);
     XInputGetStateFn m_getState = nullptr;   // XInputGetStateEx when available

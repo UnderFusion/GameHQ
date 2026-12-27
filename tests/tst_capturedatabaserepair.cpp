@@ -1,6 +1,16 @@
+#include "config/Paths.h"
+#include "core/GameIdentity.h"
 #include "storage/CaptureDatabase.h"
+#include "storage/CaptureDatabase_RepairPlan.h"
+#include "storage/GameRowRepair.h"
 
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -8,6 +18,7 @@
 #include <QTest>
 #include <QUuid>
 #include <QVariant>
+#include <QtEndian>
 
 // CaptureDatabase::migrate() runs the whole startup repair pass inside one
 // transaction, so a failure part-way through must leave the library exactly as
@@ -128,6 +139,92 @@ private:
                     "BEGIN SELECT RAISE(ABORT, 'injected sentinel failure'); END").arg(key));
     }
 
+    // SQLite's file change counter: moves with every committed write.
+    static quint32 changeCounter(const QString& dbPath)
+    {
+        QFile file(dbPath);
+        if (!file.open(QIODevice::ReadOnly) || !file.seek(24))
+            return 0;
+        const QByteArray bytes = file.read(4);
+        return bytes.size() == 4 ? qFromBigEndian<quint32>(bytes.constData()) : 0;
+    }
+
+    static bool writeFile(const QString& path, const QByteArray& bytes)
+    {
+        QDir().mkpath(QFileInfo(path).path());
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+    }
+
+    static QStringList gameNames(QSqlDatabase& db)
+    {
+        QStringList names;
+        QSqlQuery q(QStringLiteral("SELECT display_name FROM games ORDER BY display_name"), db);
+        while (q.next())
+            names.append(q.value(0).toString());
+        return names;
+    }
+
+    static QString sourceOf(QSqlDatabase& db, int captureId)
+    {
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("SELECT source FROM captures WHERE id = :id"));
+        q.bindValue(QStringLiteral(":id"), captureId);
+        return q.exec() && q.next() ? q.value(0).toString() : QString();
+    }
+
+    // A library with one capture's game, one row for each reason to stay, and
+    // `unused` rows a browser left behind. Returns the names that must survive.
+    static QStringList fillWithUnusedGames(const QString& dbPath, const QTemporaryDir& dir,
+                                           int unused, QStringList* pins)
+    {
+        const QString presetExe = dir.filePath(QStringLiteral("Preset.exe"));
+        const QString pinnedExe = dir.filePath(QStringLiteral("Pinned.exe"));
+        writeFile(presetExe, "MZ");
+        writeFile(pinnedExe, "MZ");
+        {
+            CaptureDatabase db(dbPath);
+            if (!db.open())
+                return {};
+            const QString preset = db.createMappingPreset(QStringLiteral("controller"),
+                                                          QStringLiteral("For game"));
+            db.setMappingAssignment(QStringLiteral("controller"), QStringLiteral("game"),
+                                    presetExe, preset);
+        }
+        RawConnection raw(dbPath);
+        if (!raw.db.open() || !raw.db.transaction())
+            return {};
+        insertCapture(raw.db, dir.filePath(QStringLiteral("live.png")),
+                      insertGame(raw.db, QStringLiteral("Live"), QString()));
+        const int deleted = insertCapture(raw.db, dir.filePath(QStringLiteral("gone.png")),
+                                          insertGame(raw.db, QStringLiteral("Deleted capture"), QString()));
+        exec(raw.db, QStringLiteral("UPDATE captures SET deleted_at = 'now' WHERE id = %1").arg(deleted));
+        const int pinnedById = insertGame(raw.db, QStringLiteral("Pinned by id"), QString());
+        const int cached = insertGame(raw.db, QStringLiteral("Cached by preset"), QString());
+        exec(raw.db, QStringLiteral("UPDATE mapping_assignments SET game_row_id = %1").arg(cached));
+        QSqlQuery q(raw.db);
+        q.prepare(QStringLiteral("INSERT INTO games (display_name, executable_path, created_at) "
+                                 "VALUES (:n, :e, 'now')"));
+        const auto add = [&q](const QString& name, const QString& exe) {
+            q.bindValue(QStringLiteral(":n"), name);
+            q.bindValue(QStringLiteral(":e"), exe);
+            return q.exec();
+        };
+        // Spelled differently from the stored keys on purpose.
+        add(QStringLiteral("Preset"), QDir::toNativeSeparators(presetExe).toUpper());
+        add(QStringLiteral("Pinned"), QDir::toNativeSeparators(pinnedExe));
+        for (int i = 0; i < unused; ++i)
+            add(QStringLiteral("Page %1 - Brave").arg(i), QStringLiteral("C:/Program Files/brave.exe"));
+        // Same file name as a preset's game, but another program.
+        add(QStringLiteral("Namesake"), QStringLiteral("C:/Elsewhere/Preset.exe"));
+        if (!raw.db.commit())
+            return {};
+        *pins = { QStringLiteral("id:%1").arg(pinnedById), GameIdentity::executableKey(pinnedExe) };
+        return { QStringLiteral("Cached by preset"), QStringLiteral("Deleted capture"),
+                 QStringLiteral("Live"), QStringLiteral("Pinned"), QStringLiteral("Pinned by id"),
+                 QStringLiteral("Preset") };
+    }
+
     // Creates a fresh database and hands back a raw connection to it, with the
     // one-time repair marker cleared so the next open runs the full pass again.
     static bool prepareDatabase(const QString& dbPath)
@@ -137,6 +234,49 @@ private:
     }
 
 private slots:
+    // Each schema step stamps `user_version = N` as its completion marker. A
+    // stamp that fails to land must fail that step instead of being ignored:
+    // the open used to carry on into the next step as if the version had
+    // been written. A read-only file makes exactly the stamp fail here: v8 is
+    // all CREATE ... IF NOT EXISTS, which a read-only connection runs as no-ops
+    // once the tables exist, so the version write is the only real write.
+    void aFailedSchemaStampFailsThatStep()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("stamp.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            // Version 7: the next open runs the v8 step, whose tables already exist.
+            QVERIFY(exec(raw.db, QStringLiteral("PRAGMA user_version = 7")));
+        }
+
+        const QFile::Permissions writable = QFile::permissions(dbPath);
+        QVERIFY(QFile::setPermissions(dbPath, QFile::ReadOwner | QFile::ReadUser
+                                                  | QFile::ReadGroup | QFile::ReadOther));
+        auto restore = qScopeGuard([&] { QFile::setPermissions(dbPath, writable); });
+
+        // The v8 step must report its own stamp failure; before the fix the
+        // open went on and only v9's stamp (already checked) caught it.
+        QTest::ignoreMessage(QtCriticalMsg,
+                             QRegularExpression(QStringLiteral(
+                                 "^DB: migration v8 could not stamp the schema version:")));
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(!db.open());
+        }
+
+        QVERIFY(QFile::setPermissions(dbPath, writable));
+        restore.dismiss();
+        RawConnection check(dbPath);
+        QVERIFY(check.db.open());
+        QSqlQuery q(QStringLiteral("PRAGMA user_version"), check.db);
+        QVERIFY(q.next());
+        QCOMPARE(q.value(0).toInt(), 7);
+    }
+
     // The merge repoints a duplicate's captures and only then deletes the row it
     // merged away. Failing between the two used to strand those captures on a
     // game row that no longer meant anything.
@@ -183,6 +323,34 @@ private slots:
         // gone too, so the failure really did undo the whole pass.
         QCOMPARE(iconPathFor(check.db, dropId), QStringLiteral("C:/playhq-data/icons/drop.png"));
         QCOMPARE(settingValue(check.db, QStringLiteral("internal.repairs_v1_done")), QString());
+    }
+
+    void laterPreferredNameSurvivesDuplicateRepair()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString path = tempDir.filePath(QStringLiteral("later-winner.db"));
+        QVERIFY(prepareDatabase(path));
+        int winner = -1;
+        int capture = -1;
+        {
+            RawConnection raw(path);
+            QVERIFY(raw.db.open());
+            const int first = insertGame(raw.db, QStringLiteral("Game_ Edition"), QString());
+            winner = insertGame(raw.db, QStringLiteral("Game: Edition"), QString());
+            QVERIFY(first > 0 && winner > first);
+            capture = insertCapture(raw.db, tempDir.filePath(QStringLiteral("shot.png")), first);
+            QVERIFY(capture > 0);
+            QVERIFY(clearSetting(raw.db, QStringLiteral("internal.repairs_v1_done")));
+        }
+        {
+            CaptureDatabase db(path);
+            QVERIFY(db.open());
+        }
+        RawConnection check(path);
+        QVERIFY(check.db.open());
+        QCOMPARE(gameCount(check.db), 1);
+        QCOMPARE(gameIdForCapture(check.db, capture), winner);
     }
 
     // The marker is the last thing written. Failing to write it must not leave
@@ -348,6 +516,425 @@ private slots:
         QCOMPARE(q.value(2).toInt(), 1);   // the loser's favorite survives the merge
         QVERIFY(!q.value(3).toString().isEmpty());
         QVERIFY(!q.next());
+    }
+
+    // The repair pass used to rewrite every row at every start.
+    void anUnchangedLibraryStartsWithoutAWrite()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("large.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        constexpr int kRows = 20000;
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            const int game = insertGame(raw.db, QStringLiteral("Hades"), QStringLiteral("D:/icons/h.png"));
+            QVERIFY(raw.db.transaction());
+            for (int i = 0; i < kRows; ++i)
+                QVERIFY(insertCapture(raw.db, QStringLiteral("D:/Shots/Hades/%1.png").arg(i), game) > 0);
+            QVERIFY(exec(raw.db, QStringLiteral(
+                "UPDATE captures SET thumbnail_path = 'D:/thumbs/' || id || '.jpg'")));
+            QVERIFY(exec(raw.db, QStringLiteral(
+                "INSERT INTO folders (path, source) VALUES ('D:/Watched', 'Imported')")));
+            QVERIFY(raw.db.commit());
+        }
+        const quint32 before = changeCounter(dbPath);
+        QVERIFY(before > 0);
+        {
+            CaptureDatabase db(dbPath);
+            QElapsedTimer timer;
+            timer.start();
+            QVERIFY(db.open());
+            qInfo() << "opened" << kRows << "captures in" << timer.elapsed() << "ms";
+        }
+        QCOMPARE(changeCounter(dbPath), before);
+    }
+
+    // A listing shows what is stored: a look at the disk would find the moved
+    // file here, and would freeze on an offline drive. The next start repairs
+    // the row, once.
+    void listingsNeverLookAtTheDiskAndTheNextStartRepairs()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("moved.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        const QString oldRoot = QStringLiteral("Q:/Old/GameHQ");
+        const QString newShot = Paths::capturesRoot() + QStringLiteral("/Moved/shot.png");
+        const QString newThumb = Paths::thumbnailsDir() + QStringLiteral("/moved.jpg");
+        const QString newIcon = Paths::gameIconsDir() + QStringLiteral("/moved.png");
+        for (const QString& path : { newShot, newThumb, newIcon })
+            QVERIFY(writeFile(path, "x"));
+        const QString oldShot = oldRoot + QStringLiteral("/Captures/Moved/shot.png");
+        const QString oldThumb = oldRoot + QStringLiteral("/gamehq-data/thumbnails/moved.jpg");
+        const QString oldIcon = oldRoot + QStringLiteral("/gamehq-data/game-icons/moved.png");
+        const QString oldFolder = oldRoot + QStringLiteral("/Captures/Moved");
+
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+            {
+                RawConnection raw(dbPath);
+                QVERIFY(raw.db.open());
+                const int id = insertCapture(raw.db, oldShot,
+                                             insertGame(raw.db, QStringLiteral("Moved"), oldIcon));
+                QVERIFY(exec(raw.db, QStringLiteral("UPDATE captures SET thumbnail_path = '%1' WHERE id = %2")
+                                         .arg(oldThumb).arg(id)));
+                QVERIFY(exec(raw.db, QStringLiteral("INSERT INTO folders (path) VALUES ('%1')").arg(oldFolder)));
+            }
+            const auto captures = db.listCaptures(QStringLiteral("all"));
+            QCOMPARE(captures.size(), 1);
+            QCOMPARE(captures.first().filePath, oldShot);
+            QCOMPARE(captures.first().thumbnailPath, oldThumb);
+            QCOMPARE(db.captureIndex().value(oldShot).thumbnailPath, oldThumb);
+            QCOMPARE(db.listGames().value(0).iconPath, oldIcon);
+            QCOMPARE(db.watchedFolders(), QStringList{ oldFolder });
+        }
+
+        CaptureDatabase db(dbPath);
+        QVERIFY(db.open());
+        const auto captures = db.listCaptures(QStringLiteral("all"));
+        QCOMPARE(captures.size(), 1);
+        QCOMPARE(captures.first().filePath, newShot);
+        QCOMPARE(captures.first().thumbnailPath, newThumb);
+        QCOMPARE(db.listGames().value(0).iconPath, newIcon);
+        QCOMPARE(db.watchedFolders(), QStringList{ QFileInfo(newShot).path() });
+    }
+
+    // The duplicate winner is a pure plan: canonical spelling first, then a
+    // present thumbnail, ties to the earlier row. The favorite flag and the
+    // best thumbnail are merged from every row of the group, not just the
+    // winner's.
+    void duplicatePlanChoosesCanonicalWinnerAndMergesState()
+    {
+        using namespace CaptureRepairPlan;
+        const auto row = [](int id, const QString& path, const QString& canonical,
+                            const QString& thumbnail, bool favorite, bool thumbnailExists) {
+            CaptureRow r;
+            r.id = id;
+            r.path = path;
+            r.canonicalPath = canonical;
+            r.thumbnailPath = thumbnail;
+            r.favorite = favorite;
+            r.thumbnailExists = thumbnailExists;
+            return r;
+        };
+
+        // A thumbnail does not beat the canonical spelling, but it is kept.
+        const auto canonical = planDuplicateMerge({
+            row(1, QStringLiteral("Q:/Old/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/thumbs/a.jpg"), false, true),
+            row(2, QStringLiteral("D:/GameHQ/Captures/shot.png"),
+                QStringLiteral("D:/GameHQ/Captures/shot.png"), QString(), true, false),
+        });
+        QCOMPARE(canonical.winnerIndex, 1);
+        QVERIFY(canonical.favorite);
+        QCOMPARE(canonical.thumbnailPath, QStringLiteral("D:/thumbs/a.jpg"));
+
+        // Neither row is canonical: the one with the thumbnail wins.
+        const auto thumbnail = planDuplicateMerge({
+            row(3, QStringLiteral("Q:/Old/a.png"), QStringLiteral("D:/New/a.png"),
+                QString(), false, false),
+            row(4, QStringLiteral("Q:/Older/a.png"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/b.jpg"), true, true),
+        });
+        QCOMPARE(thumbnail.winnerIndex, 1);
+        QVERIFY(thumbnail.favorite);
+        QCOMPARE(thumbnail.thumbnailPath, QStringLiteral("D:/thumbs/b.jpg"));
+
+        // Same rank: the earlier row stays the winner.
+        const auto tie = planDuplicateMerge({
+            row(5, QStringLiteral("D:/New/a.png"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/c.jpg"), false, true),
+            row(6, QStringLiteral("D:/NEW/A.PNG"), QStringLiteral("D:/New/a.png"),
+                QStringLiteral("D:/thumbs/d.jpg"), false, true),
+        });
+        QCOMPARE(tie.winnerIndex, 0);
+        QCOMPARE(tie.thumbnailPath, QStringLiteral("D:/thumbs/c.jpg"));
+        QVERIFY(!tie.favorite);
+
+        // Only a lone row already spelling its canonical path is skipped.
+        QVERIFY(!duplicateGroupNeedsRepair({ row(7, QStringLiteral("D:/New/a.png"),
+                                                 QStringLiteral("D:/New/a.png"), QString(),
+                                                 false, false) }));
+        QVERIFY(duplicateGroupNeedsRepair({ row(8, QStringLiteral("Q:/Old/a.png"),
+                                                QStringLiteral("D:/New/a.png"), QString(),
+                                                false, false) }));
+    }
+
+    // Path repair planning is pure as well: the brand rewrites cover both old
+    // brands and both path separators, the moved-root columns stay the three
+    // package-owned ones, and only folders merge on a conflicting path.
+    void repairPlanKeepsBrandRewritesAndPathColumns()
+    {
+        const QStringList brands = CaptureRepairPlan::brandPathRewriteStatements();
+        const QString all = brands.join(QLatin1Char('\n'));
+        for (const QString& statement : brands)
+            QVERIFY(statement.startsWith(QStringLiteral("UPDATE ")));
+        QVERIFY(all.contains(QStringLiteral("'/playhq-data/'")));
+        QVERIFY(all.contains(QStringLiteral("'/saveplay-data/'")));
+        QVERIFY(all.contains(QStringLiteral("thumbnail_path")));
+        QVERIFY(all.contains(QStringLiteral("icon_path")));
+        QVERIFY(all.contains(QStringLiteral("source IN ('PlayHQ', 'SavePlay')")));
+
+        const QVector<CaptureRepairPlan::PathColumn> columns = CaptureRepairPlan::pathColumns();
+        QCOMPARE(columns.size(), 3);
+        QCOMPARE(QString::fromLatin1(columns[0].table), QStringLiteral("captures"));
+        QCOMPARE(QString::fromLatin1(columns[1].column), QStringLiteral("icon_path"));
+        QCOMPARE(QString::fromLatin1(columns[2].table), QStringLiteral("folders"));
+        QVERIFY(CaptureRepairPlan::pathColumnMergesOnCollision(columns[2]));
+        QVERIFY(!CaptureRepairPlan::pathColumnMergesOnCollision(columns[0]));
+
+        const QString select = CaptureRepairPlan::pathSelectStatement(columns[1]);
+        QVERIFY(select.contains(QStringLiteral("SELECT id, icon_path FROM games")));
+        QCOMPARE(CaptureRepairPlan::pathUpdateStatement(columns[1]),
+                 QStringLiteral("UPDATE games SET icon_path = :path WHERE id = :id"));
+        QVERIFY(!CaptureRepairPlan::pathNeedsRewrite(QStringLiteral("D:/a"), QStringLiteral("D:/a")));
+        QVERIFY(CaptureRepairPlan::pathNeedsRewrite(QStringLiteral("Q:/a"), QStringLiteral("D:/a")));
+    }
+
+    // The same capture registered once before the data root moved and once
+    // after collapses to the planned winner: the canonical spelling survives,
+    // the other row's favorite is merged, and a second start writes nothing.
+    void movedRootsCollapseToTheCanonicalWinnerAndKeepTheFavorite()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("moved-duplicate.db"));
+        QVERIFY(prepareDatabase(dbPath));
+        const QString oldRoot = QStringLiteral("Q:/Old/GameHQ");
+        const QString newShot = Paths::capturesRoot() + QStringLiteral("/Moved/shot.png");
+        const QString newThumb = Paths::thumbnailsDir() + QStringLiteral("/moved.jpg");
+        QVERIFY(writeFile(newShot, "x"));
+        QVERIFY(writeFile(newThumb, "x"));
+        const QString oldShot = oldRoot + QStringLiteral("/Captures/Moved/shot.png");
+        int staleId = -1;
+        int winnerId = -1;
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            staleId = insertCapture(raw.db, oldShot, -1);
+            winnerId = insertCapture(raw.db, newShot, -1);
+            QVERIFY(staleId > 0 && winnerId > 0);
+            QVERIFY(exec(raw.db, QStringLiteral("UPDATE captures SET is_favorite = 1 WHERE id = %1")
+                                     .arg(staleId)));
+            QVERIFY(exec(raw.db, QStringLiteral("UPDATE captures SET thumbnail_path = '%1' WHERE id = %2")
+                                     .arg(newThumb).arg(winnerId)));
+        }
+
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+            const auto captures = db.listCaptures(QStringLiteral("all"));
+            QCOMPARE(captures.size(), 1);
+            QCOMPARE(captures.first().filePath, newShot);
+            QCOMPARE(captures.first().thumbnailPath, newThumb);
+            QVERIFY(captures.first().isFavorite);
+        }
+        {
+            RawConnection check(dbPath);
+            QVERIFY(check.db.open());
+            QSqlQuery q(QStringLiteral(
+                "SELECT id FROM captures WHERE deleted_at IS NULL"), check.db);
+            QVERIFY(q.next());
+            QCOMPARE(q.value(0).toInt(), winnerId);
+            QVERIFY(!q.next());
+        }
+
+        const quint32 before = changeCounter(dbPath);
+        QVERIFY(before > 0);
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+        }
+        QCOMPARE(changeCounter(dbPath), before);
+    }
+
+    void theGameListIsReadAgainOnlyAfterAChange()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("list.db"));
+        CaptureDatabase db(dbPath);
+        QVERIFY(db.open());
+        const auto capture = [&](const QString& name) {
+            return db.insertCapture(tempDir.filePath(name + QStringLiteral(".png")),
+                                    QStringLiteral("screenshot"), name,
+                                    QStringLiteral("2026-12-01T12:00:00Z"), QStringLiteral("GameHQ"));
+        };
+        const int first = capture(QStringLiteral("One"));
+        QVERIFY(first > 0);
+
+        const QVector<GameEntry> list = db.listGames();
+        QCOMPARE(list.size(), 1);
+        // The same shared data, so the rows were not read a second time.
+        QCOMPARE(db.listGames().constData(), list.constData());
+
+        QVERIFY(capture(QStringLiteral("Two")) > 0);
+        QCOMPARE(db.listGames().size(), 2);
+        // A file gone from disk only touches a temporary table.
+        QCOMPARE(db.setCapturesMissing({ CaptureDatabase::storedPathKey(
+                                           tempDir.filePath(QStringLiteral("Two.png"))) }, true), 1);
+        QCOMPARE(db.listGames().size(), 1);
+        // The unwatch cleanup deletes through a connection of its own.
+        {
+            RawConnection other(dbPath);
+            QVERIFY(other.db.open());
+            QVERIFY(exec(other.db, QStringLiteral("DELETE FROM captures WHERE id = %1").arg(first)));
+        }
+        QVERIFY(db.listGames().isEmpty());
+    }
+
+    void unusedGamesAreRemovedOnceAfterABackup()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("unused.db"));
+        QStringList pins;
+        const QStringList kept = fillWithUnusedGames(dbPath, tempDir, 5000, &pins);
+        QVERIFY(!kept.isEmpty());
+        const qint64 sizeBefore = QFileInfo(dbPath).size();
+
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+            db.removeUnusedGames(pins);
+            QCOMPARE(db.listCaptures(QStringLiteral("all")).size(), 1);
+        }
+        QVERIFY(QFileInfo(dbPath).size() < sizeBefore / 2);
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            QCOMPARE(gameNames(raw.db), kept);
+            QSqlQuery check(QStringLiteral("PRAGMA integrity_check"), raw.db);
+            QVERIFY(check.next());
+            QCOMPARE(check.value(0).toString(), QStringLiteral("ok"));
+        }
+        // The backup still has everything.
+        {
+            RawConnection backup(GameRowRepair::backupPath(dbPath));
+            QVERIFY(backup.db.open());
+            QCOMPARE(gameCount(backup.db), 5000 + 1 + int(kept.size()));
+        }
+
+        // Once: a row without captures that appears later is left alone.
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            QVERIFY(insertGame(raw.db, QStringLiteral("Later"), QString()) > 0);
+        }
+        {
+            CaptureDatabase db(dbPath);
+            QVERIFY(db.open());
+            db.removeUnusedGames(pins);
+        }
+        RawConnection raw(dbPath);
+        QVERIFY(raw.db.open());
+        QCOMPARE(gameCount(raw.db), int(kept.size()) + 1);
+    }
+
+    void aFailedUnusedGameCleanupChangesNothingAndIsRetried()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("failed.db"));
+        QStringList pins;
+        const QStringList kept = fillWithUnusedGames(dbPath, tempDir, 20, &pins);
+        QVERIFY(!kept.isEmpty());
+        const int before = 20 + 1 + int(kept.size());
+        const auto cleanUp = [&] {
+            CaptureDatabase db(dbPath);
+            if (!db.open())
+                return -1;
+            db.removeUnusedGames(pins);
+            RawConnection raw(dbPath);
+            return raw.db.open() ? gameCount(raw.db) : -1;
+        };
+
+        // No backup, no cleanup: a folder already has the backup's name.
+        const QString backup = GameRowRepair::backupPath(dbPath);
+        QVERIFY(QDir().mkpath(backup + QStringLiteral("/occupied")));
+        QCOMPARE(cleanUp(), before);
+        QVERIFY(QDir(backup).removeRecursively());
+
+        // A row that cannot go takes the whole removal back.
+        const auto rawExec = [&](const QString& sql) {
+            RawConnection raw(dbPath);
+            return raw.db.open() && exec(raw.db, sql);
+        };
+        QVERIFY(rawExec(QStringLiteral(
+            "CREATE TRIGGER fail_unused BEFORE DELETE ON games WHEN OLD.display_name = 'Page 15 - Brave' "
+            "BEGIN SELECT RAISE(ABORT, 'injected cleanup failure'); END")));
+        QCOMPARE(cleanUp(), before);
+        QVERIFY(rawExec(QStringLiteral("DROP TRIGGER fail_unused")));
+
+        QCOMPARE(cleanUp(), int(kept.size()));
+
+        // Stopped between the removal and the compaction: only that is redone.
+        QVERIFY(rawExec(QStringLiteral("UPDATE settings SET value = 'removed' "
+                                       "WHERE key = 'internal.unused_games_cleanup'")));
+        QCOMPARE(cleanUp(), int(kept.size()));
+        RawConnection raw(dbPath);
+        QVERIFY(raw.db.open());
+        QCOMPARE(settingValue(raw.db, QStringLiteral("internal.unused_games_cleanup")),
+                 QStringLiteral("done"));
+    }
+
+    // 0.8.3 beta 2 left its screenshots to the folder watcher, which lists
+    // every file as Imported. Only GameHQ's own log line for that very file
+    // changes a row back.
+    void onlyScreenshotsGameHqLoggedStopBeingImported()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("origin.db"));
+        QVERIFY(prepareDatabase(dbPath));
+
+        const QDateTime now = QDateTime::currentDateTime();
+        QByteArray log;
+        const auto addShot = [&](const QString& name, qint64 loggedBytes, const QDateTime& logged) {
+            const QString path = tempDir.filePath(name);
+            if (!writeFile(path, "12345678"))
+                return -1;
+            if (loggedBytes > 0) {
+                QString line;
+                // Exactly what ScreenshotService streams.
+                QDebug(&line) << "Screenshot: saved" << path << "(" << 2560 << "x" << 1440 << ")"
+                              << QStringLiteral("JPEG q90") << loggedBytes << "bytes"
+                              << "encode+write" << 12 << "ms";
+                log += logged.toString(Qt::ISODateWithMs).toLatin1() + " INF " + line.toUtf8() + "\r\n";
+            }
+            RawConnection raw(dbPath);
+            if (!raw.db.open())
+                return -1;
+            const int id = insertCapture(raw.db, path, -1);
+            return exec(raw.db, QStringLiteral("UPDATE captures SET source = 'Imported', game_id = NULL "
+                                               "WHERE id = %1").arg(id)) ? id : -1;
+        };
+        const int ours = addShot(QString::fromUtf8("Gra \xc5\xbb/2026-12-20_12-00-00.jpg"), 8, now);
+        const int unlogged = addShot(QStringLiteral("Game/unlogged.jpg"), 0, now);
+        const int replaced = addShot(QStringLiteral("Game/replaced.jpg"), 9, now);
+        const int rewritten = addShot(QStringLiteral("Game/rewritten.jpg"), 8, now.addSecs(-3600));
+        QVERIFY(ours > 0 && unlogged > 0 && replaced > 0 && rewritten > 0);
+        const QString logPath = Paths::logsDir() + QStringLiteral("/gamehq.1.log");
+        QVERIFY(writeFile(logPath, log));
+        const auto removeLog = qScopeGuard([&] { QFile::remove(logPath); });
+        {
+            RawConnection raw(dbPath);
+            QVERIFY(raw.db.open());
+            QVERIFY(clearSetting(raw.db, QStringLiteral("internal.screenshot_origin_done")));
+        }
+
+        QVERIFY(prepareDatabase(dbPath));
+
+        RawConnection raw(dbPath);
+        QVERIFY(raw.db.open());
+        QCOMPARE(sourceOf(raw.db, ours), QStringLiteral("GameHQ"));
+        QCOMPARE(sourceOf(raw.db, unlogged), QStringLiteral("Imported"));
+        QCOMPARE(sourceOf(raw.db, replaced), QStringLiteral("Imported"));
+        QCOMPARE(sourceOf(raw.db, rewritten), QStringLiteral("Imported"));
     }
 };
 

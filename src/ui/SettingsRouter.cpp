@@ -1,6 +1,6 @@
 #include "ui/SettingsRouter.h"
 
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 #include "config/CaptureLocations.h"
 #include "config/ConfigKeys.h"
 

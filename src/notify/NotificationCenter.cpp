@@ -162,11 +162,12 @@ void NotificationCenter::positionAndShow()
         }
     }
 
-    // Pin the window's bottom-right to the work-area corner; the QML stack keeps
-    // its own inner margin so the cards sit a little off the edge.
-    const QRect area = target->availableGeometry();
-    m_window->setX(area.right() - m_window->width() + 1);
-    m_window->setY(area.bottom() - m_window->height() + 1);
+    const auto origin = stackOrigin(target ? target->availableGeometry() : QRect{}, m_window->size());
+    if (!origin) {
+        hideWindow();
+        return;
+    }
+    m_window->setPosition(*origin);
 
     if (!m_window->isVisible()) {
         m_window->create();

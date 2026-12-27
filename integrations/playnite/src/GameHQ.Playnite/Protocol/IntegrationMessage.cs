@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -49,6 +50,13 @@ namespace GameHQ.Playnite.Protocol
             object value;
             if (!_fields.TryGetValue(key, out value) || value == null) return null;
             try { return Convert.ToInt32(value); } catch (Exception) { return null; }
+        }
+
+        public bool ListContains(string key, string item)
+        {
+            object value;
+            if (!_fields.TryGetValue(key, out value) || !(value is IList list)) return false;
+            return list.Contains(item);
         }
 
         public bool TryGet(string key, out object value)

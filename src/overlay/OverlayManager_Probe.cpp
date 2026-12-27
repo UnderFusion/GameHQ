@@ -1,26 +1,7 @@
 // OverlayManager: post-show diagnostic probe and the game-context watch.
 #include "overlay/OverlayManager.h"
 #include "overlay/OverlayManagerInternal.h"
-
-#include "input/InputDiagnostics.h"
-#include "gameinput/GameInputFocusPolicy.h"
-#include "gameinput/IsolationCapability.h"
-#include "overlay/ForegroundAcquirer.h"
-#include "overlay/ForegroundApi.h"
-#include "overlay/OverlayFocusTrace.h"
-#include "overlay/OverlayLifetimePolicy.h"
-#include "overlay/OverlayPresenter.h"
-
-#include <QGuiApplication>
-#include <QQmlApplicationEngine>
-#include <QQuickWindow>
-#include <QScreen>
-#include <QStringList>
-#include <QTimer>
-#include <QDebug>
-
-#include <windows.h>
-#include <dwmapi.h>
+#include "core/MainThreadScope.h"
 
 using namespace OverlayManagerInternal;
 
@@ -140,6 +121,7 @@ void OverlayManager::startShowProbe()
 
 void OverlayManager::probeTick()
 {
+    const MainThreadScope scope("overlay probe");
     if (!isVisible()) {
         m_probeTimer->stop();
         return;

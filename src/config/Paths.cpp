@@ -10,6 +10,8 @@
 
 namespace
 {
+QString sessionLogsDir;
+
 QString exeDir()
 {
     return QCoreApplication::applicationDirPath();
@@ -59,12 +61,25 @@ QString dataDir()
 QString databasePath()
 {
     const QString current = dataDir() + QStringLiteral("/gamehq.db");
-    LegacyMigration::adoptFile(current, { dataDir() + QStringLiteral("/saveplay.db"),
-                                          dataDir() + QStringLiteral("/playhq.db") });
-    return current;
+    return LegacyMigration::adoptFile(current, { dataDir() + QStringLiteral("/saveplay.db"),
+                                                 dataDir() + QStringLiteral("/playhq.db") });
 }
 
-QString logsDir()        { return dataDir() + QStringLiteral("/logs"); }
+QString defaultLogsDir() { return dataDir() + QStringLiteral("/logs"); }
+
+QString configuredLogsDir(const QString& stored)
+{
+    const QString resolved = stored.isEmpty() ? QString() : fromStoredPath(stored);
+    return resolved.isEmpty() || QDir::isRelativePath(resolved) ? defaultLogsDir() : resolved;
+}
+
+QString logsDir() { return sessionLogsDir.isEmpty() ? defaultLogsDir() : sessionLogsDir; }
+
+void setSessionLogsDir(const QString& directory)
+{
+    sessionLogsDir = directory;
+}
+
 QString thumbnailsDir()  { return dataDir() + QStringLiteral("/thumbnails"); }
 QString gameIconsDir()   { return dataDir() + QStringLiteral("/game-icons"); }
 QString replayCacheDir() { return dataDir() + QStringLiteral("/replay-cache"); }
@@ -165,6 +180,43 @@ QString repairMovedPath(const QString& path)
                                                 + normalized.mid(at + marker.size()));
         if (QFileInfo::exists(rebased))
             return rebased;
+    }
+    return resolved;
+}
+
+MovedPathRepairer::MovedPathRepairer()
+    : m_portableRoot(portableRoot())
+{
+    const auto add = [this](const char* marker, const QString& root) {
+        const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(root));
+        m_roots.append({ QString::fromLatin1(marker), clean, clean + QLatin1Char('/') });
+    };
+    add("/Captures/", capturesRoot());
+    add("/gamehq-data/thumbnails/", thumbnailsDir());
+    add("/gamehq-data/game-icons/", gameIconsDir());
+    add("/gamehq-data/replay-cache/", replayCacheDir());
+}
+
+QString MovedPathRepairer::repair(const QString& path) const
+{
+    if (path.trimmed().isEmpty())
+        return {};
+    const QString resolved = fromStoredPath(path, m_portableRoot);
+    const QString normalized = QDir::fromNativeSeparators(resolved);
+    // Already where the data lives now: nothing to repair, existing or not.
+    for (const Root& r : m_roots) {
+        if (normalized.startsWith(r.prefix, Qt::CaseInsensitive))
+            return resolved;
+    }
+    for (const Root& r : m_roots) {
+        const qsizetype at = normalized.lastIndexOf(r.marker, -1, Qt::CaseInsensitive);
+        if (at < 0)
+            continue;
+        const QString rebased = QDir::cleanPath(r.root + QLatin1Char('/')
+                                                + normalized.mid(at + r.marker.size()));
+        // The old location may be a drive that is offline, so it goes last.
+        if (QFileInfo::exists(rebased))
+            return QFileInfo::exists(resolved) ? resolved : rebased;
     }
     return resolved;
 }

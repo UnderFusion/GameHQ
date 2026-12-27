@@ -25,7 +25,7 @@ Rectangle {
     implicitHeight: content.implicitHeight + Theme.s12 * 2
     color: Theme.surface
     radius: Theme.radiusM
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.accent
     clip: true
 
@@ -101,6 +101,14 @@ Rectangle {
             }
             return date !== "" ? date : size
         }
+    }
+
+    // The banner floats over the page: a click between its buttons must not
+    // reach the control underneath.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
     }
 
     RowLayout {

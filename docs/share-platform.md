@@ -19,7 +19,7 @@ Source: `src/share/`. Tests: `tests/tst_sharecore.cpp`.
 | `share::Target` | A destination inside one provider (contact, group, channel, external app, saved destination). `id` is opaque to everyone but its provider. |
 | `share::Job` | One send attempt: request id + provider id + target id + state (`Pending`, `Preparing`, `Transferring`, `Finished`). |
 | `share::Result` | How a job ended (see outcomes) plus a machine `errorCode` and a short user-safe `detail`. |
-| `share::Provider` | Abstract provider: id, name, icon, capabilities, auth state, availability, `requestTargets()`, `start()`, `cancel()`, `jobTimeoutMs()`. |
+| `share::Provider` | Abstract provider: id, name, icon, capabilities, auth state, availability, `requestTargets()`, `start()`, `cancel()`, `jobTimeoutMs()`, `targetsTimeoutMs()`. |
 | `share::ProviderRegistry` | Ordered list of providers; rejects invalid and duplicate ids; filters by media. |
 | `share::Service` | The one QML-facing orchestrator (`shareService` context property). |
 
@@ -58,7 +58,8 @@ These hold for every provider, including future external ones:
 3. **No duplicate sends.** One job at a time (`busy`). After `sent` or
    `unconfirmed`, sending the same capture to the same target again returns
    `resend_needs_confirmation` until the UI passes explicit confirmation.
-   Nothing is retried automatically.
+   Nothing is retried automatically. The guard survives closing the share
+   window and remembers the 256 most recent deliveries of the session.
 4. **No false Sent.** See outcomes. A job with no result or progress for
    `jobTimeoutMs()` ends `unconfirmed` (`timeout`) and the provider is told to
    cancel. Progress resets that window.
@@ -76,7 +77,7 @@ These hold for every provider, including future external ones:
 
 ## Security and privacy
 
-Source: `src/share/ShareSecurity.{h,cpp}`. Tests: `tests/tst_sharesecurity.cpp`.
+Source: `src/security/ShareSecurity.{h,cpp}`. Tests: `tests/tst_sharesecurity.cpp`.
 
 - **Secrets never live in `config.json`.** Tokens, webhook URLs and session
   keys go to `share::SecretStore`: generic credentials in the Windows
@@ -116,7 +117,8 @@ Source: `src/share/ShareSecurity.{h,cpp}`. Tests: `tests/tst_sharesecurity.cpp`.
 
 - `open(filePath, gameName)` / `close()`
 - `providers()` → `[{ id, name, icon, available, availability, reason, auth, capabilities, access, privacy }]`
-- `requestTargets(providerId, query)` → then `targets()` → `[{ id, providerId, kind, name, subtitle }]`
+- `requestTargets(providerId, query)` → then `targets()` → `[{ id, providerId, kind, name, subtitle }]`;
+  no answer within `targetsTimeoutMs()` ends loading with `lastError` `timeout`
 - `share(providerId, targetId, confirmResend)` → job id or `""` with `lastError`
 - `cancel()`
 - `disconnectProvider(providerId)`

@@ -270,6 +270,7 @@ var
   Marker: String;
   FindRec: TFindRec;
   NowTime: TFileTime;
+  Age: Int64;
 begin
   Phase := '';
   Result := MaintenanceInactive;
@@ -288,8 +289,12 @@ begin
   if FindFirst(Marker, FindRec) then
   try
     GetSystemTimeAsFileTime(NowTime);
-    if (FileTimeToInt64(NowTime) - FileTimeToInt64(FindRec.LastWriteTime))
-         > Int64(MaintenanceStaleAfterSecs) * 10000000 then
+    { Same rule as maintenance::inspect(): a marker dated further ahead than
+      the stale window means the clock was moved back, so its age can never
+      be measured; it is stale, not active until the clock catches up. }
+    Age := FileTimeToInt64(NowTime) - FileTimeToInt64(FindRec.LastWriteTime);
+    if (Age > Int64(MaintenanceStaleAfterSecs) * 10000000)
+       or (Age < -(Int64(MaintenanceStaleAfterSecs) * 10000000)) then
       Result := MaintenanceStale;
   finally
     FindClose(FindRec);

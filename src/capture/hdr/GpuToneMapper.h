@@ -32,7 +32,7 @@ public:
     GpuToneMapper(const GpuToneMapper&) = delete;
     GpuToneMapper& operator=(const GpuToneMapper&) = delete;
 
-    // Compiles the shaders and allocates a persistent width x height BGRA8
+    // Creates the shaders (compiled once per process) and a persistent width x height BGRA8
     // render target. Returns false (mapper left safely destructible, no
     // partial state) on any failure — callers must fall back to the SDR path.
     bool init(ID3D11Device* device, ID3D11DeviceContext* context, unsigned width,
@@ -55,6 +55,9 @@ public:
     // texture. Call before init() to decide whether the experimental HDR
     // path is even worth attempting on this GPU.
     static bool checkFp16Support(ID3D11Device* device);
+
+    // How often this process compiled a shader (tests).
+    static int shaderCompiles();
 
 private:
     void releaseAll();

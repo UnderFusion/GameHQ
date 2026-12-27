@@ -294,7 +294,11 @@ try {
         $localizedAssetProbe = Start-Process -FilePath (Join-Path $installRoot 'app\GameHQ.exe') `
             -ArgumentList @('--localization-assets-self-test', ('"' + $localizedAssetReport + '"')) `
             -WindowStyle Hidden -Wait -PassThru
-        Assert-Equal $localizedAssetProbe.ExitCode 0 'Installed localization asset probe exit code'
+        try {
+            Assert-Equal $localizedAssetProbe.ExitCode 0 'Installed localization asset probe exit code'
+        } finally {
+            $localizedAssetProbe.Dispose()
+        }
         Assert-True (Test-Path -LiteralPath $localizedAssetReport -PathType Leaf) `
             'Installed localization asset probe did not produce its report.'
         $localizedAssets = Get-Content -LiteralPath $localizedAssetReport -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -302,6 +306,15 @@ try {
         Assert-Equal $localizedAssets.catalog_count 16 'Installed catalog count'
         Assert-Equal $localizedAssets.release_note_bundle_count 16 'Installed release-note bundle count'
         Add-Pass 'production Setup installed the same verified sixteen-locale application resources'
+
+        # As after Stop-TestMutex, let Windows finish releasing the image.
+        # The next upgrade tests language reuse and requires an idle install.
+        Start-Sleep -Seconds 2
+        foreach ($binary in @('app\GameHQ.exe', 'GameHQUpdater.exe')) {
+            $path = Join-Path $installRoot $binary
+            $file = [System.IO.File]::Open($path, 'Open', 'Read', 'None')
+            $file.Dispose()
+        }
     }
 
     Invoke-TestSetup -Name 'upgrade-previous-language-reuse' -ExpectedExit 0

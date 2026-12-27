@@ -106,6 +106,7 @@ Item {
 
     function showDestinations() {
         root.view = "destinations"
+        root.resultIsError = false
         root.providerId = ""
         const list = []
         const providers = shareService.providers()
@@ -122,6 +123,7 @@ Item {
 
     function showTargets() {
         root.view = "targets"
+        root.resultIsError = false
         const list = []
         const targets = shareService.targets()
         for (let i = 0; i < targets.length; ++i) {
@@ -138,6 +140,18 @@ Item {
         else
             root.message = ""
         root.setRows(list)
+    }
+
+    // The list could not be loaded: say why and offer another try. Still the
+    // targets view, so Circle goes back to the destinations.
+    function showTargetsError(text) {
+        root.view = "targets"
+        root.resultIsError = true
+        root.message = text
+        root.setRows([
+            //% "Check again"
+            { id: "retry", kind: "retry", label: qsTrId("gamehq.update.check_again"), enabled: true }
+        ])
     }
 
     function showResend(targetId) {
@@ -228,6 +242,7 @@ Item {
             //% "That channel's webhook no longer works. Remove it in Settings and add it again."
             return qsTrId("gamehq.share.error.webhook_revoked")
         case "network_error":
+        case "timeout":
             //% "GameHQ couldn't reach the service. Check your connection."
             return qsTrId("gamehq.share.error.network_error")
         }
@@ -258,8 +273,21 @@ Item {
         const targets = shareService.targets()
         if (targets.length === 1 && targets[0].kind === "external")
             root.startShare(targets[0].id, false)
+        else if (targets.length === 0 && shareService.lastError !== "")
+            root.showTargetsError(root.errorText(shareService.lastError))
         else
             root.showTargets()
+    }
+
+    function loadTargets() {
+        // Switch first: a provider may answer synchronously, inside
+        // requestTargets(), and that answer must find the targets view.
+        root.view = "targets"
+        root.rows = []
+        if (!shareService.requestTargets(root.providerId))
+            root.showError(root.errorText(shareService.lastError))
+        else if (root.view === "targets" && !shareService.targetsLoading)
+            root.targetsArrived()
     }
 
     function activate(row) {
@@ -270,14 +298,10 @@ Item {
         case "provider":
             root.providerId = row.providerId
             root.providerName = row.label
-            // Switch first: a provider may answer synchronously, inside
-            // requestTargets(), and that answer must find the targets view.
-            root.view = "targets"
-            root.rows = []
-            if (!shareService.requestTargets(row.providerId))
-                root.showError(root.errorText(shareService.lastError))
-            else if (root.view === "targets" && !shareService.targetsLoading)
-                root.targetsArrived()
+            root.loadTargets()
+            return
+        case "retry":
+            root.loadTargets()
             return
         case "target":
             root.startShare(row.targetId, false)
@@ -311,6 +335,12 @@ Item {
         }
     }
 
+    // The rows have their own cursor, so Tab has nowhere to go.
+    TabFence {
+        scope: root
+        active: root.isOpen
+    }
+
     // ── Visuals ─────────────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
@@ -327,7 +357,7 @@ Item {
         height: column.implicitHeight + Theme.s24 * 2
         radius: Theme.radiusL
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         MouseArea { anchors.fill: parent }   // clicks on the card never reach the scrim
@@ -381,7 +411,8 @@ Item {
                     height: modelData.detail ? 52 : 40
                     radius: Theme.radiusS
                     color: current && usable ? Theme.surfaceAlt : "transparent"
-                    border.width: current && usable ? 1 : 0
+                    border.width: current && usable && Theme.focusVisible(root.Window.window)
+                                  ? Theme.borderWidthHairline : Theme.borderWidthNone
                     border.color: Theme.focusRing
                     opacity: usable ? 1 : 0.5
 

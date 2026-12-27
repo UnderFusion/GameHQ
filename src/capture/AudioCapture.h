@@ -78,6 +78,8 @@ public:
     // Friendly name of the captured render endpoint, or "game process <pid>"
     // in game mode (diagnostics only).
     QString endpointName() const { return m_endpointName; }
+    // Windows id of the captured output device; empty in game mode.
+    QString endpointId() const { return m_endpointId; }
     unsigned sampleRate() const { return m_sampleRate; }
     unsigned channels() const { return m_channels; }
     // Maximum buffered packet capacity reported by WASAPI, in output frames.
@@ -113,16 +115,17 @@ private:
 
     unsigned m_sampleRate = 0;
     unsigned m_channels   = 0;
-    unsigned m_frameSize  = 0;       // bytes per frame (sampleRate * channels * sizeof(float))
+    unsigned m_frameSize  = 0;       // bytes per frame (channels * sizeof(float))
     unsigned m_bufFrames  = 0;       // buffer size in frames
 
-    // First poll timestamp — used to compute relative offsets
+    // Taken in start(); popped packet timestamps are relative to it.
     long long m_startQpc100ns = 0;
     // Atomic: game audio's drain thread sets these while the worker reads them.
     std::atomic<bool> m_active{false};
     std::atomic<bool> m_deviceInvalidated{false};
     std::atomic<bool> m_failed{false};
     QString   m_endpointName;
+    QString   m_endpointId;
 
     // Bounded diagnostics: counters only, never sample content beyond a peak.
     int       m_consecutiveErrors = 0;

@@ -1,5 +1,5 @@
 #include "updates/RemoteReleaseNotes.h"
-#include "app/ReleaseNotes.h"
+#include "updates/ReleaseNotes.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -86,6 +86,19 @@ void RemoteReleaseNotes::select(const QString &version, const QString &tag,
     m_loading = true;
     Q_EMIT changed();
     fetch(m_locale, m_generation);
+}
+
+void RemoteReleaseNotes::clear()
+{
+    ++m_generation;
+    const bool hadContent = !m_version.isEmpty() || !m_markdown.isEmpty() || m_loading;
+    m_version.clear();
+    m_tag.clear();
+    m_body.clear();
+    m_markdown.clear();
+    m_loading = false;
+    if (hadContent)
+        Q_EMIT changed();
 }
 
 void RemoteReleaseNotes::retry()

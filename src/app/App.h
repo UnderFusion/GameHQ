@@ -44,6 +44,7 @@ public:
 
     // Returns false on fatal init failure (already logged).
     bool init();
+    void requestExit();
     void setPostUpdateValidation(bool enabled);
     void recordPostUpdateSuccess(const QString& version);
     void completePostUpdateValidation();
@@ -53,12 +54,15 @@ private:
     void focusDesktopWindow();
     void openGallery();
     void toggleDesktopWindow();
+    void releaseGameCursorConfinement();
 
-    // init() wiring steps, each in its own App_*Wiring.cpp. init() calls them
+    // init() calls these wiring steps
     // at fixed points; their order and position there are part of the startup
     // contract (object creation and connection order), so do not reorder.
-    void wireCaptureFeedback();
+    void wireTray();
     void wireUpdates();
+    void wireUpdatePreparation();
+    void armUpdateChecks();
     void wireInput();
     void wireShare();
 

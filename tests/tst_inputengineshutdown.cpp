@@ -28,13 +28,55 @@ private slots:
         engine->startNavRepeat("DpadDown", 1, [&](int) { ++repeats; });
         QCOMPARE(repeats, 1);
         QVERIFY(QMetaObject::invokeMethod(engine.get(), "cancelNavigationRepeat"));
-        QVERIFY(!engine->m_repeatTick->isActive());
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
         QTest::qWait(260);
         QCOMPARE(repeats, 1);
         // A fresh navigation press still works after the modal boundary.
         engine->startNavRepeat("DpadDown", 1, [&](int) { ++repeats; });
         QTRY_VERIFY(repeats > 2);
         engine->cancelNavigationRepeat();
+    }
+
+    // aud3-f5: the tick calls the emitter, and the emitter may end or replace
+    // the repeat itself (an overlay close runs stopNavRepeat). The tick must
+    // not run a destroyed std::function nor speed up the replacement repeat.
+    void repeatEmitterMayStopOrReplaceItself()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        ConfigManager config(dir.filePath("config.json"));
+        config.setValue(ConfigKeys::InputModernControllerSupport, "off");
+        CaptureDatabase db(dir.filePath("test.db"));
+        QVERIFY(db.open());
+        auto engine = std::make_unique<InputEngine>(&config, &db, nullptr);
+        InputEngine* raw = engine.get();
+
+        int stopCalls = 0;
+        const QString owned = QStringLiteral("captured-by-value");
+        QString seenAfterStop;
+        engine->startNavRepeat("DpadDown", 1, [raw, owned, &stopCalls, &seenAfterStop](int) {
+            if (++stopCalls < 2)
+                return;   // the immediate step from startNavRepeat
+            raw->stopNavRepeat();
+            seenAfterStop = owned;   // closure state must still be alive here
+        });
+        QTRY_COMPARE(stopCalls, 2);
+        QCOMPARE(seenAfterStop, owned);
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
+        QVERIFY(!engine->m_navRepeat.hasEmitter());
+
+        int replaced = 0;
+        int replacementSteps = 0;
+        engine->startNavRepeat("DpadUp", -1, [raw, &replaced, &replacementSteps](int) {
+            if (++replaced != 2)
+                return;
+            raw->startNavRepeat("DpadLeft", -1, [&replacementSteps](int) { ++replacementSteps; });
+        });
+        QTRY_COMPARE(replaced, 2);
+        QCOMPARE(engine->m_navRepeat.trigger(), QStringLiteral("DpadLeft"));
+        QVERIFY(engine->m_navRepeat.tick()->isActive());
+        QCOMPARE(engine->m_navRepeat.tick()->interval(), 220);   // not accelerated by the old tick
+        engine->stopNavRepeat();
     }
 
     void destroyOwner_data()
@@ -127,9 +169,16 @@ private slots:
         engine->shutdown();
         engine->shutdown(); // idempotent
         QVERIFY(!mouse->isRunning());
-        QVERIFY(!engine->m_repeatTick->isActive());
-        QVERIFY(engine->m_repeatTrigger.isEmpty());
-        QVERIFY(!engine->m_repeatEmitter);
+        QVERIFY(!engine->m_navRepeat.tick()->isActive());
+        QVERIFY(engine->m_navRepeat.trigger().isEmpty());
+        QVERIFY(!engine->m_navRepeat.hasEmitter());
+        // aud3-f5: raw backend aliases die with m_pads, never after them.
+        QVERIFY(!engine->m_activeBackend);
+        QVERIFY(!engine->m_sonyPad);
+        QVERIFY(!engine->m_xinputPad);
+        QVERIFY(!engine->m_winmmPad);
+        QVERIFY(!engine->m_fixProcess);
+        QVERIFY(!engine->m_fixWatch || !engine->m_fixWatch->isActive());
         QVERIFY(engine->m_pendingGeneration > generation);
         QCoreApplication::processEvents(); // disconnect does not discard queued signals
         QCOMPARE(actions.count(), 1);

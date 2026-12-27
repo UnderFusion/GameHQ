@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QJsonObject>
+#include <functional>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -22,14 +23,24 @@ public:
     // config.corrupt-<timestamp>.json before falling back to defaults.
     LoadResult loadOrQuarantine();
     bool load();   // missing file is fine → defaults
+    // Writes config.json atomically when anything changed since the last
+    // successful write; otherwise returns true without touching the disk.
+    // A failed write keeps the changes pending, so the next save retries.
     bool save() const;
+    // UI edits become observable only after durable storage succeeds.
+    bool saveEdit(const std::function<void()>& edit, QStringList& effectiveChanges,
+                  const QString& resetPrefix = {});
+    bool hasUnsavedChanges() const { return m_dirty; }
+    // Diagnostics: successful writes of the file by this instance.
+    int fileWrites() const { return m_fileWrites; }
+    bool setCaptureExecutableAllowed(const QString& path, bool allowed);
 
     // Path the last quarantine wrote, for the one-time user-facing warning.
     QString quarantinedPath() const { return m_quarantinedPath; }
 
     QVariant value(const QString& key, const QVariant& fallback = {}) const;
     bool hasExplicitValue(const QString& key) const;
-    void setValue(const QString& key, const QVariant& value);
+    bool setValue(const QString& key, const QVariant& value);
     QVariant defaultValue(const QString& key, const QVariant& fallback = {}) const;
     bool isDefault(const QString& key) const;
     bool resetValue(const QString& key);
@@ -49,4 +60,8 @@ private:
 
     QString m_filePath;
     QJsonObject m_overrides;
+    // Not yet written: nothing loaded, a missing or quarantined file, a value
+    // canonicalized on load, or a change since the last successful save.
+    mutable bool m_dirty = true;
+    mutable int m_fileWrites = 0;
 };

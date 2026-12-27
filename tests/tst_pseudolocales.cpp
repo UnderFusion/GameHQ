@@ -1,5 +1,6 @@
 #include "localization/LanguageManager.h"
 #include "localization/LocaleRegistry.h"
+#include "support/LocaleManifest.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -40,6 +41,7 @@ private slots:
     void generatedCatalogsPreserveRuntimeContracts();
     void expandedAndRtlDenseSurfacesDoNotOverflow();
     void directionalIconPolicyIsExplicit();
+    void promptDialogsShareTextLayout();
 };
 
 void PseudoLocalesTest::productionAndDevelopmentBoundariesAreDistinct()
@@ -48,8 +50,12 @@ void PseudoLocalesTest::productionAndDevelopmentBoundariesAreDistinct()
     QVERIFY(productionFile.open(QIODevice::ReadOnly));
     LocaleRegistry production(false);
     QString error;
-    QVERIFY2(production.loadData(productionFile.readAll(), &error), qPrintable(error));
-    QCOMPARE(availableTags(production).size(), 16);
+    const QByteArray productionJson = productionFile.readAll();
+    QVERIFY2(production.loadData(productionJson, &error), qPrintable(error));
+    const QStringList manifestTags = TestLocaleManifest::enabledTags(productionJson);
+    QVERIFY(!manifestTags.isEmpty());
+    QCOMPARE(TestLocaleManifest::sorted(availableTags(production)),
+             TestLocaleManifest::sorted(manifestTags));
     QVERIFY(production.catalogName(QStringLiteral("en-XA")).isEmpty());
     QVERIFY(production.catalogName(QStringLiteral("ar-XB")).isEmpty());
     QCOMPARE(production.resolveAvailable(QStringLiteral("en-XA")), QStringLiteral("en-US"));
@@ -208,6 +214,87 @@ void PseudoLocalesTest::directionalIconPolicyIsExplicit()
     const QString player = read(QStringLiteral("components/PlayerControls.qml"));
     QVERIFY(player.contains(QStringLiteral("text: \"<<\"")));
     QVERIFY(player.contains(QStringLiteral("text: \">>\"")));
+}
+
+// The standard confirmation and the two binding decision prompts share only
+// their title/message block. Long translated text must still wrap inside the
+// card, each dialog keeps its own title colour, buttons, signals and safe
+// focus/Escape contract, and no dialog copies the text styling again.
+void PseudoLocalesTest::promptDialogsShareTextLayout()
+{
+    const auto read = [](const QString& relative) {
+        QFile file(QStringLiteral(GAMEHQ_SOURCE_DIR "/src/ui/qml/") + relative);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+
+    const QString shared = read(QStringLiteral("components/DialogPromptText.qml"));
+    QVERIFY2(!shared.isEmpty(), "DialogPromptText.qml must exist");
+    QVERIFY(shared.contains(QStringLiteral("width: parent ? parent.width : 0")));
+    QVERIFY(shared.contains(QStringLiteral("spacing: Theme.s16")));
+    QVERIFY(shared.contains(QStringLiteral("property string title: \"\"")));
+    QVERIFY(shared.contains(QStringLiteral("property string message: \"\"")));
+    QVERIFY(shared.contains(QStringLiteral("property color titleColor: Theme.text")));
+    QVERIFY(shared.contains(QStringLiteral("color: root.titleColor")));
+    QVERIFY(shared.contains(QStringLiteral("font.family: Theme.fontFamily")));
+    QVERIFY(shared.contains(QStringLiteral("font.pixelSize: Theme.fontTitle")));
+    QVERIFY(shared.contains(QStringLiteral("font.weight: Font.DemiBold")));
+    QVERIFY(shared.contains(QStringLiteral("visible: root.message !== \"\"")));
+    QVERIFY(shared.contains(QStringLiteral("color: Theme.textMuted")));
+    QVERIFY(shared.contains(QStringLiteral("font.pixelSize: Theme.fontBody")));
+    QVERIFY(shared.contains(QStringLiteral("wrapMode: Text.WordWrap")));
+    QVERIFY(shared.contains(QStringLiteral("width: parent.width")));
+
+    const QString compatibility =
+        read(QStringLiteral("components/BindingCompatibilityDialog.qml"));
+    const QString conflict = read(QStringLiteral("components/BindingConflictDialog.qml"));
+    const QString confirm = read(QStringLiteral("components/ConfirmDialog.qml"));
+    const QStringList dialogs{compatibility, conflict, confirm};
+    for (const QString& source : dialogs) {
+        QVERIFY(!source.isEmpty());
+        QVERIFY(source.contains(QStringLiteral("DialogPromptText {")));
+        QVERIFY(source.contains(QStringLiteral("title: root.title")));
+        QVERIFY(source.contains(QStringLiteral("message: root.message")));
+        QVERIFY(source.contains(QStringLiteral("DialogShell {")));
+        QVERIFY(source.contains(QStringLiteral("landingItem: cancelButton")));
+        QVERIFY(source.contains(QStringLiteral("id: cancelButton")));
+        QVERIFY(source.contains(QStringLiteral("label: root.cancelLabel")));
+        QVERIFY(source.contains(QStringLiteral("onClicked: root.cancel()")));
+        QVERIFY(!source.contains(QStringLiteral("font.pixelSize: Theme.fontTitle")));
+        QVERIFY(!source.contains(QStringLiteral("font.pixelSize: Theme.fontBody")));
+        QVERIFY(!source.contains(QStringLiteral("color: Theme.textMuted")));
+        QVERIFY(!source.contains(QStringLiteral("cardPadding:")));
+    }
+
+    QVERIFY(compatibility.contains(QStringLiteral("titleColor: Theme.warning")));
+    QVERIFY(compatibility.contains(QStringLiteral("escapeCancels: true")));
+    QVERIFY(compatibility.contains(QStringLiteral("signal converted()")));
+    QVERIFY(compatibility.contains(QStringLiteral("signal retried()")));
+    QVERIFY(compatibility.contains(QStringLiteral("primary: true")));
+    QVERIFY(compatibility.contains(QStringLiteral("qsTrId(\"gamehq.input.compatibility.convert\")")));
+    QVERIFY(compatibility.contains(QStringLiteral("qsTrId(\"gamehq.input.choose_another\")")));
+    QVERIFY(compatibility.contains(
+        QStringLiteral("onClicked: { root.close(); root.retried() }")));
+    QVERIFY(compatibility.contains(
+        QStringLiteral("onClicked: { root.converted(); root.close() }")));
+
+    QVERIFY(conflict.contains(QStringLiteral("titleColor: Theme.danger")));
+    QVERIFY(!conflict.contains(QStringLiteral("escapeCancels: true")));
+    QVERIFY(conflict.contains(QStringLiteral("signal replaced()")));
+    QVERIFY(conflict.contains(QStringLiteral("signal retried()")));
+    QVERIFY(conflict.contains(QStringLiteral("primary: true")));
+    QVERIFY(conflict.contains(QStringLiteral("qsTrId(\"gamehq.input.conflict.title\")")));
+    QVERIFY(conflict.contains(QStringLiteral("qsTrId(\"gamehq.action.replace\")")));
+    QVERIFY(conflict.contains(QStringLiteral("qsTrId(\"gamehq.input.choose_another\")")));
+    QVERIFY(conflict.contains(QStringLiteral("onClicked: { root.close(); root.retried() }")));
+    QVERIFY(conflict.contains(QStringLiteral("onClicked: { root.replaced(); root.close() }")));
+
+    QVERIFY(confirm.contains(QStringLiteral("titleColor: Theme.text")));
+    QVERIFY(!confirm.contains(QStringLiteral("escapeCancels: true")));
+    QVERIFY(confirm.contains(QStringLiteral("signal confirmed()")));
+    QVERIFY(confirm.contains(QStringLiteral("primary: true")));
+    QVERIFY(confirm.contains(QStringLiteral("qsTrId(\"gamehq.action.cancel\")")));
+    QVERIFY(confirm.contains(QStringLiteral("qsTrId(\"gamehq.action.delete\")")));
+    QVERIFY(confirm.contains(QStringLiteral("onClicked: { root.confirmed(); root.close() }")));
 }
 
 QTEST_MAIN(PseudoLocalesTest)

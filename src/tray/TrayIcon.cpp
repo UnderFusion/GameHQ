@@ -1,8 +1,14 @@
 #include "tray/TrayIcon.h"
-#include "Brand.h"
+#include "config/ConfigKeys.h"
+#include "config/ConfigManager.h"
 #include "localization/NativeText.h"
 
+#include "ui/NativeDisplays.h"
+
 #include <QAction>
+#include <QCursor>
+#include <QDebug>
+#include <QElapsedTimer>
 #include <QCoreApplication>
 #include <QIcon>
 #include <QMenu>
@@ -10,6 +16,7 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QPixmap>
+#include <QTimer>
 
 namespace {
 
@@ -105,6 +112,7 @@ TrayIcon::TrayIcon(QObject* parent, bool show)
     : QObject(parent)
     , m_tray(new QSystemTrayIcon(this))
     , m_menu(new QMenu)
+    , m_status(new TrayStatus(this))
 {
     // Glyph color comes from the menu's own palette, so the icons track the
     // Windows light/dark setting the same way the menu text does.
@@ -122,24 +130,86 @@ TrayIcon::TrayIcon(QObject* parent, bool show)
     // Qt fades the icon for us in the disabled state.
     m_replayAction = m_menu->addAction(makeGlyph(ink, drawReplay), QString());
     m_replayAction->setEnabled(false);
+    m_pinCurrentAction = m_menu->addAction(QString(), this, [this] {
+        emit captureTargetPinned(m_currentCaptureTarget);
+    });
+    m_captureTargetsMenu = m_menu->addMenu(QString());
+    m_automaticCaptureAction = m_menu->addAction(QString(), this, &TrayIcon::automaticCaptureRequested);
+    setCaptureTargets({}, false);
+    connect(m_menu, &QMenu::aboutToShow, this, [this] {
+        m_menuOpen = true;
+        m_preparingMenu = true;
+        QElapsedTimer opening;
+        opening.start();
+        emit captureMenuOpening();
+        m_preparingMenu = false;
+        // The shell only lets the menu take the foreground briefly after the
+        // click; work here delays the popup (t60).
+        if (opening.elapsed() >= 50)
+            qWarning().noquote() << QStringLiteral("Tray: menu preparation took %1 ms")
+                                        .arg(opening.elapsed());
+    });
+    // Status changes while the menu is open are applied when it closes, so the
+    // shell never modifies the icon under the open menu (t60).
+    connect(m_menu, &QMenu::aboutToHide, this, [this] {
+        m_menuOpen = false;
+        if (m_refreshPending)
+            QTimer::singleShot(0, this, &TrayIcon::refreshTray);
+    });
     m_menu->addSeparator();
 
     m_quitAction = m_menu->addAction(makeGlyph(ink, drawExit), QString());
     connect(m_quitAction, &QAction::triggered, this, &TrayIcon::quitRequested);
 
-    m_tray->setIcon(QIcon(QStringLiteral(":/icons/gamehq.ico")));
-    m_tray->setToolTip(QString::fromLatin1(Brand::Name) + QLatin1Char(' ')
-                       + QStringLiteral(GAMEHQ_VERSION));
-    m_tray->setContextMenu(m_menu);
+    // Icon and tooltip are owned by the status model: every model change
+    // repaints, and nothing here polls for state.
+    connect(m_status, &TrayStatus::changed, this, &TrayIcon::refreshTray);
+    refreshTray();
+    // The menu is shown here rather than through setContextMenu(): Qt maps
+    // the click through its own screen list, and after a display reconnects
+    // that list can miss the monitor the tray is on, which opened the menu at
+    // the corner of the other monitor (t60). The native cursor position is
+    // mapped through the screen Windows says it is on.
     connect(m_tray, &QSystemTrayIcon::activated, this,
             [this](QSystemTrayIcon::ActivationReason reason) {
                 if (reason == QSystemTrayIcon::Trigger
                     || reason == QSystemTrayIcon::DoubleClick)
                     emit openGalleryRequested();
+                else if (reason == QSystemTrayIcon::Context)
+                    showContextMenu();
             });
     retranslate();
     if (show)
         m_tray->show();
+}
+
+void TrayIcon::showContextMenu()
+{
+    if (m_menu->isVisible())
+        return;
+    // Shown like Qt's own setContextMenu() path shows a QMenu (popup(), no
+    // foreground change), so it closes the same way: Esc, a click outside or
+    // choosing an action.
+    POINT cursor{};
+    if (QGuiApplication::platformName() != QLatin1String("windows") || !GetCursorPos(&cursor)) {
+        m_menu->popup(QCursor::pos());
+        return;
+    }
+    const QPoint native(cursor.x, cursor.y);
+    // One re-read per opening, never a wait or a retry loop under the shell's
+    // right-click.
+    if (!NativeDisplays::qtMatchesWindows()) {
+        const bool asked = NativeDisplays::askQtToReadDisplays();
+        qInfo().noquote() << QStringLiteral("Tray: Qt's display list differed from Windows'; re-read %1, %2")
+                                 .arg(asked ? QStringLiteral("requested") : QStringLiteral("not possible"),
+                                      NativeDisplays::qtMatchesWindows()
+                                          ? QStringLiteral("now matching")
+                                          : QStringLiteral("still differing"));
+    }
+    if (!NativeDisplays::qtListsMonitorAt(native))
+        qInfo().noquote() << "Tray: Qt does not list the monitor under the cursor; "
+                             "opening the menu on the nearest screen it lists";
+    m_menu->popup(NativeDisplays::logicalFromNative(native).value_or(QCursor::pos()));
 }
 
 TrayIcon::~TrayIcon()
@@ -173,6 +243,78 @@ int TrayIcon::menuActionCount() const
     return m_menu ? m_menu->actions().size() : 0;
 }
 
+void TrayIcon::setConfigManager(ConfigManager* config)
+{
+    if (!config) {
+        applyStatusMode(TrayIconRenderer::configValue(TrayIconRenderer::Mode::Badge));
+        return;
+    }
+    connect(config, &ConfigManager::valueChanged, this,
+            [this](const QString& key, const QVariant& value) {
+                if (key == ConfigKeys::UiTrayStatusDisplay)
+                    applyStatusMode(value.toString());
+            });
+    applyStatusMode(config->value(ConfigKeys::UiTrayStatusDisplay).toString());
+}
+
+void TrayIcon::applyStatusMode(const QString& value)
+{
+    // An empty or unknown value is not an error: modeFromConfig() falls back to
+    // the badge default, which is also what ui.tray_status_display ships as.
+    const TrayIconRenderer::Mode mode = TrayIconRenderer::modeFromConfig(value);
+    if (mode == m_mode)
+        return;
+    m_mode = mode;
+    refreshTray();
+}
+
+void TrayIcon::refreshTray()
+{
+    // A menu that never appeared (or closed without aboutToHide) must not
+    // hold the icon forever.
+    if (m_menuOpen && !m_preparingMenu && !m_menu->isVisible())
+        m_menuOpen = false;
+    if (m_menuOpen) {
+        m_refreshPending = true;
+        return;
+    }
+    m_refreshPending = false;
+    m_tray->setIcon(m_renderer.icon(m_status->visual(), m_mode));
+    m_tray->setToolTip(m_status->tooltip());
+}
+
+QString TrayIcon::tooltipText() const
+{
+    return m_tray->toolTip();
+}
+
+QIcon TrayIcon::trayIcon() const
+{
+    return m_tray->icon();
+}
+
+void TrayIcon::setCaptureTargets(const QList<ForegroundGame>& targets, bool pinned)
+{
+    m_currentCaptureTarget = targets.isEmpty() ? ForegroundGame{} : targets.front();
+    m_pinCurrentAction->setEnabled(m_currentCaptureTarget.valid);
+    m_automaticCaptureAction->setEnabled(pinned);
+    m_captureTargetsMenu->setEnabled(!targets.isEmpty());
+    m_captureTargetsMenu->clear();
+    for (const auto& target : targets) {
+        const QString name = target.gameName.isEmpty() ? target.processName : target.gameName;
+        QString label = name;
+        for (const auto& other : targets) {
+            if (other.hwnd != target.hwnd && other.gameName == target.gameName) {
+                label = QStringLiteral("%1 (%2 / %3)").arg(name).arg(target.pid)
+                    .arg(reinterpret_cast<quintptr>(target.hwnd), 0, 16);
+                break;
+            }
+        }
+        label.replace(QLatin1Char('&'), QStringLiteral("&&"));
+        m_captureTargetsMenu->addAction(label, this, [this, target] { emit captureTargetPinned(target); });
+    }
+}
+
 void TrayIcon::retranslate()
 {
     if (!m_openAction)
@@ -194,8 +336,21 @@ void TrayIcon::retranslate()
         //: Disabled tray menu placeholder for saving the replay buffer.
         //% "Save Replay"
         QT_TRID_NOOP("gamehq.tray.save_replay"), "Save Replay"));
+    m_pinCurrentAction->setText(NativeText::get(
+        //% "Pin Current Game"
+        QT_TRID_NOOP("gamehq.tray.pin_current_game"), "Pin Current Game"));
+    m_captureTargetsMenu->setTitle(NativeText::get(
+        //% "Select Capture Target"
+        QT_TRID_NOOP("gamehq.tray.select_capture_target"), "Select Capture Target"));
+    m_automaticCaptureAction->setText(NativeText::get(
+        //% "Return to Automatic Capture"
+        QT_TRID_NOOP("gamehq.tray.automatic_capture"), "Return to Automatic Capture"));
     m_quitAction->setText(NativeText::get(
         //: Tray menu command that exits GameHQ.
         //% "Exit"
         QT_TRID_NOOP("gamehq.tray.exit"), "Exit"));
+
+    // The tooltip is localized text too: rebuild it and let the model decide
+    // whether anything actually changed.
+    m_status->retranslate();
 }

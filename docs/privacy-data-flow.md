@@ -1,5 +1,7 @@
 # Privacy and network data-flow inventory
 
+> Related: [security-and-privacy.md](security-and-privacy.md) (user-facing summary) and [security-boundary-audit.md](security-boundary-audit.md) (dependency pins and trust boundaries).
+
 GameHQ is local-first. It has no account, telemetry, advertising, automatic
 crash upload, media upload, or GameHQ-operated server.
 

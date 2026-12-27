@@ -5,6 +5,12 @@
 
 int wmain(int argc, wchar_t **argv)
 {
+    if (argc == 2 && std::wstring(argv[1]) == L"--handoff-caller") {
+        char byte;
+        DWORD read;
+        ReadFile(GetStdHandle(STD_INPUT_HANDLE), &byte, 1, &read, nullptr);
+        return 0;
+    }
     if (argc == 1) {
         HANDLE marker = CreateFileW(L"previous-started.token", GENERIC_WRITE, 0,
                                     nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);

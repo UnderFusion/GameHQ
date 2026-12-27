@@ -1,15 +1,102 @@
+add_library(gamehq_game_identity STATIC
+    core/GameIdentity.cpp core/GameIdentity.h
+    core/GamePins.cpp core/GamePins.h)
+set_target_properties(gamehq_game_identity PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(gamehq_game_identity PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gamehq_game_identity PUBLIC Qt6::Core)
+gamehq_enable_warnings(gamehq_game_identity)
+
+# These Qt Core-only implementations do not use the executable's feature or
+# platform defines. Build them once for the app and matching test fixtures.
+add_library(gamehq_input_values STATIC
+    input/ControlId.cpp input/ControlId.h
+    input/BindingPattern.cpp input/BindingPattern.h
+    input/ActionCatalog.cpp input/ActionCatalog.h
+    input/ContextOverrideCatalog.cpp input/ContextOverrideCatalog.h
+    input/OverlayInputPolicy.cpp input/OverlayInputPolicy.h)
+set_target_properties(gamehq_input_values PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(gamehq_input_values PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gamehq_input_values PUBLIC Qt6::Core)
+gamehq_enable_warnings(gamehq_input_values)
+
+add_library(gamehq_paths STATIC
+    config/Paths.cpp config/Paths.h
+    config/LegacyMigration.cpp config/LegacyMigration.h)
+set_target_properties(gamehq_paths PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+target_include_directories(gamehq_paths PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gamehq_paths PUBLIC Qt6::Core)
+gamehq_enable_warnings(gamehq_paths)
+
+# The sources most test targets need, built once for the app and the tests.
+# They see no app or test compile definitions: a source that depends on one
+# (GAMEHQ_VERSION, a feature switch, a test hook) must stay out of these.
+function(gamehq_add_common_library target)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;LIBRARIES")
+    add_library(${target} STATIC ${arg_SOURCES})
+    target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(${target} PUBLIC ${arg_LIBRARIES})
+    gamehq_enable_warnings(${target})
+endfunction()
+
+gamehq_add_common_library(gamehq_config
+    SOURCES config/ConfigManager.cpp config/ConfigManager.h
+    LIBRARIES Qt6::Core)
+
+gamehq_add_common_library(gamehq_input_diagnostics
+    SOURCES input/InputDiagnostics.cpp input/InputDiagnostics.h
+    LIBRARIES Qt6::Core)
+
+gamehq_add_common_library(gamehq_storage
+    SOURCES
+        storage/CaptureDatabase.cpp storage/CaptureDatabase.h
+        storage/CaptureDatabase_Migrations.cpp storage/CaptureDatabase_Bindings.cpp
+        storage/CaptureDatabase_MappingPresets.cpp storage/SqlTransaction.h
+        storage/CaptureDatabase_MappingPresetRows.cpp
+        storage/CaptureDatabase_MappingAssignments.cpp
+        storage/CaptureDatabase_MappingPresetSources.cpp
+        storage/CaptureDatabase_MappingPresetDetail.h
+        storage/CaptureQueries.cpp storage/CaptureQueries.h
+        storage/GameIconCache.cpp storage/GameIconCache.h
+        storage/GameMetadataBackfill.cpp storage/GameMetadataBackfill.h
+        storage/GameRowRepair.cpp storage/GameRowRepair.h
+    LIBRARIES gamehq_input_values gamehq_paths gamehq_game_identity
+        Qt6::Sql Qt6::Gui Qt6::Widgets)
+
+gamehq_add_common_library(gamehq_input_bindings
+    SOURCES
+        input/BindingResolver.cpp input/BindingResolver.h
+        input/DefaultBindings.cpp input/DefaultBindings.h
+        input/ExtraButtonCatalog.cpp input/ExtraButtonCatalog.h
+    LIBRARIES gamehq_input_values gamehq_input_diagnostics gamehq_storage)
+
+gamehq_add_common_library(gamehq_replay_export
+    SOURCES
+        capture/ReplayExporter.cpp capture/ReplayExporter.h
+        capture/Fmp4Index.cpp capture/Fmp4Index.h
+    LIBRARIES Qt6::Gui ole32 mfplat mfreadwrite mfuuid mf)
+
+gamehq_add_common_library(gamehq_share
+    SOURCES
+        share/ShareTypes.cpp share/ShareTypes.h
+        share/ShareProvider.h
+        share/ShareProviderRegistry.cpp share/ShareProviderRegistry.h
+        share/ShareService.cpp share/ShareService.h
+        security/ShareSecurity.cpp security/ShareSecurity.h
+    LIBRARIES gamehq_config advapi32)
+
 qt_add_executable(GameHQ
     main.cpp
     app/App.cpp            app/App.h
-    app/App_CaptureWiring.cpp app/App_InputWiring.cpp
+    app/App_CaptureWiring.cpp app/CaptureWiring.h app/App_InputWiring.cpp
     app/App_ShareWiring.cpp app/App_UpdateWiring.cpp
     app/PackagedLocalizationProbe.cpp app/PackagedLocalizationProbe.h
-    app/ReleaseNotes.cpp   app/ReleaseNotes.h
-    app/StartupManager.cpp app/StartupManager.h
+    updates/ReleaseNotes.cpp   updates/ReleaseNotes.h
+    config/StartupManager.cpp config/StartupManager.h
     capture/CapturePublisher.cpp capture/CapturePublisher.h
     capture/CaptureUtil.h
       capture/HdrCapabilities.cpp capture/HdrCapabilities.h capture/hdr/HdrStateResolver.h
     capture/ScreenshotService.cpp capture/ScreenshotService.h
+    capture/WindowCaptureGeometry.h
     capture/FramePumpService.cpp capture/FramePumpService.h capture/wgc_shims.h
     capture/FramePumpPipeline.cpp capture/FramePumpPipeline.h capture/ReplaySaveCoordinator.cpp
     capture/CaptureBorderState.cpp capture/CaptureBorderState.h
@@ -20,22 +107,27 @@ qt_add_executable(GameHQ
     capture/hdr/GpuToneMapper.cpp capture/hdr/GpuToneMapper.h
     capture/AudioCapture.cpp capture/AudioCapture.h capture/wasapi_shims.h
     capture/AudioSourcePolicy.cpp capture/AudioSourcePolicy.h
+    capture/AudioEndpointWatcher.cpp capture/AudioEndpointWatcher.h
+    capture/CaptureTargetSelector.cpp capture/CaptureTargetSelector.h
+    capture/CaptureSessionState.h capture/ReplayRetryPolicy.h
     capture/SegmentRecorder.cpp capture/SegmentRecorder.h
+    capture/SegmentTimeline.cpp capture/SegmentTimeline.h
+    capture/SegmentRing.cpp capture/SegmentRing.h
+    capture/GpuFrameReader.cpp capture/GpuFrameReader.h
+    capture/SinkWriterVideo.cpp capture/SinkWriterVideo.h
+    capture/ReusedEncoderVideo.cpp capture/ReusedEncoderVideo.h capture/SegmentVideo.h
+    capture/HwH264Encoder.cpp capture/HwH264Encoder.h
     capture/SegmentLease.cpp capture/SegmentLease.h capture/ReplayExportTask.h
-    capture/ReplayExporter.cpp capture/ReplayExporter.h
-    config/Paths.cpp       config/Paths.h
-    config/LegacyMigration.cpp config/LegacyMigration.h
+    capture/ReplayCache.cpp capture/ReplayCache.h
     config/PortableProfileImporter.cpp config/PortableProfileImporter.h
-    config/ConfigManager.cpp config/ConfigManager.h
+    config/PortableProfileDestination.cpp config/PortableProfileDestination.h
     config/SettingsApplyPolicy.cpp config/SettingsApplyPolicy.h
     config/CaptureLocations.cpp config/CaptureLocations.h
     core/ApplicationMutex.cpp core/ApplicationMutex.h
     core/ProcessIdentity.cpp core/ProcessIdentity.h
-    core/GameIdentity.cpp core/GameIdentity.h
     core/UpdateMaintenance.cpp core/UpdateMaintenance.h
     core/UpdaterHandshake.cpp core/UpdaterHandshake.h
     core/WindowPlacement.cpp core/WindowPlacement.h
-    core/GamePins.cpp core/GamePins.h
     diagnostics/CrashDump.cpp diagnostics/CrashDump.h
     diagnostics/Logger.cpp diagnostics/Logger.h
     gameinput/GameInputEvent.h
@@ -45,7 +137,7 @@ qt_add_executable(GameHQ
     gameinput/GameInputEventQueue.cpp gameinput/GameInputEventQueue.h
     gameinput/GameInputQtDispatcher.cpp gameinput/GameInputQtDispatcher.h
     gameinput/GameInputWrapper.cpp gameinput/GameInputWrapper.h
-    gameinput/GameInputRouter.cpp gameinput/GameInputRouter.h
+    input/GameInputRouter.cpp input/GameInputRouter.h
     gameinput/ProductionGameInputApi.cpp gameinput/ProductionGameInputApi.h
     gameinput/GameInputLabelMap.h
     gameinput/StandardControlMap.h
@@ -57,49 +149,44 @@ qt_add_executable(GameHQ
     input/HotkeyManager.cpp input/HotkeyManager.h
     input/Gamepad.h
     input/HeldControlTracker.h
+    input/RescanCadence.h
     input/StickNav.h
     input/SonyReportLayout.h
-    input/ActionCatalog.cpp input/ActionCatalog.h
-    input/BindingPattern.cpp input/BindingPattern.h
     input/BindingRelation.cpp input/BindingRelation.h
-    input/BindingResolver.cpp input/BindingResolver.h
     input/MappingPresetMaterializer.cpp input/MappingPresetMaterializer.h
     input/MappingAssignmentResolver.cpp input/MappingAssignmentResolver.h
     input/MappingPresetModel.cpp input/MappingPresetModel.h
     input/GameSessionPresetBinder.cpp input/GameSessionPresetBinder.h
-    input/DefaultBindings.cpp input/DefaultBindings.h
-    input/OverlayInputPolicy.cpp input/OverlayInputPolicy.h
-    input/ContextOverrideCatalog.cpp input/ContextOverrideCatalog.h
     input/BindingRuntime.cpp input/BindingRuntime.h
     input/InputPatternRecognizer.cpp input/InputPatternRecognizer.h
     input/GestureTiming.cpp input/GestureTiming.h
     input/BindingEditorModel.cpp input/BindingEditorModel.h
     input/BindingEditorModel_Persistence.cpp input/BindingEditorModel_AssignmentEditor.cpp
     input/BindingEditorModelInternal.h
-    input/ControlId.cpp input/ControlId.h
     input/SteamInputAdvice.cpp input/SteamInputAdvice.h
     input/ControllerIdentity.cpp input/ControllerIdentity.h
     input/PhysicalControllerRegistry.cpp input/PhysicalControllerRegistry.h
-    input/ExtraButtonCatalog.cpp input/ExtraButtonCatalog.h
     input/CapabilityEventRouter.cpp input/CapabilityEventRouter.h
     input/ProviderIntegration.cpp input/ProviderIntegration.h
       input/SelectiveRawHidFallback.cpp input/SelectiveRawHidFallback.h
       input/RawHidBindingCatalog.cpp input/RawHidBindingCatalog.h
-    input/InputDiagnostics.cpp input/InputDiagnostics.h
+      input/StoredControllerBindings.cpp input/StoredControllerBindings.h
     input/InputRateMonitor.cpp input/InputRateMonitor.h
     input/RawInputApi.cpp input/RawInputApi.h
-    input/PnpDeviceApi.cpp input/PnpDeviceApi.h
     input/DualSenseDevice.cpp input/DualSenseDevice.h
     input/DualSenseDevice_RawInputWindow.cpp input/DualSenseDevice_SourceArbitration.cpp
     input/DualSenseDevice_ReportDecoding.cpp input/DualSenseDeviceInternal.h
     input/SupportedPads.h
     input/SonyHidReader.cpp input/SonyHidReader.h
+    input/SonyReportQueue.cpp input/SonyReportQueue.h
     input/HidCloakMonitor.cpp input/HidCloakMonitor.h
+    input/ButtonEdges.h
     input/XInputDevice.cpp input/XInputDevice.h
     input/WinMMDevice.cpp input/WinMMDevice.h
     integration/IntegrationMessage.h
     integration/IntegrationProtocol.cpp integration/IntegrationProtocol.h
     integration/LocalPeer.cpp integration/LocalPeer.h
+    integration/BoundedFrameReader.h
     integration/LocalIntegrationServer.cpp integration/LocalIntegrationServer.h
     integration/ExternalGameContext.cpp integration/ExternalGameContext.h
     integration/IntegrationService.cpp integration/IntegrationService.h
@@ -115,7 +202,11 @@ qt_add_executable(GameHQ
     input/EventLoopStallMonitor.cpp input/EventLoopStallMonitor.h
     input/InputEngine.cpp input/InputEngine.h
     input/InputEngine_Arbitration.cpp input/InputEngine_HidHide.cpp
-    input/InputEngine_Mapping.cpp
+    input/InputEngine_Mapping.cpp input/InputEngine_Wiring.cpp
+    input/InputEngine_Providers.cpp input/InputEngine_Actions.cpp
+    input/InputEngine_KeyboardMouse.cpp input/InputEngine_Diagnostics.cpp
+    input/InputEngine_Internal.h
+    input/NavRepeater.cpp input/NavRepeater.h
     notify/NotificationCenter.cpp notify/NotificationCenter.h
     notify/ToastModel.cpp notify/ToastModel.h
     overlay/ForegroundAcquirer.cpp overlay/ForegroundAcquirer.h
@@ -129,12 +220,8 @@ qt_add_executable(GameHQ
     sound/SoundEngine.cpp  sound/SoundEngine.h
     sound/SoundLevels.cpp  sound/SoundLevels.h
     sound/SoundLoadTracker.cpp  sound/SoundLoadTracker.h
-    share/ShareTypes.cpp share/ShareTypes.h
-    share/ShareProvider.h
-    share/ShareProviderRegistry.cpp share/ShareProviderRegistry.h
-    share/ShareService.cpp share/ShareService.h
     share/TelegramWiring.cpp share/TelegramWiring.h
-    share/ShareSecurity.cpp share/ShareSecurity.h
+    share/providers/DesktopHandoffProvider.cpp share/providers/DesktopHandoffProvider.h
     share/providers/TelegramDesktopProvider.cpp share/providers/TelegramDesktopProvider.h
     share/providers/TelegramIntegratedProvider.cpp share/providers/TelegramIntegratedProvider.h
     share/providers/ClipboardShareProvider.cpp share/providers/ClipboardShareProvider.h
@@ -148,21 +235,24 @@ qt_add_executable(GameHQ
     telegram/TdRuntime.cpp telegram/TdRuntime.h telegram/TdRuntimePin.h
     telegram/TdTransport.h telegram/TdJsonTransport.cpp telegram/TdJsonTransport.h
     telegram/TelegramAccount.cpp telegram/TelegramAccount.h
-    storage/CaptureDatabase.cpp storage/CaptureDatabase.h
-    storage/CaptureDatabase_Migrations.cpp storage/CaptureDatabase_Bindings.cpp
-    storage/CaptureDatabase_MappingPresets.cpp storage/SqlTransaction.h
-    storage/CaptureQueries.cpp storage/CaptureQueries.h
     storage/CaptureFolderWatcher.cpp storage/CaptureFolderWatcher.h
     storage/CaptureScanner.cpp  storage/CaptureScanner.h
-    storage/GameIconCache.cpp storage/GameIconCache.h
-    storage/GameMetadataBackfill.cpp storage/GameMetadataBackfill.h
-    storage/GameRowRepair.cpp storage/GameRowRepair.h
+    storage/PathScope.h
+    storage/ImportedCaptureCleanup.cpp storage/ImportedCaptureCleanup.h
     storage/ThumbnailService.cpp storage/ThumbnailService.h
+    storage/ThumbnailScheduler.cpp storage/ThumbnailScheduler.h
+    storage/ThumbnailGate.h
     tray/TrayIcon.cpp      tray/TrayIcon.h
+    tray/TrayIconRenderer.cpp tray/TrayIconRenderer.h
+    tray/TrayStatus.cpp    tray/TrayStatus.h
     ui/AppController.cpp   ui/AppController.h
-    ui/AppController_Hdr.cpp ui/AppController_Navigation.cpp
+    ui/AppController_Navigation.cpp
+    ui/HdrStatusMonitor.cpp ui/HdrStatusMonitor.h
+    ui/ReleaseNotesProvider.cpp ui/ReleaseNotesProvider.h
+    ui/WindowPlacementController.cpp ui/WindowPlacementController.h
     ui/AppController_Profile.cpp ui/AppController_Settings.cpp
     ui/NavigationState.cpp ui/NavigationState.h
+    ui/NavigationCursor.cpp ui/NavigationCursor.h
     ui/CaptureLibraryService.cpp ui/CaptureLibraryService.h
     ui/SettingsRouter.cpp ui/SettingsRouter.h
     ui/CurrentGameService.cpp ui/CurrentGameService.h
@@ -199,8 +289,10 @@ qt_add_qml_module(GameHQ
         ui/qml/components/ScaledSurface.qml
         ui/qml/Theme.qml
         ui/qml/Brand.qml
+        ui/qml/helpers/DesktopGalleryZoom.js
         ui/qml/helpers/SidebarCategories.js
         ui/qml/helpers/PadNav.js
+        ui/qml/helpers/RowLabel.js
         ui/qml/helpers/UpdateUi.js
         ui/qml/themes/Skin.qml
         ui/qml/themes/DarkSkin.qml
@@ -219,6 +311,8 @@ qt_add_qml_module(GameHQ
         ui/qml/components/ThemeBackdrop.qml
         ui/qml/components/BulkSelection.qml
         ui/qml/components/SidebarItem.qml
+        ui/qml/components/SidebarRows.qml
+        ui/qml/components/SidebarGameList.qml
         ui/qml/components/SidebarModeButton.qml
         ui/qml/components/SidebarResizeHandle.qml
         ui/qml/components/PinGlyph.qml
@@ -231,22 +325,25 @@ qt_add_qml_module(GameHQ
         ui/qml/components/OverlaySidebar.qml
         ui/qml/components/OverlayCaptureStrip.qml
         ui/qml/components/OverlayLayoutPanel.qml
+        ui/qml/components/InternalOverlayPanelHost.qml
         ui/qml/components/OverlayPreview.qml
         ui/qml/components/OverlayFooter.qml
         ui/qml/components/OverlayViewer.qml
+        ui/qml/components/ViewerCursor.qml
         ui/qml/components/OverlayActionMenu.qml
         ui/qml/components/CaptureTile.qml
         ui/qml/components/AccentButton.qml
         ui/qml/components/AppScrollBar.qml
         ui/qml/components/TileIconButton.qml
         ui/qml/components/VideoBadge.qml
-        ui/qml/components/SettingsPathField.qml
         ui/qml/components/BindingCard.qml
         ui/qml/components/BindingSegmentedControl.qml
         ui/qml/components/BindingAssignmentDialog.qml
         ui/qml/components/BindingConflictDialog.qml
         ui/qml/components/BindingCompatibilityDialog.qml
+        ui/qml/components/TabFence.qml
         ui/qml/components/DialogShell.qml
+        ui/qml/components/DialogPromptText.qml
         ui/qml/components/ConfirmDialog.qml
         ui/qml/components/ShareDialog.qml
         ui/qml/components/MappingPresetNameDialog.qml
@@ -257,13 +354,13 @@ qt_add_qml_module(GameHQ
         ui/qml/components/UpdateProgressBar.qml
         ui/qml/components/ControllerWarningBanner.qml
         ui/qml/components/AboutWhatsNewDialog.qml
+        ui/qml/components/AboutProductHeader.qml
         ui/qml/components/HelpDialog.qml
         ui/qml/components/DialogCloseButton.qml
         ui/qml/components/TextLink.qml
         ui/qml/components/Lightbox.qml
         ui/qml/components/MediaStage.qml
         ui/qml/components/PlayerControls.qml
-        ui/qml/components/NavRepeat.qml
         ui/qml/components/BetaUpdatesRow.qml
         ui/qml/components/SettingsCombo.qml
         ui/qml/components/SettingsPage.qml
@@ -287,6 +384,7 @@ qt_add_qml_module(GameHQ
         ui/qml/settings/TelegramAccountSection.qml
         ui/qml/settings/ReplaySettingsPage.qml
         ui/qml/settings/InputSettingsPage.qml
+        ui/qml/settings/InputGestureTimingSection.qml
         ui/qml/settings/MappingPresetSection.qml
         ui/qml/settings/LibrarySettingsPage.qml
         ui/qml/settings/FeedbackSettingsPage.qml
@@ -321,11 +419,9 @@ if(GAMEHQ_ENABLE_PSEUDO_LOCALES)
         "${GAMEHQ_PSEUDO_I18N_DIR}/gamehq_en_XA.ts"
         "${GAMEHQ_PSEUDO_I18N_DIR}/gamehq_ar_XB.ts")
 endif()
-qt_add_translations(GameHQ
+gamehq_add_id_translations(GameHQ
     TS_FILES ${gamehq_app_ts_files}
-    RESOURCE_PREFIX "/i18n"
-    LRELEASE_OPTIONS -idbased
-)
+    LUPDATE_EXTRA_TARGETS gamehq_input_values)
 
 set(gamehq_locale_manifest "${CMAKE_SOURCE_DIR}/i18n/locales.json")
 if(GAMEHQ_ENABLE_PSEUDO_LOCALES)
@@ -391,6 +487,9 @@ target_include_directories(GameHQ PRIVATE
     ${CMAKE_SOURCE_DIR}/third_party/gameinput/include
 )
 
+set_property(SOURCE overlay/OverlayManager.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS GAMEHQ_INTERNAL_OVERLAY_PANELS=$<BOOL:${GAMEHQ_INTERNAL_OVERLAY_PANELS}>)
+
 target_compile_definitions(GameHQ PRIVATE
     GAMEHQ_VERSION="${GAMEHQ_VERSION_FULL}"
     GAMEHQ_PRERELEASE="${GAMEHQ_PRERELEASE}"
@@ -399,12 +498,23 @@ target_compile_definitions(GameHQ PRIVATE
 )
 
 target_link_libraries(GameHQ PRIVATE
+    gamehq_game_identity
+    gamehq_input_values
+    gamehq_paths
+    gamehq_config
+    gamehq_input_diagnostics
+    gamehq_storage
+    gamehq_input_bindings
+    gamehq_replay_export
+    gamehq_share
     gamehq_release_trust
     Qt6::Core Qt6::Gui Qt6::Quick Qt6::Sql Qt6::Widgets Qt6::Svg
     Qt6::Multimedia Qt6::Network
     # `hid` backs the selective Raw HID fallback's report parsing
     # (RIDI_PREPARSEDDATA + HidP_GetUsages in RawInputApi.cpp).
     user32 gdi32 version winmm cfgmgr32 hid dwmapi
+    # GetDpiForMonitor: Windows' current scale per monitor (NativeDisplays.h).
+    shcore
     # 0.5 Windows Graphics Capture frame pump (WinRT raw-ABI path, no cppwinrt).
     windowsapp runtimeobject ole32 oleaut32 d3d11 dxgi dxguid uuid
     # t24 experimental HDR tone-map shader (runtime HLSL compile via D3DCompile).

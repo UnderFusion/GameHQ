@@ -16,6 +16,28 @@ SettingsPage {
     signal restoreInputRequested()
     signal importPortableRequested(url folderUrl)
 
+    property string logsLocationError: ""
+
+    readonly property bool captureFailed: framePump.bufferState === ReplayBufferState.Failed
+    readonly property bool capturePaused: framePump.capturePaused === true
+    readonly property bool hdrKnown: app.hdrState === "active" || app.hdrState === "inactive"
+
+    function refreshStorage() {
+        if (visible)
+            app.refreshCaptureRootHealth()
+    }
+    Component.onCompleted: refreshStorage()
+    onVisibleChanged: refreshStorage()
+    Connections {
+        target: app
+        function onCaptureLocationsChanged() { root.refreshStorage() }
+    }
+
+    function finishLogsLocationChange(error) {
+        logsLocationError = error
+        sounds.play(error.length > 0 ? "error" : "confirm")
+    }
+
     function hdrDetailItems() {
         return String(app.hdrDetailText || "").split(/\r?\n/)
             .filter(function(line) { return line.trim().length > 0 })
@@ -40,8 +62,15 @@ SettingsPage {
                 {
                   //% "System"
                   label: qsTrId("gamehq.settings.advanced.overview.system"),
-                  //% "Ready"
-                  value: qsTrId("gamehq.settings.advanced.status.ready"),
+                  value: root.captureFailed
+                      //% "Replay failed"
+                      ? qsTrId("gamehq.notification.replay_failed.title")
+                      : root.capturePaused
+                      //% "Paused"
+                      ? qsTrId("gamehq.tray.status.capture.paused")
+                      //% "Ready"
+                      : qsTrId("gamehq.settings.advanced.status.ready"),
+                  tone: root.captureFailed ? "danger" : root.capturePaused ? "warning" : "success",
                   detail: app.portableMode
                       //% "Portable profile"
                       ? qsTrId("gamehq.settings.advanced.profile.portable")
@@ -51,22 +80,29 @@ SettingsPage {
                 {
                   //% "Capture"
                   label: qsTrId("gamehq.settings.category.capture"),
-                  value: app.hdrDisplayActive
+                  value: !root.hdrKnown ? app.hdrStatusText
+                      : app.hdrDisplayActive
                       //% "HDR active"
                       ? qsTrId("gamehq.settings.advanced.hdr.active")
                       //% "HDR inactive"
                       : qsTrId("gamehq.settings.advanced.hdr.inactive"),
-                  detail: app.hdrStatusText,
-                  tone: app.hdrStatusText.toLowerCase().indexOf("unavailable") >= 0
-                        ? "warning" : app.hdrDisplayActive ? "accent" : "danger"
+                  detail: root.hdrKnown ? app.hdrStatusText : "",
+                  tone: app.hdrState === "no_displays" ? "warning"
+                        : app.hdrDisplayActive ? "accent" : "neutral"
                 },
                 {
                   //% "Storage"
                   label: qsTrId("gamehq.settings.advanced.overview.storage"),
-                  //% "Healthy"
-                  value: qsTrId("gamehq.settings.advanced.status.healthy"),
-                  //% "Managed folders available"
-                  detail: qsTrId("gamehq.settings.advanced.storage.available")
+                  value: app.unavailableCaptureRoots.length > 0
+                      //% "Not available"
+                      ? qsTrId("gamehq.settings.input.relation.not_available")
+                      //% "Healthy"
+                      : qsTrId("gamehq.settings.advanced.status.healthy"),
+                  detail: app.unavailableCaptureRoots.length > 0
+                      ? app.unavailableCaptureRoots.join("\n")
+                      //% "Managed folders available"
+                      : qsTrId("gamehq.settings.advanced.storage.available"),
+                  tone: app.unavailableCaptureRoots.length > 0 ? "danger" : "success"
                 },
                 {
                   //% "Version"
@@ -90,7 +126,31 @@ SettingsPage {
             //% "Logs folder"
             label: qsTrId("gamehq.settings.advanced.resources.logs")
             path: app.logsRoot
+            showChange: true
+            showReset: app.customLogsRoot
+            onChangeRequested: logsFolderDialog.open()
             onOpenRequested: app.openLogsFolder()
+            onResetRequested: root.finishLogsLocationChange(app.resetLogsRoot())
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: app.logsRoot.toLowerCase() !== app.selectedLogsRoot.toLowerCase()
+            //% "Selected folder: %1. Restart GameHQ to use it if available."
+            text: qsTrId("gamehq.settings.advanced.resources.logs_pending").arg(app.selectedLogsRoot)
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: root.logsLocationError.length > 0
+            text: root.logsLocationError
+            color: Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.WordWrap
         }
         SettingsPathRow {
             //% "Data folder"
@@ -147,7 +207,8 @@ SettingsPage {
         //% "HDR details"
         title: qsTrId("gamehq.settings.advanced.hdr.title")
         status: app.hdrStatusText
-        statusColor: app.hdrDisplayActive ? Theme.accent : Theme.danger
+        statusColor: app.hdrState === "no_displays" ? Theme.warning
+                     : app.hdrDisplayActive ? Theme.accent : Theme.textMuted
         //% "Technical adapter and fallback details are available when troubleshooting capture output."
         description: qsTrId("gamehq.settings.advanced.hdr.description")
         SettingsDisclosure {
@@ -266,6 +327,13 @@ SettingsPage {
                 }
             }
         }
+    }
+
+    FolderDialog {
+        id: logsFolderDialog
+        //% "Choose the logs folder"
+        title: qsTrId("gamehq.settings.advanced.resources.choose_logs")
+        onAccepted: root.finishLogsLocationChange(app.setLogsRoot(selectedFolder))
     }
 
     FolderDialog {

@@ -58,7 +58,7 @@ RowLayout {
         Layout.preferredHeight: 28
         radius: Theme.radiusS
         color: zoomOutMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         Text {
@@ -80,6 +80,8 @@ RowLayout {
 
     Slider {
         id: zoomSlider
+        //% "Thumbnail size"
+        Accessible.name: qsTrId("gamehq.overlay.layout.thumbnail_size")
         Layout.preferredWidth: 140
         from: 160
         to: 480
@@ -94,8 +96,9 @@ RowLayout {
             implicitHeight: 4
             width: zoomSlider.availableWidth
             height: 4
-            radius: 2
-            color: Theme.surfaceAlt
+            radius: Theme.radiusXS
+            // Bare background behind it: surfaceAlt vanishes on some skins.
+            color: Qt.alpha(Theme.textFaint, 0.45)
         }
 
         handle: Rectangle {
@@ -103,9 +106,9 @@ RowLayout {
             y: zoomSlider.topPadding + zoomSlider.availableHeight / 2 - height / 2
             implicitWidth: 14
             implicitHeight: 14
-            radius: 7
+            radius: Theme.radiusPill
             color: zoomSlider.pressed ? Theme.accent1 : Theme.accent
-            border.width: 1
+            border.width: Theme.borderWidthHairline
             border.color: Theme.borderLight
         }
     }
@@ -115,7 +118,7 @@ RowLayout {
         Layout.preferredHeight: 28
         radius: Theme.radiusS
         color: zoomInMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
 
         Text {

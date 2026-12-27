@@ -1,13 +1,12 @@
 #include "capture/ScreenshotService.h"
+#include "core/ShutdownWait.h"
 
 #include "capture/CapturePublisher.h"
 #include "capture/CaptureUtil.h"
-#include "capture/HdrCapabilities.h"
 #include "config/ConfigKeys.h"
 #include "config/ConfigManager.h"
 #include "config/CaptureLocations.h"
 #include "core/GameIdentity.h"
-#include "games/GameDetector.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -19,8 +18,6 @@
 #include <QRunnable>
 #include <QThreadPool>
 
-#include <windows.h>
-
 ScreenshotService::ScreenshotService(ConfigManager* config, CaptureLocations* locations,
                                      QObject* parent)
     : QObject(parent)
@@ -28,6 +25,7 @@ ScreenshotService::ScreenshotService(ConfigManager* config, CaptureLocations* lo
     , m_locations(locations)
 {
     m_encodePool.setMaxThreadCount(2);
+    m_encodePool.setObjectName(QStringLiteral("GameHQ screenshots"));
     // Unfinished captures from a crash or a power cut are invisible to the
     // scanner but would otherwise stay on disk forever.
     if (m_locations)
@@ -46,7 +44,9 @@ ScreenshotService::~ScreenshotService()
 {
     // ~QThreadPool would wait too, but do it explicitly while the full object
     // is still alive: workers touch m_pendingWrites and emit signals.
-    m_encodePool.waitForDone();
+    // A screenshot still encoding is written in full, never dropped.
+    ShutdownWait::untilDone("screenshot encode",
+                            [this](int ms) { return m_encodePool.waitForDone(ms); });
 }
 
 void ScreenshotService::capture(const CaptureRequest& request)
@@ -68,75 +68,16 @@ void ScreenshotService::capture(const CaptureRequest& request)
         reject(QStringLiteral("still saving the previous screenshots"));
         return;
     }
-    const QString mode = m_config
-        ? m_config->value(ConfigKeys::CaptureMode,
-                          QStringLiteral("only_in_games")).toString()
-        : QStringLiteral("only_in_games");
-
-    const ForegroundGame g = GameDetector::current();
-    if (!GameDetector::shouldCapture(g, mode)) {
-        reject(QStringLiteral("foreground window is not a game (mode=%1, process=%2)")
-                   .arg(mode, g.processName.isEmpty() ? QStringLiteral("?") : g.processName));
-        return;
-    }
-
-    const bool hdrExperimentalEnabled = m_config
-        && m_config->value(ConfigKeys::InternalCaptureExperimentalHdr,
-                           ConfigKeys::InternalCaptureExperimentalHdrDefault).toBool();
-    if (hdrExperimentalEnabled) {
-        const capture::HdrOutputInfo output =
-            capture::HdrCapabilities::forWindow(static_cast<HWND>(g.hwnd));
-        if (output.valid && output.hdrActive) {
-            qInfo().noquote() << QStringLiteral(
-                "Screenshot[%1]: HDR target detected (%2) - requesting tone-mapped WGC frame")
-                                     .arg(chain, output.describe());
-            emit hdrCaptureRequested(
-                qulonglong(reinterpret_cast<quintptr>(g.hwnd)), request.id);
-            return;
-        }
-    }
-
-    if (g.viaShellFallback) {
-        // The GDI grab copies the screen, so it is only the game when nothing
-        // (the Xbox shell, Game Bar) sits on top of it.
-        const POINT center{g.x + g.w / 2, g.y + g.h / 2};
-        if (GetAncestor(WindowFromPoint(center), GA_ROOT) != static_cast<HWND>(g.hwnd)) {
-            reject(QStringLiteral("the Xbox shell is covering the game (process=%1)")
-                       .arg(g.processName));
-            return;
-        }
-        qInfo().noquote() << QStringLiteral("Screenshot[%1]: Xbox shell foreground - "
-                                            "capturing the verified Playnite game")
-                                 .arg(chain);
-    }
-
-    QElapsedTimer t;
-    t.start();
-    const QImage img = grabRect(g.hwnd, g.x, g.y, g.w, g.h);
-    const qint64 grabMs = t.elapsed();
-    if (img.isNull()) {
-        const QString reason = QStringLiteral("GDI grab returned no pixels");
-        qWarning().noquote() << QStringLiteral("Screenshot[%1]: failed - %2").arg(chain, reason);
-        emit failed(reason, request.id);
-        return;
-    }
-
-    // The pixels are captured. Fire instant feedback NOW (the shutter sound) and
-    // hand the slow PNG encode + disk write to a worker thread, so pressing
-    // Share never freezes the UI/game overlay (a 4K frame took ~2.7 s inline).
-    emit grabbed();
-
-    const QString gameName = g.gameName.isEmpty() ? QStringLiteral("Unknown Game")
-                                                  : g.gameName;
-    qInfo().noquote() << QStringLiteral(
-                             "Screenshot[%1]: grabbed %2x%3 in %4ms - encoding in background")
-                             .arg(chain).arg(img.width()).arg(img.height()).arg(grabMs);
-    encodeAndSave(img, gameName, g.executablePath, request.id);
+    emit windowCaptureRequested(request.id);
 }
 
-// Save a caller-supplied image (a clip frame from the QML video surface) as a
-// screenshot. Same feedback + encode path as capture(), minus the GDI grab and
-// foreground gate — the caller already holds the pixels for a specific game.
+void ScreenshotService::reportWindowCaptureFailure(const QString& reason, quint64 operationId)
+{
+    qWarning().noquote() << QStringLiteral("Screenshot[%1]: failed - %2").arg(operationId).arg(reason);
+    emit failed(reason, operationId);
+}
+
+// The caller already holds pixels for a specific game, from WGC or a clip.
 void ScreenshotService::saveImage(const QImage& img, const QString& gameName,
                                   const QString& executablePath, quint64 operationId)
 {
@@ -257,47 +198,4 @@ void ScreenshotService::prepareForUpdate()
 void ScreenshotService::cancelUpdatePreparation()
 {
     m_updatePreparing.store(false);
-}
-
-// Screen-DC BitBlt of the window's screen rectangle. CAPTUREBLT pulls in
-// layered windows; whatever is composited on that region of the monitor is
-// grabbed (correct for a foreground fullscreen/borderless game).
-QImage ScreenshotService::grabRect(void* hwndPtr, int x, int y, int w, int h) const
-{
-    Q_UNUSED(hwndPtr);
-    if (w <= 0 || h <= 0)
-        return {};
-
-    HDC screen = GetDC(nullptr);
-    if (!screen)
-        return {};
-
-    HDC mem = CreateCompatibleDC(screen);
-    HBITMAP bmp = CreateCompatibleBitmap(screen, w, h);
-    QImage img;
-
-    if (mem && bmp) {
-        HGDIOBJ old = SelectObject(mem, bmp);
-        if (BitBlt(mem, 0, 0, w, h, screen, x, y, SRCCOPY | CAPTUREBLT)) {
-            BITMAPINFO bi = {};
-            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bi.bmiHeader.biWidth = w;
-            bi.bmiHeader.biHeight = -h;   // top-down
-            bi.bmiHeader.biPlanes = 1;
-            bi.bmiHeader.biBitCount = 32;
-            bi.bmiHeader.biCompression = BI_RGB;
-
-            QImage buffer(w, h, QImage::Format_RGB32);   // 0xffRRGGBB == BGRA in memory
-            if (GetDIBits(mem, bmp, 0, h, buffer.bits(), &bi, DIB_RGB_COLORS))
-                img = buffer.copy();
-        }
-        SelectObject(mem, old);
-    }
-
-    if (bmp)
-        DeleteObject(bmp);
-    if (mem)
-        DeleteDC(mem);
-    ReleaseDC(nullptr, screen);
-    return img;
 }

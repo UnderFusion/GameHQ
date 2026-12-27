@@ -111,6 +111,7 @@ public:
     // GUI-thread delivery (the production factory queues into these). A
     // report or failure from a reader that has since been replaced or stopped
     // is dropped by its readerId.
+    void onHidOverflow(quint64 readerId);
     void onHidReport(quint64 readerId, const QByteArray& report);
     void onHidReaderFailed(quint64 readerId, const QString& reason);
     // Called by the rate sampler when a tracked pad's Raw Input stream stops
@@ -141,6 +142,8 @@ signals:
     // binding runtime.
     void rawHidControl(const QString& deviceIdentity, const QString& controlId,
                        bool pressed);
+    // A device holding bound usages is gone; its rawHidControl releases follow.
+    void rawHidInterrupted(const QString& deviceIdentity);
     // The final live Raw Input handle for this fallback identity disappeared;
     // ProviderIntegration must evict the attachment after held releases have
     // been synthesized.
@@ -152,6 +155,7 @@ private:
         quint32 vendorId = 0;
         quint32 productId = 0;
         QString path;               // RIDI_DEVICENAME — stable device identity
+        bool waitForNeutral = false;
         quint32 buttons = 0;        // last parsed button+stick bitmask
         quint32 stick = 0;          // stick-derived direction bits (hysteresis)
         qint64 lastReportMs = 0;    // m_clock timestamp of the last report
@@ -196,6 +200,10 @@ private:
     };
     void requestPnpScan(const QSet<QString>& rawPathsLower);
     void applyPnpScan(const PnpScan& scan);
+    // Ends what the active pad holds, under that pad's own identity: the
+    // interruption first, then the releases. Call before m_activeHandle moves.
+    void cancelHeldControls();
+    void dropActivePad();   // cancelHeldControls(), then no pad is active
     void failoverOrScheduleDisconnect();
     void finishDisconnect();
     void parseReport(void* handle, DeviceState& st, const unsigned char* data, int len,
@@ -218,8 +226,11 @@ private:
     // parseReport stages, in call order. The decoders are pure (static);
     // routeReport owns the active-pad selection/steal side effects.
     static quint32 decodeStickNav(const DeviceState& st, const unsigned char* d, int axisBase, int len);
-    void routeReport(void* handle, const DeviceState& st, quint32 s, bool changed,
+    void routeReport(void* handle, const DeviceState& st, quint32 before,
                      unsigned char reportId, const unsigned char* d, int len);
+    // The active pad's state, minus controls held over from before it took the
+    // role; those count again once they were released.
+    void emitActiveState(quint32 buttons);
     void emitEdges(quint32 buttons);
     // Selective Raw HID fallback producer: reached only for ignored HID
     // handles; costs one generation compare + hash lookup unless the device
@@ -256,6 +267,7 @@ private:
     qint64 m_lastRateSampleMs = 0;
     QElapsedTimer m_clock;
     quint32 m_emittedButtons = 0;            // bitmask InputEngine has seen so far
+    quint32 m_heldOver = 0;                  // see emitActiveState()
     bool m_connectedState = false;           // connected(bool) as last emitted
     bool m_sawInput = false;                 // first WM_INPUT diagnostic logged?
     // Delivery counters since the last receipt (GUI thread only).

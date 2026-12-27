@@ -9,8 +9,9 @@
 #include "capture/SegmentLease.h"
 #include "capture/SegmentRecorder.h"
 #include "config/Paths.h"
+#include "core/AtomicImageFile.h"
 #include "core/GameIdentity.h"
-#include "storage/ThumbnailService.h"
+#include "core/ThumbnailCachePath.h"
 
 #include <QDebug>
 #include <QDir>
@@ -30,6 +31,14 @@
 // Preflight: refuse when the buffer is not running or an export is in flight.
 bool FramePumpWorker::saveGuard(const QString& saveId)
 {
+    using CaptureSession::State;
+    if (m_pipe && (m_pipe->state == State::Hidden || m_pipe->state == State::TargetLost
+        || !GameDetector::onInputDesktop()
+        || !GameDetector::captureWindowAvailable(m_pipe->hwnd)
+        || !GameDetector::windowMatchesProcess(m_pipe->hwnd, m_pipe->pid, m_pipe->processStarted))) {
+        emit clipFailed(m_pipe->gameName, QStringLiteral("The game window is unavailable for replay capture"));
+        return false;
+    }
     checkReplayReadiness();
     if (!ReplayBufferState::canSave(m_bufferState)) {
         emit clipFailed(QStringLiteral("Replay"), !m_audioFailure.isEmpty()
@@ -70,8 +79,14 @@ SegmentLease FramePumpWorker::freezeRing(const QString& saveId)
 {
     QElapsedTimer snapshotTimer;
     snapshotTimer.start();
+    holdPicture();   // a still window: the clip ends now, not at the last change
     SegmentLease lease = m_pipe->recorder->snapshotForSave();
+    m_pipe->timings.snapshotRoll.add(snapshotTimer.elapsed());
     checkReplayReadiness();
+    if (m_pipe->recorder->hasSegmentFailure()) {
+        emit clipFailed(m_pipe->gameName, ReplayBufferState::saveRejection(ReplayBufferState::Failed));
+        return {};
+    }
     const QStringList& segs = lease.paths();
     qInfo().noquote() << QStringLiteral("ReplaySave[%1]: frozen segments=%2 elapsedMs=%3")
                              .arg(saveId).arg(segs.size()).arg(snapshotTimer.elapsed());
@@ -96,27 +111,20 @@ SegmentLease FramePumpWorker::freezeRing(const QString& saveId)
     return lease;
 }
 
-// Export-thread fallback preview from the newest leased segment. Static and
-// value-only: decoding must never access the capture worker or its pipeline.
-QString FramePumpWorker::instantThumbnail(const QString& lastSegment, const QString& thumbPath,
-                                          const QString& saveId)
+namespace
 {
-    QString instantThumb;
-    QImage instantFrame;
-    QElapsedTimer instantThumbTimer;
-    instantThumbTimer.start();
-    if (ReplayExporter::grabThumbnail(lastSegment, instantFrame) && !instantFrame.isNull()) {
-        const QImage scaled = instantFrame.width() > 640
-            ? instantFrame.scaledToWidth(640, Qt::SmoothTransformation) : instantFrame;
-        if (ThumbnailService::saveThumbnail(scaled, thumbPath, "PNG"))
-            instantThumb = thumbPath;
+bool writeThumbnail(const QString& clip, const QStringList& segments, const QString& thumbPath)
+{
+    QImage frame;
+    if (!ReplayExporter::grabThumbnail(clip, frame)
+        && (segments.isEmpty() || !ReplayExporter::grabThumbnail(segments.first(), frame))) {
+        return false;
     }
-    qInfo().noquote() << QStringLiteral("ReplaySave[%1]: instant thumbnail ok=%2 path=%3 elapsedMs=%4")
-                             .arg(saveId)
-                             .arg(instantThumb.isEmpty() ? QStringLiteral("no") : QStringLiteral("yes"))
-                             .arg(instantThumb)
-                             .arg(instantThumbTimer.elapsed());
-    return instantThumb;
+    const QImage scaled = frame.width() > 640
+        ? frame.scaledToWidth(640, Qt::SmoothTransformation) : frame;
+    return QDir().mkpath(QFileInfo(thumbPath).absolutePath())
+        && AtomicImageFile::write(scaled, thumbPath, "JPG", 85);
+}
 }
 
 // Remux + final thumbnail on their OWN thread: previously they ran right
@@ -134,19 +142,24 @@ void FramePumpWorker::runExport(SegmentLease lease,
     struct ExportResult {
         bool ok = false;
         QString finalThumb;
+        qint64 remuxMs = -1;
+        qint64 publishMs = -1;
     };
     auto result = std::make_shared<ExportResult>();
     m_exportBusy = true;
     emit exportBusyChanged(true);
     const quint64 generation = ++m_exportGeneration;
+    const quint64 pumpGeneration = m_pumpGeneration;
 
     m_exportTask = std::make_unique<ReplayExportTask>(std::move(lease),
         [reservation, outPath, partialPath, thumbPath, saveId, result, requireAudio]
-        (const QStringList& segs) {
-            const auto discardOnFailure = qScopeGuard([&] {
-                if (!result->ok)
-                    CapturePublisher::discard(reservation);
-            });
+        (const SegmentLease& snapshot) {
+            auto discardIncomplete = qScopeGuard([&] { CapturePublisher::discard(reservation); });
+            if (!snapshot.filesMatchFinalizedSizes()) {
+                qWarning() << "ReplaySave: finalized segment changed before export" << saveId;
+                return;
+            }
+            const auto& segs = snapshot.paths();
             const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
             const auto uninitialize = qScopeGuard([hrCo] {
                 if (SUCCEEDED(hrCo))
@@ -154,42 +167,45 @@ void FramePumpWorker::runExport(SegmentLease lease,
             });
             QElapsedTimer t;
             t.start();
-            // Both preview and final decode/scale/encode stay under the export
-            // task's lease. The capture worker only schedules this work.
-            QDir().mkpath(QFileInfo(thumbPath).absolutePath());
-            if (!segs.isEmpty())
-                result->finalThumb = instantThumbnail(segs.last(), thumbPath, saveId);
             // The reserved .part already exists and the MP4 sink writer
             // truncates it, so the name stays claimed for the whole export.
-            if (ReplayExporter::concat(segs, partialPath, saveId, // remux, no re-encode
+            const bool remuxed = ReplayExporter::concat(segs, partialPath, saveId,
                                        requireAudio ? ReplayExporter::Audio::Required
-                                                    : ReplayExporter::Audio::Any)) {
+                                                    : ReplayExporter::Audio::Any); // remux, no re-encode
+            result->remuxMs = t.elapsed();
+            if (remuxed) {
                 qInfo().noquote() << QStringLiteral(
                     "ReplaySave[%1]: remux ok output=%2 segments=%3 elapsedMs=%4 bytes=%5")
-                    .arg(saveId).arg(partialPath).arg(segs.size()).arg(t.elapsed())
+                    .arg(saveId).arg(partialPath).arg(segs.size()).arg(result->remuxMs)
                     .arg(QFileInfo(partialPath).size());
-                // Final thumbnail: the clip's actual first frame, replacing
-                // the instant preview (same file path).
-                QImage frame;
-                if (ReplayExporter::grabThumbnail(partialPath, frame) && !frame.isNull()) {
-                    const QImage scaled = frame.width() > 640
-                        ? frame.scaledToWidth(640, Qt::SmoothTransformation) : frame;
-                    if (ThumbnailService::saveThumbnail(scaled, thumbPath, "PNG"))
-                        result->finalThumb = thumbPath;
-                }
                 // Publish only a completely finalized file. A crash before
                 // this point leaves an ignored *.part, never a gallery MP4.
                 // The rename refuses to clobber, so an unrelated clip that
                 // somehow holds the name survives instead of being replaced.
+                if (!snapshot.filesMatchFinalizedSizes()) {
+                    qWarning() << "ReplaySave: finalized segment changed during export" << saveId;
+                    return;
+                }
+                // A failed rename is recoverable. From here on a journal or
+                // publication error must never discard the complete video.
+                discardIncomplete.dismiss();
+                QElapsedTimer publishTimer;
+                publishTimer.start();
+                CapturePublisher::markFinalized(reservation);
                 QString publishError;
                 result->ok = CapturePublisher::publish(reservation, &publishError);
+                result->publishMs = publishTimer.elapsed();
                 if (!result->ok)
                     qWarning() << "ReplaySave: could not publish finalized clip" << outPath
                                << publishError;
+                else if (writeThumbnail(outPath, segs, thumbPath))
+                    result->finalThumb = thumbPath;
+                else
+                    qWarning() << "ReplaySave: no preview could be generated for" << outPath;
             } else {
                 qWarning().noquote() << QStringLiteral(
                     "ReplaySave[%1]: failed - remux failed output=%2 elapsedMs=%3")
-                    .arg(saveId).arg(outPath).arg(t.elapsed());
+                    .arg(saveId).arg(outPath).arg(result->remuxMs);
             }
         });
 
@@ -197,12 +213,18 @@ void FramePumpWorker::runExport(SegmentLease lease,
     // recorder access needs no locking; the connection dissolves safely if
     // the worker is destroyed first.
     connect(m_exportTask.get(), &QThread::finished, this,
-            [this, result, outPath, game, exePath, saveId, generation, requestId] {
+            [this, result, outPath, game, exePath, saveId, generation, pumpGeneration, requestId] {
                 if (generation != m_exportGeneration)
                     return;
                 m_exportTask.reset(); // finished; join and destroy on its owner thread
                 m_exportBusy = false;
                 emit exportBusyChanged(false);
+                // Only count stages for the session that started this save; a
+                // new pipeline never inherits another session's worst values.
+                if (m_pipe && pumpGeneration == m_pumpGeneration) {
+                    m_pipe->timings.remux.add(result->remuxMs);
+                    m_pipe->timings.publish.add(result->publishMs);
+                }
                 if (m_pipe && m_pipe->recorder)
                     m_pipe->recorder->trimRing();
                 if (result->ok) {
@@ -296,10 +318,9 @@ void FramePumpWorker::saveReplayOnWorker(const QString& clipsBaseRoot, quint64 g
     }
     // Derived from the reserved clip name, so the preview inherits the same
     // _2 and stays the "<clip base>_clip.png" pair ThumbnailService reattaches.
-    const QString thumbPath = CapturePublisher::companionPath(
-        reservation.finalPath, Paths::thumbnailsDir(), QStringLiteral("_clip.png"));
-    qInfo().noquote() << QStringLiteral("ReplaySave[%1]: output path=%2 game=%3")
-                             .arg(saveId).arg(reservation.finalPath).arg(game);
+    const QString thumbPath = ThumbnailCachePath::forSource(reservation.finalPath, Paths::thumbnailsDir());
+    qInfo().noquote() << QStringLiteral("ReplaySave[%1]: output path=%2 game=%3 generation=%4")
+                             .arg(saveId).arg(reservation.finalPath).arg(game).arg(generation);
 
     // Receipt already happened at service entry. No image work is needed to
     // announce that export started; clipSaved delivers the completed thumbnail.

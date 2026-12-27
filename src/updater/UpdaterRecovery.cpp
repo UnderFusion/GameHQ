@@ -18,15 +18,6 @@ std::filesystem::path phasePath(const updater::Transaction &tx)
     return tx.healthTokenPath.parent_path() / L"transaction.phase";
 }
 
-std::string readPhase(const updater::Transaction &tx)
-{
-    std::ifstream input(phasePath(tx), std::ios::binary);
-    std::string phase;
-    std::getline(input, phase);
-    if (!phase.empty() && phase.back() == '\r') phase.pop_back();
-    return phase;
-}
-
 std::wstring quoteArgument(const std::wstring &value)
 {
     std::wstring quoted = L"\"";
@@ -86,21 +77,10 @@ bool launchPrevious(const updater::Transaction &tx, std::string &error)
 
 bool rollbackAll(const updater::Transaction &tx, std::string &error)
 {
-    std::string dataError;
-    std::string programError;
-    bool dataOk = true;
-    if (std::filesystem::is_directory(tx.dataSnapshotDir))
-        dataOk = updater::restoreDataSnapshot(tx.dataDir, tx.dataSnapshotDir, dataError);
-    bool programOk = true;
-    if (updater::hasProgramSwapJournal(tx))
-        programOk = updater::rollbackProgramFiles(tx, programError);
-    if (!dataOk || !programOk) {
-        error = (!dataOk ? dataError : std::string())
-            + (!dataOk && !programOk ? "; " : std::string())
-            + (!programOk ? programError : std::string());
+    if (std::filesystem::is_directory(tx.dataSnapshotDir)
+        && !updater::restoreDataSnapshot(tx.dataDir, tx.dataSnapshotDir, error))
         return false;
-    }
-    return true;
+    return !updater::hasProgramSwapJournal(tx) || updater::rollbackProgramFiles(tx, error);
 }
 }
 
@@ -143,9 +123,12 @@ bool writeTransactionPhase(const Transaction &tx, const std::string &phase,
 
 bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
 {
-    const std::string existing = readPhase(tx);
-    if (hasProgramSwapJournal(tx) || std::filesystem::is_directory(tx.dataSnapshotDir)
-        || (!existing.empty() && existing != "rolled_back")) {
+    const auto existing = maintenance::assessRecovery(phasePath(tx).parent_path(),
+                                                       tx.backupDir, tx.dataSnapshotDir);
+    if (existing.action != maintenance::RecoveryAction::None
+        || (!existing.phase.empty() && existing.phase != "rolled_back")
+        || hasProgramSwapJournal(tx) || std::filesystem::exists(tx.dataSnapshotDir)
+        || std::filesystem::exists(tx.backupDir)) {
         error = "an unfinished update requires recovery before another apply";
         return false;
     }
@@ -161,15 +144,15 @@ bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
     // With no journal/snapshot there is no live mutation to recover. A staging
     // directory is therefore only an abandoned extraction and is safe to purge.
     std::filesystem::remove_all(tx.stagingDir, ec);
+    bool swapAttempted = false;
     auto failAndRollback = [&](const std::string &cause) {
         std::string rollbackError;
-        if (!rollbackAll(tx, rollbackError)) {
+        // Until the swap starts, live data is authoritative. A failed
+        // snapshot can leave a partial manifest that must never be restored.
+        if (swapAttempted && !rollbackAll(tx, rollbackError)) {
             error = cause + "; rollback incomplete: " + rollbackError;
             return false;
         }
-        std::error_code cleanupError;
-        std::filesystem::remove_all(tx.stagingDir, cleanupError);
-        std::filesystem::remove_all(tx.dataSnapshotDir, cleanupError);
         if (!writeTransactionPhase(tx, "rolled_back", rollbackError)) {
             error = cause + "; rollback completed but its phase could not be recorded: " + rollbackError;
             return false;
@@ -192,6 +175,7 @@ bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
         return failAndRollback(error);
     if (!writeTransactionPhase(tx, "data_snapshotted", error))
         return failAndRollback(error);
+    swapAttempted = true;
     if (!swapProgramFiles(tx, error))
         return failAndRollback(error);
     if (!writeTransactionPhase(tx, "swapped", error)
@@ -218,15 +202,17 @@ bool applyUpdate(const Transaction &tx, int healthTimeoutMs, std::string &error)
     return true;
 }
 
-bool recoverInterruptedUpdate(const Transaction &tx, std::string &error)
+bool recoverInterruptedUpdate(const Transaction &tx, std::string &error, bool confirmHealthOnly)
 {
-    const std::string phase = readPhase(tx);
-    if (phase == "healthy" || phase == "rolled_back")
+    const auto recovery = maintenance::assessRecovery(phasePath(tx).parent_path(),
+                                                      tx.backupDir, tx.dataSnapshotDir);
+    if (recovery.action == maintenance::RecoveryAction::None)
         return true;
-    if (phase.empty() && !hasProgramSwapJournal(tx)
-        && !std::filesystem::is_directory(tx.dataSnapshotDir))
-        return true;
-    if (phase == "validating" && healthTokenConfirms(tx)) {
+    if (recovery.action == maintenance::RecoveryAction::Blocked) {
+        error = "update recovery metadata is unreadable or inconsistent";
+        return false;
+    }
+    if (recovery.phase == "validating" && healthTokenConfirms(tx)) {
         // The updated application reported health but the helper never
         // recorded it (crash, power loss or a failed phase write). Keep the
         // update; the second healthy start cleans the rollback material.
@@ -235,11 +221,15 @@ bool recoverInterruptedUpdate(const Transaction &tx, std::string &error)
         maintenance::finish(tx.packageRoot);
         return launchPrevious(tx, error);
     }
-    if (!rollbackAll(tx, error))
+    if (confirmHealthOnly || recovery.action == maintenance::RecoveryAction::ConfirmHealth) {
+        error = "update health could not be confirmed and rollback is unavailable";
         return false;
-    std::error_code ec;
-    std::filesystem::remove_all(tx.stagingDir, ec);
-    std::filesystem::remove_all(tx.dataSnapshotDir, ec);
+    }
+    // While snapshotting, an interrupted copy can be incomplete. The swap
+    // journal always precedes mutation, so live data is still authoritative.
+    const bool beforeSwap = recovery.phase == "staged" && !hasProgramSwapJournal(tx);
+    if (!beforeSwap && !rollbackAll(tx, error))
+        return false;
     if (!writeTransactionPhase(tx, "rolled_back", error))
         return false;
     maintenance::finish(tx.packageRoot);

@@ -7,6 +7,7 @@ psutil is used only to identify and wait for the exact disposable executable.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import ctypes
 from ctypes import wintypes
 import hashlib
@@ -18,9 +19,12 @@ import sqlite3
 import subprocess
 import sys
 import time
+from typing import TYPE_CHECKING
+import uuid
 import zipfile
 
-import psutil
+if TYPE_CHECKING:
+    import psutil
 
 REPO = Path(__file__).resolve().parents[1]
 OWNED_ROOTS: set[Path] = set()
@@ -39,8 +43,40 @@ def write_json(path: Path, value: object) -> None:
 
 
 def digest(path: Path) -> str:
+    sha256 = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            sha256.update(chunk)
+    return sha256.hexdigest()
+
+
+def check_inputs(old: Path, releases: Path, helper: Path, version: str) -> dict:
+    """Check disposable input layout and identity without starting any program."""
+    package = scoped(releases / f"GameHQ-{version}-win64-update.zip")
+    manifest_path = scoped(releases / "gamehq-release.json")
+    signature = scoped(releases / "gamehq-release.sig")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest["productId"] != "underfusion.gamehq" or manifest["version"] != version:
+        raise ValueError("Manifest product or version does not match the requested lifecycle run")
+    with zipfile.ZipFile(old) as archive:
+        names = {entry.replace("\\", "/").casefold() for entry in archive.namelist()}
+    if not {"gamehq.exe", "app/gamehq.exe", "portable.flag"}.issubset(names):
+        raise ValueError("Old portable archive needs its launcher, application and portable marker")
+    artifacts = [item for item in manifest["artifacts"]
+                 if item["kind"] == "update" and item["fileName"] == package.name]
+    package_hash = digest(package)
+    if len(artifacts) != 1 or artifacts[0]["sha256"] != package_hash \
+            or artifacts[0]["size"] != package.stat().st_size:
+        raise ValueError("Update package size or digest does not match the manifest")
+    return {
+        "status": "inputs_checked",
+        "scope": "Input layout and digests only. Signature and live lifecycle are separate checks.",
+        "version": version,
+        "inputSha256": {
+            "oldPortable": digest(old), "helper": digest(helper), "updatePackage": package_hash,
+            "manifest": digest(manifest_path), "signatureFile": digest(signature),
+        },
+    }
 
 
 def app_process(root: Path) -> psutil.Process | None:
@@ -178,23 +214,76 @@ def handoff(transaction: Path, helper: Path) -> None:
     tx["callerPid"] = os.getpid()
     tx["callerCreationTime"] = (created.dwHighDateTime << 32) | created.dwLowDateTime
     write_json(transaction, tx)
-    process = subprocess.Popen([str(helper), "--apply", str(transaction)],
-        cwd=transaction.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (transaction.parent / "helper.pid").write_text(str(process.pid), encoding="ascii")
-    # The caller can exit immediately; creation-time validation still pins its identity.
+    kernel32.CreateEventW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+    kernel32.CreateEventW.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+    kernel32.WaitForMultipleObjects.argtypes = [
+        wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL, wintypes.DWORD]
+    kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
+
+    attempt = uuid.uuid4().hex
+    with ExitStack() as handles:
+        def fresh_event(role: str):
+            name = f"Local\\GameHQUpdater-{attempt}-{role}"
+            handle = kernel32.CreateEventW(None, True, False, name)
+            error = ctypes.get_last_error()
+            if not handle:
+                raise ctypes.WinError(error)
+            handles.callback(kernel32.CloseHandle, handle)
+            if error == 183:  # ERROR_ALREADY_EXISTS
+                raise RuntimeError(f"Stale handoff event: {name}")
+            return handle
+
+        ready, commit, cancel = (fresh_event(role) for role in ("ready", "commit", "cancel"))
+        process = subprocess.Popen([str(helper), "--apply", str(transaction), attempt],
+            cwd=transaction.parents[1], creationflags=subprocess.CREATE_NO_WINDOW,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            process_handle = kernel32.OpenProcess(0x00100000, False, process.pid)  # SYNCHRONIZE
+            if not process_handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+            handles.callback(kernel32.CloseHandle, process_handle)
+            (transaction.parent / "helper.pid").write_text(str(process.pid), encoding="ascii")
+            wait_handles = (wintypes.HANDLE * 2)(process_handle, ready)
+            result = kernel32.WaitForMultipleObjects(2, wait_handles, False, 15000)
+            if result != 1:  # WAIT_OBJECT_0 + index of READY
+                raise RuntimeError(f"Helper did not become ready (wait result {result})")
+            if not kernel32.SetEvent(commit):
+                raise ctypes.WinError(ctypes.get_last_error())
+        except BaseException:
+            kernel32.SetEvent(cancel)
+            raise
 
 
 def main() -> None:
+    global psutil
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--old-portable")
     parser.add_argument("--release-dir")
     parser.add_argument("--test-helper")
     parser.add_argument("--work")
     parser.add_argument("--version", default="0.8.1")
+    parser.add_argument("--seed-legacy-replay-cache", action="store_true",
+                        help="Verify removal of recent and stale 0.8.2 replay-cache segments on upgrade")
     parser.add_argument("--handoff")
     parser.add_argument("--fixture-setup", help="Installer compiled with isolated acceptance registry identity")
+    parser.add_argument("--check-inputs", action="store_true",
+                        help="Report the input layout and digests without launching the app or helper")
     args = parser.parse_args()
+    if args.check_inputs:
+        if not all((args.old_portable, args.release_dir, args.test_helper)) or args.handoff or args.fixture_setup:
+            parser.error("--check-inputs needs --old-portable, --release-dir and --test-helper only")
+        if not args.version or Path(args.version).name != args.version:
+            parser.error("--version must be a release version, not a path")
+        result = check_inputs(scoped(args.old_portable), scoped(args.release_dir),
+                              scoped(args.test_helper), args.version)
+        print(json.dumps(result, indent=2))
+        return
+    import psutil
+
     if args.handoff:
         handoff(scoped(args.handoff), scoped(args.test_helper))
         return
@@ -213,6 +302,24 @@ def main() -> None:
         archive.extractall(root)
     seed(root)
     before = preserved(root)
+    if args.seed_legacy_replay_cache:
+        cache = root / "gamehq-data" / "replay-cache"
+        profile = cache / "PixelReReLoaded Preview" / (
+            "gameaudio-1920x1080-30fps-48000hz-2ch-0123456789abcdef01234567")
+        profile.mkdir(parents=True, exist_ok=True)
+        legacy = [profile / "2026-12-10_18-30-00-000_clip.mp4",
+                  profile / "2026-12-10_18-30-05-000_2_clip.mp4"]
+        for segment in legacy:
+            segment.write_bytes(b"temporary segment fixture" * 256)
+        stale = legacy[0]
+        old = stale.stat().st_mtime - 1200
+        os.utime(stale, (old, old))
+        keep = profile / "unrelated.dat"
+        keep.write_bytes(b"do not remove")
+        saved = root / "Captures" / "Hotfix Sentinel" / "Clips" / legacy[0].name
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_bytes(b"saved clip outside replay-cache")
+        saved_digest = digest(saved)
     releases = scoped(args.release_dir)
     update = root / ".update"
     downloads = update / "downloads"
@@ -260,6 +367,12 @@ def main() -> None:
     assert (update / "updater.log").exists()
     checks = ["actual-update", "post-update", "ordinary-start-1", "ordinary-start-2",
               "settings", "favorite", "library-record", "capture-bytes", "delayed-cleanup"]
+    if args.seed_legacy_replay_cache:
+        assert not any(segment.exists() for segment in legacy), "Legacy replay segments survived upgrade"
+        assert keep.read_bytes() == b"do not remove", "Cleanup touched an unrelated cache file"
+        assert digest(saved) == saved_digest, "Cleanup touched a saved clip"
+        checks.append("legacy-replay-cache")
+        print("PASS: recent and stale replay segments removed, saved clip and unrelated file preserved", flush=True)
     if args.fixture_setup:
         # Independent installer-repair case. The lifecycle above has already
         # exercised the actual updater; this installs over a released affected

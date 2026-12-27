@@ -77,7 +77,6 @@ BindingEditorModel::BindingEditorModel(CaptureDatabase* database, BindingRuntime
     , m_reloadRuntime(std::move(reloadRuntime))
 {
     refreshLastFiredAction();
-    rebuildRows();
 }
 
 void BindingEditorModel::setDeviceGroup(const QString& group)
@@ -90,7 +89,7 @@ void BindingEditorModel::setDeviceGroup(const QString& group)
     cancelCapture();
     m_deviceGroup = group;
     emit deviceGroupChanged();
-    rebuildRows();
+    invalidateRows();
 }
 
 void BindingEditorModel::setControllerSpecific(bool specific)
@@ -101,13 +100,13 @@ void BindingEditorModel::setControllerSpecific(bool specific)
     cancelCapture();
     m_controllerSpecific = specific;
     emit controllerSpecificChanged();
-    rebuildRows();
+    invalidateRows();
 }
 
 QString BindingEditorModel::selectedProfile() const
 {
     return m_deviceGroup == QLatin1String("controller") && m_controllerSpecific
-        ? m_controllerFingerprint : QString();
+        ? m_controller.fingerprint : QString();
 }
 
 BindingEditorModel::EditSource BindingEditorModel::editSource(
@@ -213,8 +212,23 @@ QString BindingEditorModel::formatTrigger(const BindingResolver::Binding& bindin
         return {};
     const TriggerSpec trigger = binding.trigger();
     if (m_deviceGroup == QLatin1String("controller"))
-        return trigger.label(m_controllerFamily);
+        return trigger.label(m_controller.family);
     return controlLabel(trigger.firstControl());
+}
+
+QVariantMap BindingEditorModel::keyboardShortcuts() const
+{
+    QHash<QString, QString> bySlot;
+    for (const auto& binding : m_runtime->effectiveBindings(QStringLiteral("keyboard"), {}))
+        bySlot.insert(slotKey(binding.actionId, binding.slot), binding.triggerCode);
+    QVariantMap shortcuts;
+    for (const auto& action : ActionCatalog::all()) {
+        QStringList keys{bySlot.value(slotKey(action.id, 1)), bySlot.value(slotKey(action.id, 2))};
+        keys.removeAll(QString());
+        if (!keys.isEmpty())
+            shortcuts.insert(action.id, keys.join(QStringLiteral(" / ")));
+    }
+    return shortcuts;
 }
 
 QString BindingEditorModel::formatBinding(const BindingResolver::Binding& binding) const
@@ -258,7 +272,35 @@ QString BindingEditorModel::formatEffectiveGesture(const GestureSpec& gesture) c
     return gesture.label();
 }
 
-void BindingEditorModel::rebuildRows()
+void BindingEditorModel::setPageOpen(bool open)
+{
+    if (m_pageOpen == open)
+        return;
+    m_pageOpen = open;
+    emit pageOpenChanged();
+    if (m_pageOpen && std::exchange(m_rowsChangePending, false))
+        emit rowsChanged();
+}
+
+void BindingEditorModel::invalidateRows()
+{
+    m_rowsStale = true;
+    if (m_pageOpen)
+        emit rowsChanged();
+    else
+        m_rowsChangePending = true;
+}
+
+QVariantList BindingEditorModel::rows() const
+{
+    if (m_rowsStale) {
+        m_rows = buildRows();
+        m_rowsStale = false;
+    }
+    return m_rows;
+}
+
+QVariantList BindingEditorModel::buildRows() const
 {
     const QString profile = selectedProfile();
     const EditSource source = editSource(m_deviceGroup, profile);
@@ -335,13 +377,12 @@ void BindingEditorModel::rebuildRows()
         row.insert(QStringLiteral("modified"), actionModified);
         next.append(row);
     }
-    m_rows = next;
-    emit rowsChanged();
+    return next;
 }
 
 void BindingEditorModel::retranslate()
 {
-    rebuildRows();
+    invalidateRows();
     if (m_captureActive && !m_editorOpen)
         refreshCapturePrompt();
     refreshLastFiredAction();
@@ -451,7 +492,7 @@ bool BindingEditorModel::conversionCanApply(
     BindingResolver::Binding* converted) const
 {
     const GestureSpec targetGesture = target.gesture();
-    if (press.gesture().kind != GestureSpec::Kind::Press)
+    if (press.gesture().kind != GestureSpec::Kind::Press || isGlobalHotkey(press))
         return false;
     if (targetGesture.kind != GestureSpec::Kind::Hold
         && !(targetGesture.kind == GestureSpec::Kind::Tap && targetGesture.tapCount >= 2))
@@ -482,6 +523,9 @@ BindingEditorModel::PendingChange BindingEditorModel::pendingChangeFor(
 {
     PendingChange change;
     change.target = target;
+    const EditSource source = editSource(target.deviceGroup, target.deviceProfile);
+    change.presetId = source.presetId;
+    change.live = source.presetId.isEmpty() || source.live;
     const auto effective = editedBindings(target.deviceGroup, target.deviceProfile);
     for (const auto& binding : effective) {
         if (binding.actionId == target.actionId && binding.slot == target.slot)
@@ -512,6 +556,18 @@ BindingEditorModel::PendingChange BindingEditorModel::pendingChangeFor(
         change.conversionTarget = {};
     }
     return change;
+}
+
+bool BindingEditorModel::pendingContextMatches(const PendingChange& change) const
+{
+    if (m_deviceGroup != change.target.deviceGroup)
+        return false;
+    if (selectedProfile() != change.target.deviceProfile)
+        return false;
+    const EditSource source = editSource(change.target.deviceGroup, change.target.deviceProfile);
+    if (source.presetId != change.presetId)
+        return false;
+    return (source.presetId.isEmpty() || source.live) == change.live;
 }
 
 QString BindingEditorModel::conflictMessageFor(
@@ -739,6 +795,14 @@ void BindingEditorModel::retryConflictCapture()
 {
     if (!m_conflictPending)
         return;
+    if (!pendingContextMatches(m_pending)) {
+        // The draft belongs to a context that is no longer current: cancelling
+        // it beats re-arming capture for another group's or preset's table.
+        dismissConflict();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString actionId = m_pending.target.actionId;
     const int slot = m_pending.target.slot;
     const bool dialogDraft = m_editorOpen && m_editorActionId == actionId && m_editorSlot == slot;
@@ -754,6 +818,15 @@ void BindingEditorModel::confirmCompatibility()
     if (!m_compatibilityPending)
         return;
     const PendingChange change = m_pending;
+    if (!pendingContextMatches(change)) {
+        // Device group, profile or open preset moved after the prompt opened.
+        // Writing this draft now would change another preset's table, so the
+        // stale draft is cancelled instead.
+        dismissCompatibility();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString triggerLabel = formatTrigger(change.conversionSource);
     const auto* convertedAction = ActionCatalog::find(change.conversionSource.actionId);
     const auto* targetAction = ActionCatalog::find(change.target.actionId);
@@ -784,6 +857,12 @@ void BindingEditorModel::retryCompatibilityCapture()
 {
     if (!m_compatibilityPending)
         return;
+    if (!pendingContextMatches(m_pending)) {
+        dismissCompatibility();
+        if (m_editorOpen)
+            closeAssignmentEditor();
+        return;
+    }
     const QString actionId = m_pending.target.actionId;
     const int slot = m_pending.target.slot;
     const bool dialogDraft = m_editorOpen && m_editorActionId == actionId && m_editorSlot == slot;
@@ -803,21 +882,22 @@ void BindingEditorModel::setControllerProfile(const ControlId::DeviceProfile& pr
     // the selection), and the following write lands on a controller the user
     // never chose. The selection changes only through the explicit
     // controller-specific toggle.
-    if (m_controllerSpecific && !m_controllerFingerprint.isEmpty()
-        && profile.fingerprint != m_controllerFingerprint)
+    if (m_controllerSpecific && !m_controller.fingerprint.isEmpty()
+        && profile.fingerprint != m_controller.fingerprint)
+        return;
+    // Every press reports its controller; only a different one changes the page.
+    if (profile == m_controller)
         return;
 
-    const bool availabilityChanged = m_controllerFingerprint.isEmpty() != profile.fingerprint.isEmpty();
-    m_controllerFingerprint = profile.fingerprint;
-    m_controllerName = profile.displayName;
-    m_controllerFamily = profile.family;
-    if (m_controllerSpecific && m_controllerFingerprint.isEmpty()) {
+    const bool availabilityChanged = m_controller.fingerprint.isEmpty() != profile.fingerprint.isEmpty();
+    m_controller = profile;
+    if (m_controllerSpecific && m_controller.fingerprint.isEmpty()) {
         m_controllerSpecific = false;
         emit controllerSpecificChanged();
     }
     emit controllerProfileChanged();
     if (m_deviceGroup == QLatin1String("controller") || availabilityChanged)
-        rebuildRows();
+        invalidateRows();
 }
 
 void BindingEditorModel::rekeyController(const QString& previousFingerprint,
@@ -827,12 +907,12 @@ void BindingEditorModel::rekeyController(const QString& previousFingerprint,
     // without this the pin kept the dead id and setControllerProfile refused
     // the new one, so edits landed on a controller that no longer exists.
     if (previousFingerprint.isEmpty() || fingerprint.isEmpty()
-        || previousFingerprint == fingerprint || m_controllerFingerprint != previousFingerprint)
+        || previousFingerprint == fingerprint || m_controller.fingerprint != previousFingerprint)
         return;
-    m_controllerFingerprint = fingerprint;
+    m_controller.fingerprint = fingerprint;
     emit controllerProfileChanged();
     if (m_deviceGroup == QLatin1String("controller"))
-        rebuildRows();
+        invalidateRows();
 }
 
 void BindingEditorModel::setLastFiredAction(const QString& actionId)

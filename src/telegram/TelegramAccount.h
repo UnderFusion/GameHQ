@@ -1,6 +1,6 @@
 #pragma once
 
-#include "share/ShareSecurity.h"
+#include "security/ShareSecurity.h"
 #include "telegram/TdTransport.h"
 
 #include <QHash>
@@ -95,7 +95,8 @@ public:
     Q_INVOKABLE void disconnectAndRemoveSession(bool forgetToo = false);
     bool hasSavedSession() const;
 
-    // Restarts the idle timer; providers call this on every use.
+    // Restarts the idle timer; providers call this on every use, and every
+    // sign-in step does too.
     void touch();
     // The transport while a client is running (t24 sends through it), else null.
     TdTransport* transport() const { return m_transport.get(); }
@@ -125,6 +126,9 @@ private:
     void fail(const QString& errorCode);
     void onError(const QJsonObject& error);
     void closeClient();
+    // Drops the client, its timers and its pending requests without a signal
+    // about the account state; finishClose() also reports the close.
+    void releaseClient();
     void finishClose();
     bool startClient();
     QByteArray databaseKey(bool create);
@@ -136,6 +140,9 @@ private:
     State m_state = State::Disconnected;
     QString m_errorCode;
     QTimer m_idle;
+    // Ends a client that never confirms close/logOut. Stopped together with
+    // that client, so it can never reach a newer one.
+    QTimer m_closeGrace;
     bool m_removeAfterClose = false;
     bool m_forgetAfterClose = false;
     bool m_closing = false;

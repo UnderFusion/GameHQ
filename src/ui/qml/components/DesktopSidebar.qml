@@ -15,6 +15,10 @@ Rectangle {
     property string availableVersion: ""
     property bool sidebarFocused: false
     property int sidebarHoverIndex: 0
+    // The cursor ring itself: the sidebar can own the cursor (sidebarFocused)
+    // while the ring stays hidden because the mouse was used last.
+    property bool cursorVisible: true
+    readonly property bool cursorShown: root.sidebarFocused && root.cursorVisible
     // Presentation: the persisted mode drives the toggle label; `expanded` is
     // the effective state Main resolves from the mode, focus and hover.
     property string mode: "expanded"
@@ -57,41 +61,8 @@ Rectangle {
     signal pageClosed()
     signal modeCycleRequested()
     signal toolsToggleRequested()
-
-    // app.games as a ListModel updated with move/insert/remove, so ListView
-    // can animate a pinned game sliding to its new place. Order and indexes
-    // stay identical to app.games, which Main's pad navigation relies on.
-    ListModel { id: gamesModel }
-    function syncGames() {
-        const games = app.games
-        for (let i = 0; i < games.length; ++i) {
-            const g = games[i]
-            let j = i
-            while (j < gamesModel.count && gamesModel.get(j).gameId !== g.id) ++j
-            const row = { gameId: g.id, name: g.name, iconPath: g.iconPath || "", pinned: g.pinned === true }
-            if (j >= gamesModel.count) {
-                gamesModel.insert(i, row)
-            } else {
-                if (j !== i) gamesModel.move(j, i, 1)
-                gamesModel.set(i, row)
-            }
-        }
-        if (gamesModel.count > games.length)
-            gamesModel.remove(games.length, gamesModel.count - games.length)
-    }
-    Component.onCompleted: syncGames()
-    Connections {
-        target: app
-        function onGamesChanged() { root.syncGames() }
-    }
-
-    // The games list is the sidebar's only clipped region: keep the pad
-    // cursor visible while it walks rows that sit outside the viewport.
-    onSidebarHoverIndexChanged: {
-        const gameIndex = sidebarHoverIndex - categories.length
-        if (sidebarFocused && gameIndex >= 0 && gameIndex < app.games.length)
-            gamesList.positionViewAtIndex(gameIndex, ListView.Contain)
-    }
+    // A mouse click landed on this flat row: the cursor continues from there.
+    signal rowClicked(int index)
 
     Layout.preferredWidth: root.expanded ? root.expandedWidth : Theme.sidebarRailWidth
     Layout.fillHeight: true
@@ -102,7 +73,7 @@ Rectangle {
     clip: true
     radius: Theme.radiusL
     color: Theme.surface
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
 
     HoverHandler { id: sidebarHover }
@@ -190,6 +161,7 @@ Rectangle {
 
                 TapHandler {
                     onTapped: {
+                        root.rowClicked(root.categories.findIndex(c => c.key === "all"))
                         root.pageClosed()
                         app.setGameCategory("all", -1)
                     }
@@ -222,7 +194,7 @@ Rectangle {
                        : (versionPillHover.hovered
                           ? Qt.tint(Theme.surfaceElevated, Theme.hoverTint)
                           : Theme.surfaceElevated)
-                border.width: root.updateAvailable ? Theme.borderWidth : 0
+                border.width: root.updateAvailable ? Theme.borderWidth : Theme.borderWidthNone
                 border.color: Theme.success
                 Behavior on color { ColorAnimation { duration: Theme.durFast } }
 
@@ -282,8 +254,9 @@ Rectangle {
                             || (modelData.key === "game_favorites" && app.currentGameAvailable
                                 && app.gameId === app.currentGameId && app.category === "favorites")
                             || (modelData.key !== "game" && app.category === modelData.key && app.gameId < 0))
-                sidebarHovered: root.sidebarFocused && root.sidebarHoverIndex === index
+                sidebarHovered: root.cursorShown && root.sidebarHoverIndex === index
                 compact: root.compact
+                onPointerClicked: root.rowClicked(index)
                 onClicked: {
                     root.pageClosed()
                     const f = SidebarCategories.resolveFilter(modelData.key, app.currentGameId)
@@ -313,58 +286,25 @@ Rectangle {
             Layout.margins: Theme.s8
         }
 
-        // Only this section scrolls: the games list grows with the library
-        // while the category and tools groups above/below stay pinned. The
-        // scrollbar appears only once the rows no longer fit.
-        ListView {
-            id: gamesList
+        SidebarGameList {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: Theme.s4
-            boundsBehavior: Flickable.StopAtBounds
-            model: gamesModel
-            // Pinning moves a row: slide it and the rows it displaces
-            // instead of snapping the whole list.
-            move: Transition {
-                NumberAnimation { properties: "y"; duration: Theme.durNormal; easing.type: Easing.OutCubic }
+            readonly property int hoverRow: root.sidebarHoverIndex - root.categories.length
+            cursorRow: root.sidebarFocused && hoverRow < app.games.length ? hoverRow : -1
+            cursorShown: root.cursorShown
+            activeGameId: root.settingsOpen || root.helpOpen
+                          || (app.currentGameAvailable && app.currentGameId === app.gameId)
+                          ? -1 : app.gameId
+            compact: root.compact
+            pinnable: true
+            onGamePointerClicked: (row) => root.rowClicked(root.categories.length + row)
+            onGameClicked: (row, gameId) => {
+                root.pageClosed()
+                app.setGame(gameId)
             }
-            moveDisplaced: Transition {
-                NumberAnimation { properties: "y"; duration: Theme.durNormal; easing.type: Easing.OutCubic }
-            }
-            add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durFast }
-            }
-            addDisplaced: Transition {
-                NumberAnimation { properties: "y"; duration: Theme.durNormal; easing.type: Easing.OutCubic }
-            }
-            removeDisplaced: Transition {
-                NumberAnimation { properties: "y"; duration: Theme.durNormal; easing.type: Easing.OutCubic }
-            }
-            ScrollBar.vertical: AppScrollBar {
-                id: gamesScrollBar
-                anchors.right: parent.right
-            }
-            delegate: SidebarItem {
-                width: ListView.view.width
-                        - (gamesScrollBar.visible && gamesScrollBar.size < 1
-                           ? gamesScrollBar.width + Theme.s4 : 0)
-                label: model.name
-                iconSource: model.iconPath ? ("file:///" + model.iconPath.replace(/\\/g, "/")) : ""
-                active: !root.settingsOpen && !root.helpOpen && app.gameId === model.gameId
-                        && !(app.currentGameAvailable && app.currentGameId === model.gameId)
-                sidebarHovered: root.sidebarFocused && root.sidebarHoverIndex === root.categories.length + index
-                compact: root.compact
-                pinnable: true
-                pinned: model.pinned
-                onClicked: {
-                    root.pageClosed()
-                    app.setGame(model.gameId)
-                }
-                onPinToggled: {
-                    sounds.play("nav_tick")
-                    app.setGamePinned(model.gameId, !model.pinned)
-                }
+            onPinToggled: (gameId, pinned) => {
+                sounds.play("nav_tick")
+                app.setGamePinned(gameId, !pinned)
             }
         }
 
@@ -398,7 +338,7 @@ Rectangle {
             Rectangle {
                 id: toolsToggle
                 objectName: "sidebarToolsToggle"
-                readonly property bool padHovered: root.sidebarFocused
+                readonly property bool padHovered: root.cursorShown
                                                    && root.sidebarHoverIndex === root.toolsToggleIndex
                 //% "Show tools"
                 readonly property string showLabel: qsTrId("gamehq.navigation.tools.show")
@@ -410,7 +350,7 @@ Rectangle {
                 radius: height / 2
                 color: toolsToggleMouse.containsMouse || toolsToggle.padHovered
                        ? Theme.surfaceAlt : "transparent"
-                border.width: toolsToggle.padHovered ? 2 : 1
+                border.width: toolsToggle.padHovered ? Theme.borderWidthStrong : Theme.borderWidthHairline
                 border.color: toolsToggle.padHovered ? Theme.accent : Theme.divider
                 Accessible.role: Accessible.Button
                 Accessible.name: root.toolsCollapsed ? toolsToggle.showLabel : toolsToggle.hideLabel
@@ -434,7 +374,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toolsToggleRequested()
+                    onClicked: {
+                        root.rowClicked(root.toolsToggleIndex)
+                        root.toolsToggleRequested()
+                    }
                 }
 
                 ToolTip.text: toolsToggle.Accessible.name
@@ -467,7 +410,7 @@ Rectangle {
             label: qsTrId("gamehq.navigation.settings")
             glyph: "\u2699"
             active: root.settingsOpen
-            sidebarHovered: root.sidebarFocused && root.sidebarHoverIndex === root.toolsToggleIndex + 1
+            sidebarHovered: root.cursorShown && root.sidebarHoverIndex === root.toolsToggleIndex + 1
             compact: root.compact
             onClicked: root.settingsRequested()
         }
@@ -484,7 +427,7 @@ Rectangle {
             Layout.maximumHeight: Layout.preferredHeight
             clip: true
             active: root.helpOpen
-            sidebarHovered: root.sidebarFocused && root.sidebarHoverIndex === root.toolsToggleIndex + 2
+            sidebarHovered: root.cursorShown && root.sidebarHoverIndex === root.toolsToggleIndex + 2
             compact: root.compact
             onClicked: root.helpRequested()
         }
@@ -503,7 +446,7 @@ Rectangle {
             Layout.maximumHeight: Layout.preferredHeight
             clip: true
             active: false
-            sidebarHovered: root.sidebarFocused
+            sidebarHovered: root.cursorShown
                             && root.sidebarHoverIndex === root.toolsToggleIndex + 3
             compact: root.compact
             onClicked: root.aboutRequested()
@@ -534,7 +477,8 @@ Rectangle {
             ToolTip.text: localizedLabel
             ToolTip.visible: supportButton.hovered
             ToolTip.delay: 500
-            sidebarHovered: root.sidebarFocused && root.sidebarHoverIndex === root.supportRowIndex
+            sidebarHovered: root.cursorShown && root.sidebarHoverIndex === root.supportRowIndex
+            onPointerClicked: root.rowClicked(root.supportRowIndex)
             onClicked: root.externalUrlOpener(Brand.supportUrl)
         }
 
@@ -545,7 +489,8 @@ Rectangle {
             Layout.topMargin: Theme.s8
             mode: root.mode
             compact: root.compact
-            padHovered: root.sidebarFocused && root.sidebarHoverIndex === root.modeRowIndex
+            padHovered: root.cursorShown && root.sidebarHoverIndex === root.modeRowIndex
+            onPointerClicked: root.rowClicked(root.modeRowIndex)
             onClicked: root.modeCycleRequested()
         }
 
@@ -560,8 +505,20 @@ Rectangle {
             Layout.maximumHeight: Layout.preferredHeight
             clip: true
             iconOnly: root.compact
-            padFocused: root.sidebarFocused && root.sidebarHoverIndex === root.languageRowIndex
+            padFocused: root.cursorShown && root.sidebarHoverIndex === root.languageRowIndex
+            // Reachable with Tab, but a click leaves key focus where it was:
+            // a focused combo would let the arrow keys change the language.
+            focusPolicy: Qt.TabFocus
+            // Pointer only: `pressed` is also set by Space, and moving the
+            // cursor then would take the focus before Space opens the list.
+            // For the same reason a list that already has the focus keeps it.
+            PointHandler {
+                onActiveChanged: if (active && !sidebarLanguageCombo.activeFocus)
+                                     root.rowClicked(root.languageRowIndex)
+            }
             iconText: "\u6587A"
+            //% "Display language"
+            Accessible.name: qsTrId("gamehq.settings.language.label")
             popupMinimumWidth: Theme.sidebarWidth - Theme.s24
             objectName: "sidebarLanguageSelector"
             Layout.fillWidth: true

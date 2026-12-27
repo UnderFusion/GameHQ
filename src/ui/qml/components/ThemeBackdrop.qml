@@ -3,8 +3,8 @@ import QtQuick.Effects
 import GameHQ
 
 // Paints the desktop window behind its content, per the active skin's
-// `backdropStyle`. "flat" reproduces the original single-color fill exactly, so
-// the default Dark skin looks untouched.
+// `backdropStyle`. "flat" skins get the plain bg1 → bg0 gradient; the others
+// bring their own colors and layers.
 //
 // Everything here is decorative and must never intercept input — the whole item
 // is below the content and takes no mouse events.
@@ -13,20 +13,12 @@ Item {
 
     readonly property string style: Theme.backdropStyle
 
-    // Base fill: always present, so any layer above can be partial.
+    // Opaque base for every style; the layers below are drawn over it.
     Rectangle {
         anchors.fill: parent
-        color: Theme.bg0
-    }
-
-    // Vertical wash. `flat` skips it entirely rather than painting a gradient
-    // between two identical colors.
-    Rectangle {
-        anchors.fill: parent
-        visible: root.style !== "flat"
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.backdropTop }
-            GradientStop { position: 1.0; color: Theme.backdropBottom }
+            GradientStop { position: 0.0; color: root.style === "flat" ? Theme.bg1 : Theme.backdropTop }
+            GradientStop { position: 1.0; color: root.style === "flat" ? Theme.bg0 : Theme.backdropBottom }
         }
     }
 

@@ -1,15 +1,19 @@
 import QtQuick
 import QtQuick.Controls.Basic as QC
 import GameHQ
+import "../helpers/RowLabel.js" as RowLabel
 
 QC.AbstractButton {
     id: root
     property string configKey: ""
     property bool defaultValue: false
+    readonly property bool showsFocus: activeFocus && Theme.focusVisible(root.Window.window)
     width: Theme.s48 - Theme.s4
     height: Theme.s24
     checkable: true
     focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: RowLabel.of(root)
 
     function refresh() {
         checked = configKey.length > 0 ? app.config(configKey, defaultValue) : defaultValue
@@ -30,8 +34,8 @@ QC.AbstractButton {
     background: Rectangle {
         radius: Theme.radiusPill
         color: root.checked ? Theme.accent : Theme.surfaceAlt
-        border.width: 1
-        border.color: root.activeFocus ? Theme.accent2 : Theme.stroke
+        border.width: Theme.borderWidthHairline
+        border.color: root.showsFocus ? Theme.accent2 : Theme.stroke
         Behavior on color { ColorAnimation { duration: Theme.durFast } }
         Rectangle {
             width: Theme.s24 - Theme.s4 - 2

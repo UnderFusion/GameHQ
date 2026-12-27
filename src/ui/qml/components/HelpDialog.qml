@@ -41,6 +41,8 @@ FocusScope {
         PropertyChanges { target: root; opacity: 1 }
     }
 
+    TabFence { scope: root }
+
     HoverHandler {
         blocking: true
     }
@@ -71,7 +73,7 @@ FocusScope {
         height: Math.min(Theme.helpDialogMaxHeight, root.height - Theme.s48)
         radius: Theme.radiusL
         color: Theme.surface
-        border.width: 1
+        border.width: Theme.borderWidthHairline
         border.color: Theme.stroke
         clip: true
 

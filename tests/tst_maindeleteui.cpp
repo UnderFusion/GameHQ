@@ -183,6 +183,8 @@ Window {
     function sidebarLanguageListOpen() { return false }
     function activeShareDialog() { return null }
     function focusGalleryOrSidebar() {}
+    function focusNavigationTarget() {}
+    function noteNavigationInput() { window.usingGamepad = true }
     function zoomIn() { boundary.sideEffect() }
     function zoomOut() { boundary.sideEffect() }
     function toggleSidebarGamePin(index) { boundary.sideEffect() }
@@ -192,8 +194,11 @@ Window {
             function rowCount() { return boundary.paths.length }
             function get(row) { return { filePath: boundary.paths[row] } }
             function rowOf(path) { return boundary.paths.indexOf(path) }
+                function deletionTargets(rows) { return rows.map(i => boundary.paths[i]) }
+                function previewDeletion(rows) { window.showBulkPreview(deletionTargets(rows)) }
+                function confirmedRows(paths) { return paths.map(p => rowOf(p)).filter(i => i >= 0) }
         }
-        function deleteCaptures(rows) { boundary.deleteRows(rows) }
+        function deleteConfirmedCaptures(paths) { boundary.deleteRows(gallery.confirmedRows(paths)) }
         function toggleFavorite(row) { boundary.sideEffect() }
     }
     BulkSelection { id: bulkSelection; galleryModel: app.gallery }
@@ -221,7 +226,7 @@ Window {
                                  "bulkCount", "bulkIsChecked", "bulkAllSelected",
                                  "bulkToggle", "bulkClear", "bulkEnter", "bulkExit", "openSettings",
                                  "padBulkToggle", "bulkSelectAll", "bulkRows", "bulkAskDelete",
-                                 "bulkConfirmDelete", "padTabStep", "padFavorite", "padToggleMenu"}) {
+                                 "showBulkPreview", "bulkConfirmDelete", "padTabStep", "padFavorite", "padToggleMenu"}) {
             const QString function = productionFunction(source, QString::fromUtf8(name));
             QVERIFY2(!function.isEmpty(), name);
             harness += function.toUtf8() + '\n';
@@ -357,6 +362,70 @@ Window {
         QCOMPARE(m_boundary.deletions, 1);
         QVERIFY(!QFile::exists(m_boundary.paths.at(0)));
         QVERIFY(QFile::exists(m_boundary.paths.at(1)));
+    }
+
+    // Two independent cursors share a model. Only the active viewer follows a
+    // reset, including one where the selected row ceases to exist.
+    void viewerResetTracksIdentity()
+    {
+        QQmlComponent component(&m_engine);
+        component.setData(R"qml(
+            import QtQuick
+            import "../src/ui/qml/components"
+            Item {
+                QtObject {
+                    id: model
+                    property var ids: [4, 7, 8]
+                    function rowCount() { return ids.length }
+                    function get(row) { return {captureId: ids[row]} }
+                    function rowForCapture(id) { return ids.indexOf(id) }
+                    signal modelAboutToBeReset()
+                    signal modelReset()
+                    signal rowsInserted(var parent, int first, int last)
+                    signal rowsRemoved(var parent, int first, int last)
+                    signal rowsMoved(var parent, int first, int last, var destination, int to)
+                    signal dataChanged()
+                }
+                ViewerCursor {
+                    id: live
+                    index: 1
+                    active: true
+                    galleryModel: model
+                    onEmptied: live.index = -1
+                }
+                ViewerCursor {
+                    id: hidden
+                    index: 1
+                    active: false
+                    galleryModel: model
+                }
+                readonly property int currentRow: live.index
+                readonly property int currentId: live.current.captureId ?? -1
+                readonly property int hiddenRow: hidden.index
+                readonly property int hiddenRevision: hidden.revision
+                function reset(ids) {
+                    model.modelAboutToBeReset()
+                    model.ids = ids
+                    model.modelReset()
+                }
+            }
+        )qml", QUrl::fromLocalFile(QStringLiteral(GAMEHQ_SOURCE_DIR "/tests/viewer-cursor.qml")));
+        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> view(component.create());
+        QVERIFY(view);
+        const auto reset = [&](QVariantList ids) {
+            return QMetaObject::invokeMethod(view.get(), "reset", Q_ARG(QVariant, ids));
+        };
+        QVERIFY(reset({4, 5, 6, 7}));
+        QCOMPARE(view->property("currentRow").toInt(), 3);
+        QCOMPARE(view->property("currentId").toInt(), 7);
+        QVERIFY(reset({8, 9}));
+        QCOMPARE(view->property("currentRow").toInt(), 1);
+        QCOMPARE(view->property("currentId").toInt(), 9);
+        QVERIFY(reset({}));
+        QCOMPARE(view->property("currentRow").toInt(), -1);
+        QCOMPARE(view->property("hiddenRow").toInt(), 1);
+        QCOMPARE(view->property("hiddenRevision").toInt(), 0);
     }
 
     // A gallery refresh behind the dialog shifts rows and drops a listed file,

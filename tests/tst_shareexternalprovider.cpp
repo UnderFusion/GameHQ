@@ -11,6 +11,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QUuid>
 #include <QtEndian>
 
@@ -176,6 +177,58 @@ private slots:
         QCOMPARE(row.value("available").toBool(), true);
         // Self-declared, so it is always presented as third-party.
         QVERIFY(row.value("privacy").toString().length() > 10);
+    }
+
+    // ── t42: bursts and malformed framing ───────────────────────────────
+    void aValidBurstWhileGameHQStallsKeepsTheProvider()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.burst", { "image" }).isEmpty());
+        // ~1 MB of valid, harmless frames (answers to no pending query),
+        // written while GameHQ's thread is busy.
+        QByteArray burst;
+        for (int i = 0; i < 3000; ++i) {
+            QString e;
+            burst += encodeFrame({ { "type", "targets.result" }, { "requestId", QString("stale%1").arg(i) },
+                                   { "targets", QJsonArray{} }, { "pad", QString(300, 'x') } }, e);
+        }
+        peer.sendRaw(burst);
+        QThread::msleep(800);
+        QElapsedTimer t;
+        t.start();
+        while (t.elapsed() < 3000)
+            peer.pump(10);
+        qInfo() << burst.size() << "bytes: peak taken" << host.peakBufferedBytes()
+                << "bytes, max frames per read" << host.peakMessagesPerRead();
+        QCOMPARE(peer.socket.state(), QLocalSocket::ConnectedState);
+        QVERIFY(s.registry()->find("ext.burst"));
+        QVERIFY(host.peakBufferedBytes() <= kMaxBufferedBytes);
+        QVERIFY(host.peakMessagesPerRead() <= ExternalProviderHost::kMaxMessagesPerTurn);
+        // Still a working provider afterwards.
+        const QString file = capture("after-burst.png");
+        QVERIFY(s.open(file));
+        QVERIFY(s.requestTargets("ext.burst"));
+        QVERIFY(!peer.waitFor("targets.request").isEmpty());
+    }
+
+    void anOversizedLengthIsRefusedBeforeItsPayload()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.huge", { "image" }).isEmpty());
+        QByteArray header(4, '\0');
+        qToLittleEndian<quint32>(0x7fffffffu, header.data());
+        peer.sendRaw(header);   // claims 2 GiB; nothing more is sent
+        QVERIFY(peer.waitClosed());
+        QVERIFY(!s.registry()->find("ext.huge"));
+        QVERIFY(host.peakBufferedBytes() < 1024);
     }
 
     void newerAndOlderProtocolRanges()
@@ -668,6 +721,162 @@ private slots:
         peer.send({ { "type", "job.result" }, { "jobId", st.job.value("jobId") },
                     { "token", st.job.value("token") }, { "outcome", "cancelled" } });
         QVERIFY(done.wait(3000));
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("cancelled"));
+    }
+
+    void aCancelAfterDispatchBeforeProgressWaitsAndASentVerdictStillBlocksResend()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.race", { "image", "direct_send" }).isEmpty());
+        const Started st = startJob(s, peer, "ext.race", capture("race.png"));
+        QVERIFY(!st.job.isEmpty());
+
+        // job.start is already with the peer, but no progress arrived yet.
+        QSignalSpy done(&s, &Service::finished);
+        s.cancel();
+        const QJsonObject cancel = peer.waitFor("job.cancel");
+        QCOMPARE(cancel.value("jobId"), st.job.value("jobId"));
+        QCOMPARE(cancel.value("token"), st.job.value("token"));
+        QVERIFY(s.busy());              // the peer may already have the file
+        QCOMPARE(done.count(), 0);      // no local Cancelled
+
+        peer.send({ { "type", "job.result" }, { "jobId", st.job.value("jobId") },
+                    { "token", st.job.value("token") }, { "outcome", "sent" } });
+        QVERIFY(done.wait(3000));
+        QCOMPARE(done.count(), 1);
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("sent"));
+
+        QCOMPARE(s.share("ext.race", "dest1"), QString());
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
+
+        // A confirmed resend starts a fresh job with its own id.
+        const QString second = s.share("ext.race", "dest1", true);
+        QVERIFY(!second.isEmpty());
+        const QJsonObject job2 = peer.waitFor("job.start");
+        QVERIFY(!job2.isEmpty());
+        QVERIFY(job2.value("jobId").toString() != st.job.value("jobId").toString());
+        QSignalSpy done2(&s, &Service::finished);
+        peer.send({ { "type", "job.result" }, { "jobId", job2.value("jobId") },
+                    { "token", job2.value("token") }, { "outcome", "sent" } });
+        QVERIFY(done2.wait(3000));
+        QCOMPARE(done2.count(), 1);
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("sent"));
+    }
+
+    void aCancelledExternalSendAfterDispatchStillNeedsConfirmationToResend()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.cancel2", { "image", "direct_send" }).isEmpty());
+        const Started st = startJob(s, peer, "ext.cancel2", capture("c2.png"));
+        QVERIFY(!st.job.isEmpty());
+
+        QSignalSpy done(&s, &Service::finished);
+        s.cancel();
+        QVERIFY(!peer.waitFor("job.cancel").isEmpty());
+        QVERIFY(s.busy());
+        peer.send({ { "type", "job.result" }, { "jobId", st.job.value("jobId") },
+                    { "token", st.job.value("token") }, { "outcome", "cancelled" } });
+        QVERIFY(done.wait(3000));
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("cancelled"));
+
+        // The peer had the file: a blind retry could send it twice.
+        QCOMPARE(s.share("ext.cancel2", "dest1"), QString());
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
+        const QString second = s.share("ext.cancel2", "dest1", true);
+        QVERIFY(!second.isEmpty());
+        const QJsonObject job2 = peer.waitFor("job.start");
+        QVERIFY(!job2.isEmpty());
+        QSignalSpy done2(&s, &Service::finished);
+        peer.send({ { "type", "job.result" }, { "jobId", job2.value("jobId") },
+                    { "token", job2.value("token") }, { "outcome", "cancelled" } });
+        QVERIFY(done2.wait(3000));
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("cancelled"));
+    }
+
+    void preparingReportedAgainAfterDispatchDoesNotPermitALocalCancel()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.prep", { "image", "direct_send" }).isEmpty());
+        const Started st = startJob(s, peer, "ext.prep", capture("prep.png"));
+        QVERIFY(!st.job.isEmpty());
+        auto progress = [&](const QString& state) {
+            peer.send({ { "type", "job.progress" }, { "jobId", st.job.value("jobId") },
+                        { "token", st.job.value("token") }, { "state", state } });
+        };
+
+        // The peer is already working on the file yet still calls it preparing.
+        progress(QStringLiteral("preparing"));
+        peer.pump(100);
+        QSignalSpy done(&s, &Service::finished);
+        s.cancel();
+        QVERIFY(!peer.waitFor("job.cancel").isEmpty());
+        QVERIFY(s.busy());
+        QCOMPARE(done.count(), 0);
+
+        // A second preparing report and a second cancel change nothing.
+        progress(QStringLiteral("preparing"));
+        peer.pump(100);
+        s.cancel();
+        peer.pump(100);
+        for (const QJsonObject& m : peer.inbox)
+            QVERIFY(m.value("type").toString() != QStringLiteral("job.cancel"));
+        QVERIFY(s.busy());
+        QCOMPARE(done.count(), 0);
+
+        peer.send({ { "type", "job.result" }, { "jobId", st.job.value("jobId") },
+                    { "token", st.job.value("token") }, { "outcome", "cancelled" } });
+        QVERIFY(done.wait(3000));
+        QCOMPARE(done.count(), 1);
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("cancelled"));
+        QCOMPARE(s.share("ext.prep", "dest1"), QString());
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
+    }
+
+    void aSilentCancelAfterDispatchIsUnconfirmedAtTimeoutAndBlocksResend()
+    {
+        Service s;
+        ExternalProviderHost host(s.registry());
+        QString err;
+        QVERIFY(host.start(err, m_pipe));
+        Peer peer;
+        QVERIFY(!register_(peer, "ext.mutecancel", { "image", "direct_send" },
+                           { { "jobTimeoutMs", 1000 } }).isEmpty());
+        const Started st = startJob(s, peer, "ext.mutecancel", capture("mc.png"));
+        QVERIFY(!st.job.isEmpty());
+
+        QSignalSpy done(&s, &Service::finished);
+        s.cancel();
+        QVERIFY(!peer.waitFor("job.cancel").isEmpty());
+        QVERIFY(s.busy());
+        QVERIFY(done.wait(4000));
+        QCOMPARE(done.count(), 1);
+        QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("unconfirmed"));
+        QCOMPARE(s.lastResult().value("errorCode").toString(), QStringLiteral("timeout"));
+
+        QCOMPARE(s.share("ext.mutecancel", "dest1"), QString());
+        QCOMPARE(s.lastError(), QStringLiteral("resend_needs_confirmation"));
+        QVERIFY(!s.share("ext.mutecancel", "dest1", true).isEmpty());
+        const QJsonObject job2 = peer.waitFor("job.start");
+        QVERIFY(!job2.isEmpty());
+        QSignalSpy done2(&s, &Service::finished);
+        // A late verdict may not retire the replacement job.
+        peer.send({ { "type", "job.result" }, { "jobId", st.job.value("jobId") },
+                    { "token", st.job.value("token") }, { "outcome", "sent" } });
+        peer.send({ { "type", "job.result" }, { "jobId", job2.value("jobId") },
+                    { "token", job2.value("token") }, { "outcome", "cancelled" } });
+        QVERIFY(done2.wait(3000));
         QCOMPARE(s.lastResult().value("outcome").toString(), QStringLiteral("cancelled"));
     }
 

@@ -1,5 +1,5 @@
 #include "ui/AppController.h"
-#include "app/StartupManager.h"
+#include "config/StartupManager.h"
 #include "capture/AudioSourcePolicy.h"
 #include "capture/CaptureUtil.h"
 #include "capture/ScreenshotService.h"
@@ -41,7 +41,6 @@
 #include <QCryptographicHash>
 #include <QProcess>
 #include <QScreen>
-#include <QTimer>
 #include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoSink>
@@ -65,64 +64,61 @@ AppController::AppController(CaptureDatabase* db, CaptureScanner* scanner,
     , m_captureLibrary(std::make_unique<CaptureLibraryService>(db, gallery, overlayGallery))
     , m_currentGame(std::make_unique<CurrentGameService>(db))
     , m_settings(std::make_unique<SettingsRouter>(startup, locations))
-    , m_navigation(std::make_unique<NavigationState>(config))
+    , m_hdr(std::make_unique<HdrStatusMonitor>(config))
+    , m_releaseNotes(languageManager)
+    , m_navigation(config, this)
+    , m_windowPlacement(config, this)
 {
     Q_ASSERT(m_languageManager);
     // Releases up to 0.7.10 stored the settings category as a sidebar index.
-    m_navigation->migrateLegacyKeys();
-    QString releaseNotesError;
-    m_releaseNotes = ReleaseNotes::loadBundled(
-        m_languageManager->effectiveLanguage(), *m_languageManager->localeRegistry(),
-        &releaseNotesError);
-    if (!releaseNotesError.isEmpty())
-        qWarning() << "Release notes:" << releaseNotesError;
+    m_navigation.migrateLegacyKeys();
     connect(m_config, &ConfigManager::valueChanged,
             this, &AppController::configChanged);
     connect(m_config, &ConfigManager::valueChanged, this, [this](const QString& key) {
         if (key == ConfigKeys::UiPinnedGames)
             emit gamesChanged();
+        if (key == ConfigKeys::StorageLogsRoot)
+            emit logsLocationChanged();
     });
     connect(m_config, &ConfigManager::groupReset,
             this, &AppController::configGroupReset);
+    connect(m_currentGame.get(), &CurrentGameService::sessionChanged, this, [this] {
+        emit currentGameChanged();
+        emit overlayGameChanged();
+    });
     connect(m_locations, &CaptureLocations::locationsChanged,
             this, &AppController::captureLocationsChanged);
 
     connect(m_scanner, &CaptureScanner::scanFinished, this, &AppController::onScanFinished);
+    connect(m_scanner, &CaptureScanner::foldersReconciled,
+            this, &AppController::onFoldersReconciled);
+    m_scanner->setThumbnailGate(m_captureLibrary->thumbnails()->gate());
     // Armed by rescan(), which runs whenever the set of capture roots can change.
     m_folderWatcher = new CaptureFolderWatcher(this);
-    connect(m_folderWatcher, &CaptureFolderWatcher::rootsChanged,
+    connect(m_folderWatcher, &CaptureFolderWatcher::scanReady,
+            m_scanner, &CaptureScanner::scanAllAsync);
+    connect(m_folderWatcher, &CaptureFolderWatcher::pathsChanged,
             this, &AppController::onCaptureFoldersChanged);
 
-    // Qt's screen topology signals do not fire when Windows' per-display HDR
-    // toggle changes. Poll only the lightweight DXGI/DisplayConfig snapshot;
-    // the slow HEVC encoder probe remains a startup/manual-refresh operation.
-    m_hdrPollTimer = new QTimer(this);
-    m_hdrPollTimer->setInterval(1000);
-    m_hdrPollTimer->setTimerType(Qt::CoarseTimer);
-    connect(m_hdrPollTimer, &QTimer::timeout, this, &AppController::pollHdrStatus);
-    m_hdrPollTimer->start();
-
-    m_navigationSaveTimer = new QTimer(this);
-    m_navigationSaveTimer->setSingleShot(true);
-    m_navigationSaveTimer->setInterval(500);
-    connect(m_navigationSaveTimer, &QTimer::timeout, this, [this] { m_config->save(); });
+    connect(m_hdr.get(), &HdrStatusMonitor::statusChanged,
+            this, &AppController::hdrStatusChanged);
+    connect(m_hdr.get(), &HdrStatusMonitor::displayConfigurationChanged,
+            this, &AppController::hdrDisplayConfigurationChanged);
 }
 
-AppController::~AppController() = default;
-
-QString AppController::releaseNotesTitle() const
+AppController::~AppController()
 {
-    //% "Release notes"
-    return qtTrId("gamehq.release_notes.title");
+    // Waits for a running HDR probe while everything here is still alive.
+    m_hdr.reset();
+    // A navigation save may still be waiting on its 500 ms debounce. The
+    // config outlives this controller (App owns both), and save() does not
+    // touch the disk when nothing is pending.
+    m_navigation.saveNow();
 }
 
 void AppController::retranslate()
 {
-    QString error;
-    m_releaseNotes = ReleaseNotes::loadBundled(
-        m_languageManager->effectiveLanguage(), *m_languageManager->localeRegistry(), &error);
-    if (!error.isEmpty())
-        qWarning() << "Release notes:" << error;
+    m_releaseNotes.reload();
     emit translationsChanged();
 }
 
@@ -247,7 +243,7 @@ void AppController::syncOverlayToForegroundGame()
         // The game binding always follows the foreground game; only the
         // category the overlay was left on is remembered, per game.
         const int gameId = m_currentGame->currentGameAvailable() ? m_currentGame->currentGameId() : -1;
-        const NavigationState::GalleryFilter filter = m_navigation->overlayFilter(gameId);
+        const NavigationState::GalleryFilter filter = m_navigation.overlayFilter(gameId);
         m_overlayGallery->setFilter(filter.category, filter.gameId);
     }
 }
@@ -271,9 +267,9 @@ void AppController::saveVideoFrame(QObject* videoSink, const QString& gameName,
 }
 
 void AppController::updateForegroundGame(const QString& gameName, const QString& executablePath,
-                                         bool recognizedGame)
+                                         bool confirmedGame)
 {
-    const bool stateChanged = m_currentGame->update(gameName, executablePath, recognizedGame);
+    const bool stateChanged = m_currentGame->update(gameName, executablePath, confirmedGame);
     if (stateChanged) {
         emit currentGameChanged();
         emit overlayGameChanged();
@@ -287,6 +283,8 @@ void AppController::updateReplayBufferState(ReplayBufferState::State state, cons
 {
     if (m_replayBufferState == state && m_replayBufferGame == gameName)
         return;
+    m_captureLibrary->thumbnails()->setRecording(ReplayBufferState::isRecording(state)
+                                                 || state == ReplayBufferState::Starting);
     m_replayBufferState = state;
     m_replayBufferGame = gameName;
     emit replayBufferStateChanged();
@@ -294,13 +292,18 @@ void AppController::updateReplayBufferState(ReplayBufferState::State state, cons
 
 void AppController::rescan()
 {
+    refreshCaptureWatchRoots();
+    m_folderWatcher->requestScan();
+}
+
+void AppController::refreshCaptureWatchRoots()
+{
     // The roots can change right now (a folder added or removed); the watcher
     // follows at once, the walk itself runs in the background.
     QStringList roots;
     for (const CaptureScanner::Root& root : m_scanner->roots())
         roots.append(root.path);
     m_folderWatcher->setRoots(roots);
-    m_scanner->scanAllAsync();
 }
 
 void AppController::onScanFinished(int added)
@@ -317,15 +320,25 @@ void AppController::onScanFinished(int added)
     }
 }
 
-void AppController::onCaptureFoldersChanged(const QStringList& roots)
+void AppController::onCaptureFoldersChanged(const QStringList& paths)
 {
     // A capture GameHQ just wrote is committed by its own service with the
     // game's executable path; give that commit time to land first.
-    constexpr qint64 kSettleMs = 3000;
-    const CaptureScanner::Delta delta = m_scanner->reconcile(roots, kSettleMs);
+    constexpr qint64 kSettleMs = kFolderSettleMs;
+    // The walk, thumbnails and existence checks run on the scanner's worker;
+    // a large or offline folder used to freeze the window until they ended.
+    m_scanner->reconcileAsync(paths, kSettleMs);
+}
+
+void AppController::onFoldersReconciled(const QStringList& paths,
+                                        const CaptureScanner::Delta& delta)
+{
     if (delta.deferred)
-        m_folderWatcher->recheckLater(roots, kSettleMs + 500);
-    if (!delta.changed())
+        m_folderWatcher->recheckLater(paths, kFolderSettleMs + 500);
+    m_gallery->refreshThumbnails(delta.repaired);
+    if (m_overlayGallery)
+        m_overlayGallery->refreshThumbnails(delta.repaired);
+    if (!delta.added && !delta.hidden && !delta.restored)
         return;
     m_gallery->sync();
     if (m_overlayGallery)
@@ -341,6 +354,15 @@ void AppController::toggleFavorite(int row)
 void AppController::deleteCapture(int row) { deleteCaptureFrom(m_gallery, row); }
 void AppController::openCapture(int row) { openCaptureFrom(m_gallery, row); }
 void AppController::showInFolder(int row) { showInFolderFrom(m_gallery, row); }
+
+void AppController::deleteConfirmedCaptures(const QVariantList& targets)
+{
+    m_captureLibrary->deleteConfirmed(targets, [this](const CaptureDeletionResult& result) {
+        if (result.libraryChanged())
+            emit gamesChanged();
+        reportDeletionFailures(result);
+    });
+}
 
 void AppController::deleteCaptures(const QVariantList& rows)
 {
@@ -388,8 +410,8 @@ CaptureCommitOutcome AppController::commitCapture(const QString& filePath, const
 {
     const CaptureCommitOutcome outcome =
         m_captureLibrary->commitCapture(filePath, type, gameName, executablePath);
-    // The capture just made this a library game, so it may own a row.
-    const bool stateChanged = m_currentGame->update(gameName, executablePath, true);
+    // An indexed capture already gave the game its row; a failed one earns none.
+    const bool stateChanged = m_currentGame->update(gameName, executablePath, false);
     if (stateChanged) {
         emit currentGameChanged();
         emit overlayGameChanged();
@@ -404,8 +426,8 @@ CaptureCommitOutcome AppController::commitClip(const QString& filePath, const QS
 {
     const CaptureCommitOutcome outcome =
         m_captureLibrary->commitClip(filePath, gameName, thumbnailPath, executablePath);
-    // The capture just made this a library game, so it may own a row.
-    const bool stateChanged = m_currentGame->update(gameName, executablePath, true);
+    // An indexed capture already gave the game its row; a failed one earns none.
+    const bool stateChanged = m_currentGame->update(gameName, executablePath, false);
     if (stateChanged) {
         emit currentGameChanged();
         emit overlayGameChanged();
@@ -424,7 +446,7 @@ void AppController::rememberGameExecutable(const QString& gameName, const QStrin
 void AppController::addWatchedFolder(const QUrl& folderUrl)
 {
     const QString path = folderUrl.toLocalFile();
-    if (path.isEmpty())
+    if (path.isEmpty() || importCleanupBusy())
         return;
     m_db->addWatchedFolder(path, QStringLiteral("Imported"));
     emit foldersChanged();

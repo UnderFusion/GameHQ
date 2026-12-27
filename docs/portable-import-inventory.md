@@ -7,7 +7,9 @@ profile files so the database is closed throughout publication.
 
 `PortableProfileImporter` stages configuration and SQLite state beside the
 installed data root, validates and publishes the directory atomically, and
-writes count-only `import-evidence.json`. `tst_portableprofileimporter` covers
+writes counts and a staging directory name to `import-evidence.json`.
+The staging name identifies a completed rename after an interruption.
+`tst_portableprofileimporter` covers
 success, malformed and unsupported inputs, source immutability, path escapes,
 destination rejection, derived-cache clearing, injected rollback points and
 durable-journal recovery after hard interruption on either side of publication.
@@ -47,18 +49,24 @@ durable-journal recovery after hard interruption on either side of publication.
 
 ## Persisted path inventory
 
+The importer accepts every schema up to `database_schema::kCurrentVersion`
+(`src/core/DatabaseSchema.h`), the version the app itself writes. When a schema
+change adds a column or table that can hold a `portable:/` path, add its rewrite
+and a row here in the same change.
+
 | Persisted field | Current producer and consumer | Installed target | Rewrite rule | Rollback and fixture |
 | --- | --- | --- | --- | --- |
 | `config.json`: `storage.screenshots_root` | `CaptureLocations::setBaseRoot()` stores with `Paths::toStoredPath()`; `configuredRoot()` resolves it. | Existing source media root, or empty to use the installed default for new media. | Empty stays empty. `portable:/...` becomes an absolute path under the validated old package root. External absolute paths stay unchanged. | Restore destination config snapshot. Test empty, package-relative, external, missing, and traversal-rejected roots. |
 | `config.json`: `storage.clips_root` | Same path contract as screenshots. | Existing source media root, or empty to use the installed default for new media. | Same rule as `storage.screenshots_root`. | Same fixtures as screenshots, with separate screenshot and clip roots. |
 | `config.json`: `internal.capture_root_history[]` | `rememberPreviousRoot()` writes cleaned strings; `managedRoots()` resolves each entry. Historical entries may already be absolute. | Absolute paths to every retained historical media root. | Rebase each `portable:/...` entry to the old package root; preserve external absolute entries; deduplicate case-insensitively; append the old portable `Captures` root. | Restore destination config snapshot. Test mixed absolute/portable entries, duplicates, missing roots, and two custom roots. |
-| `captures.file_path` | `insertCapture()` stores with `Paths::toStoredPath()`; `CaptureQueries` reads with `repairMovedPath()`. | Original capture file beneath the old portable package or its existing external location. | Rebase `portable:/...` to an absolute source path. Do not move media to `Videos\\GameHQ`. Preserve external absolute paths. Reject package escape after canonicalization. | Import a favorite screenshot and video, verify bytes/hash and metadata, then force rollback and prove source and destination snapshots are unchanged. |
-| `captures.thumbnail_path` | Thumbnail generation writes beneath `gamehq-data/thumbnails`; database reads use `repairMovedPath()`. `CaptureScanner` recreates missing thumbnails. | Installed thumbnail cache. | Set imported values to `NULL`; do not copy or reference the portable cache. Regenerate on the next scan from the rewritten capture path. | Fixture includes present, missing, legacy clip, and corrupt thumbnails; rollback restores the destination database. |
+| `captures.file_path` | `insertCapture()` stores with `Paths::toStoredPath()`; `CaptureQueries` reads with `Paths::fromStoredPath()`; startup repairs moved paths. | Original capture file beneath the old portable package or its existing external location. | Rebase `portable:/...` to an absolute source path. Do not move media to `Videos\\GameHQ`. Preserve external absolute paths. Reject package escape after canonicalization. | Import a favorite screenshot and video, verify bytes/hash and metadata, then force rollback and prove source and destination snapshots are unchanged. |
+| `captures.thumbnail_path` | Thumbnail generation writes beneath `gamehq-data/thumbnails`; database reads use `Paths::fromStoredPath()`; startup repairs moved paths. `CaptureScanner` recreates missing thumbnails. | Installed thumbnail cache. | Set imported values to `NULL`; do not copy or reference the portable cache. Regenerate on the next scan from the rewritten capture path. | Fixture includes present, missing, legacy clip, and corrupt thumbnails; rollback restores the destination database. |
 | `games.executable_path` | Game discovery writes the real game executable path; it is intentionally not passed through `Paths` repair. | Same external game executable. | Preserve absolute path unchanged. A `portable:/` value is invalid for this field and must stop import with a diagnostic. | Test existing and missing game executables plus an invalid portable-prefixed value. |
 | `games.icon_path` | `GameIconCache` writes beneath `gamehq-data/game-icons`; startup refresh derives icons from `executable_path`. | Installed game-icon cache. | Set imported values to `NULL` and remove `internal.icon_format` from the staged database so startup re-extracts icons. Do not copy the portable cache. | Test a normal Win32 icon, a packaged-game icon, a missing executable, and rollback before publish. |
-| `folders.path` | `addWatchedFolder()` stores with `Paths::toStoredPath()`; scans read with `repairMovedPath()`. | Original watched folder. | Rebase `portable:/...` to an absolute old-package path; preserve external absolute paths; canonicalize and deduplicate. | Test package-local, external, duplicate, missing, and traversal-rejected folders. |
+| `folders.path` | `addWatchedFolder()` stores with `Paths::toStoredPath()`; scans read with `Paths::fromStoredPath()`; startup repairs moved paths. | Original watched folder. | Rebase `portable:/...` to an absolute old-package path; preserve external absolute paths; canonicalize and deduplicate. | Test package-local, external, duplicate, missing, and traversal-rejected folders. |
 | `sound_settings.sound_file` | Schema is present, but current code has no reader or writer. | Copied installed profile asset only when the source exists inside `gamehq-data/sound-packs`; otherwise its existing external path. | For `portable:/gamehq-data/sound-packs/...`, copy the referenced file into installed `sound-packs` staging and rewrite to the installed absolute path. Rebase other package-relative files to the old root without copying. Preserve external paths. | Test copied pack, external file, missing file, package escape, and copy failure with full rollback. |
 | `settings` table | Current persisted keys are non-path sentinels such as `internal.repairs_v1_done` and `internal.icon_format`. | Installed database. | Preserve all except delete `internal.icon_format` when clearing imported icon paths. Treat future string values beginning with `portable:/` as an unsupported schema requiring an importer update. | Fixture includes known sentinels and an unknown portable-prefixed value that must fail closed. |
+| `binding_overrides`, `controller_layouts`, `mapping_presets`, `mapping_preset_rows`, `mapping_assignments`, `mapping_preset_sources` | Controller and shortcut bindings (schemas 2-9). Only `mapping_assignments.target_key` can name a file: the external game executable of a `game` target. | Installed database. | Preserve unchanged; none of them is written through `Paths::toStoredPath()`. | A profile written by the current schema imports its preset, game assignment and layout, and no column keeps a `portable:` value. |
 
 ## Filesystem-owned directories
 
@@ -86,9 +94,11 @@ durable-journal recovery after hard interruption on either side of publication.
 6. Run `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, schema-version
    compatibility checks, and a dry resolution pass over every imported path.
 7. Publish staged profile files atomically. Leave source media and profile
-   untouched and write an evidence report containing counts, not private paths.
-8. On any error before or during publish, restore the destination snapshot and
-   remove staging; never attempt a partial merge.
+   untouched. The evidence report omits absolute paths.
+8. Restore the backup after an interrupted rename only if the destination
+   is absent. If the published directory carries this transaction's staging
+   name, finish the import in place. Preserve any unexpected replacement
+   profile and the backup for recovery.
 
 ## Required implementation fixtures
 

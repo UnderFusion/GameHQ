@@ -1,7 +1,7 @@
 #include "gameinput/FakeGameInputApi.h"
 #include "gameinput/GameInputFocusController.h"
 #include "gameinput/GameInputLabelMap.h"
-#include "gameinput/GameInputRouter.h"
+#include "input/GameInputRouter.h"
 #include "input/ControlId.h"
 #include "input/BindingPattern.h"
 #include "input/ExtraButtonCatalog.h"
@@ -34,6 +34,22 @@ GameInputEvent makeEvent(GameInputEventKind kind, const QString& control = {})
     result.device.productId = 0x5678;
     result.device.supportedSystemButtons = 3;
     return result;
+}
+
+// Waits until the router has handled everything emitted so far: events keep
+// their order, so a device added now is only registered after all of them.
+// Plain readings leave no other trace to wait for.
+void drainEvents(FakeGameInputApi* raw, const GameInputRouter& router)
+{
+    static int serial = 0;
+    auto sentinel = makeEvent(GameInputEventKind::DeviceAdded);
+    sentinel.deviceId = QStringLiteral("sentinel-%1").arg(++serial);
+    sentinel.device.deviceId = sentinel.deviceId;
+    sentinel.device.rootId = sentinel.deviceId + QStringLiteral("-root");
+    sentinel.device.containerId = sentinel.deviceId + QStringLiteral("-container");
+    raw->emitDevice(sentinel);
+    QTRY_VERIFY(!router.registry().logicalIdFor(ControllerProvider::GameInput,
+                                                sentinel.deviceId).isEmpty());
 }
 }
 
@@ -79,13 +95,14 @@ private slots:
         QVERIFY(focus.requestExclusiveForeground(QStringLiteral("test-interactive")));
 
         for (int cycle = 0; cycle < 2; ++cycle) {
+            const int connectedBefore = connected.size();
             auto virtualPad = makeEvent(GameInputEventKind::DeviceAdded);
             virtualPad.deviceId = QStringLiteral("virtual-%1").arg(cycle);
             virtualPad.device.deviceId = virtualPad.deviceId;
             virtualPad.device.containerId = QStringLiteral("virtual-container");
             virtualPad.device.rootId = QStringLiteral("virtual-root");
             raw->emitDevice(virtualPad);
-            QTRY_COMPARE(connected.size(), cycle + 2);
+            QTRY_COMPARE(connected.size(), connectedBefore + 1);
             const QString virtualId = router.registry().logicalIdFor(ControllerProvider::GameInput, virtualPad.deviceId);
             QVERIFY(virtualId != physicalId);
             virtualPad.kind = GameInputEventKind::DeviceRemoved;
@@ -99,7 +116,7 @@ private slots:
             physical.kind = GameInputEventKind::Reading;
             physical.standardButtons = cycle + 1;
             raw->emitReading(physical);
-            QTRY_COMPARE(router.shadowReadingCount(), cycle + 1);
+            drainEvents(raw, router);
             for (const QString& control : {ControlId::Capture, ControlId::Guide}) {
                 QVERIFY(integration.routeLegacySystemEdge(ControllerProvider::SonyRaw,
                     QStringLiteral("physical"), control, true, 1000 + cycle * 100).accepted);
@@ -187,7 +204,7 @@ private slots:
 
         raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
         raw->emitReading(makeEvent(GameInputEventKind::Reading));
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
+        drainEvents(raw, router);
         QCOMPARE(pressed.size(), 0);
 
         raw->emitSystem(makeEvent(GameInputEventKind::SystemButtonPressed, ControlId::Capture));
@@ -210,8 +227,9 @@ private slots:
         raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
         QTRY_COMPARE(router.deviceObservationCount(), 1);
         for (int i = 0; i < 10; ++i) {
-            raw->emitReading(makeEvent(GameInputEventKind::Reading));
-            QTRY_COMPARE(router.shadowReadingCount(), i + 1);
+            auto reading = makeEvent(GameInputEventKind::Reading);
+            reading.standardButtons = quint32(i % 2 + 1);
+            raw->emitReading(reading);
         }
         QSignalSpy pressed(&router, &GameInputRouter::systemControlPressed);
         raw->emitSystem(makeEvent(GameInputEventKind::SystemButtonPressed, ControlId::Guide));
@@ -221,6 +239,7 @@ private slots:
         // A changed descriptor (capability callback racing the reading) still
         // reaches the registry.
         auto changed = makeEvent(GameInputEventKind::Reading);
+        changed.standardButtons = 4;
         changed.device.supportedSystemButtons = 0x1;
         raw->emitReading(changed);
         QTRY_COMPARE(router.deviceObservationCount(), 2);
@@ -233,6 +252,7 @@ private slots:
         // the next reading, exactly as before.
         integration.registry().removeProvider(ControllerProvider::GameInput,
                                                QStringLiteral("device-a"));
+        changed.standardButtons = 0;
         raw->emitReading(changed);
         QTRY_COMPARE(router.deviceObservationCount(), 3);
         QCOMPARE(integration.registry().logicalIdFor(ControllerProvider::GameInput,
@@ -292,7 +312,6 @@ private slots:
         reading.buttonStates.fill(0, 40);
         reading.device.extraButtonCount = 40;
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
         reading.buttonStates[39] = 1;
         raw->emitReading(reading);
         QTRY_COMPARE(pressed.size(), 1);
@@ -323,10 +342,9 @@ private slots:
         auto reading = makeEvent(GameInputEventKind::Reading);
         reading.standardButtons = 0x00000004u; // GameInputGamepadA
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
         reading.standardButtons = 0;
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 2);
+        drainEvents(raw, router);
         QCOMPARE(pressed.size(), 0);
         QCOMPARE(released.size(), 0);
     }
@@ -370,7 +388,6 @@ private slots:
         other.device.containerId = QStringLiteral("container-b");
         raw->emitDevice(other);
         QTRY_COMPARE(connected.size(), 2);
-        QCOMPARE(router.shadowReadingCount(), 0);
         QVERIFY(router.registry()
                     .logicalIdFor(ControllerProvider::GameInput,
                                   QStringLiteral("device-a")).isEmpty());
@@ -378,8 +395,49 @@ private slots:
         // A genuine re-add clears the tombstone and readings flow again.
         raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
         QTRY_COMPARE(connected.size(), 3);
-        raw->emitReading(makeEvent(GameInputEventKind::Reading));
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
+        QSignalSpy pressed(&router, &GameInputRouter::systemControlPressed);
+        auto reading = makeEvent(GameInputEventKind::Reading);
+        reading.device.extraButtonCount = 1;
+        reading.buttonStates = {0};
+        raw->emitReading(reading);
+        reading.buttonStates = {1};
+        raw->emitReading(reading);
+        QTRY_COMPARE(pressed.size(), 1);
+    }
+
+    void removedDeviceIsForgottenAndNotResetAgainOnShutdown()
+    {
+        // aud3-f8: per-device maps were never erased on DeviceRemoved, so they
+        // grew with every hot-plug and shutdown() reset and re-announced a
+        // controller that had already gone. Only live devices may be reset.
+        auto api = std::make_unique<FakeGameInputApi>();
+        auto* raw = api.get();
+        GameInputRouter router(std::move(api));
+        QSignalSpy connected(&router, &GameInputRouter::deviceConnected);
+        QSignalSpy disconnected(&router, &GameInputRouter::deviceDisconnected);
+        QSignalSpy reset(&router, &GameInputRouter::lifecycleReset);
+        QVERIFY(router.start());
+
+        raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
+        auto other = makeEvent(GameInputEventKind::DeviceAdded);
+        other.deviceId = QStringLiteral("device-b");
+        other.device.deviceId = other.deviceId;
+        other.device.rootId = QStringLiteral("pnp.root.device-b");
+        other.device.containerId = QStringLiteral("container-b");
+        raw->emitDevice(other);
+        QTRY_COMPARE(connected.size(), 2);
+        const QString removedId = connected.at(0).at(0).toString();
+        const QString liveId = connected.at(1).at(0).toString();
+        QVERIFY(removedId != liveId);
+
+        raw->emitDevice(makeEvent(GameInputEventKind::DeviceRemoved));
+        QTRY_COMPARE(disconnected.size(), 1);
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(reset.at(0).at(0).toString(), removedId);
+
+        router.shutdown();
+        QCOMPARE(reset.size(), 2);
+        QCOMPARE(reset.at(1).at(0).toString(), liveId);
     }
 
     void changedLayoutReleasesHeldAndBlocksUntilConfirmed()
@@ -399,7 +457,6 @@ private slots:
         reading.device.extraButtonCount = 4;
         reading.buttonStates = {0, 0, 0, 0};
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
         reading.buttonStates = {1, 0, 0, 0};
         raw->emitReading(reading);
         QTRY_COMPARE(pressed.size(), 1);
@@ -417,7 +474,7 @@ private slots:
 
         reading.buttonStates = {0, 1, 0};
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 4);
+        drainEvents(raw, router);
         QCOMPARE(pressed.size(), 1);
     }
 
@@ -442,7 +499,7 @@ private slots:
         padB.device.containerId = QStringLiteral("container-b");
         padB.device.displayName = QStringLiteral("Second test pad");
         raw->emitReading(padB);
-        QTRY_COMPARE(router.shadowReadingCount(), 2);
+        drainEvents(raw, router);
 
         const QString logicalA = router.registry().logicalIdFor(
             ControllerProvider::GameInput, padA.deviceId);
@@ -463,6 +520,11 @@ private slots:
             {QStringLiteral("controller"), logicalB,
              QStringLiteral("desktop.menu"), 2, oldB,
              QStringLiteral("press"), 0, false}));
+        MappingPresetRow presetRow;
+        presetRow.actionId = QStringLiteral("global.screenshot");
+        presetRow.triggerCode = oldB;
+        QVERIFY(!db.createMappingPreset(QStringLiteral("controller"), QStringLiteral("Extra"),
+                                        {presetRow}).isEmpty());
 
         padA.device.extraButtonCount = 3;
         padA.buttonStates = {0, 0, 0};
@@ -483,6 +545,10 @@ private slots:
                     .contains(QStringLiteral("Favorite")));
         QVERIFY(warningB->staleAssignments.join(QLatin1Char(' '))
                     .contains(QStringLiteral("Menu")));
+        // An assignment that lives in a mapping preset is listed as well, and
+        // only for the controller it belongs to.
+        QVERIFY(warningB->staleAssignments.contains(QStringLiteral("Screenshot (Primary)")));
+        QVERIFY(!warningA->staleAssignments.contains(QStringLiteral("Screenshot (Primary)")));
 
         QVERIFY(router.confirmLayout(logicalA));
         QCOMPARE(router.layoutWarnings().size(), 1);
@@ -509,6 +575,9 @@ private slots:
         QSignalSpy reset(&router, &GameInputRouter::lifecycleReset);
         QSignalSpy pressed(&router, &GameInputRouter::systemControlPressed);
         QSignalSpy released(&router, &GameInputRouter::systemControlReleased);
+        QList<qsizetype> releasesBeforeLoss;
+        connect(&router, &GameInputRouter::inputInterrupted, &router,
+                [&] { releasesBeforeLoss << released.size(); });
         QVERIFY(router.start());
 
         raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
@@ -521,6 +590,7 @@ private slots:
         QTRY_COMPARE(disconnected.size(), 1);
         QCOMPARE(reset.size(), 1);
         QCOMPARE(released.size(), 1);
+        QCOMPARE(releasesBeforeLoss, QList<qsizetype>{0});   // announced first
         QVERIFY(!router.registry().controller(logicalId)->connected());
 
         raw->emitDevice(makeEvent(GameInputEventKind::DeviceAdded));
@@ -533,6 +603,11 @@ private slots:
         raw->emitSystem(makeEvent(GameInputEventKind::SystemButtonPressed,
                                   ControlId::Guide));
         QTRY_COMPARE(pressed.size(), 2);
+
+        // Switching the provider off mid-hold is the same loss.
+        router.setMode(GameInputRouter::SupportMode::Off);
+        QCOMPARE(released.size(), 2);
+        QCOMPARE(releasesBeforeLoss, (QList<qsizetype>{0, 1}));
     }
 
     void sleepingOneOfTwoDevicesReleasesOnlyThatDevice()
@@ -716,7 +791,6 @@ private slots:
             GameInputLabelMap::describe(GI::GameInputLabelXboxA),
             GameInputLabelMap::describe(GI::GameInputLabelLetterM)};
         raw->emitReading(reading);
-        QTRY_COMPARE(router.shadowReadingCount(), 1);
 
         // The standard-labeled index toggling must not produce an extra edge;
         // the genuine extra still routes.

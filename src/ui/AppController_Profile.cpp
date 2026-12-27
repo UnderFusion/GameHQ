@@ -15,8 +15,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QMetaMethod>
 #include <QProcess>
 #include <QSysInfo>
+#include <QTemporaryFile>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -33,6 +35,60 @@ QString AppController::dataRoot() const
 QString AppController::logsRoot() const
 {
     return QDir::toNativeSeparators(Paths::logsDir());
+}
+
+QString AppController::selectedLogsRoot() const
+{
+    return QDir::toNativeSeparators(
+        Paths::configuredLogsDir(m_config->value(ConfigKeys::StorageLogsRoot).toString()));
+}
+
+bool AppController::customLogsRoot() const
+{
+    return !m_config->isDefault(ConfigKeys::StorageLogsRoot);
+}
+
+QString AppController::setLogsRoot(const QUrl& folderUrl)
+{
+    const QString folder = QDir::cleanPath(folderUrl.toLocalFile());
+    if (!folderUrl.isLocalFile() || !QDir::isAbsolutePath(folder)
+        || !QFileInfo(folder).isDir()) {
+        return NativeText::get(
+            //: Logs folder picker validation shown in Settings.
+            //% "Choose an existing folder for logs."
+            QT_TRID_NOOP("gamehq.error.logs.folder_invalid"),
+            "Choose an existing folder for logs.");
+    }
+
+    QTemporaryFile probe(QDir(folder).filePath(QStringLiteral(".gamehq-write-test-XXXXXX")));
+    if (!probe.open()) {
+        return NativeText::get(
+            //: Logs folder picker validation shown in Settings.
+            //% "GameHQ cannot write to the selected logs folder."
+            QT_TRID_NOOP("gamehq.error.logs.not_writable"),
+            "GameHQ cannot write to the selected logs folder.");
+    }
+    if (folder.compare(Paths::defaultLogsDir(), Qt::CaseInsensitive) == 0)
+        return resetLogsRoot();
+    return storeLogsRoot(Paths::toStoredPath(folder));
+}
+
+QString AppController::resetLogsRoot()
+{
+    return storeLogsRoot(QStringLiteral(""));
+}
+
+QString AppController::storeLogsRoot(const QString& stored)
+{
+    const QVariant previous = m_config->value(ConfigKeys::StorageLogsRoot);
+    if (!m_config->setValue(ConfigKeys::StorageLogsRoot, stored) || m_config->save())
+        return {};
+    m_config->setValue(ConfigKeys::StorageLogsRoot, previous);
+    return NativeText::get(
+        //: Config file save failure shown when changing the logs folder.
+        //% "The logs folder setting could not be saved."
+        QT_TRID_NOOP("gamehq.error.logs.save_failed"),
+        "The logs folder setting could not be saved.");
 }
 
 void AppController::openDataFolder()
@@ -89,13 +145,18 @@ QString AppController::beginPortableImport(const QUrl& folderUrl)
             //% "GameHQ could not start the portable import process."
             QT_TRID_NOOP("gamehq.error.portable_import.process_start_failed"),
             "GameHQ could not start the portable import process.");
-    QCoreApplication::quit();
+    quitApplication();
     return {};
 }
 
 void AppController::quitApplication()
 {
-    QCoreApplication::quit();
+    // Tray Exit and window close share one shutdown: capture and encoder
+    // teardown must finish while the GUI dispatcher is still running (#34).
+    if (isSignalConnected(QMetaMethod::fromSignal(&AppController::exitRequested)))
+        emit exitRequested();
+    else
+        QCoreApplication::quit();
 }
 
 void AppController::copyDiagnosticSummary() const

@@ -68,10 +68,11 @@ user when they switch skin.
   25–150, Settings → General → Appearance → "Overlay dimming"), capped at 0.95
   so the game never disappears entirely. The overlay must use this token, not
   raw `scrim`.
-- `components/ThemeBackdrop.qml` renders `backdropStyle`: `flat` (single fill —
-  exactly the original look), `gradient`, `wash` (blurred accent orbs via
+- `components/ThemeBackdrop.qml` renders `backdropStyle`: `flat` (the plain
+  `bg1` to `bg0` gradient), `gradient`, `wash` (blurred accent orbs via
   `MultiEffect`), `scanlines` (drawn once to a `Canvas`, not a Repeater). It is
-  decorative and never takes input.
+  decorative and never takes input. It is the only background of the desktop
+  window: never paint an opaque layer between it and the content.
 - On top of the backdrop style a skin may set `texture`: `none` (default),
   `grain`, `hatch`, `grid`, or `weave`. The pattern is generated procedurally
   into one 96×96 `Canvas` tile and repeated via `Image.Tile` — pixel-exact at
@@ -108,7 +109,7 @@ override some of them.
 
 | Token | Value | Use |
 |---|---|---|
-| `bg0` | `#0B0F20` | window background (`flat` backdrop fill) |
+| `bg0` | `#0B0F20` | window background (bottom of the `flat` backdrop) |
 | `bg1` | `#131A33` | secondary background (e.g. Settings category rail) |
 | `surface` | `#171F3D` | cards, sidebar, panels |
 | `surfaceAlt` | `#1D2749` | hover state, nested surfaces |
@@ -136,7 +137,7 @@ override some of them.
 
 The badge and tile-button tokens are deliberately neutral black/white rather than palette hues: they sit on arbitrary video frames and must stay legible against any content.
 
-Rules: one accent family only — never introduce new hues for decoration. Gradient (`accent1→accent2`, 135°) is reserved for: primary buttons, active selection fills, progress, and brand marks. The window background is painted by `ThemeBackdrop` from the skin's `backdropStyle` (Blue: `flat`, a single `bg0` fill), never flat black.
+Rules: one accent family only — never introduce new hues for decoration. Gradient (`accent1→accent2`, 135°) is reserved for: primary buttons, active selection fills, progress, and brand marks. The window background is painted by `ThemeBackdrop.qml` per skin, never flat black.
 
 ## 2. Typography
 
@@ -157,6 +158,8 @@ Rules: big numbers/headers are Light, never Bold. No ALL-CAPS except tiny group 
 
 - Spacing scale (4-base): `4, 8, 12, 16, 24, 32, 48`. Nothing off-scale.
 - Radius: `radiusS 8` (inputs, chips) · `radiusM 12` (cards, tiles) · `radiusL 16` (panels, dialogs) · `radiusPill 999`.
+- Use `radiusMicro`, `radiusXS` and `radiusBar` for small grips, accents and scroll bars. Use the fixed border-weight tokens when preserving an existing exact width across skins. Use `borderWidth` for new skinnable chrome.
+- `fontGlyph` is the large close-button glyph. `durFlash` and `durFlashFade` preserve the short click acknowledgement across skins.
 - Elevation = subtle 6 % white hairline + soft black shadow (no bright borders). Max two elevation levels on screen.
 - Borders: `stroke` (6 %) outlines a **panel/container**; `borderLight` (22 %) outlines a **field inside** one, and is also the token for a 1 px row divider. Don't mix the two on the same kind of element.
 
@@ -165,7 +168,8 @@ Rules: big numbers/headers are Light, never Bold. No ALL-CAPS except tiny group 
 - **Every interactive element has a visible focus state** — a 2 px `accent` ring (`focusRing`); `focusGlow` (`accent` @ 35 % in Blue) is the soft halo color.
 - Focused gallery tiles **scale to `focusScale`** (1.04 in Blue; skinnable) over `durNormal`, OutCubic — the PS5 tile zoom. Neighbors do not move (scale within own bounds).
 - Focus is never trapped; D-pad/arrow order is always predictable (left↔right within a row, up↓down across rows/sections).
-- Mouse hover mirrors focus styling at ~60 % intensity; hover never reveals actions that focus can't reach. In the main-app gallery, hovering a tile also moves the keyboard cursor to it (`grid.currentIndex` follows the mouse), so the accent frame + focus zoom appear on hover exactly as on keyboard navigation (dev.69).
+- Mouse hover mirrors focus styling at ~60 % intensity; hover never reveals actions that focus can't reach. In the main-app gallery, hovering a tile only lights its outline and reveals its actions; it never moves the cursor.
+- **One cursor, two looks (gallery window).** Mouse, keyboard and controller share one position: a sidebar row, a grid tile, or the focused Settings control. A mouse press moves it and hides the accent ring, leaving the quiet selected state (active row, or a lifted tile with a neutral outline). The next key or controller command shows the ring again and continues from that position. `NavigationCursor` (C++) tracks which kind of input came last; components gate their ring with `Theme.focusVisible(window)`. Only one ring is visible at a time.
 - Closing a top-level preview uses the verified native foreground-acquisition path and restores QML focus only after the desktop window is active again. Shared dialog exits must return to the visible surface (including the active Settings panel), never a hidden gallery target.
 
 ## 5. Motion
@@ -195,7 +199,7 @@ Easing: OutCubic everywhere (OutQuint for overlay slide). Rules: animate opacity
 - **Primary button**: gradient fill, white text, `radiusS`, 36 px tall. **Secondary**: `surface` + hairline. **Ghost**: text-only, accent on hover/focus. Destructive: `danger` text or fill for confirm step only.
 - **Dialogs/popups**: `surface`, `radiusL`, dim scrim `bg0` @ 60 %; one primary action max. `AboutWhatsNewDialog` is a compact information surface, not a copy of Settings -> About: it owns current release highlights and update actions while detailed controls, storage mode and technical links remain in Settings. An available update opens directly on complete release notes, with Update, Remind me later and Skip version actions above newest-first links for the available, current and recent releases. The desktop update banner stays concise and opens this dialog instead of rendering a second changelog layout; it also offers a one-click Install and restart, and both surfaces show `UpdateProgressBar` (`updateProgressHeight`) while an update downloads or installs.
 - **Settings shell**: a compact `bg1` category rail sits beside one scrollable page; Input may add nested device tabs, but top-level categories never grow into one long page.
-- **Settings controls**: compose `SettingsPage`, `SettingsSection`, `SettingsRow`, `SettingsToggle`, `SettingsCategoryButton`, `SettingsCombo`, `SettingsSlider` (int-valued, commits to config on release, shows its value as text beside the track), and `SettingsPathField` (the read-only capture-root box — set `text`, it owns its own outline and middle elision); changed/reset state must remain observable and all visuals come from `Theme.qml`.
+- **Settings controls**: compose `SettingsPage`, `SettingsSection`, `SettingsRow`, `SettingsToggle`, `SettingsCategoryButton`, `SettingsCombo`, and `SettingsSlider` (int-valued, commits to config on release, shows its value as text beside the track); changed/reset state must remain observable and all visuals come from `Theme.qml`.
 - **Empty states**: centered icon (muted), one sentence, one action — never a blank grid.
 
 ## 7. Sounds (paired with motion)

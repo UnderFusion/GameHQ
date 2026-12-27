@@ -4,8 +4,7 @@ import GameHQ
 Rectangle {
     id: root
 
-    property var categories: []
-    property int sidebarIndex: 0
+    required property SidebarRows rows
     // Presentation: `mode` labels the toggle, `expanded` is the effective state
     // OverlayWindow resolves, `modeFocused` puts the pad cursor on the toggle.
     property string mode: "expanded"
@@ -26,22 +25,6 @@ Rectangle {
                            : Theme.overlaySidebarWidth
     }
     readonly property bool pointerInside: sidebarHover.hovered || resizeHandle.pressed
-    readonly property var categoryLabels: ({
-        //% "All"
-        "all": qsTrId("gamehq.navigation.category.all"),
-        //% "Recent"
-        "recent": qsTrId("gamehq.navigation.category.recent"),
-        //% "Favorites"
-        "favorites": qsTrId("gamehq.navigation.category.favorites"),
-        //% "Screenshots"
-        "screenshots": qsTrId("gamehq.navigation.category.screenshots"),
-        //% "Clips"
-        "clips": qsTrId("gamehq.navigation.category.clips"),
-        //% "Game"
-        "game": qsTrId("gamehq.navigation.category.game"),
-        //% "Game favorites"
-        "game_favorites": qsTrId("gamehq.navigation.category.game_favorites")
-    })
 
     signal entrySelected(int index)
     signal modeCycleRequested()
@@ -55,7 +38,7 @@ Rectangle {
     clip: true
     radius: Theme.radiusL
     color: Theme.panelTint
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
 
     MouseArea { anchors.fill: parent }
@@ -93,17 +76,20 @@ Rectangle {
     }
 
     Column {
-        anchors.fill: parent
+        id: categoryColumn
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.margins: root.compact ? Theme.s8 : Theme.s12
         spacing: Theme.s4
 
         Repeater {
-            model: root.categories
+            model: root.rows.categories
             delegate: SidebarItem {
                 width: parent.width
-                label: root.categoryLabels[modelData.key] || modelData.label
+                label: modelData.label
                 glyph: modelData.glyph
-                active: root.sidebarIndex === index
+                active: root.rows.index === index
                 compact: root.compact
                 onClicked: root.entrySelected(index)
             }
@@ -120,18 +106,20 @@ Rectangle {
             topPadding: Theme.s16
             leftPadding: Theme.s8
         }
+    }
 
-        Repeater {
-            model: app.games
-            delegate: SidebarItem {
-                width: parent.width
-                label: modelData.name
-                iconSource: modelData.iconPath ? ("file:///" + modelData.iconPath.replace(/\\/g, "/")) : ""
-                active: root.sidebarIndex === (root.categories.length + index)
-                compact: root.compact
-                onClicked: root.entrySelected(root.categories.length + index)
-            }
-        }
+    SidebarGameList {
+        objectName: "overlayGameList"
+        anchors.top: categoryColumn.bottom
+        anchors.topMargin: Theme.s4
+        anchors.bottom: optionsButton.top
+        anchors.bottomMargin: Theme.s8
+        anchors.left: categoryColumn.left
+        anchors.right: categoryColumn.right
+        cursorRow: root.rows.gameId === -1 ? -1 : root.rows.index - root.rows.categories.length
+        activeGameId: root.rows.gameId
+        compact: root.compact
+        onGameClicked: (row) => root.entrySelected(root.rows.categories.length + row)
     }
 
     // Options gear, then the mode toggle directly above the brand; in the

@@ -109,13 +109,13 @@ Two fields exist to stop the record from overstating itself:
 - `isolation=not measured in-process` appears on **every** open record, including one where the overlay owns the foreground. Whether the game still receives the controller cannot be observed from inside GameHQ; it needs a separate receiver process (`cpo-o06d`).
 - The close record's `neutral-handoff` field carries the handoff's receipt, in the one vocabulary the log, the diagnostics timeline and the close line share (`ModernInput::neutralHandoffReceipt`): `passed duration_ms=… polls=…`, `timeout duration_ms=… polls=… held="…"`, `released-elsewhere …`, `not-engaged (…)`. A clean handoff, a timeout and a close that never needed to wait can therefore never read as the same thing, and the field is never blank.
 
-`OverlayManager` is the only place the Win32 facts are read, so the record itself is pure and `tests/tst_overlayfocustrace.cpp` pins the formatting and the derived verdicts without a desktop session, a game or a controller. `ProductionGameInputApi` reports the focus policy it applies — today background input plus background Guide and Share, with no exclusive-foreground flags — so the export states the policy in force rather than the one inferred from the class name.
+`OverlayManager` is the only place the Win32 facts are read, so the record itself is pure and `tests/tst_overlayfocustrace.cpp` pins the formatting and the derived verdicts without a desktop session, a game or a controller. `ProductionGameInputApi` reports the focus policy it actually applies — background input plus background Guide and Share by default, and the exclusive-foreground policy while the overlay is the verified interactive foreground (`GameInputFocusController`, `src/gameinput/GameInputFocusPolicy.h`) — so the export states the policy in force rather than the one inferred from the class name.
 
 This record changes no overlay behaviour. It is the evidence layer for `cpo-o06`, which is out-of-process only by constraint: no injection into the game, no API hooking, no game memory access, no per-game shims and no kernel driver or virtual controller as the default path.
 
 Sources: [Qt Windows show implementation](https://github.com/qt/qtbase/blob/6.8/src/plugins/platforms/windows/qwindowswindow.cpp), [Qt activation handling](https://github.com/qt/qtbase/blob/6.8/src/plugins/platforms/windows/qwindowscontext.cpp), [Microsoft mouse activation contract](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mouseactivate).
 
-This local Khazan compatibility change still requires verification in a rebuilt executable. Borderless/windowed modes are the intended targets; exclusive fullscreen is not guaranteed. It does not establish a fix for the original reported freeze. Controller isolation remains a separate, unimplemented design (`docs/design/exclusive-controller-mode.md`).
+This local Khazan compatibility change still requires verification in a rebuilt executable. Borderless/windowed modes are the intended targets; exclusive fullscreen is not guaranteed. It does not establish a fix for the original reported freeze. Controller isolation is limited to the GameInput exclusive-foreground policy described in the next section; the broader design in `docs/design/exclusive-controller-mode.md` remains unimplemented.
 
 ## Controller isolation: what is verified, and what is not
 
@@ -228,6 +228,14 @@ documented, rejected alternative — see
 - `components/OverlayPreview.qml` renders the large selected-capture preview. It reacts to overlay gallery model resets/row insert-remove-move/data changes as well as index changes, so a newly saved screenshot or clip at row 0 updates the preview immediately when the overlay opens. Because `galleryModel.get()` is an imperative call that no model signal re-evaluates on its own, *every* binding that resolves a record — both the target URL and the displayed record that drives play/badge decisions — must read the `_modelRevision` counter. Omitting it on the record binding is what made a just-saved clip refuse to play on Cross and a just-saved screenshot inherit the previous clip's play badge (fixed in 0.6.2). The still/clip surface itself is the shared `components/MediaStage.qml`; the preview supplies the overlay's own rules for it (a clip decodes its thumbnail, which keeps painting until `videoFocused` hands the stage to the video surface) and tracks the committed frame against the requested one via the stage's `committed`/`cleared` signals.
 - `components/OverlayFooter.qml` renders contextual footer hints.
 - `components/OverlayActionMenu.qml` renders per-capture actions and is also reused by the desktop pad action menu.
+
+### Internal panel prototype
+
+Configure a development build with `-DGAMEHQ_INTERNAL_OVERLAY_PANELS=ON` to
+enable the internal test panel. Open it with the button in the gallery or
+step past the sidebar mode control and press Confirm. Back or Confirm in
+the test panel returns to the gallery. The default build leaves the panel host
+unloaded. `tst_overlaypanels` exercises both configurations offscreen.
 
 ## Known risks
 

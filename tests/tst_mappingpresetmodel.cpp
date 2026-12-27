@@ -20,6 +20,8 @@
 #include "input/MappingAssignmentResolver.h"
 #include "storage/CaptureDatabase.h"
 
+#include <QSignalSpy>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -89,6 +91,7 @@ private slots:
     void libraryOperationsNeverTouchTheRuntime();
     void assignmentContentAndDeleteRefreshOnce();
     void pendingEditGuardsDestructiveOperations();
+    void pendingEditGuardFollowsTheProviderLive();
     void adoptAndMaskKeepsLegacyRowsAndAppliesTheEdit();
     void secondEditLandsInTheAdoptedPreset();
     void duplicateForTargetMovesOnlyThatTarget();
@@ -99,6 +102,8 @@ private slots:
     // the model must refuse the delete instead of reporting a partial success.
     void migrationSourceReferenceBlocksDeletion();
     void fallbackAndBuiltinAreDifferentChoices();
+    void assignmentDisplays_data();
+    void assignmentDisplays();
     void gameAssignmentWritesTheSessionGameRow();
     // 0.7.9-beta2 report: edits must land in the preset open in "Editing
     // preset", even when a game assignment (or no assignment) serves it.
@@ -185,6 +190,62 @@ void MappingPresetModelTest::builtinArtifactRefusesNormalCrud()
     // The reserved display sentinel is not a name a user can create either.
     QVERIFY(db->createMappingPreset(QStringLiteral("controller"), QStringLiteral("\u0001builtin"))
                 .isEmpty());
+}
+
+void MappingPresetModelTest::assignmentDisplays_data()
+{
+    QTest::addColumn<QString>("choice");
+    for (const char* choice : {"empty", "builtin", "valid", "missing", "wrong"})
+        QTest::newRow(choice) << QString::fromLatin1(choice);
+}
+
+void MappingPresetModelTest::assignmentDisplays()
+{
+    QFETCH(QString, choice);
+    const QString group = QStringLiteral("controller");
+    MappingPresetModel::GameTarget game;
+    game.key = MappingAssignmentResolver::canonicalGameKey(QStringLiteral("C:/Games/Racer.exe"));
+    game.label = QStringLiteral("Racer");
+    model->setGameTargetProvider([game] { return game; });
+    QString id;
+    if (choice != "empty") {
+        id = choice == "builtin" ? db->ensureBuiltinMappingPreset(group)
+                                  : db->createMappingPreset(group, "Assigned",
+                                      {makeRow("global.screenshot", ControlId::FaceSouth)});
+        QVERIFY(!id.isEmpty());
+        QVERIFY(db->setMappingAssignment(group, "controller", "controller-abc", id));
+        QVERIFY(db->setMappingAssignment(group, "game", game.key, id));
+        if (choice == "builtin")
+            id = MappingPresetModel::builtinChoiceToken();
+        if (choice == "missing" || choice == "wrong") {
+            // Simulate older damaged rows in the disposable test connection.
+            QSqlQuery q(QSqlDatabase::database("gamehq"));
+            QVERIFY(q.exec("PRAGMA foreign_keys=OFF"));
+            id = choice == "missing" ? QStringLiteral("absent")
+                 : db->createMappingPreset("keyboard", "Keyboard",
+                     {makeRow("global.screenshot", "Ctrl+Alt+9")});
+            QVERIFY(!id.isEmpty());
+            q.prepare("UPDATE mapping_assignments SET preset_id = ?");
+            q.addBindValue(id);
+            QVERIFY(q.exec());
+            QVERIFY(q.exec("PRAGMA foreign_keys=ON"));
+        }
+    }
+    model->refresh();
+    QCOMPARE(model->assignedPresetId(), id);
+    QCOMPARE(model->gameAssignedPresetId(), id);
+    const auto expected = choice == "valid" ? QStringLiteral("Assigned") : QString();
+    QCOMPARE(model->assignedPresetName(), expected);
+    QCOMPARE(model->gameAssignedPresetName(), expected);
+    QCOMPARE(model->assignedPresetMissing(), choice == "missing");
+    QCOMPARE(model->gameAssignedPresetMissing(), choice == "missing");
+    QCOMPARE(model->assignedPresetWrongGroup(), choice == "wrong");
+    QCOMPARE(model->gameAssignedPresetWrongGroup(), choice == "wrong");
+    QSignalSpy device(model.get(), &MappingPresetModel::assignmentChanged);
+    QSignalSpy session(model.get(), &MappingPresetModel::gameAssignmentChanged);
+    model->refresh();
+    QCOMPARE(device.size(), 0);
+    QCOMPARE(session.size(), 0);
 }
 
 void MappingPresetModelTest::assignmentToBuiltinIsAtomicAndReused()
@@ -356,6 +417,35 @@ void MappingPresetModelTest::pendingEditGuardsDestructiveOperations()
     pending = false;
     QVERIFY(model->selectPreset(other));
     QVERIFY(model->applyAssignment(other));
+}
+
+// aud6-pending-edit: the guard reads the provider at call time, not when the
+// page last armed a button. A capture prompt raised after the list enabled
+// "switch preset" must still refuse the switch, and allow it once resolved.
+void MappingPresetModelTest::pendingEditGuardFollowsTheProviderLive()
+{
+    QVERIFY(model->createPreset(QStringLiteral("Mine")));
+    const QString mine = presetIdByName(QStringLiteral("Mine"));
+    QVERIFY(model->createPreset(QStringLiteral("Other")));
+    const QString other = presetIdByName(QStringLiteral("Other"));
+    QVERIFY(model->selectPreset(mine));
+    QCOMPARE(model->editingPresetId(), mine);
+
+    bool pending = false;
+    model->setPendingEditProvider([&pending] { return pending; });
+    QVERIFY(!model->pendingEdit());
+
+    pending = true;
+    QVERIFY(!model->selectPreset(other));
+    QCOMPARE(model->selectedPresetId(), mine);
+    QCOMPARE(model->editingPresetId(), mine);
+    QCOMPARE(model->noticeKind(), QStringLiteral("pending_edit"));
+    QVERIFY(!model->deleteSelected());
+    QCOMPARE(model->selectedPresetId(), mine);
+
+    pending = false;
+    QVERIFY(model->selectPreset(other));
+    QCOMPARE(model->editingPresetId(), other);
 }
 
 void MappingPresetModelTest::adoptAndMaskKeepsLegacyRowsAndAppliesTheEdit()

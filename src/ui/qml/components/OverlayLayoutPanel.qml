@@ -69,7 +69,7 @@ Rectangle {
     height: Math.min(parent ? parent.height : implicitHeight, panelColumn.implicitHeight + Theme.s16 * 2)
     radius: Theme.radiusL
     color: Theme.surface
-    border.width: 1
+    border.width: Theme.borderWidthHairline
     border.color: Theme.stroke
     clip: true
 
@@ -155,7 +155,7 @@ Rectangle {
 
                     Rectangle { // pad/keyboard cursor bar, as in the action menu
                         visible: row.current
-                        width: 3; height: 18; radius: 2
+                        width: 3; height: 18; radius: Theme.radiusXS
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.accent
                     }
@@ -196,7 +196,7 @@ Rectangle {
                                 radius: Theme.radiusS
                                 color: chip.isValue ? "transparent"
                                      : chipMouse.containsMouse ? Theme.hoverTint : Theme.panelTint
-                                border.width: chip.isValue ? 0 : 1
+                                border.width: chip.isValue ? Theme.borderWidthNone : Theme.borderWidthHairline
                                 border.color: Theme.stroke
 
                                 Text {

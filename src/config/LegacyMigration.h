@@ -17,9 +17,13 @@ namespace LegacyMigration
     // another process) so the old data is still read in place.
     QString adoptDirectory(const QString& current, const QStringList& legacyPaths);
 
-    // File counterpart of adoptDirectory, without the fallback: a legacy file is
-    // renamed onto `current` when `current` does not exist yet.
-    void adoptFile(const QString& current, const QStringList& legacyPaths);
+    // File counterpart of adoptDirectory, for an SQLite database: a legacy file
+    // and its -journal/-wal/-shm sidecars are renamed onto `current` when
+    // `current` does not exist yet. Returns the file to actually open:
+    // `current` normally, or the legacy file when the move could not be done
+    // completely, so a locked file is read in place instead of an empty new
+    // library being created next to it (aud3-f14).
+    QString adoptFile(const QString& current, const QStringList& legacyPaths);
 
     // Read-only variant: picks the first existing legacy path when `current`
     // does not exist, renaming nothing. Used for the capture root, where user

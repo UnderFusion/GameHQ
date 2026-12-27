@@ -49,11 +49,19 @@ public:
 
     void requestTargets(const QString& queryId, const Request&, const QString&) override
     {
+        ++targetRequests;
+        if (holdTargets)
+            return;
+        if (!targetsError.isEmpty()) {
+            emit targetsReady(queryId, {}, targetsError);
+            return;
+        }
         QVector<Target> out = m_targets;
         for (Target& t : out)
             t.providerId = m_id;
         emit targetsReady(queryId, out, {});
     }
+    int targetsTimeoutMs() const override { return 50; }
     void start(const Job& job, const Request& request, const Target& target) override
     {
         ++starts;
@@ -75,6 +83,9 @@ public:
     QVector<Target> m_targets;
     bool available = true;
     bool holdJobs = false;
+    bool holdTargets = false;
+    QString targetsError;
+    int targetRequests = 0;
     int starts = 0;
     QString lastFile;
     QString lastTarget;
@@ -236,6 +247,37 @@ private slots:
         QCOMPARE(m_direct->starts, 1);
         QCOMPARE(m_direct->lastTarget, QStringLiteral("bob"));
         QCOMPARE(m_service->lastResult().value("outcome").toString(), QStringLiteral("sent"));
+    }
+
+    void lostTargetListOffersARetry()
+    {
+        m_direct->holdTargets = true;
+        openDialog();
+        call("padNavigate", 1);    // -> Messenger
+        call("padConfirm");
+        QCOMPARE(view(), QStringLiteral("targets"));
+        QVERIFY(m_dialog->property("message").toString().contains(QStringLiteral("share.loading")));
+        QTRY_COMPARE(rows().size(), 1);
+        QCOMPARE(rows().at(0).toMap().value("kind").toString(), QStringLiteral("retry"));
+        QVERIFY(m_dialog->property("resultIsError").toBool());
+        QVERIFY(m_dialog->property("message").toString().contains(QStringLiteral("error.network_error")));
+
+        // A retry that fails at once offers another one; a good one lists.
+        m_direct->holdTargets = false;
+        m_direct->targetsError = QStringLiteral("not_connected");
+        call("padConfirm");
+        QCOMPARE(rows().size(), 1);
+        QVERIFY(m_dialog->property("message").toString().contains(QStringLiteral("error.not_connected")));
+        m_direct->targetsError.clear();
+        call("padConfirm");
+        QCOMPARE(m_direct->targetRequests, 3);
+        QCOMPARE(rows().size(), 2);
+        QVERIFY(!m_dialog->property("resultIsError").toBool());
+        QCOMPARE(m_direct->starts, 0);
+
+        m_direct->targetsError = QStringLiteral("not_connected");
+        call("padBack");
+        QCOMPARE(view(), QStringLiteral("destinations"));
     }
 
     void resendLandsOnCancel()
