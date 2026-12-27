@@ -20,7 +20,7 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_ja_JP.ts",
-    "sha256": "9d7d53ff0d4b82847ba6ad5dbe0548d1e87de6d62b701c1c155081ac3c19897a",
+    "sha256": "26cc12c0c9aa19c0d0f2655f64c8cbc6e36349fcf2521b7067ce882daf708671",
     "message_count": 1166
   },
   "coverage": [
@@ -29,7 +29,7 @@
       "source_hash": "26949d3d5a563ac300b2683d3d3fdbc2a35b59e0a087dbca07e72762dc2df4ea",
       "translation_hash": "a1000e469d93907bb7335fa0c04ba5fcc84f3499f26992be5003754f854ac619",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:897"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:926"
       ],
       "decision": "corrected"
     },
@@ -38,7 +38,7 @@
       "source_hash": "5374e300140d9f0a406fd8b070663c161b3c348ac0443b25a9fd8a1df76b78a4",
       "translation_hash": "823f2d919120213eb8960a90ee12cacf90039ce65a0ae37323b5a074aa130a70",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:831"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:860"
       ],
       "decision": "corrected"
     },
@@ -47,8 +47,8 @@
       "source_hash": "952e887b30a3894e1a2dfb7115a99880be5cac1f5eb514154976c2615a78862f",
       "translation_hash": "eb803295797e8c1f8028c907ec41be206d8e723d833bf95093c266dea4cc7917",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:856",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:1220"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:885",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:1252"
       ],
       "decision": "accepted"
     },
@@ -57,7 +57,7 @@
       "source_hash": "6181b58e38716a215fc2d772c6ef9dd8e0fdff8e453e5ed214c73cc45fc5fb81",
       "translation_hash": "3b60a194a6603e88eb1cc33108fb5c3e5df1dd70410804a687102b036da0da6e",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:868"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:897"
       ],
       "decision": "corrected"
     },
@@ -84,7 +84,7 @@
       "source_hash": "19c13543b6c598ae52ce6d787aa410502db74e38ce6683d280d36eb2e00e0baa",
       "translation_hash": "b3cf6f7797b00dfa814b7c65a633a8e379bc6f9039f6f9774911db3df9ba7a0d",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:821"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:850"
       ],
       "decision": "corrected"
     },
@@ -93,7 +93,7 @@
       "source_hash": "aa9b19cffaa783832dc62f3f8208d13e6e6855a46b0c86f957c32a85a274c37e",
       "translation_hash": "eea95b010e8bf7eb215dcef20a8c190c68f1c7961f49eb2b60c1e014cf5f70e0",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:776"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:805"
       ],
       "decision": "corrected"
     },
@@ -102,7 +102,7 @@
       "source_hash": "2a074ea41839444055c6f3bedec6130ef84f20b5532a152e123c1c188113dc71",
       "translation_hash": "7c8bc6fa2467ca6cecdf40817836ccad5fa407b3e704d5ced9e32027249e267a",
       "locations": [
-        "src/ui/qml/Main.qml:92",
+        "src/ui/qml/Main.qml:99",
         "src/ui/qml/components/AboutProductHeader.qml:32"
       ],
       "decision": "corrected"
@@ -112,7 +112,7 @@
       "source_hash": "0f29b5b2b3f763a6863be47b709eff065a08cf6aed659e1f0ef5f7c31f78a401",
       "translation_hash": "7547b46c5fb9a8b21de9270e606bf7626ff755c53010ce2839c9a2b74aabd747",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:840"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:869"
       ],
       "decision": "accepted"
     },
@@ -121,7 +121,7 @@
       "source_hash": "1ec747caca002392bf3a24ef6a02c1abaa7b690b51d28249ea9fb1e27c63968e",
       "translation_hash": "7dcbaa5814474dc24c5b0838371ebf7b22abb81703714c8ba1e6f0e77c7432cf",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:44"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:46"
       ],
       "decision": "corrected"
     },
@@ -130,7 +130,7 @@
       "source_hash": "02654d60a4967ff1bdc47cd8530dfed9e5a4b31f086fe6e2b86ca568c0954fd0",
       "translation_hash": "6cfb4982081571f82cb2484abb11fe87937b84a3107a55a73423afe62f360a3a",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:862"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:891"
       ],
       "decision": "corrected"
     },
@@ -139,7 +139,7 @@
       "source_hash": "3e0bba5637158a27fb8032103fe1abd7d3cd63dee4a56c20f7f8c7889e15186b",
       "translation_hash": "fed3af4a91e0dea27cca352cf266fb3b1f7ea99b4f50b4b7963b8d7dd0bf524d",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:906"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:935"
       ],
       "decision": "accepted"
     },
@@ -148,7 +148,7 @@
       "source_hash": "44c99df956a472847ce68635cfbec8bb0db87b49411e76ea3b01f823cc5158cf",
       "translation_hash": "9925864df5e2efc347f6ed72005a785a5ba5311d158e699664a4eeb39454a94f",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:917"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:946"
       ],
       "decision": "corrected"
     },
@@ -157,9 +157,9 @@
       "source_hash": "06bfa6f0722cc6a83b2d102c26a9a02a9832f01b16195743999135b0e61949b6",
       "translation_hash": "396dbba6f0f9bf0cb63319af5f611e8182f72beb71ae562fca3e2c5f1d16be00",
       "locations": [
-        "src/ui/qml/Main.qml:94",
+        "src/ui/qml/Main.qml:101",
         "src/ui/qml/components/AboutProductHeader.qml:47",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:935",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:965",
         "src/ui/qml/settings/AboutSettingsPage.qml:18"
       ],
       "decision": "accepted"
@@ -169,7 +169,7 @@
       "source_hash": "34660157de7b0cf25dfcbc1fdff840f11ccaa81cfa838282af3c3d9b8a249ec6",
       "translation_hash": "def4600afc645a676841246578c0e0c646ae266aea16a3b037844031d43307af",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:786"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:815"
       ],
       "decision": "corrected"
     },
@@ -178,7 +178,7 @@
       "source_hash": "6a57466137d7c992297dbdf7fb041ebc6ca6ea18ada04e6bcb7e8802ba42d47c",
       "translation_hash": "d74636fe4de6bff0ffbfd4ff6c3f214dd99dfb485326448e397ac677872a3c61",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:722"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:750"
       ],
       "decision": "corrected"
     },
@@ -187,7 +187,7 @@
       "source_hash": "86a949b914fd9909d961e8461b402b161909798eac6f9faa51560f8cffdebb28",
       "translation_hash": "75771393b6921d17d8be463a0f2969045edc47cc75ec7622dc26cc1cea751efd",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:719"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:747"
       ],
       "decision": "accepted"
     },
@@ -218,10 +218,10 @@
       "source_hash": "a2e10c435dfed8812d4c500638275e96120dbf17d6e3ea9d29edc2bc7d1ef8c6",
       "translation_hash": "4e772f32df8e6eb7b8eba7fc67826d54cf25df5d042d950b3898dcfecb9198d0",
       "locations": [
-        "src/ui/qml/Main.qml:1403",
-        "src/ui/qml/Main.qml:1424",
-        "src/ui/qml/Main.qml:1465",
-        "src/ui/qml/OverlayWindow.qml:1160",
+        "src/ui/qml/Main.qml:1414",
+        "src/ui/qml/Main.qml:1435",
+        "src/ui/qml/Main.qml:1476",
+        "src/ui/qml/OverlayWindow.qml:1183",
         "src/ui/qml/components/CaptureTile.qml:179",
         "src/ui/qml/components/ConfirmDialog.qml:17",
         "src/ui/qml/components/DesktopGalleryHeader.qml:73",
@@ -940,7 +940,7 @@
       "translation_hash": "cca9d367b86ab14f0909c1e5e6e69a558fee2ed650d5cbdffdd74e8f1dc483f9",
       "locations": [
         "src/ui/qml/components/BindingCard.qml:115",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:310"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:334"
       ],
       "decision": "corrected"
     },
@@ -1044,7 +1044,7 @@
       "translation_hash": "1d7656a561b7aad9220d9f396f1314b5bd6dcdf839fc29a53e9f3d036246d236",
       "locations": [
         "src/ui/qml/components/SettingsPathRow.qml:21",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:290"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:314"
       ],
       "decision": "corrected"
     },
@@ -1106,11 +1106,11 @@
       "source_hash": "7ad8b719d36376c448d71267be828ed0f7ccc5e346fd1edf382a866f296b3303",
       "translation_hash": "bc0408d364ab765ae7822ddb725101cdf7aa9abd542aa6f9a25f85af2b7f231a",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:122",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:124",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:126",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:128",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:130"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:146",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:148",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:150",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:152",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:154"
       ],
       "decision": "corrected"
     },
@@ -1119,7 +1119,7 @@
       "source_hash": "b3ee28f436ae7784f841c6ba9c016b775d5f2e36926ddb12020dae7a2d44fb16",
       "translation_hash": "a897feffa87933d043f8b8375dca82bf90adc22736bd73b1740067b7431995a2",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:120"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:144"
       ],
       "decision": "corrected"
     },
@@ -1232,7 +1232,8 @@
       "source_hash": "9654bd564b7a9377faff329282c1bef2bf3f422364e5a71d55928039537700dc",
       "translation_hash": "29c5bc30fcbf0cff1f73aacfabf8fcc4fcb0e2b6e5804c47c2110765732443a9",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:329"
+        "src/config/PortableProfileImporter.cpp:429",
+        "src/config/PortableProfileImporter.cpp:561"
       ],
       "decision": "corrected"
     },
@@ -1241,7 +1242,7 @@
       "source_hash": "b7ffa481f1cdad09b55495525cff9f66bdd2442aba8577832dcd8db77660920f",
       "translation_hash": "d80876e985914ff436c6b4e457d119d19a768a01dc846ab25c5afdd563a0ce69",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:391"
+        "src/config/PortableProfileImporter.cpp:644"
       ],
       "decision": "corrected"
     },
@@ -1250,7 +1251,7 @@
       "source_hash": "bc68f092be2da5606117c4c819f2281e85f561c2509da5caedbc2b2bc458be93",
       "translation_hash": "b03a1f993402b5582f02a7a66315c1e37ab2112ceb63a323d493196d319ab366",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:191"
+        "src/config/PortableProfileImporter.cpp:211"
       ],
       "decision": "corrected"
     },
@@ -1268,7 +1269,7 @@
       "source_hash": "adfa9991ed8ffed2bcb7eb9bc16ac81c38645c977e5395c004ed33a64edfe783",
       "translation_hash": "b6a3e921c1aedcf68c398e6f40dda70e4ea175cd535d7f6bef12938a55ae584c",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:417"
+        "src/config/PortableProfileImporter.cpp:670"
       ],
       "decision": "corrected"
     },
@@ -1286,7 +1287,7 @@
       "source_hash": "9a6c4610527cacb7caede3acc4eafd0bf957feeb5937f9e32776dc68fa2fc1b6",
       "translation_hash": "c3f56cd0effd3c83e429d26525aabec20d1ac61da181dbe1517de5276f46dea0",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:382"
+        "src/config/PortableProfileImporter.cpp:635"
       ],
       "decision": "corrected"
     },
@@ -1295,7 +1296,7 @@
       "source_hash": "6e6b78f1a1f807cf1717c6a86a782959d4dab3b3b7d2742a30c7e887da56a21b",
       "translation_hash": "5b8f2f7072b1417315c57c1987869d21ce9329e17ace56f4da69ff7eb05dc170",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:364"
+        "src/config/PortableProfileImporter.cpp:617"
       ],
       "decision": "corrected"
     },
@@ -1304,7 +1305,7 @@
       "source_hash": "9bda15b881b168badde44c04a6aecd5e28c9243260be4d2adec3ab202c316e56",
       "translation_hash": "59360d55d65d4d67fbc82c25121182a9b21893ad5ea08f7037a7819502dc5847",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:840"
+        "src/config/PortableProfileImporter.cpp:1043"
       ],
       "decision": "corrected"
     },
@@ -1313,7 +1314,7 @@
       "source_hash": "6721f171c91854503e17c40e208414eeb388c79b20581e7d80114f06b3f76dce",
       "translation_hash": "224577b6827c40174137466402e9a6e8aed83b8a2a3bd615a036a6bb5eb5ac31",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:738"
+        "src/config/PortableProfileImporter.cpp:991"
       ],
       "decision": "corrected"
     },
@@ -1322,7 +1323,7 @@
       "source_hash": "dcc9a0cdd48f6ad7e80d225058085ff05fb2b6ca16bf1911c7bfedafee0f98a3",
       "translation_hash": "6bef33c18c556da0070c01e7eebd3dab307e19046347f648c62fde5c8635f3f6",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:727"
+        "src/config/PortableProfileImporter.cpp:980"
       ],
       "decision": "corrected"
     },
@@ -1331,7 +1332,7 @@
       "source_hash": "7fd37c80a5bc1610036ff52c13f3b28e807dd38017718a3771ba6c8999d9ea38",
       "translation_hash": "a9030437b4532568db3d16d6596f76002b95d57af90c91e06cb3662d9fdc0a07",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:865"
+        "src/config/PortableProfileImporter.cpp:1069"
       ],
       "decision": "corrected"
     },
@@ -1340,7 +1341,7 @@
       "source_hash": "170352591808191dae527b2d85fd0461492c68552abb78e2ac18c825ff2b8c7d",
       "translation_hash": "887099af190431bd71e2dd48d142542a07e7b9a924a37591b083a4d189d3aeeb",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:654"
+        "src/config/PortableProfileImporter.cpp:907"
       ],
       "decision": "corrected"
     },
@@ -1358,7 +1359,7 @@
       "source_hash": "9bbdceb36557c880d003bc6a250c4f59e526ae6e866f179f61d6246baff8d1b5",
       "translation_hash": "d7903a8da41b75a90a772a2a3dfb778d174687605432a3d3efbbdaf942e68dec",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:706"
+        "src/config/PortableProfileImporter.cpp:959"
       ],
       "decision": "corrected"
     },
@@ -1367,7 +1368,7 @@
       "source_hash": "5de322a0a87c41759039922d23ab4e39fd4465904296e72eec1dc03f2b6e4670",
       "translation_hash": "3b96f521167ccd1ff620d6258bdc4efa4fcefde6601fb9ad22f9b5f78a41821c",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:662"
+        "src/config/PortableProfileImporter.cpp:915"
       ],
       "decision": "corrected"
     },
@@ -1376,7 +1377,7 @@
       "source_hash": "f67648759fed276f653348fa39660534c0fee48ede25158be595d1bb34c05df2",
       "translation_hash": "1457a2b9010b822de61182afb17801227146bda3574c489836ea1fa7a053d71c",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:668"
+        "src/config/PortableProfileImporter.cpp:921"
       ],
       "decision": "corrected"
     },
@@ -1385,7 +1386,8 @@
       "source_hash": "d80711b94786e6688d1d76fc32e1e3f7bdf3db99ed40adbe12ad0bd1c1ddc629",
       "translation_hash": "c80f300d55dd078eea800330a73276112e4a3d7d974c6c54f1804ee13673e1dd",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:909"
+        "src/config/PortableProfileImporter.cpp:1077",
+        "src/config/PortableProfileImporter.cpp:1101"
       ],
       "decision": "corrected"
     },
@@ -1394,7 +1396,7 @@
       "source_hash": "7a42ef9e450acc5d3b8ebccb003112d100370cdace0b27df90bcf25bd5af7fec",
       "translation_hash": "36f7053a23ff36d34ba388c6bc3d46d004dd17718da67cc7562fc0ac766f2e80",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:674"
+        "src/config/PortableProfileImporter.cpp:927"
       ],
       "decision": "corrected"
     },
@@ -1403,7 +1405,7 @@
       "source_hash": "f47127958df23a58be48bf4d1111cb0ee7aac50148359216319f7afeb463c18c",
       "translation_hash": "bd3a8b35d31ebd62d915f9eeb30316f48fa559da2ad8ad686703a31577f3e75b",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:977"
+        "src/config/PortableProfileImporter.cpp:500"
       ],
       "decision": "corrected"
     },
@@ -1431,7 +1433,7 @@
       "translation_hash": "4667a18d54fec0e19c7ba002f6e12094dd84ce0c986f2c60a2ea23a8304d2be3",
       "locations": [
         "src/config/PortableProfileDestination.cpp:150",
-        "src/config/PortableProfileImporter.cpp:457"
+        "src/config/PortableProfileImporter.cpp:710"
       ],
       "decision": "corrected"
     },
@@ -1470,7 +1472,7 @@
       "source_hash": "1f1c14dc85b304502767b9811b41030627040a1f2a1a240bb6120e10ba316eed",
       "translation_hash": "c08d327ac439faeb1764aeec9aa6d6cb0a226561b89851bd48614b0c346e2a0c",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:318"
+        "src/config/PortableProfileImporter.cpp:342"
       ],
       "decision": "corrected"
     },
@@ -1488,7 +1490,7 @@
       "source_hash": "5a4d5fc72727fdfc4d92f803cb3afa4a786c63b0f2cf7804339776f40769b42a",
       "translation_hash": "29578f4a2e585440a5efacc2f3dc7c986f825c843e9447e2afccb7af1f739c47",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:509"
+        "src/config/PortableProfileImporter.cpp:762"
       ],
       "decision": "corrected"
     },
@@ -1497,7 +1499,7 @@
       "source_hash": "421624b982ee983690c195cc024d854f17d73ef58456b0d8d702a2b474722b53",
       "translation_hash": "949bd2b3e9c639ddae19ea1012dfd89bb35fb8dd386557f51782b6f3043ab5a5",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:168"
+        "src/config/PortableProfileImporter.cpp:188"
       ],
       "decision": "corrected"
     },
@@ -1515,7 +1517,7 @@
       "source_hash": "6bac32b3c722a627fa58397d42ab852b15f086951e1e641f27fc8d38cead4f55",
       "translation_hash": "69d8d8f641e483b98af04e399fe9ba80c6a8494a09e85f8f23ab6835b9a0ac80",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:273"
+        "src/config/PortableProfileImporter.cpp:388"
       ],
       "decision": "corrected"
     },
@@ -1524,7 +1526,7 @@
       "source_hash": "0f391fb30c5a6a0bf12c0885e4cbaedfdebbfb7400a8c44bd5847bbaecd6bba1",
       "translation_hash": "ee79814531301d58ed18cd4af9144f28493b30e7ec430b6a976891b649814f28",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:252"
+        "src/config/PortableProfileImporter.cpp:368"
       ],
       "decision": "corrected"
     },
@@ -1533,7 +1535,7 @@
       "source_hash": "cec5e18744c1e0c33a03d89cd10373029d3875b3ac6aa12822ee8f880593bd52",
       "translation_hash": "490cc114c70a0fc0dbb660ee96befeab95961c176a60265ad814d33268f2e5f5",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:241"
+        "src/config/PortableProfileImporter.cpp:357"
       ],
       "decision": "corrected"
     },
@@ -1542,7 +1544,7 @@
       "source_hash": "c1db5d23774770f490ef9d657a1becc8859e7e15650fb8ffc17a6e444ba5ef33",
       "translation_hash": "5cfff3980781c8bb2d90ae4b179d129b6fff01f154399c70eb732c9bd59f1cb9",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:341"
+        "src/config/PortableProfileImporter.cpp:440"
       ],
       "decision": "corrected"
     },
@@ -1569,7 +1571,7 @@
       "source_hash": "c380b24e6cba95e7a9d8d6efccaefd3ac290c67ceacf61da9366a934962262eb",
       "translation_hash": "18d17ba2982a4d98f342ba243220b807f19c261b81a1ed5d4bbe136266dc9631",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:65"
+        "src/config/PortableProfileImporter.cpp:85"
       ],
       "decision": "corrected"
     },
@@ -1578,7 +1580,7 @@
       "source_hash": "184e118b4e3222b5979692c23349f23ef082e458982d6045d75c9e69fdd49ae7",
       "translation_hash": "19652a74f59dc20a4c453ffb2d1c565dd693b8d60cefb4086f548e6e39470ba7",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:82"
+        "src/config/PortableProfileImporter.cpp:102"
       ],
       "decision": "corrected"
     },
@@ -1587,7 +1589,7 @@
       "source_hash": "84392735ede4691a7a50b9837414854623ea87b7aa20913893e3f62d9bb39746",
       "translation_hash": "a43802ec470a425975ec61b6dff1af6b260ae0b8e748f3c715263c029b8d88bd",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:115"
+        "src/config/PortableProfileImporter.cpp:135"
       ],
       "decision": "corrected"
     },
@@ -1596,7 +1598,7 @@
       "source_hash": "1e116ec4ea46651920fd47107da388dbe7afc205bfa67145d07d62c65f15c25c",
       "translation_hash": "f3675c398d2d9c9071e10805ee33a2236e8e01e77d49be60da92922b54597a96",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:102"
+        "src/config/PortableProfileImporter.cpp:122"
       ],
       "decision": "corrected"
     },
@@ -1605,7 +1607,7 @@
       "source_hash": "99d469825a4fc5d588faffffc74ace0a3ffbd541b61796f6468f652c79f576fb",
       "translation_hash": "18c2124fb5251fdcfd1e930c733fb4d36e1ab0e3caec0f39e3d903736a1bbde4",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:126"
+        "src/config/PortableProfileImporter.cpp:146"
       ],
       "decision": "corrected"
     },
@@ -1632,7 +1634,7 @@
       "source_hash": "b6c6ae1a7a333f722ae233735f5bc89fd10aa1e1d8a56b51725178dac7eab8d3",
       "translation_hash": "b29d69fe2c43fe18ab25af6daee5e3380e488947a3c65ee711bb60970bc58475",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:999"
+        "src/config/PortableProfileImporter.cpp:521"
       ],
       "decision": "corrected"
     },
@@ -1641,7 +1643,7 @@
       "source_hash": "8fd38bcc13c8193238846d35cb870e62547f0b841879c6ce02e7b85f66647362",
       "translation_hash": "f6c4e787ba4c80637746ec443ea2de2efa1cc491bfa44a0ad4f45bd660364671",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:307"
+        "src/config/PortableProfileImporter.cpp:412"
       ],
       "decision": "corrected"
     },
@@ -1650,7 +1652,7 @@
       "source_hash": "d42071f533a4ee90f1ac33e8d3a7387d9d60840c7e8f4326155e94447a4689ae",
       "translation_hash": "282d3adac51b1057f01bd2fbed99cdae827db9fd885233d2c0fe73a51b69c6a4",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:212"
+        "src/config/PortableProfileImporter.cpp:232"
       ],
       "decision": "corrected"
     },
@@ -1659,7 +1661,7 @@
       "source_hash": "a9c4a1fbd4a688208dcd722f17c889de7ac6b20f7a61be4dcbbc0e9ce22326f9",
       "translation_hash": "18af6e35e055eb3c5b217d7b8446e2d1cf9fadde2af162553373480762ccce91",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:791"
+        "src/config/PortableProfileImporter.cpp:596"
       ],
       "decision": "corrected"
     },
@@ -1668,7 +1670,7 @@
       "source_hash": "054af6e0e9cd9a0f82e7081c3b9c70289180693d90757ca5241bb69c0cf46745",
       "translation_hash": "a3d1576ff38632f5244634f435f5e8270d960fcf4083f383dc40e31d712c57d1",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:779"
+        "src/config/PortableProfileImporter.cpp:574"
       ],
       "decision": "corrected"
     },
@@ -1677,7 +1679,7 @@
       "source_hash": "37a4ddb164f00eacd5888b9e16b76aae95e0752ff705a76aa320c41f588bb0a1",
       "translation_hash": "dad9cc406a0e70f3183b38cd6dec9951b0766986d0a90f0dc609be9c845fbc89",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:611"
+        "src/config/PortableProfileImporter.cpp:864"
       ],
       "decision": "corrected"
     },
@@ -1686,7 +1688,7 @@
       "source_hash": "30d2eab48ef7de814b26f6b9333213baa3832c4fe325f17a9e0a9aaae44f11dc",
       "translation_hash": "343c1a1eb17baf88ce54f502e988b37e7d27f02dd791333322df0e7d05564e0f",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:623"
+        "src/config/PortableProfileImporter.cpp:876"
       ],
       "decision": "corrected"
     },
@@ -1695,7 +1697,7 @@
       "source_hash": "7c2495b1b8eb0268bafed00c1aee18748872fcaf3cac46aa2867ba40c77ee946",
       "translation_hash": "44709e18e38449be423ca1dd747efa81c22c2b51e76c1746b7534ac8db58ed4c",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:931"
+        "src/config/PortableProfileImporter.cpp:1126"
       ],
       "decision": "corrected"
     },
@@ -1704,7 +1706,7 @@
       "source_hash": "511a38896c2ab4aa927bd4e29c2c353c456d27d084254662d1ef60dbb47bdd36",
       "translation_hash": "06a083e71919aaecfd6872f3d8d5a0496fd3e42f79632bcc95f64662f364f05e",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:848"
+        "src/config/PortableProfileImporter.cpp:1051"
       ],
       "decision": "corrected"
     },
@@ -1713,7 +1715,7 @@
       "source_hash": "3117378d9bf1a04de86d9da5e2a123e8c13e26bc77d4f3cbca5819893ac46bcb",
       "translation_hash": "779b4c31cd594706edc9a98c35c8bb869cc6d4425d23ab9f4fbc5b1ee9d29505",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:831"
+        "src/config/PortableProfileImporter.cpp:1034"
       ],
       "decision": "corrected"
     },
@@ -1722,8 +1724,8 @@
       "source_hash": "7f3a831852203b83ee8abdbf0281810f7abb4eb8c08f7fcf7e1275b794f3063a",
       "translation_hash": "aadf085742a64cd0161e2258bbe629f7d855fc52a8549fb100830a3102dfe501",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:159",
-        "src/config/PortableProfileImporter.cpp:462"
+        "src/config/PortableProfileImporter.cpp:179",
+        "src/config/PortableProfileImporter.cpp:715"
       ],
       "decision": "corrected"
     },
@@ -1732,9 +1734,9 @@
       "source_hash": "0b9939db8a6a8f3a361b961f026706a881c7791a061968119241d76072311359",
       "translation_hash": "2d733f33f6a413797458316efa7a47244609bd12afbb9ad2744e2a8f176a0e80",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:182",
-        "src/config/PortableProfileImporter.cpp:477",
-        "src/config/PortableProfileImporter.cpp:945"
+        "src/config/PortableProfileImporter.cpp:202",
+        "src/config/PortableProfileImporter.cpp:730",
+        "src/config/PortableProfileImporter.cpp:1140"
       ],
       "decision": "corrected"
     },
@@ -1743,7 +1745,7 @@
       "source_hash": "6f13336c6c31a81df0ce0ad0c8edc83db866788ba389c1baf0f50fe0186f4959",
       "translation_hash": "5baf52715ba3d7b92ff67011e3983c3ec86fc530b5cbdf47a712fc0e159e82be",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:889"
+        "src/config/PortableProfileImporter.cpp:456"
       ],
       "decision": "corrected"
     },
@@ -1752,7 +1754,7 @@
       "source_hash": "3a297bd8e1a72c210b758d5fbdc331642c8a6ccce1edf99568fb361a250cfa14",
       "translation_hash": "2e5b20178c67a82817ec9f7e050eb4c52efaf7a4457dc82ee99642e948a22f5b",
       "locations": [
-        "src/config/PortableProfileImporter.cpp:819"
+        "src/config/PortableProfileImporter.cpp:1022"
       ],
       "decision": "corrected"
     },
@@ -1761,7 +1763,7 @@
       "source_hash": "2c86b23ae3ce4b9cb92e1f2f6679382b868c4aa8569efb1b849c0265c2ae5759",
       "translation_hash": "0abaa4144f5c3e5dacdec8a7a0dd960f431349869445a31ee5e39eb0dbef02b2",
       "locations": [
-        "src/app/App_UpdateWiring.cpp:176"
+        "src/app/App_UpdateWiring.cpp:177"
       ],
       "decision": "corrected"
     },
@@ -1770,7 +1772,7 @@
       "source_hash": "1f1d3614544718c8d437512426d50ee7cb8224148cdefe365451e59d75188e59",
       "translation_hash": "f9d8bad903af7a2d75eb55c39a4259f5cfcd54390463406a7a16d582bb2d0d0c",
       "locations": [
-        "src/updates/UpdateService.cpp:590"
+        "src/updates/UpdateService.cpp:593"
       ],
       "decision": "corrected"
     },
@@ -1779,7 +1781,7 @@
       "source_hash": "2f8663a046e15f7ac2c67b10252670acd58570796837e54f532274f4d8aaf434",
       "translation_hash": "af6550f768848c6d14a8dcd1b9510ffc4375175182a9cfdb738481fe82e0d7e3",
       "locations": [
-        "src/updates/UpdateService.cpp:292"
+        "src/updates/UpdateService.cpp:295"
       ],
       "decision": "corrected"
     },
@@ -1788,7 +1790,7 @@
       "source_hash": "b493f0ea572430a6c0709444796f9b535d6767ce764c5579aeaad30f5c534722",
       "translation_hash": "2995ca2ef578e67d01e3d93e4b6016d860871dd58ba37ca252533c9a940707c9",
       "locations": [
-        "src/updates/UpdateService.cpp:286"
+        "src/updates/UpdateService.cpp:289"
       ],
       "decision": "corrected"
     },
@@ -2094,8 +2096,8 @@
       "source_hash": "082f4d7cba3bd690a8c8a1b8f8a50408a97ba151219717a2636b69721ca7cc61",
       "translation_hash": "8456d9dbe4432818266248ab7ca885c6619dce000aca3026ba844abffd43a2b3",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:212",
-        "src/updates/UpdateInstaller.cpp:236"
+        "src/updates/UpdateInstaller.cpp:219",
+        "src/updates/UpdateInstaller.cpp:243"
       ],
       "decision": "corrected"
     },
@@ -2104,7 +2106,7 @@
       "source_hash": "0e4cd149a311229800a8fd8cd9372634113c5b9c650c148c4c0787e5758ac60f",
       "translation_hash": "3f69c56a50026526a52ab4df8da88db377cdaa5b19df81254cff45d7814f7d89",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:202"
+        "src/updates/UpdateInstaller.cpp:209"
       ],
       "decision": "corrected"
     },
@@ -2113,7 +2115,7 @@
       "source_hash": "bd39a8881f5667003262ee54c78f7d00f51b085e64b8109a6573f9328f3fbca7",
       "translation_hash": "4bbc281f02f1e7508593549446dffb4d9cd252676eb65c24e411b0b8765634ca",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:244"
+        "src/updates/UpdateInstaller.cpp:251"
       ],
       "decision": "corrected"
     },
@@ -2122,7 +2124,7 @@
       "source_hash": "a177598823b0028bbf197fca2f1b6ae9d58220b80e807650e7fb89f66dbf41d4",
       "translation_hash": "dc19c498f1795d6d084dbfa40e2cf75b4956d4f5bc83ddb0a23c594f34f09a6b",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:223"
+        "src/updates/UpdateInstaller.cpp:230"
       ],
       "decision": "corrected"
     },
@@ -2131,7 +2133,7 @@
       "source_hash": "67f1457617b92ba0a25dd78820040b8a1fea89a98a3898905f5cba6018930d8c",
       "translation_hash": "4f0c3b806d04780aeb5174af5d91542f016c15533810e154933d84338ada6297",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:249"
+        "src/updates/UpdateInstaller.cpp:256"
       ],
       "decision": "corrected"
     },
@@ -2140,7 +2142,7 @@
       "source_hash": "6fb4d8afb376995aed5a55d3e7909f11add5a819546680b96259f37b77a466a8",
       "translation_hash": "c1f305cda5c05c7902044ace26b62923b3199b48be1af96d2bf14685f7c69a2e",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:103"
+        "src/updates/UpdateInstaller.cpp:110"
       ],
       "decision": "corrected"
     },
@@ -2149,7 +2151,7 @@
       "source_hash": "4158148c4fb314ad49c819b86c87ad3be3c1251f4b5aa22672eb80b60cb727a8",
       "translation_hash": "f4bfb5226d591754b9d18363750a2afa3b212b248ab81147e0ea951b3eb9d94e",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:60"
+        "src/updates/UpdateInstaller.cpp:66"
       ],
       "decision": "corrected"
     },
@@ -2158,7 +2160,7 @@
       "source_hash": "d825dba8f46c2c83f77b5897e18da2cb3c36b986f4ac0d90ebe24a1361928542",
       "translation_hash": "e7d940e9815f4a6557e93029aa7529c941c60f44bcf37ecd8e786aa3144effa9",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:94"
+        "src/updates/UpdateInstaller.cpp:101"
       ],
       "decision": "corrected"
     },
@@ -2167,7 +2169,7 @@
       "source_hash": "cc0c31f3301e77fb8ebd851f96838c8428693af9cdaf1a9882be063c2232f829",
       "translation_hash": "5e03f6b9dad078945ac8ba45dacde840a5841611ebf0a1efa9b94036cd0e8aee",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:113"
+        "src/updates/UpdateInstaller.cpp:120"
       ],
       "decision": "corrected"
     },
@@ -2176,7 +2178,7 @@
       "source_hash": "37424f70db62c47dadc2824ac0edccdb257cbb198ca4658528159cea5f406299",
       "translation_hash": "004f2b6a0c5731d1e7d0689c25be37c46640a99bb12882c69c431b2327d9834a",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:85"
+        "src/updates/UpdateInstaller.cpp:92"
       ],
       "decision": "corrected"
     },
@@ -2185,8 +2187,8 @@
       "source_hash": "5720d506e9752d5168a3d1551c913ad02b6ab80e2a8ec86662410fc11199f411",
       "translation_hash": "5a43b340f14ca6e78f568c19d022e18f10da8ab4c84b7292625cdf951098e209",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:137",
-        "src/updates/UpdateInstaller.cpp:146"
+        "src/updates/UpdateInstaller.cpp:144",
+        "src/updates/UpdateInstaller.cpp:153"
       ],
       "decision": "corrected"
     },
@@ -2195,7 +2197,7 @@
       "source_hash": "7b2460a00b367549f4c333a25b236ec692c93e3570f3106a9147dfe66eb8d644",
       "translation_hash": "136868beec8c7f25a6f264117e15320de58223eedd1317251cbb886f9fae369b",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:122"
+        "src/updates/UpdateInstaller.cpp:129"
       ],
       "decision": "corrected"
     },
@@ -2204,7 +2206,7 @@
       "source_hash": "124295695accc8b2ad91101eee908a84f25954f0a5ff86af6316bf1a84d694ba",
       "translation_hash": "28dc282c6657b1e8d7205f60ce986f54d214f980b72c487a323bf877fa65c8c8",
       "locations": [
-        "src/updates/UpdateInstaller.cpp:186"
+        "src/updates/UpdateInstaller.cpp:193"
       ],
       "decision": "corrected"
     },
@@ -2213,7 +2215,7 @@
       "source_hash": "d13a77a909956618b777ac6e562156e518bbb69b6f5871e95d9ee9dca8f4737b",
       "translation_hash": "99f73d86507dd1857f6901dbaaee381e2a940b95cdf0bdf82b4e24202eb7d305",
       "locations": [
-        "src/app/App_UpdateWiring.cpp:148"
+        "src/app/App_UpdateWiring.cpp:149"
       ],
       "decision": "corrected"
     },
@@ -2222,7 +2224,7 @@
       "source_hash": "3acc4ab8340afc93b3fda45e79561f630695c51144a6ffd3782fe7f0422dbfb7",
       "translation_hash": "51871b5b621245b3d877ed634fe01675d8f637ba299a6815d1d23b390f68e6d1",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:137"
+        "src/updates/UpdatePreflight.cpp:146"
       ],
       "decision": "corrected"
     },
@@ -2231,7 +2233,7 @@
       "source_hash": "02bd87bdb3180e369aaeb09fd4e873d691ec4366066deef80b50181ec37c1dfb",
       "translation_hash": "561aba9f1a77635aa4e9f07ac8aea8cebda72c73e197f7846c3e105d506558ba",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:87"
+        "src/updates/UpdatePreflight.cpp:96"
       ],
       "decision": "corrected"
     },
@@ -2240,7 +2242,7 @@
       "source_hash": "95d8b2bce33d64d58a6b47ea055ad263246b27eb9b49919cdcc6fcc5f0ad7019",
       "translation_hash": "c52c0445e4b5935d01fc899fb0675a5d33510ba62921a330b4db724ec86f278e",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:39"
+        "src/updates/UpdatePreflight.cpp:48"
       ],
       "decision": "corrected"
     },
@@ -2249,7 +2251,7 @@
       "source_hash": "300483571770c86974f2a2f2f52acfc09f68e1a21cceaade755d21752031ec31",
       "translation_hash": "1b947c1ea7b4bd49532ebd771f671e0d108765aa20b78fa701fe78923202e2d3",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:59"
+        "src/updates/UpdatePreflight.cpp:68"
       ],
       "decision": "corrected"
     },
@@ -2258,7 +2260,7 @@
       "source_hash": "08153b7a1d3a08fb0916144a90edcf05bc9535ac0f17d46121d5259100ebf71d",
       "translation_hash": "eb968ad9f0d92937fe872e78aff92585cd58194e5bdbb318d0e7a5fb7ee40048",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:47"
+        "src/updates/UpdatePreflight.cpp:56"
       ],
       "decision": "corrected"
     },
@@ -2267,7 +2269,7 @@
       "source_hash": "f44f82a56f3a632d1ca020507b692fe94e6b180da1b09b3c694dac7b203a8957",
       "translation_hash": "9aa2a352bb1f8342b7cafa71266473f559dd91c8ecc95cee4375f3846cadf5e4",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:69"
+        "src/updates/UpdatePreflight.cpp:78"
       ],
       "decision": "corrected"
     },
@@ -2276,7 +2278,7 @@
       "source_hash": "c610b299d449e28fde2c81f201741f9db00a26f26663a062bcc4b63bf2ee9042",
       "translation_hash": "2768a074464a6fe563a09576b460def6f566c9a3d5e6088f6c80904e8c382f85",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:95"
+        "src/updates/UpdatePreflight.cpp:104"
       ],
       "decision": "corrected"
     },
@@ -2285,7 +2287,7 @@
       "source_hash": "4762afa9f0e74459ea76967d9d1784b068c94e22787d1236f6b15d0e6135feaf",
       "translation_hash": "8db571bc04c9aedabac0137eb9c91cbd62b8659d900e9ccaeb23c94b6bcc3db8",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:78"
+        "src/updates/UpdatePreflight.cpp:87"
       ],
       "decision": "corrected"
     },
@@ -2294,7 +2296,7 @@
       "source_hash": "40359832a38259225189b8292cd76cd79cf43c28cdc78e53d80f88c8694fe3e5",
       "translation_hash": "baf9aac7996d64eccdd7853bbb818c8368c598c07ba5ef39447f900083c9a957",
       "locations": [
-        "src/updates/UpdatePreflight.cpp:106"
+        "src/updates/UpdatePreflight.cpp:115"
       ],
       "decision": "corrected"
     },
@@ -2303,7 +2305,7 @@
       "source_hash": "a8aee8ecc20060b3bf7c33846ce008daa511f96baea038f3988a6917ccd97ba5",
       "translation_hash": "927a5bb54ee641fb17958613354605a609e74528d4391708294ab7a99387bdfb",
       "locations": [
-        "src/updates/UpdateService.cpp:454"
+        "src/updates/UpdateService.cpp:457"
       ],
       "decision": "corrected"
     },
@@ -2312,7 +2314,7 @@
       "source_hash": "5cb774998107a699e3795f3b9723a4d0a415bf530bde3eebe24a104e20122de9",
       "translation_hash": "2bfeec2d9d72f274a4c95a5097c17ee0907ec8f574fc6e8f8087361fa55780cd",
       "locations": [
-        "src/updates/UpdateService.cpp:526"
+        "src/updates/UpdateService.cpp:529"
       ],
       "decision": "corrected"
     },
@@ -2321,7 +2323,7 @@
       "source_hash": "fe836b1e26daab41302e49072a29411438fb7157172b2b5af8b11ec012b6d2e0",
       "translation_hash": "418a8a7887beb5d58a43d0876cca3d2d97de19991beaed40b79be822cb197365",
       "locations": [
-        "src/updates/UpdateService.cpp:582"
+        "src/updates/UpdateService.cpp:585"
       ],
       "decision": "corrected"
     },
@@ -2330,7 +2332,7 @@
       "source_hash": "5cc46c75c05e5b74f698fecf30ce229194725c4bd872c031664df9967a93baa8",
       "translation_hash": "a40dc2653ee3fec473927117a390f1f8f37bd9285d6a96cea513f0f42de51088",
       "locations": [
-        "src/updates/UpdateService.cpp:487"
+        "src/updates/UpdateService.cpp:490"
       ],
       "decision": "corrected"
     },
@@ -2339,7 +2341,7 @@
       "source_hash": "b5127e242b03938846daa698fc1c48851bf57954c4082769f4760294a1490aba",
       "translation_hash": "0ccd9656815a38acba07a196041452186daea2bfaafc5f6268f9947240262562",
       "locations": [
-        "src/updates/UpdateService.cpp:559"
+        "src/updates/UpdateService.cpp:562"
       ],
       "decision": "corrected"
     },
@@ -2348,10 +2350,10 @@
       "source_hash": "4079b4bc99d0ea96b50f43cf1a8f029051c048ea71419bd8134352610ada7c3f",
       "translation_hash": "3c9ca3db4561a8f35096e3c680829f3f44356d6218909aa9f2046b1ba2f55272",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:150",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:152",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:292",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:296"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:174",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:176",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:316",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:320"
       ],
       "decision": "accepted"
     },
@@ -2360,12 +2362,12 @@
       "source_hash": "d515621e4a8842a15fd8688186c3c7b30f3349c15e04ddfec46a926448c15717",
       "translation_hash": "1fa24b1048855c9f4bdeb7e5d0b8ff2a5823765cb7c71b1ad6cae30aff3c55f7",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:177",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:179",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:181",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:183",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:294",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:298"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:201",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:203",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:205",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:207",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:318",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:322"
       ],
       "decision": "accepted"
     },
@@ -2430,7 +2432,7 @@
       "source_hash": "71e48f5d88c620a5129e51bad78fa7ea07224b5370e9efdf0dfe83b4ebaac8ba",
       "translation_hash": "5732628335b10ce5c231545703e40417aea0dc16c8d828da676d10dc584a29cf",
       "locations": [
-        "src/ui/qml/Main.qml:1467",
+        "src/ui/qml/Main.qml:1478",
         "src/ui/qml/components/DesktopGalleryHeader.qml:40"
       ],
       "decision": "corrected"
@@ -2440,7 +2442,7 @@
       "source_hash": "c3c50d7c18e0f0173e1b81913bef5b14ccef0489bc3eca4408587d98135ee134",
       "translation_hash": "f9204b347929213a42631401867cc964114c57dcfbcda8caefb29d4701350b06",
       "locations": [
-        "src/ui/qml/Main.qml:1461",
+        "src/ui/qml/Main.qml:1472",
         "src/ui/qml/components/CaptureTile.qml:192",
         "src/ui/qml/components/OverlayActionMenu.qml:15"
       ],
@@ -2451,7 +2453,7 @@
       "source_hash": "a5aba3b31aac37525488e0d1b3b9d34a18cf32b5b7531b3ae0f6acdfda4b1f65",
       "translation_hash": "2de760ca9cb11b57c0ec4c82ddd84a38750c4ca0e1b4c6cf1cd783ae4499874f",
       "locations": [
-        "src/ui/qml/Main.qml:1463",
+        "src/ui/qml/Main.qml:1474",
         "src/ui/qml/components/CaptureTile.qml:186",
         "src/ui/qml/components/OverlayActionMenu.qml:17"
       ],
@@ -2463,8 +2465,8 @@
       "translation_hash": "87c6fde1d2a6871a8c1864df69c7bdb6d0dae0294a364eb0ee1b553c5c08facf",
       "locations": [
         "src/ui/qml/components/CaptureTile.qml:223",
-        "src/ui/qml/components/Lightbox.qml:290",
-        "src/ui/qml/components/OverlayViewer.qml:196"
+        "src/ui/qml/components/Lightbox.qml:249",
+        "src/ui/qml/components/OverlayViewer.qml:154"
       ],
       "decision": "corrected"
     },
@@ -2473,7 +2475,7 @@
       "source_hash": "78ec4fedffd6a94965727328871a1fb8a9b0a4ef0b8621024ada89cd87cb89a2",
       "translation_hash": "e3823afbd73f8f17cecbaeda89819f49d39126beea7925a3e78f9abfc1332166",
       "locations": [
-        "src/ui/qml/Main.qml:1391"
+        "src/ui/qml/Main.qml:1402"
       ],
       "decision": "corrected"
     },
@@ -2482,8 +2484,8 @@
       "source_hash": "dc9d379e0965e3e2dde43ccdee2a9b0fd4028f5ede83e5f947221da301f2280e",
       "translation_hash": "66a189d0d046c1c02560b05dc26c5cc479ff1cf4159a8409a35fe1db1efc55de",
       "locations": [
-        "src/ui/qml/Main.qml:1401",
-        "src/ui/qml/OverlayWindow.qml:1158"
+        "src/ui/qml/Main.qml:1412",
+        "src/ui/qml/OverlayWindow.qml:1181"
       ],
       "decision": "corrected"
     },
@@ -2492,7 +2494,7 @@
       "source_hash": "8d82e4e85db8ae65f31e33d5fd48188a644aeb2bd9684840f9c7ac4c124734de",
       "translation_hash": "0708ebafd18d202cf19a7a3f0424eb43a5ff439950b6701d0685c2e8fb1505fe",
       "locations": [
-        "src/ui/qml/Main.qml:613"
+        "src/ui/qml/Main.qml:624"
       ],
       "decision": "corrected"
     },
@@ -2501,7 +2503,7 @@
       "source_hash": "4acca6ec2298ea62a7bd3accc3ba79d900afc0400e7deb982f420c11054e12e9",
       "translation_hash": "3b1c1992698fce6a95fa8ecb7c1c8f8b421105612fde87538e8923c72063be17",
       "locations": [
-        "src/ui/qml/Main.qml:1422"
+        "src/ui/qml/Main.qml:1433"
       ],
       "decision": "corrected"
     },
@@ -3364,7 +3366,7 @@
       "source_hash": "1efa74b7651bdfc190b75ddebd5a0d9fe62027affde25c79c9c72ce12ca821c8",
       "translation_hash": "5fffe9c48333bd4a7844fce1d10bfd946a6aac936b01400fcfb99f2dfca1eb52",
       "locations": [
-        "src/input/BindingEditorModel.cpp:605"
+        "src/input/BindingEditorModel.cpp:620"
       ],
       "decision": "corrected"
     },
@@ -3373,7 +3375,7 @@
       "source_hash": "f94a8cac5dbdb662da80333135303809ab4e29dd56bddf5ea5a1b1f13c1f7773",
       "translation_hash": "2ad2cf013f705dc23bad9d45b725d7672eecf8e8d14704f6fb2cd85ffb129723",
       "locations": [
-        "src/input/BindingEditorModel.cpp:597"
+        "src/input/BindingEditorModel.cpp:612"
       ],
       "decision": "corrected"
     },
@@ -3391,7 +3393,7 @@
       "source_hash": "d9e0c5d2d70ffd1c281aa2fc628b0f89dddb2d6cb6db34b5caa7f35c8e79db34",
       "translation_hash": "6aff3a4df3e3764d53d5168f96d68ba4dc8cf22fcb1a047f78b2972cda7b4b44",
       "locations": [
-        "src/input/BindingEditorModel.cpp:581"
+        "src/input/BindingEditorModel.cpp:596"
       ],
       "decision": "corrected"
     },
@@ -3400,7 +3402,7 @@
       "source_hash": "a8089c1fe9cdd1230a9aea28e095996ee4f10c45f25757ddd4aaed7085d88579",
       "translation_hash": "db63fa8f005eb9374479f9149a9b408ed6351948ff0277e1fab33a5cbadbfd9f",
       "locations": [
-        "src/input/BindingEditorModel.cpp:574"
+        "src/input/BindingEditorModel.cpp:589"
       ],
       "decision": "corrected"
     },
@@ -3470,7 +3472,7 @@
       "source_hash": "6cc011948114213ff4d6a38a88d5dafa01d08d456af12c7eac5481ea1c585e74",
       "translation_hash": "1c422c893186863f357efa00aa026ac9f1a7e6295e4ac21274f9926916c067a3",
       "locations": [
-        "src/input/InputEngine_Wiring.cpp:460"
+        "src/input/InputEngine_Wiring.cpp:464"
       ],
       "decision": "accepted"
     },
@@ -3515,7 +3517,7 @@
       "source_hash": "fc71a02610567fe81ec3aea2e391c3f6aaae3d0598edeb698ae361ffa7799efc",
       "translation_hash": "200aaa5c7c85bcfdd64a24f17893a08fa2d2ea02378c012d02e9434f693e36ad",
       "locations": [
-        "src/input/InputEngine_Wiring.cpp:451"
+        "src/input/InputEngine_Wiring.cpp:455"
       ],
       "decision": "accepted"
     },
@@ -3578,7 +3580,7 @@
       "source_hash": "ea1597a0da225297979ff331e2b039a0cfde0c42eca071fbec68e4603df25ee1",
       "translation_hash": "b1994400e966b85a354abf665909046e36dedb2a0c11a6a32749c364ec75b34e",
       "locations": [
-        "src/input/BindingEditorModel.cpp:893"
+        "src/input/BindingEditorModel.cpp:931"
       ],
       "decision": "corrected"
     },
@@ -3670,7 +3672,7 @@
       "source_hash": "da02d51063bb43f52d3c0245aeeb6e22bca35e34eb285c8aba19b9453dc2ed61",
       "translation_hash": "8ac51c7673f1e5abbfb9ed4dab81aeab18d6c5737add210c24e46f0b420c0423",
       "locations": [
-        "src/input/BindingEditorModel.cpp:703"
+        "src/input/BindingEditorModel.cpp:718"
       ],
       "decision": "corrected"
     },
@@ -3688,7 +3690,7 @@
       "source_hash": "acd59a352b19da2589e5b0885a10a219688111b771def160b0a0deb87589c1b3",
       "translation_hash": "6a2e7f9b1a13b2fa400b40e61dc72d263ede7050e20e1521e248103a7ada6c1c",
       "locations": [
-        "src/input/BindingEditorModel.cpp:712"
+        "src/input/BindingEditorModel.cpp:727"
       ],
       "decision": "corrected"
     },
@@ -3697,7 +3699,7 @@
       "source_hash": "bee4d09137f959609f88f83f87afa8dd56b7a3b8d11299dd567624eb307abb0f",
       "translation_hash": "ea75100122c3aeced4b1767cb03a435b11a33fcf485d9bbe766a4985c5fb61a0",
       "locations": [
-        "src/input/BindingEditorModel.cpp:719"
+        "src/input/BindingEditorModel.cpp:734"
       ],
       "decision": "corrected"
     },
@@ -3733,7 +3735,7 @@
       "source_hash": "2b75fa0e1934ad730f1f748b51ec5a495fd45d37f982204595d51432a6cb4978",
       "translation_hash": "379e67b86823c79ebe1cd900fa79ea9ae8cb15d69f03ff817a391408889ec745",
       "locations": [
-        "src/ui/qml/Main.qml:1372",
+        "src/ui/qml/Main.qml:1383",
         "src/ui/qml/settings/LibrarySettingsPage.qml:433"
       ],
       "decision": "corrected"
@@ -4006,7 +4008,7 @@
       "source_hash": "f5a508cd116c4ab3b6a707c6a7ce2ae6baa636e8ee6090a66a64077fb0373555",
       "translation_hash": "f8782adb7b639047308c138c62a2b59f9d94de3dd9ef0a9399345adf9d591fab",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:327"
+        "src/app/App_CaptureWiring.cpp:331"
       ],
       "decision": "accepted"
     },
@@ -4015,7 +4017,7 @@
       "source_hash": "a5cadb8e899f7085ce4c5d89a59153e9260d60a119c1cb944889bfda65a3de2d",
       "translation_hash": "f875048bc84f901569065c7efe559feb572a328b1905966b998ac52cb4de6ff6",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:399"
+        "src/app/App_CaptureWiring.cpp:403"
       ],
       "decision": "corrected"
     },
@@ -4107,7 +4109,7 @@
       "locations": [
         "src/app/App_CaptureWiring.cpp:226",
         "src/ui/qml/settings/AdvancedSettingsPage.qml:67",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:60"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:84"
       ],
       "decision": "corrected"
     },
@@ -4125,7 +4127,7 @@
       "source_hash": "6f61bb786cd7ac2c687dc8bf5d27725786abb51e8e56033209c19650b6b91202",
       "translation_hash": "d94f7c769a7b9285a8a1ea0b18a1f1d7861dbf0adb8d2b725ca5e8e75210a040",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:322"
+        "src/app/App_CaptureWiring.cpp:326"
       ],
       "decision": "accepted"
     },
@@ -4134,7 +4136,7 @@
       "source_hash": "51884f334bd43b288a81f4d1380315616704f3104e581b63941881a6f406cdd4",
       "translation_hash": "54eea8694edbdc0471706139eb08a34eed2a25f5db7251b0d265ac9ad3783436",
       "locations": [
-        "src/app/App_CaptureWiring.cpp:379"
+        "src/app/App_CaptureWiring.cpp:383"
       ],
       "decision": "corrected"
     },
@@ -4215,7 +4217,7 @@
       "source_hash": "8060df3b20bf3abfe5beba283d8742a09c085c1c03f36c726558750d5facba5b",
       "translation_hash": "dbbab5a2f2b58bb0ee84c3689dc1a50abc75bdbb2568c4b8881bae110fc4fd23",
       "locations": [
-        "src/ui/qml/OverlayWindow.qml:350"
+        "src/ui/qml/OverlayWindow.qml:353"
       ],
       "decision": "corrected"
     },
@@ -4577,7 +4579,7 @@
       "source_hash": "18126ee492809fb7be731afab4094c7bf76b95bb05f7bb290a6e64b032f45933",
       "translation_hash": "82b26fb86b28eba0b9aaab14b8328b775527d6e28c628c76d2336bd3009e39d1",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:874",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:903",
         "src/ui/qml/settings/AboutSettingsPage.qml:279"
       ],
       "decision": "corrected"
@@ -4670,7 +4672,7 @@
       "translation_hash": "6d66ebe571a2644a7fd7c4031b91659202b846982da3c9bf1eb775796bdfcbd7",
       "locations": [
         "src/ui/qml/settings/AdvancedSettingsPage.qml:179",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:271"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:295"
       ],
       "decision": "corrected"
     },
@@ -4689,7 +4691,7 @@
       "translation_hash": "4489fa122e5b6dcf881a408375c0e9cfc76c733199e6a13d9b410152ffe89085",
       "locations": [
         "src/ui/qml/settings/AdvancedSettingsPage.qml:166",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:247"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:271"
       ],
       "decision": "accepted"
     },
@@ -4817,7 +4819,7 @@
       "translation_hash": "a3c09ca688cad05b20e5ef003cde4bc038be97ba4cd124ab59f3c81a050f88c1",
       "locations": [
         "src/ui/qml/settings/AdvancedSettingsPage.qml:95",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:260"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:284"
       ],
       "decision": "corrected"
     },
@@ -4935,7 +4937,7 @@
       "translation_hash": "b71a08542c9cbc024f878863e094400075e85ed5ba771e8db0fda8a364a72a73",
       "locations": [
         "src/ui/qml/settings/AdvancedSettingsPage.qml:261",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:305"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:329"
       ],
       "decision": "corrected"
     },
@@ -6490,7 +6492,7 @@
       "source_hash": "d4f723e72d138c06ee78c2ab0e67f07674d5e6aa4532b7a67ee3bf299801501e",
       "translation_hash": "582457bbeca7a5ec0f1af808adfe64a49ae4b650760cea40c95b3bf20420ccf4",
       "locations": [
-        "src/ui/qml/Main.qml:186",
+        "src/ui/qml/Main.qml:193",
         "src/ui/qml/components/ControllerWarningBanner.qml:69",
         "src/ui/qml/settings/InputSettingsPage.qml:135"
       ],
@@ -7500,7 +7502,7 @@
       "locations": [
         "src/ui/qml/settings/LibrarySettingsPage.qml:120",
         "src/ui/qml/settings/LibrarySettingsPage.qml:342",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:307"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:331"
       ],
       "decision": "corrected"
     },
@@ -8237,7 +8239,7 @@
       "source_hash": "17de37d263ef0ae90697d97ab3849014d4b6eb2ffb06710639747bb1b09cd9c6",
       "translation_hash": "db913f072c076548a5a6382ea7d02dd58813fc0209479cbb1a957bc306ee8998",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:109"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:133"
       ],
       "decision": "accepted"
     },
@@ -8246,7 +8248,7 @@
       "source_hash": "9e1c08c5052ec6c84993d2f8eef3ba70ecfcc8ee45632637b3dd387a54fe7f1d",
       "translation_hash": "2f28364752785320807e0575c4e6e4d1ca9554f0d21a000c346c397b52e3baf3",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:105"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:129"
       ],
       "decision": "accepted"
     },
@@ -8255,7 +8257,7 @@
       "source_hash": "edff852fe7817bcac1934464ade2a81ae0bce0e5139c813aaaa0e58b2caceb87",
       "translation_hash": "092ad61b802a9acbe58c3350c9d6104788359dc77dff0b375a419b6af49e6a1e",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:95"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:119"
       ],
       "decision": "corrected"
     },
@@ -8264,7 +8266,7 @@
       "source_hash": "8292f6a9440ab90a71c3f77eaa92743d1275cc825b64e0124a66f35671da5ae7",
       "translation_hash": "236c088cb058d8c92ee23ec68da6c3c87141feb7dadab23094c02cadb82ae9f5",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:100"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:124"
       ],
       "decision": "corrected"
     },
@@ -8273,7 +8275,7 @@
       "source_hash": "87c61c36a5ba549b5f2ee12133e4bdc46806b9b7873a46475d2b263d97da8d82",
       "translation_hash": "d0d3a0bc2e17284c546c4469c0ccf233390a3314b472f7ed89834f31afef858d",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:98"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:122"
       ],
       "decision": "accepted"
     },
@@ -8282,7 +8284,7 @@
       "source_hash": "16186cdf7aaf9c04c12db8c8a0f63f06edb170ed418d06bd0c388968cb828670",
       "translation_hash": "859f5d1ae858772f5f86ee28792f0e00d9c403c146a7881d42785f59358fc0c4",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:91"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:115"
       ],
       "decision": "accepted"
     },
@@ -8291,7 +8293,7 @@
       "source_hash": "93e83e44e3c52cd50f5216129956a88241aa0ce1f905e180c7f258f151b18e4c",
       "translation_hash": "2e6d8aed46b6fed08d70fb54883048b8d4eea07302582b2974918fb7c0f52448",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:114"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:138"
       ],
       "decision": "corrected"
     },
@@ -8300,7 +8302,7 @@
       "source_hash": "051bbac6f156263a45d3b636d4888874f6f90eedebf97b7b25bb2e2859d8d875",
       "translation_hash": "b7ecb30947be41391ad4eb1af3ca4774b72a40da8c0b97979f2064d1272a33b9",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:93"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:117"
       ],
       "decision": "corrected"
     },
@@ -8309,7 +8311,7 @@
       "source_hash": "13c49d95e9c7afd5d81ce6b3c7cd811c8869ed0c700dc203136c2bda9a2d4588",
       "translation_hash": "8861c1c84dde73bd5e35b8b9303632faa2478a873f3ae2459bad1986bf0176f1",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:46"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:70"
       ],
       "decision": "corrected"
     },
@@ -8318,7 +8320,7 @@
       "source_hash": "d90b2bfffe53523f630106ed8ddfb827c7699242bc7ef5876ab09f16f3a63b17",
       "translation_hash": "cd145509448e7e8785ff741dfcac0cce75516f9065711ef0c735cb80a5eb61e7",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:225"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:249"
       ],
       "decision": "accepted"
     },
@@ -8327,7 +8329,7 @@
       "source_hash": "22dff4ef28748eb51ee9a4657d1bf544745b832bdf3477f3fc17d59b71ddc45e",
       "translation_hash": "0d50ad2bf848765beed943ef3d7b48574868de64ed6bfdbe96379356949ebcdb",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:206"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:230"
       ],
       "decision": "accepted"
     },
@@ -8336,7 +8338,7 @@
       "source_hash": "c5e61650db6cecdccd09395524a8b588b621c191fe9afcebbf9aca210eeb5f32",
       "translation_hash": "89be5f8c240e99fa6b8235dbf19bd865f9596dce190965bdfbbcdef7a5c2f023",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:219"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:243"
       ],
       "decision": "accepted"
     },
@@ -8345,7 +8347,7 @@
       "source_hash": "d6a918d673fa271f68e7a7674780cae1113a9cf8e13c46edb7a728b063d17e3b",
       "translation_hash": "57e3db4e8d7f49417d597de3b7e24ae7041c4ad0c901c27718525d08bfc2af2a",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:209"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:233"
       ],
       "decision": "accepted"
     },
@@ -8354,7 +8356,7 @@
       "source_hash": "a2539d9e2e4acae57dcc09e51990833fb68c1f69d469792f69d89e23daf78a5c",
       "translation_hash": "2bf7f75f100b3afe91a66d8eb60bbd212c031f9a045ec418b7237ea95494955b",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:221"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:245"
       ],
       "decision": "accepted"
     },
@@ -8363,7 +8365,7 @@
       "source_hash": "298f23aa5d84283e6c4dd606bde31560cc8bf67bb9ab7b51bacdf392681d1059",
       "translation_hash": "4697a1e2a426cc7ebcf6341b57323e20dad0616e07bae59bfbe74dbaec7c3094",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:194"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:218"
       ],
       "decision": "accepted"
     },
@@ -8372,7 +8374,7 @@
       "source_hash": "ffe7742215c4a5c314f3ba717781a8a103b00ef731fa2c5d7cf1c3e48d8025fa",
       "translation_hash": "25b5900655b5dfd85c3af9eb6b265bf9ee13b42129aef7898970fdee42567021",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:227"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:251"
       ],
       "decision": "accepted"
     },
@@ -8381,7 +8383,7 @@
       "source_hash": "d66bdfa74b682bf09797e468c027ccc27ec0321a495478592dbaba1f158a94ce",
       "translation_hash": "9844c9db7e95e5a9e5f24738eaf439bb1e636bed03a44cf91e941f14d58a6a16",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:198"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:222"
       ],
       "decision": "accepted"
     },
@@ -8390,7 +8392,7 @@
       "source_hash": "a94bcc395e7f9909efc6af37e8be4583de24634f2a975b66aa60ae67009e9ba4",
       "translation_hash": "9628049706ce5c96e8e7a2674089899a965f7ac9f50019fb4dc952acbdcec77d",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:202"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:226"
       ],
       "decision": "accepted"
     },
@@ -8399,7 +8401,7 @@
       "source_hash": "6bc2b26df8e6cc63abefd6fc9e81fc123785b934fe67d6247c44197a4d5e1d45",
       "translation_hash": "041113b54add697348080b0b583eb6bf6d2627941d8fb8ad74b596d12acb77b3",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:170"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:194"
       ],
       "decision": "corrected"
     },
@@ -8408,7 +8410,7 @@
       "source_hash": "f42fdd4cb88126e1388ce5770012abb1c040018dc9ce120281271049e9791aa5",
       "translation_hash": "76c2ad79636119495ec4fe621e498e97a19eba6c79e4d09395b9241208158c27",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:172"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:196"
       ],
       "decision": "corrected"
     },
@@ -8417,7 +8419,7 @@
       "source_hash": "f9a1f721dfab5544173ce558bc2e2e4cfa8c90a9a272183760374650649ec3ff",
       "translation_hash": "28a948d484da5e15e37e40c306b3dc8ed4eefecd3fe05465a3dc74651de5c117",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:142"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:166"
       ],
       "decision": "corrected"
     },
@@ -8426,7 +8428,7 @@
       "source_hash": "56c6d315965b2ce2d2aa4973da99724952f54e6cba595b07ae995b083b780589",
       "translation_hash": "4e727f8d63aa937cf3c7e230d7226d403b577d1665300b4fa7ec0a7fa1dc8158",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:138"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:162"
       ],
       "decision": "corrected"
     },
@@ -8435,7 +8437,7 @@
       "source_hash": "81b7b3410be171b40cd7e53823cc92743f6c1d9b58068b5178c307c4018e788f",
       "translation_hash": "222cc912fdfe1ec6d553fb97d2866a622db0117beec497fdeba5ea68dbadb86f",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:145"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:169"
       ],
       "decision": "accepted"
     },
@@ -8444,7 +8446,7 @@
       "source_hash": "91fd9bcc41bd3875bec6d5631af6f26c2cd27b5c543881356a905a57068d3f94",
       "translation_hash": "3be02a0836b79c3472f03e1b265aa09b12c0751ac780f83ff7a4829e1d766016",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:158"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:182"
       ],
       "decision": "corrected"
     },
@@ -8453,8 +8455,8 @@
       "source_hash": "06aa2c6577cddc0cd59da304067a43a8686883d61f2412c5bde96da27c375a37",
       "translation_hash": "891f2fc6247de053bffead52e8c5695cf31fce0778cc942c82a1bb8522532f81",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:140",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:279"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:164",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:303"
       ],
       "decision": "corrected"
     },
@@ -8463,7 +8465,7 @@
       "source_hash": "dd87a2f68e1e0196b5b8fa7837877be6bebed249632d5f5ffe9d265e9097d13d",
       "translation_hash": "33af72e98e230f61250bb7c6d6736cc512355602fbe4dc743aabcb15537fe772",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:327"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:350"
       ],
       "decision": "corrected"
     },
@@ -8472,7 +8474,7 @@
       "source_hash": "1933b110d76d7853546120eb1dba8f58525b28e4d105dbc7c32bbfcd792c2ec0",
       "translation_hash": "cc94c449fa81858e66228ad66359fd96f8ddccc7a9b0660a0bf762b1260c78c4",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:323"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:346"
       ],
       "decision": "corrected"
     },
@@ -8481,7 +8483,7 @@
       "source_hash": "c4c42e6712e20d9d162ccb9e258a63bb305f040a2806d6bbab479338b562b5bf",
       "translation_hash": "93e63f7b249312d79a054f98557b184285a6b6271fdae3e585627406c528bf17",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:335"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:358"
       ],
       "decision": "accepted"
     },
@@ -8490,7 +8492,7 @@
       "source_hash": "8056b6922984ffb5af187a1f2cf33598d222ac323cb50d8dab54fb1af175c24b",
       "translation_hash": "dc53755c6c1c4d41a9e55bb81603969dee1ef46e819b2adc8705ba25e210a2d4",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:330"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:353"
       ],
       "decision": "accepted"
     },
@@ -8499,7 +8501,7 @@
       "source_hash": "d15adab55c8d3e1be8cc6f6c903f9f2773ea4f4f89cd89abfce172325f26bb4d",
       "translation_hash": "114e1541fe94a4cbd753a131880bb0f5751b7e270dcda017b9362fe4c48931f6",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:325"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:348"
       ],
       "decision": "corrected"
     },
@@ -8508,7 +8510,7 @@
       "source_hash": "34682febdbff483385102e3bc220f3ff146ca712bdf82e7ae47a5fea79c4955c",
       "translation_hash": "05ac67924ac71465c8ee2a3cbccb4f2cbaefcabd630ccaff082a95831f600a88",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:82"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:106"
       ],
       "decision": "corrected"
     },
@@ -8517,7 +8519,7 @@
       "source_hash": "deec523654d5be37949806b55616643558b29128a56931d3912e8dfde7b62677",
       "translation_hash": "56e9ae028f2fb3304ace4563c40c5516ca280650183332e4ca60d88fca4e4e02",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:50"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:74"
       ],
       "decision": "accepted"
     },
@@ -8526,7 +8528,7 @@
       "source_hash": "2a99ff7d2150f8069e6f1c5d3648d4c9e5e9825c9596e1ad8f518eda3b965b8a",
       "translation_hash": "e213a91583cec548fd5d00b6887bae8707a3ebcf3edd6dad0b93910d9a021909",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:75"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:99"
       ],
       "decision": "corrected"
     },
@@ -8535,7 +8537,7 @@
       "source_hash": "481c9b3a5bc47b99dda0c2d41d61f2a471faf0836a9ecc07229c4ec5612ce8b4",
       "translation_hash": "febcb054473f9cb95efa127a262302fd6c0ac21c0ec28c6954b366a1ce96d7fc",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:85"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:109"
       ],
       "decision": "corrected"
     },
@@ -8544,7 +8546,7 @@
       "source_hash": "46e46ed1b369774f9d697017545a3c23ef8a491995c262fffe368e6d12a28442",
       "translation_hash": "0d78ef446d3e264196d35b9e7e5eb7ce7f43d7e61e87454128e32b7c59f43027",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:72"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:96"
       ],
       "decision": "corrected"
     },
@@ -8553,8 +8555,8 @@
       "source_hash": "95f3717dfa5fd79273f5ad7b317af3db2122cc8c75ab69ebbe535651b0d4ecab",
       "translation_hash": "369fa1dd8ae9ad8e4a1c42033c0a34310465aae655e42008e6ae4b8e86a3b4ee",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:52",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:249"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:76",
+        "src/ui/qml/settings/ReplaySettingsPage.qml:273"
       ],
       "decision": "corrected"
     },
@@ -8563,7 +8565,7 @@
       "source_hash": "f3d7bd7f93375c01ab2fa0f817fdc4055c6d8e8ad28530570e4a59bd9b76d3aa",
       "translation_hash": "2914ca630b05db7f78a9d2224b065ebafc8a3706374c6bbae89436801189c8ab",
       "locations": [
-        "src/ui/qml/settings/ReplaySettingsPage.qml:44"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:68"
       ],
       "decision": "corrected"
     },
@@ -8608,7 +8610,7 @@
       "source_hash": "0a12f8303a58c8c3a9aeb2919565397f4d8c9934881d180c4dd8eed60687aab2",
       "translation_hash": "71b52ef97e807b993d1436ad53648085dcf0a6b5dd40cb6a9feff1128aa2aaf5",
       "locations": [
-        "src/app/App_UpdateWiring.cpp:80",
+        "src/app/App_UpdateWiring.cpp:81",
         "src/ui/qml/SettingsView.qml:15"
       ],
       "decision": "accepted"
@@ -9465,7 +9467,7 @@
       "source_hash": "7879729e7ad7372f177e0e12a98aa1349021452ce9ab56d62ef63f254a5540bf",
       "translation_hash": "9c9542c58aba202dfb293a324d9a4383f2204feb99bb957cf7a59ce145813a82",
       "locations": [
-        "src/share/providers/ClipboardShareProvider.cpp:29"
+        "src/share/providers/ClipboardShareProvider.cpp:38"
       ],
       "decision": "accepted"
     },
@@ -9645,7 +9647,7 @@
       "source_hash": "703a9e1c69c6264ffd40783b441d7aecc0a26a607885daec64e37a3e93c82c4d",
       "translation_hash": "1739533db191f7e5aebccd4bfb302b451d2ab1d93cbc4b831bebbf938512a80a",
       "locations": [
-        "src/main.cpp:384"
+        "src/main.cpp:377"
       ],
       "decision": "accepted"
     },
@@ -9654,7 +9656,7 @@
       "source_hash": "0b529d1d315c9cb721cb420632f985df1ddb0a7014100ebcd809ac44f3417f17",
       "translation_hash": "242306c519d0564a984f60e8d11cea6ee37506f1fc05b9e400b31571b73d3420",
       "locations": [
-        "src/main.cpp:87"
+        "src/main.cpp:80"
       ],
       "decision": "accepted"
     },
@@ -9663,7 +9665,7 @@
       "source_hash": "098af9d9558a4f40cafefee55accc5ab67a56b94cfe320890a3f10e9d47ed993",
       "translation_hash": "d7f67ed85a40f79a5c53db605ed28813151f085021791b7e7d57111547213419",
       "locations": [
-        "src/main.cpp:446"
+        "src/main.cpp:445"
       ],
       "decision": "accepted"
     },
@@ -9672,7 +9674,7 @@
       "source_hash": "7110fc0898a1d199850c0a61a83b7893f20d1ac12b50d3356a66ea28542073e5",
       "translation_hash": "c9fa7650a9d6189eb044d11a533d970bda7eaaf5a89bbdd9c7abde0c55b83954",
       "locations": [
-        "src/main.cpp:303"
+        "src/main.cpp:296"
       ],
       "decision": "accepted"
     },
@@ -9681,7 +9683,7 @@
       "source_hash": "ec03bac8b10ec33ab5a3703d7cf7c97d5ec92569dbff9aabb21d13bddc2a32ae",
       "translation_hash": "87f61520a9d2b68ea71d1e41185e0ab245eb6d808191434e9b5e2877f2612e7d",
       "locations": [
-        "src/main.cpp:320"
+        "src/main.cpp:313"
       ],
       "decision": "accepted"
     },
@@ -9690,7 +9692,7 @@
       "source_hash": "9a8dc74fb7ef66307eb413ad809dd8614868ad3981cdc24e1f12aae6fc92c90c",
       "translation_hash": "49b3d2552155325fab8594697040c823a2768ee81e9f6938b041ab69f9632aa3",
       "locations": [
-        "src/main.cpp:269"
+        "src/main.cpp:262"
       ],
       "decision": "corrected"
     },
@@ -9699,7 +9701,7 @@
       "source_hash": "c90f31cf83b21c34b096a33d70a4088d81046f85398e16f83f80a02c8d222733",
       "translation_hash": "41a697c494f8a17b24ed2edb51c404e572e0538a2778faf211a327614c15b3b8",
       "locations": [
-        "src/main.cpp:236"
+        "src/main.cpp:229"
       ],
       "decision": "corrected"
     },
@@ -9708,7 +9710,7 @@
       "source_hash": "280a50554f8e522d5f1686b1bf8f7dbdb86d173d282b34b4cd7fea368dcffa35",
       "translation_hash": "cbd3321eb852fa4652f63654d08e0663c0ef6984a7cd45a2a03a5ce0288dd103",
       "locations": [
-        "src/main.cpp:248"
+        "src/main.cpp:241"
       ],
       "decision": "corrected"
     },
@@ -9717,7 +9719,7 @@
       "source_hash": "3ebe51cb74261af811d2450b8d4bac9d72658cc6616044a2cf912a563cd3e2a0",
       "translation_hash": "b6390ce29fcd5224e86d32349b578c0366595c87012f502824f0e6649c1b21e1",
       "locations": [
-        "src/main.cpp:108"
+        "src/main.cpp:101"
       ],
       "decision": "corrected"
     },
@@ -9726,8 +9728,8 @@
       "source_hash": "d76729985586952694fdc2c977dbc7c063741e48e65fa486c78949fa5fc55dd2",
       "translation_hash": "83e36d10d7e77d0ef7b430226a0be676a76a36c83888d13daea1722a48a9fb6a",
       "locations": [
-        "src/main.cpp:136",
-        "src/main.cpp:142"
+        "src/main.cpp:129",
+        "src/main.cpp:135"
       ],
       "decision": "corrected"
     },
@@ -9736,7 +9738,7 @@
       "source_hash": "394d9daccf90f33597f5de97db5f8727a49af6240025e8744e28f1d0b47bd749",
       "translation_hash": "c85272a658d4f2b9c1f8376d37fcf95fb25dc35ca3ba93818a800a5514d830cd",
       "locations": [
-        "src/main.cpp:122"
+        "src/main.cpp:115"
       ],
       "decision": "corrected"
     },
@@ -9745,7 +9747,7 @@
       "source_hash": "4e6d297428ea923c1e16b0a236c951140242d95ff6a6afcd1556f68b38f638ff",
       "translation_hash": "dd4d18efba47b671c5a92f3587412ddae6859b9795659b7dd735472593c5b32a",
       "locations": [
-        "src/main.cpp:129"
+        "src/main.cpp:122"
       ],
       "decision": "corrected"
     },
@@ -9754,7 +9756,7 @@
       "source_hash": "eda8d7dc2647a8cdbb3c20288b0159797791c01e67938d9f4da5c2e97e142c9b",
       "translation_hash": "435b04db1a0da0d69a6f74f7b49307d438eaaf678aab2b1e915dcf9963f57fba",
       "locations": [
-        "src/main.cpp:230"
+        "src/main.cpp:223"
       ],
       "decision": "corrected"
     },
@@ -9864,7 +9866,7 @@
       "locations": [
         "src/tray/TrayStatus.cpp:202",
         "src/ui/qml/settings/AdvancedSettingsPage.qml:70",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:63"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:87"
       ],
       "decision": "accepted"
     },
@@ -9874,7 +9876,7 @@
       "translation_hash": "8aa4e28108eaecdcbb3229426bb9e4c581de3b0416ebf8b8a05525ed58912e2b",
       "locations": [
         "src/tray/TrayStatus.cpp:207",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:69"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:93"
       ],
       "decision": "accepted"
     },
@@ -9893,7 +9895,7 @@
       "translation_hash": "62dfa534024b519eea25c7197d8a571ed15648c739fe1f41c41440fde840b181",
       "locations": [
         "src/tray/TrayStatus.cpp:212",
-        "src/ui/qml/settings/ReplaySettingsPage.qml:66"
+        "src/ui/qml/settings/ReplaySettingsPage.qml:90"
       ],
       "decision": "accepted"
     },
@@ -10037,7 +10039,7 @@
       "source_hash": "dc32ba775800e036d414e1b1d2d323aa8b0c1354c67e89e8dbc32c08be7db83d",
       "translation_hash": "e2073e357200fe1bcb05c1e18284579034b77003129f40f9503c291b13d04492",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:424",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:450",
         "src/ui/qml/settings/AboutSettingsPage.qml:190"
       ],
       "decision": "corrected"
@@ -10155,7 +10157,7 @@
       "source_hash": "9f3f9d76327b04f96e528c11dc860effb26137d528825edf02f1e2a9ab05e1c7",
       "translation_hash": "eebf1e99accce88b74716a6475e570e8663c14fc38e71f918ca037ddfb7a8871",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:283"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:308"
       ],
       "decision": "accepted"
     },
@@ -10164,7 +10166,7 @@
       "source_hash": "c422b61ebef656e5ed4d721d1c9bd0ba9b4650acf073a830237cfc4f7f53051a",
       "translation_hash": "a7e14341b85663b67185a09bb7e3a2fa9d88385a24594371cc3565012b21c254",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:365"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:391"
       ],
       "decision": "accepted"
     },
@@ -10173,8 +10175,8 @@
       "source_hash": "c70eb41d40e3e244cca7b90c09d09592318e64db60e65e1c1c9975e98dd16f49",
       "translation_hash": "f7c9a30cf119935f259915ca6d41e5c50f01d5256357eb3b0ec04c8b061eb193",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:77",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:385",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:79",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:411",
         "src/ui/qml/settings/AboutSettingsPage.qml:128"
       ],
       "decision": "corrected"
@@ -10184,8 +10186,8 @@
       "source_hash": "7cec1f586201c89cd06e95c1cee08333d06ec42f528608deafd435ef2149d557",
       "translation_hash": "4775e5588df9d6db5ce161b99f0f896f76dd5ee9ce024c80a395bc63c45f6fbb",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:379",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:1169",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:405",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:1199",
         "src/ui/qml/components/ShareDialog.qml:153",
         "src/ui/qml/settings/AboutSettingsPage.qml:209"
       ],
@@ -10216,7 +10218,7 @@
       "source_hash": "2198623c5a3a605590fdb7958e74434edd227f5e0d5880f5f6fb64c908466d08",
       "translation_hash": "f9891b98cb72f6f116619a19d94f4b1c80a6c42ed1e8d5858503bff5d7717697",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:314"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:340"
       ],
       "decision": "corrected"
     },
@@ -10234,7 +10236,7 @@
       "source_hash": "8ef359ece1bfc2820712b681e37ad78b39ddebe590666bf573a6c512d466e6e5",
       "translation_hash": "077b4ec88dc88585d22b59cb0092fc3b9b4f936df09cee88744596958b8fb725",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:355",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:381",
         "src/ui/qml/settings/AboutSettingsPage.qml:142"
       ],
       "decision": "corrected"
@@ -10253,7 +10255,7 @@
       "source_hash": "a848f411d6736fa9e8a38640ff8fa715837b34acd37080e36611427db3188d0e",
       "translation_hash": "2f659fbd355b6d597beed316a88bc28475de522580e33c6195d740aa1edf8353",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:294"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:320"
       ],
       "decision": "corrected"
     },
@@ -10262,7 +10264,7 @@
       "source_hash": "58928f3c33d41c1127379faf666cc37bb3502209c812ea83e620c391910ff659",
       "translation_hash": "f84de90a5413413a65eca0f35a1cb4ad426300cd8a12742f16b47eeb44177fbc",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:427"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:453"
       ],
       "decision": "accepted"
     },
@@ -10289,7 +10291,7 @@
       "source_hash": "9c5a2eb827f123b5d887a172ef943ddba3e6315660baa9921eaef2fb69face90",
       "translation_hash": "519a40ee6a27dbcd22e8270bcd8d05dc5903630ed35c4135eb4b8c87c7aca8a4",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:359"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:385"
       ],
       "decision": "corrected"
     },
@@ -10298,8 +10300,8 @@
       "source_hash": "355465e8f4c785166f0375646d9c6ab63299e6013d6e14d66532211065927e51",
       "translation_hash": "04dbaa3dd1885632f93a49d94a900e77df6a02985894dc5896ca0dd72c2230a6",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:300",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:413"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:326",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:439"
       ],
       "decision": "corrected"
     },
@@ -10335,7 +10337,7 @@
       "source_hash": "20592498916081a53834c6b4783a5f72eacc507cec92748d89d144726baeaf65",
       "translation_hash": "13fa279c35f3bb32556443a551c7c010dbb9057a4a21f69319dbbbadceef1054",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:103",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:105",
         "src/ui/qml/components/BetaUpdatesRow.qml:8"
       ],
       "decision": "accepted"
@@ -10345,8 +10347,8 @@
       "source_hash": "c84e2cc4ddd431606aa777c3b2d3c91348a5ad8ebf687ca42124fb60300516ad",
       "translation_hash": "e8053e8da1c2b7831985ffba3d3cad3a6f88d710e84814b78f5bea34338e130e",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:362",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:368",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:388",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:394",
         "src/ui/qml/components/UpdateBanner.qml:179",
         "src/ui/qml/settings/AboutSettingsPage.qml:205"
       ],
@@ -10366,7 +10368,7 @@
       "source_hash": "23ec2048844e3b929da3cb62bfab0760260e4546adf6f4f83312fe732389b27b",
       "translation_hash": "9964a27fe9e3a612d7904b4d3e0e2654f1f2819cdb8b4ebbe08ff7eb7a06ddf5",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:311",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:337",
         "src/ui/qml/settings/AboutSettingsPage.qml:169"
       ],
       "decision": "corrected"
@@ -10376,7 +10378,7 @@
       "source_hash": "e2d6b15e943fafcc4ea27181a6d78e2349bf19e4b429c2a326e276f8d3ce0b2e",
       "translation_hash": "7496714f923768ecf7cda213df9019030afdd524f98cfabeaeb3e14cf9e82e4b",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:375"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:401"
       ],
       "decision": "corrected"
     },
@@ -10394,7 +10396,7 @@
       "source_hash": "1431c224978aa73dce4d1ab2a0ce26d5371d1d555556402eb24b7b153e5129a8",
       "translation_hash": "bb1bcab273397a37020ddfc7ef1f5a1cda8a4bdafebd44e11f6f54d384f12e70",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:344"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:370"
       ],
       "decision": "corrected"
     },
@@ -10403,7 +10405,7 @@
       "source_hash": "592b08b3449c6d0f920051d8fc50cddea9ce9aa1192b3d3b8ea82ba398f7dfcd",
       "translation_hash": "483c0036edf33d4067e5038510503a7aee8173d99c0be75828f9d3e3ae7c513d",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:701"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:729"
       ],
       "decision": "accepted"
     },
@@ -10412,7 +10414,7 @@
       "source_hash": "3241c9ddea153f4df11bc7bf783d48fbc1b5ab537f352455d975f6c5cc3ba852",
       "translation_hash": "614103531745641a5e2a92f5749e31f845306bebd860bf2d3f3294cdc19c8797",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:730"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:759"
       ],
       "decision": "corrected"
     },
@@ -10421,7 +10423,7 @@
       "source_hash": "87e9a424f3b899f78ec22fe2fac137501bda155c2d1274c73221d1f9bf154e40",
       "translation_hash": "4f08a745148b16801d0c52a26ca39e4fd125ae0c40fb02bc4f08f87ef0de2d66",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:341"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:367"
       ],
       "decision": "corrected"
     },
@@ -10430,7 +10432,7 @@
       "source_hash": "258a6c0a46bd1976bd924c53fa570dfabd748ee7652304c47084cefe6cae904a",
       "translation_hash": "22377ea3a9bd1cf4bb3eb89d5f23c1231d5681275b6eaba7f59fd21a46d420d2",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:324"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:350"
       ],
       "decision": "corrected"
     },
@@ -10439,7 +10441,7 @@
       "source_hash": "2ef88a2d2fa5ceb217b32a1ec0df55212dd31b6f3bb010dc3477e5f3de6dab2e",
       "translation_hash": "3a16e1c9abf987688fcc5e98b4bbfb9fd275bed12126871a0ac4c36c9829e449",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:372"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:398"
       ],
       "decision": "corrected"
     },
@@ -10448,7 +10450,7 @@
       "source_hash": "9ef3d8409ffae229957d35437c34f5723d9961b04777da19c8ece509a6a094cb",
       "translation_hash": "7050981f9f3c48244bd9d45255d62bc254d7fdfca801050d687fc37162343747",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:308"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:334"
       ],
       "decision": "corrected"
     },
@@ -10476,7 +10478,7 @@
       "source_hash": "8bb5c8ce949bc0cb9d4f8f7f02dc61f0a806ef6cb6881e9906983a8514b95677",
       "translation_hash": "8e84772b33aabd738c7aef6b791d87ac8ea0516447052aacafe53a42c050c98c",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:274"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:299"
       ],
       "decision": "corrected"
     },
@@ -10485,7 +10487,7 @@
       "source_hash": "662cfdc05ac4ad0d6867d8a6a71a7310b979c28181d4a9c4e4b6129628afb9e1",
       "translation_hash": "1a50a8136742fbaffa368f6079a153c40d86f1c54d31703c54b9a3b6618782f5",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:304",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:330",
         "src/ui/qml/settings/AboutSettingsPage.qml:164"
       ],
       "decision": "corrected"
@@ -10504,7 +10506,7 @@
       "source_hash": "ecb13b1d85c23bdea89cf943152c76adcd2098737cbd213c086879b39c2bc481",
       "translation_hash": "419c6e555f6219b5a0094f5cb68be343014bbb47260cb1d76fe2626a81fd94f1",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:280"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:305"
       ],
       "decision": "corrected"
     },
@@ -10513,7 +10515,7 @@
       "source_hash": "20ac30255dde4ea258d7c3f00c7d78af60a936bfdb1c238c314f98f3babf883c",
       "translation_hash": "9c4bb36e8d4a643a1c757c6d2fc77df9caa7a698bedbba57cb506af875baff0a",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:1020"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:1050"
       ],
       "decision": "corrected"
     },
@@ -10522,7 +10524,7 @@
       "source_hash": "ab0fcd3d9d7633f02378ab7c6e982a8da29e7e361f027b3895f2864a38dc8022",
       "translation_hash": "9c6cf250f4db75ccb69f7ce556765673b68cc6a4df74fd05b69c8b99591ba36b",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:417",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:443",
         "src/ui/qml/settings/AboutSettingsPage.qml:183"
       ],
       "decision": "corrected"
@@ -10532,7 +10534,7 @@
       "source_hash": "58ecc648a987876e184743665c468b57ec6809b5b0d678f6a18c8391ea55c76c",
       "translation_hash": "5e539d25ceeda3eec591edb21e5cceb5c07379eb9d8cb8cda3c530966171077d",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:382",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:408",
         "src/ui/qml/settings/AboutSettingsPage.qml:212"
       ],
       "decision": "corrected"
@@ -10551,7 +10553,7 @@
       "source_hash": "e456131565b4696343168e24479029ac59f65bd774d35ef30b8628a883314db7",
       "translation_hash": "a0ec87d6a8271eb5bb27ee3817dcb94fb33afcf3228a219211ccc33a7fdea7f0",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:91"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:93"
       ],
       "decision": "corrected"
     },
@@ -10569,7 +10571,7 @@
       "source_hash": "cdd76863c30bb78c6aadf50193cd5d1ffc291a34a69dc427881423e63ce92d0a",
       "translation_hash": "445d9f39fcfa023eb8735572847ab51795ff6e61ddcff12b1cac24b28db9bbc6",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:1034"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:1064"
       ],
       "decision": "accepted"
     },
@@ -10578,7 +10580,7 @@
       "source_hash": "7f19a7feebf64362934bf0bb85abe1c436db3acd2d1cbe14f8f454d5ede316db",
       "translation_hash": "9b59b31f846213a70a601398f07cf1a0e0cf12bb1be3d4c37fbc0552a3588e7c",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:134"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:136"
       ],
       "decision": "corrected"
     },
@@ -10587,7 +10589,7 @@
       "source_hash": "cd7d3b881ec64303dc56871a13d50a29ff58b2ab82c97d8bde3c6c44cf5a7870",
       "translation_hash": "03d771930e522c9f12e18d4860d1e549c2b06e6df007fc746be344109e4ca99c",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:254",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:279",
         "src/ui/qml/settings/AboutSettingsPage.qml:73"
       ],
       "decision": "corrected"
@@ -10597,7 +10599,7 @@
       "source_hash": "a2587f01fe4e650d2068c5a328dab63bc3edfab063b075446750c80d00fc23f1",
       "translation_hash": "ec758a2619b9f79aed11f25136e3a6a17bfd036bf898bff85e7b186d2b440632",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:258",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:283",
         "src/ui/qml/settings/AboutSettingsPage.qml:76"
       ],
       "decision": "corrected"
@@ -10607,7 +10609,7 @@
       "source_hash": "31ec66fa1276c67ab9b36ba0292094a20dd260b57b30ff4854d687115866b2dc",
       "translation_hash": "b1769d60680943fc292ab64f60cd1e3adba60cd1ef57fdab7e6a523ccd40b940",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:261"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:286"
       ],
       "decision": "corrected"
     },
@@ -10616,7 +10618,7 @@
       "source_hash": "1da8c8bc8b419e8fd502ede1a6ce0a57a67304fd2da6ecaf1060cf5e826d99e1",
       "translation_hash": "bc8cf712ff757d0f8edc32108f19728528af87a84a064027bfe7e9c9fa9f7411",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:297",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:323",
         "src/ui/qml/components/DesktopSidebar.qml:183"
       ],
       "decision": "corrected"
@@ -10626,7 +10628,7 @@
       "source_hash": "cd3c301317ca2e90f999f8acbe39dddd4ec0757ab48b73323f45696431ea62ad",
       "translation_hash": "30a8d949cd19a16b57064b23f43b209ed47dcfbae974e7b45e6eee18f1890707",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:178"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:182"
       ],
       "decision": "corrected"
     },
@@ -10635,7 +10637,7 @@
       "source_hash": "bc3193f2aca226f84c23e1f6cd089c840b812a8557af240bc9455cb626a9a6f1",
       "translation_hash": "343fdc03ddf1f12708ad09bd09e545250edf0394dd7efcbfa4901cd422b9c5b0",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:183"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:187"
       ],
       "decision": "corrected"
     },
@@ -10644,8 +10646,8 @@
       "source_hash": "5db108406f7295b7c2e8183341f28fb82e6ff23683d0f2cbdc75c3daebbd6275",
       "translation_hash": "a2d2e1649c8b423cff21d26a1326d3c4ef4c7a836f2fe51f90a1d2fddaa9bdb5",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:317",
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:321"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:343",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:347"
       ],
       "decision": "corrected"
     },
@@ -10681,7 +10683,7 @@
       "source_hash": "3fe11c38051834421ff64e486a8dc894d9352d0dd149896c58579f8d84da0e0e",
       "translation_hash": "961648943448fc38df4cbc7b658c830049da002a119a899a870943a90d157db2",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:1070"
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:1100"
       ],
       "decision": "accepted"
     },
@@ -10708,7 +10710,7 @@
       "source_hash": "cad430a0d27fa6d56b1686cc483fde3fc27e68b7a4128f2b6e2cd2026e76e9ce",
       "translation_hash": "b0877d65f0ef98561accdecd937609ca47b803532fab64ece6af5eed24fbed85",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:421",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:447",
         "src/ui/qml/settings/AboutSettingsPage.qml:187"
       ],
       "decision": "corrected"
@@ -10718,7 +10720,7 @@
       "source_hash": "3e67abe020c4b14fd7bdfc07307a9769b29645978fb014b5224103ff66d2625e",
       "translation_hash": "c9278a321fcb2fcca051934c55606d3b30d0c0a0b5d2ce7d644c0ca736874655",
       "locations": [
-        "src/ui/qml/components/AboutWhatsNewDialog.qml:289",
+        "src/ui/qml/components/AboutWhatsNewDialog.qml:315",
         "src/ui/qml/settings/AboutSettingsPage.qml:108"
       ],
       "decision": "accepted"
@@ -17140,7 +17142,7 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_ja_JP.ts",
-      "sha256": "9d7d53ff0d4b82847ba6ad5dbe0548d1e87de6d62b701c1c155081ac3c19897a",
+      "sha256": "26cc12c0c9aa19c0d0f2655f64c8cbc6e36349fcf2521b7067ce882daf708671",
       "reviewed_units": 1166
     },
     {
