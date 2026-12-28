@@ -147,12 +147,30 @@ void SegmentRing::restore(const FinalizedRing& known, StaleFiles stale)
 
 void SegmentRing::append(const QString& path, qint64 duration100ns)
 {
+    add(path, duration100ns, QFileInfo(path).size());
+    trim();
+}
+
+void SegmentRing::add(const QString& path, qint64 duration100ns, qint64 bytes)
+{
     m_segments.append(path);
-    m_finalizedSizes.insert(path, QFileInfo(path).size());
+    m_finalizedSizes.insert(path, bytes);
     if (duration100ns > 0 && duration100ns < qint64(m_segmentSeconds) * 10000000)
         m_shortDurations.insert(path, duration100ns);
     m_lastClosedMediaPath = path;
-    trim();
+}
+
+QStringList SegmentRing::expired() const
+{
+    return m_segments.first(m_segments.size() - windowCount());
+}
+
+void SegmentRing::forget(const QStringList& removed)
+{
+    if (removed.isEmpty())
+        return;
+    m_segments.removeIf([&removed](const QString& path) { return removed.contains(path); });
+    dropDetailsOfGoneSegments();
 }
 
 int SegmentRing::windowCount() const
@@ -178,15 +196,19 @@ void SegmentRing::trim()
 {
     const auto count = m_segments.size();
     SegmentLease::trim(m_segments, windowCount());
-    if (m_segments.size() != count) {
-        const QSet<QString> kept(m_segments.cbegin(), m_segments.cend());
-        m_finalizedSizes.removeIf([&kept](QHash<QString, qint64>::iterator item) {
-            return !kept.contains(item.key());
-        });
-        m_shortDurations.removeIf([&kept](QHash<QString, qint64>::iterator item) {
-            return !kept.contains(item.key());
-        });
-    }
+    if (m_segments.size() != count)
+        dropDetailsOfGoneSegments();
+}
+
+void SegmentRing::dropDetailsOfGoneSegments()
+{
+    const QSet<QString> kept(m_segments.cbegin(), m_segments.cend());
+    m_finalizedSizes.removeIf([&kept](QHash<QString, qint64>::iterator item) {
+        return !kept.contains(item.key());
+    });
+    m_shortDurations.removeIf([&kept](QHash<QString, qint64>::iterator item) {
+        return !kept.contains(item.key());
+    });
 }
 
 void SegmentRing::removeAll()

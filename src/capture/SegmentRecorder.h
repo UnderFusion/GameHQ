@@ -7,12 +7,15 @@
 #include "capture/SegmentTimeline.h"
 #include "capture/SinkWriterVideo.h"
 
+#include <QElapsedTimer>
 #include <QString>
+#include <QStringList>
+#include <QThreadPool>
 #include <QtGlobal>
 
 #include <atomic>
 #include <string>
-#include <thread>
+#include <vector>
 
 // Forward declarations (avoid pulling d3d11.h / mfreadwrite.h into the header).
 struct ID3D11Texture2D;
@@ -41,13 +44,19 @@ struct IMFSample;
 // failure discards the in-flight segment and falls back, logged, to the
 // per-segment sink-writer encoder above.
 //
+// Completing a segment file (Finalize) normally takes milliseconds, but an
+// encoder that will not shut down or a busy disk made it take five seconds and
+// more, and every frame of that time was missing from the replay. A roll
+// therefore hands the finished segment to the helper thread that also prepares
+// the next file. Only a save and end() wait for it.
+//
 // Single-thread affinity: construct, feed, and end ALL on the MTA frame-pump
 // worker thread (the one that owns the D3D immediate context). MFStartup/MFShutdown
 // are ref-counted internally, so multiple recorders on that thread are safe.
 class SegmentRecorder final : private SegmentVideoSink
 {
 public:
-    SegmentRecorder() = default;
+    SegmentRecorder();
     ~SegmentRecorder();
 
     SegmentRecorder(const SegmentRecorder&) = delete;
@@ -167,6 +176,9 @@ private:
     void fillSilentAudioTail();
     void fillAudioSilence(long long untilPts, bool allowRoll = true);
     void writeAudioAt(const float* samples, unsigned numFrames, bool allowRoll = true);
+    // One packet with a sample frame left out (-1) or repeated (1) where that is
+    // least audible.
+    const float* shiftedByOneFrame(const float* samples, unsigned numFrames, int correction);
     // A fully-built sink writer for one segment (streams added, BeginWriting
     // done). Built either synchronously (first segment, fallback) or by the
     // prep thread below so a segment roll doesn't stall the capture pump for
@@ -180,24 +192,49 @@ private:
         bool           passthrough = false;   // video stream takes encoded H.264
     };
 
+    // A segment on its way from recording into the ring.
+    struct ClosingSegment {
+        IMFSinkWriter* writer = nullptr;
+        QString     path;
+        bool        discard = false;       // drop the file instead of completing it
+        bool        writeFailed = false;
+        int         videoFrames = 0;
+        long long   duration = 0;
+        QString     details;               // rest of its log line
+        // filled by completeSegment()
+        long        result = 0;            // HRESULT of Finalize
+        qint64      bytes = 0;
+        qint64      completedInMs = 0;
+        QStringList expired;               // in: files to delete; out: those deleted
+    };
+
     bool buildWriter(const QString& path, PendingWriter& out, bool wantAudio,
                      bool passthrough) const;
     // buildWriter stages, in call order. All const — they run on the worker OR
     // the prep thread and must not touch mutable recorder state.
     IMFSinkWriter* createSegmentSink(const std::wstring& wpath) const;
     bool addAudioStream(IMFSinkWriter* writer, unsigned long& audioStream) const;
-    void startPrep();                 // kick off building the NEXT segment's writer
-    void joinPrep();                  // wait for the prep thread (if running)
+    // Complete the segment that just closed, if any, and build the NEXT one's
+    // writer, both on the helper thread.
+    void startPrep();
+    void joinPrep();                  // wait for the preparation (if running)
     void discardPrep();               // join + release/delete an unused prepared writer
     // Releases a prepared writer that never got a sample and removes its file,
     // whatever m_prepState says. Every path that drops m_prep goes through it.
     void releasePrep();
     bool openSegment();
-    void closeSegment();
+    void closeSegment();              // returns once the file is complete
+    ClosingSegment detachSegment();   // everything but completing the file
+    static void completeSegment(ClosingSegment& segment);   // any thread; may block
+    void segmentClosed(const ClosingSegment& segment);      // its file is complete or gone
+    void collectClosed();             // take over what the helper completed; never waits
+    void finishClosing();             // the same, waiting for it
+    bool helperNeedsMoreTime() const;
+    bool stopAfterTooManyFailures();
     void recordFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
                      ID3D11DeviceContext* ctx, long long gpts);
     void frameArrived(IMFSample* sample, long long gpts, bool nv12);   // from m_frames
-    void stopEncoderReuse(const QString& why);
+    void encoderFailed(const QString& why);
     // SegmentVideoSink: the open segment, for the video backends
     bool takesVideo() const override;
     long long segmentStart() const override { return m_timeline.segmentStart(); }
@@ -217,6 +254,7 @@ private:
     unsigned  m_audioChannels = 0;
     unsigned  m_audioBitrate  = 192000;       // 192 kbps AAC
     bool      m_audioLost     = false;
+    std::vector<float> m_shiftedAudio;
 
     QString     m_curPath;                   // current in-flight segment file
     bool        m_discardCurrentSegment = false;
@@ -226,6 +264,10 @@ private:
     // reaches a clip. Write and finalization failures share a retry budget.
     // Only successfully closing new video restores readiness.
     static constexpr int kMaxFailedSegmentsInARow = 3;
+    // An encoder whose driver hung is replaced by a new one, but not endlessly:
+    // each one left behind may keep a processor core busy until GameHQ closes.
+    static constexpr int kMaxEncoderRestarts = 3;
+    int         m_encoderRestarts = 0;
     bool        m_segmentWriteFailed = false;
     int         m_failedSegmentsInARow = 0;
     int         m_injectWriteFailures = 0;   // tests: fail the next N writes
@@ -245,13 +287,27 @@ private:
     // next-segment writer prepared off-thread (see PendingWriter)
     // 0=idle 1=building 2=ready 3=failed
     std::atomic<int> m_prepState{0};
-    std::thread      m_prepThread;
     PendingWriter    m_prep;
     bool m_lastOpenUsedPrep = false;
+
+    // The segment the helper completes. Between Running and Completed it is the
+    // helper's; the capture thread keeps off.
+    enum class Closing { None, Waiting, Running, Completed };
+    std::atomic<Closing> m_closingState{Closing::None};
+    ClosingSegment       m_closing;
+    // How much longer than planned a segment may get while the helper is still
+    // busy. The audio track of a segment has room for two seconds.
+    static constexpr qint64 kMaxRollDelayMs = 1500;
+    QElapsedTimer        m_segmentAge;
 
     quint64 m_framesWritten = 0;
     static std::atomic<bool> s_encoderReuse;
 
     bool m_active = false;
     bool m_mfOwned = false;                  // this instance holds an MFStartup ref
+
+    // The helper: one thread for the whole recording. A std::thread per segment
+    // cost about 1 KB each time, because Qt never frees what it keeps for a
+    // foreign thread. Last member, so that it is gone before what it works on.
+    QThreadPool m_prepPool;
 };

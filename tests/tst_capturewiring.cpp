@@ -278,6 +278,61 @@ private slots:
         QCOMPARE(playedSounds, QStringList({"capture_accepted", "screenshot"}));
     }
 
+    // Screenshots taken while the library is being scanned: the scan meets the
+    // new files on disk, some before and some after GameHQ registers them. Each
+    // is listed once, with the game it was taken in, and confirmed once.
+    void screenshotsDuringALibraryScanAreListedAndConfirmedOnce()
+    {
+        constexpr int kOld = 150, kShots = 6;
+        Harness h;
+        QVERIFY(h.open());
+        QImage old(640, 360, QImage::Format_RGB32);
+        old.fill(Qt::darkGreen);
+        QVERIFY(QDir().mkpath(h.dir.filePath("shots/Old Game/Screenshots")));
+        for (int i = 0; i < kOld; ++i)
+            QVERIFY(old.save(h.dir.filePath(QStringLiteral("shots/Old Game/Screenshots/old%1.png").arg(i))));
+        QImage frame(64, 48, QImage::Format_RGB32);
+        frame.fill(Qt::blue);
+        connect(h.screenshots.get(), &ScreenshotService::windowCaptureRequested, h.framePump.get(),
+                [&](quint64 id) { emit h.framePump->windowScreenshotReady(frame, kGame, kExe, id); });
+        // Scan after scan until the last screenshot is saved.
+        bool scanning = true;
+        int scans = 0;
+        connect(h.scanner.get(), &CaptureScanner::scanFinished, h.scanner.get(), [&] {
+            ++scans;
+            if (scanning)
+                h.scanner->scanAllAsync();
+        });
+        QSignalSpy cards(h.notify->visibleToasts(), &QAbstractItemModel::rowsInserted);
+        const auto shots = [&] {
+            int listed = 0;
+            for (int row = 0; row < h.gallery->rowCount(); ++row)
+                listed += h.gallery->record(row)->gameName == kGame;
+            return listed;
+        };
+        h.scanner->scanAllAsync();
+        for (int i = 1; i <= kShots; ++i) {
+            QVERIFY(h.scanner->scanInProgress());
+            h.screenshots->capture(request());
+            QTRY_COMPARE_WITH_TIMEOUT(shots(), i, 20000);
+            QTRY_COMPARE(cards.count(), i);
+            QCOMPARE(h.toast(ToastModel::Title).toString(), QStringLiteral("Screenshot saved"));
+        }
+        scanning = false;
+        QTRY_VERIFY_WITH_TIMEOUT(!h.scanner->scanInProgress(), 30000);
+        h.scanner->scanAllAsync();   // and once more with every file settled
+        QTRY_VERIFY_WITH_TIMEOUT(!h.scanner->scanInProgress(), 30000);
+        qInfo() << "library scans meanwhile:" << scans;
+        QCOMPARE(h.gallery->rowCount(), kOld + kShots);
+        QCOMPARE(shots(), kShots);
+        QCOMPARE(cards.count(), kShots);
+        QCOMPARE(playedSounds.count(QStringLiteral("screenshot")), kShots);
+        QSet<QString> files;
+        for (int row = 0; row < h.gallery->rowCount(); ++row)
+            files.insert(h.gallery->record(row)->filePath.toLower());
+        QCOMPARE(files.size(), qsizetype(kOld + kShots));
+    }
+
     void screenshotFailureIsReportedOnce()
     {
         Harness h;

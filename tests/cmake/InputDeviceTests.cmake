@@ -32,6 +32,7 @@ gamehq_add_test(tst_providercontrolmap
     # Gamepad.h has no .cpp of its own, so AUTOMOC only sees its Q_OBJECT when
     # the header is listed here explicitly.
     "${CMAKE_SOURCE_DIR}/src/input/Gamepad.h"
+    "${CMAKE_SOURCE_DIR}/src/input/HidJoystick.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/WinMMDevice.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/XInputDevice.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/DualSenseDevice.cpp"
@@ -46,7 +47,7 @@ gamehq_add_test(tst_providercontrolmap
     "${CMAKE_SOURCE_DIR}/src/input/SelectiveRawHidFallback.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/PerfTrace.cpp"
     "${CMAKE_SOURCE_DIR}/src/input/ControllerIdentity.cpp")
-target_link_libraries(tst_providercontrolmap PRIVATE gamehq_input_diagnostics gamehq_input_values user32 cfgmgr32 hid winmm)
+target_link_libraries(tst_providercontrolmap PRIVATE gamehq_input_diagnostics gamehq_input_values user32 cfgmgr32 hid)
 
 gamehq_add_test(tst_inputratemonitor
     tst_inputratemonitor.cpp

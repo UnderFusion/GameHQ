@@ -1,6 +1,7 @@
 #include "config/Paths.h"
 #include "core/GameIdentity.h"
 #include "storage/CaptureDatabase.h"
+#include "storage/LibraryRevision.h"
 #include "storage/CaptureDatabase_RepairPlan.h"
 #include "storage/GameRowRepair.h"
 
@@ -784,7 +785,35 @@ private slots:
             QVERIFY(other.db.open());
             QVERIFY(exec(other.db, QStringLiteral("DELETE FROM captures WHERE id = %1").arg(first)));
         }
+        LibraryRevision::noteOtherCommit();
         QVERIFY(db.listGames().isEmpty());
+    }
+
+    // The capture check asks for the games every 1.5 s on the GUI thread. With
+    // the file locked, any access would wait out the 5 s busy timeout.
+    void anUnchangedGameListNeverTouchesTheFile()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dbPath = tempDir.filePath(QStringLiteral("locked.db"));
+        CaptureDatabase db(dbPath);
+        QVERIFY(db.open());
+        QVERIFY(db.insertCapture(tempDir.filePath(QStringLiteral("One.png")),
+                                 QStringLiteral("screenshot"), QStringLiteral("One"),
+                                 QStringLiteral("2026-12-01T12:00:00Z"), QStringLiteral("GameHQ")) > 0);
+        const QVector<GameEntry> list = db.listGames();
+        QCOMPARE(list.size(), 1);
+
+        RawConnection other(dbPath);
+        QVERIFY(other.db.open());
+        QVERIFY(exec(other.db, QStringLiteral("BEGIN EXCLUSIVE")));
+        QElapsedTimer timer;
+        timer.start();
+        for (int i = 0; i < 100; ++i)
+            QCOMPARE(db.listGames().constData(), list.constData());
+        const qint64 took = timer.elapsed();
+        QVERIFY(exec(other.db, QStringLiteral("ROLLBACK")));
+        QVERIFY2(took < 1000, qPrintable(QString::number(took)));
     }
 
     void unusedGamesAreRemovedOnceAfterABackup()

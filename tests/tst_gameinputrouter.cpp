@@ -803,6 +803,23 @@ private slots:
                  QStringLiteral("Extra Button 2"));
     }
 
+    void compatibilityReportKeepsLegacyLayoutsSeparate()
+    {
+        ProviderIntegration integration;
+        integration.observeLegacy(ControllerProvider::SonyRaw, QStringLiteral("private-endpoint"),
+            QStringLiteral("054c:0ce6"), QStringLiteral("DualSense"),
+            ControllerCapability::StandardControls);
+        GameInputRouter router(std::make_unique<FakeGameInputApi>(), GameInputRouter::SupportMode::Off);
+        router.setProviderIntegration(&integration);
+        const auto row = QStringLiteral("Sony rule=sony.dualsense layout=dualsense-usb");
+        const auto report = router.compatibilityReport({row});
+        QVERIFY(report.contains("VID/PID: not reported by GameInput"));
+        QVERIFY(!report.contains("0000:0000"));
+        QVERIFY(!report.contains("private-endpoint"));
+        QVERIFY(report.endsWith(row));
+        QVERIFY(!router.compatibilityReport().contains(row));
+    }
+
     void compatibilityReportIsUsefulAndRedacted()
     {
         auto api = std::make_unique<FakeGameInputApi>();

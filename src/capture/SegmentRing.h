@@ -27,6 +27,11 @@ public:
     void adopt(const FinalizedRing& known);
     // A segment was closed with video in it. Trims the oldest ones.
     void append(const QString& path, qint64 duration100ns = 0);
+    // The same without touching the disk: the caller knows the file's size and
+    // removes expired() itself, then says which files are gone.
+    void add(const QString& path, qint64 duration100ns, qint64 bytes);
+    QStringList expired() const;
+    void forget(const QStringList& removed);
     // Keep the newest window plus leased files.
     void trim();
     // Forget every segment and delete each file once nothing leases it.
@@ -48,6 +53,7 @@ private:
     friend class TestSegmentRecorder;
     friend class CaptureAcknowledgementTest;
     int windowCount() const;
+    void dropDetailsOfGoneSegments();
 
     QString     m_cacheDir;
     QStringList m_segments;

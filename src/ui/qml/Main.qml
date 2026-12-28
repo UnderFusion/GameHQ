@@ -445,6 +445,14 @@ ApplicationWindow {
         }
     }
     onScreenChanged: window.schedulePlacement()
+    // The window's own monitor can change size or scale without the window
+    // changing screens. While the window is in the background that waits for the
+    // next focus: a game that switches the resolution for itself switches it
+    // back, and the window must not wander meanwhile.
+    readonly property size monitorSize: Qt.size(window.Screen.width, window.Screen.height)
+    readonly property real monitorScale: window.Screen.devicePixelRatio
+    onMonitorSizeChanged: if (window.active) window.schedulePlacement()
+    onMonitorScaleChanged: if (window.active) window.schedulePlacement()
 
     onActiveChanged: {
         input.setDesktopFocused(window.active || lightbox.active)

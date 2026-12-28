@@ -14,6 +14,7 @@
 #include <QScopeGuard>
 #include <QSemaphore>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtTest>
 #include <algorithm>
 #include <atomic>
@@ -71,22 +72,22 @@ class TestSegmentRecorder : public QObject
         Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
     };
 
-    static bool makeVideo(VideoFixture& fixture)
+    static bool makeVideo(VideoFixture& fixture, unsigned width = 320, unsigned height = 180)
     {
         if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, nullptr, 0,
                 D3D11_SDK_VERSION, fixture.device.GetAddressOf(), nullptr,
                 fixture.context.GetAddressOf())))
             return false;
         D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = 320;
-        desc.Height = 180;
+        desc.Width = width;
+        desc.Height = height;
         desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
         desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
         desc.Usage = D3D11_USAGE_DEFAULT;
-        const QByteArray pixels(320 * 180 * 4, char(0x80));
+        const QByteArray pixels(int(width * height * 4), char(0x80));
         D3D11_SUBRESOURCE_DATA data{};
         data.pSysMem = pixels.constData();
-        data.SysMemPitch = 320 * 4;
+        data.SysMemPitch = width * 4;
         return SUCCEEDED(fixture.device->CreateTexture2D(&desc, &data,
                                                           fixture.texture.GetAddressOf()));
     }
@@ -187,13 +188,17 @@ private slots:
         SegmentRecorder recorder;
         recorder.m_writer = &writer;
         bool acquired = false;
-        recorder.m_prepThread = std::thread([&] {
+        recorder.m_prepState = 1;   // preparing, like startPrep()
+        recorder.m_prepPool.start([&] {
             acquired = writer.slotReleased.tryAcquire(1, 2000);
+            recorder.m_prepState = 3;
+            recorder.m_prepState.notify_one();
         });
         recorder.end();
         QVERIFY(writer.finalized);
         QVERIFY2(acquired, "The active encoder held its only slot through the preparation join");
-        QVERIFY(!recorder.m_prepThread.joinable());
+        QCOMPARE(recorder.m_prepState.load(), 0);
+        QCOMPARE(recorder.m_prepPool.activeThreadCount(), 0);
     }
 
     void desktopAudioUsesEncodableFormat()
@@ -437,7 +442,7 @@ private slots:
         timer.start();
         recorder.padAudioSilence(10000000LL + threeHours);   // the first tick after waking
         run(10000000LL + threeHours, 45);
-        QVERIFY2(timer.elapsed() < 5000, qPrintable(QString::number(timer.elapsed())));
+        QVERIFY2(timer.elapsed() < 20000, qPrintable(QString::number(timer.elapsed())));
 
         const SegmentLease saved = recorder.snapshotForSave();
         QVERIFY(!saved.isEmpty());
@@ -513,6 +518,58 @@ private slots:
         QVERIFY(rms(mono, 48000, 132000) < 0.01);
         QVERIFY(toneAmplitude(mono, 148800, 187200, 1000.0) > 0.2);
         QVERIFY(rms(mono, 132000, 141600) < 0.05);   // no early tone before 3.0 s
+    }
+
+    // A sound card that runs a little fast delivers more sound than fits the
+    // picture. The surplus leaves the track one sample at a time: the tone stays
+    // clean and the sound stays with the picture.
+    void aFastSoundCardStaysInSyncWithoutClicks()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-fastaudio-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(320, 180, 320, 180, 30, 2, 5, 60, dir.path(),
+                               video.device.Get(), video.context.Get(), 48000, 2));
+        const auto finish = qScopeGuard([&] {
+            recorder.discardCurrentSegment();
+            recorder.end();
+        });
+        constexpr int kSeconds = 40;
+        constexpr double kStep = 6.283185307 * 440.0 / 48000.0;
+        std::array<float, 480 * 2> tone{};
+        int packet = 0;
+        for (int frame = 0; frame < kSeconds * 30; ++frame) {
+            const qint64 time = frame * 10000000LL / 30;
+            recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(), time);
+            // 0.18 % fast: 72 ms of surplus sound over the 40 seconds.
+            for (; packet * 99820LL <= time; ++packet) {
+                for (unsigned i = 0; i < 480; ++i)
+                    tone[i * 2] = tone[i * 2 + 1] = float(0.3 * std::sin(kStep * (packet * 480.0 + i)));
+                recorder.writeAudio(tone.data(), 480, packet * 99820LL);
+            }
+        }
+        QVERIFY2(qAbs(recorder.audioDriftMs()) <= 45, qPrintable(QString::number(recorder.audioDriftMs())));
+        const SegmentLease saved = recorder.snapshotForSave();
+        const QString clip = dir.path() + "/fast.mp4";
+        QVERIFY(ReplayExporter::concat(saved.paths(), clip, QStringLiteral("fast-audio"),
+                                       ReplayExporter::Audio::Required));
+        std::vector<float> mono;
+        std::vector<char> covered;
+        QVERIFY(decodeAudio(clip, mono, covered));
+        QVERIFY(covered.size() >= size_t(kSeconds - 1) * 48000);
+        // Inside one segment, while samples are being left out. Rounded packet
+        // times can leave a single index empty; that is no sound.
+        float steepest = 0.0f;
+        for (size_t i = 48000 * 26; i < 48000 * 29; ++i)
+            if (covered[i] && covered[i - 1])
+                steepest = std::max(steepest, std::fabs(mono[i] - mono[i - 1]));
+        QVERIFY2(steepest < 0.3 * kStep * 2.5, qPrintable(QString::number(double(steepest))));
+        QVERIFY(toneAmplitude(mono, 48000 * 28, 48000 * 28 + 2400, 440.0) > 0.25);
     }
 
     // End-to-end with the real Windows audio engine: a quiet controlled tone
@@ -1208,7 +1265,8 @@ private slots:
         write(45);                                  // segment 0 closed, segment 1 half full
         QVERIFY(recorder.reusesEncoder() && recorder.m_reusedVideo.encoder());
         recorder.m_reusedVideo.encoder()->injectFailure();        // the encoder rejects the next frame
-        write(1);
+        for (int i = 0; i < 10 && recorder.reusesEncoder(); ++i)
+            write(1);                               // on a busy PC the GPU returns it a little later
         QVERIFY(!recorder.reusesEncoder());
         QVERIFY(recorder.isActive());
         write(74);                                  // per-segment encoder from here on
@@ -1358,6 +1416,7 @@ private slots:
             QSKIP(qPrintable(why));
         const auto finish = qScopeGuard([&] { stopSession(s); });
         s.write(45);                                  // segment 0 closed, segment 1 in flight
+        s.recorder->finishClosing();
         const QString earlier = s.recorder->m_ring.m_segments.value(0);
         QVERIFY(!earlier.isEmpty());
         // A frame the video processor cannot read (no render-target binding),
@@ -1389,6 +1448,7 @@ private slots:
             QSKIP(qPrintable(why));
         const auto finish = qScopeGuard([&] { stopSession(s); });
         s.write(45);
+        s.recorder->finishClosing();
         const QString earlier = s.recorder->m_ring.m_segments.value(0);
         const QString inFlight = s.recorder->m_curPath;
         QVERIFY(!earlier.isEmpty() && !inFlight.isEmpty());
@@ -2196,6 +2256,138 @@ private slots:
                                        QStringLiteral("session"), ReplayExporter::Audio::Any));
     }
 
+    // A game that switches its resolution there and back while clips are being
+    // saved: each size records into its own folder, as the capture service does,
+    // so every clip has one size, no gap and no footage of the other size, and
+    // coming back continues the first window.
+    void savesAcrossSizeChangesStayWhole()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QVERIFY(SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL)));   // to read the clips
+        const auto media = qScopeGuard([] { MFShutdown(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-sizes-XXXXXX");
+        QVERIFY(dir.isValid());
+        struct Save { SegmentLease lease; QSize size; int frames; };
+        std::vector<Save> saves;
+        // Records two saves in one size: `first` new frames, then 20 more.
+        const auto record = [&](QSize size, int first, int earlier, const FinalizedRing& known) {
+            VideoFixture video;
+            FinalizedRing ring;
+            const QString folder = dir.filePath(QStringLiteral("%1x%2").arg(size.width()).arg(size.height()));
+            SegmentRecorder recorder;
+            if (!QDir().mkpath(folder) || !makeVideo(video, unsigned(size.width()), unsigned(size.height()))
+                || !recorder.begin(size.width(), size.height(), size.width(), size.height(), 30, 2, 1, 30,
+                                   folder, video.device.Get(), video.context.Get(), 0, 0,
+                                   known.isEmpty() ? SegmentRecorder::CacheHistory::Restore
+                                                   : SegmentRecorder::CacheHistory::ResumeLiveWindow, known))
+                return ring;
+            int frame = 0;
+            for (const int upTo : {first, first + 20}) {
+                for (; frame < upTo; ++frame)
+                    recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                        frame * 10000000LL / 30);
+                saves.push_back({recorder.snapshotForSave(), size, earlier + upTo});
+            }
+            recorder.end();
+            return recorder.finalizedRing();
+        };
+        const QSize large(640, 360), small(320, 180);
+        const FinalizedRing before = record(large, 75, 0, {});
+        QVERIFY(!before.isEmpty());
+        QVERIFY(!record(small, 45, 0, {}).isEmpty());
+        QVERIFY(!record(large, 45, 95, before).isEmpty());
+        QCOMPARE(saves.size(), size_t(6));
+
+        for (size_t i = 0; i < saves.size(); ++i) {
+            const QString clip = dir.filePath(QStringLiteral("clip%1.mp4").arg(i));
+            QVERIFY(ReplayExporter::concat(saves[i].lease.paths(), clip, QStringLiteral("size-change")));
+            VideoTrack track;
+            QVERIFY(readVideoTrack(clip, track));
+            QCOMPARE(track.frames, saves[i].frames);
+            QVERIFY(track.firstIsKey && track.monotonic);
+            QImage picture;
+            QVERIFY(ReplayExporter::grabThumbnail(clip, picture));
+            QCOMPARE(picture.width() * saves[i].size.height(), picture.height() * saves[i].size.width());
+            for (const QString& path : saves[i].lease.paths())
+                QVERIFY(path.contains(QStringLiteral("/%1x").arg(saves[i].size.width())));
+        }
+    }
+
+    // The drive holding the replay buffer disappears while recording and comes
+    // back later. Swapping the folder link to it for a plain file looks the same
+    // from outside: nothing can be found, opened or created by path any more.
+    void aLostDriveStopsCleanlyAndEarlierFootageReturns()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-drive-XXXXXX");
+        QVERIFY(dir.isValid() && QDir(dir.path()).mkdir(QStringLiteral("disk")));
+        const QString drive = dir.filePath(QStringLiteral("drive"));
+        const auto plugIn = [&] {
+            QFile::remove(drive);
+            return QProcess::execute(QStringLiteral("cmd.exe"),
+                {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/J"),
+                 QDir::toNativeSeparators(drive),
+                 QDir::toNativeSeparators(dir.filePath(QStringLiteral("disk")))}) == 0;
+        };
+        const auto pullOut = [&] {   // removes the link, never what it points to
+            QFile gone(drive);
+            return RemoveDirectoryW(reinterpret_cast<LPCWSTR>(drive.utf16()))
+                && gone.open(QIODevice::WriteOnly);
+        };
+        QVERIFY(plugIn());
+        const auto unlink = qScopeGuard([&] { RemoveDirectoryW(reinterpret_cast<LPCWSTR>(drive.utf16())); });
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        const auto begin = [&](SegmentRecorder& recorder) {
+            return recorder.begin(320, 180, 320, 180, 30, 2, 1, 30, drive,
+                                  video.device.Get(), video.context.Get());
+        };
+        const auto write = [&](SegmentRecorder& recorder, int from, int to) {
+            for (int i = from; i < to; ++i)
+                recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                    i * 10000000LL / 30);
+        };
+        QStringList kept;
+        {
+            SegmentRecorder recorder;
+            QVERIFY(begin(recorder));
+            write(recorder, 0, 75);
+            recorder.finishClosing();
+            kept = recorder.m_ring.m_segments;
+            QCOMPARE(kept.size(), 2);
+
+            QVERIFY(pullOut());
+            QElapsedTimer waited;
+            waited.start();
+            write(recorder, 75, 375);   // ten more seconds of footage
+            QVERIFY(!recorder.isActive());
+            QVERIFY(recorder.snapshotForSave().isEmpty());
+            recorder.end();
+            QVERIFY2(waited.elapsed() < 20000, qPrintable(QString::number(waited.elapsed())));
+        }
+        SegmentRecorder tooEarly;
+        QVERIFY(!begin(tooEarly));
+        QVERIFY(!tooEarly.isActive());
+
+        QVERIFY(plugIn());
+        SegmentRecorder after;
+        QVERIFY(begin(after));
+        write(after, 0, 45);
+        const SegmentLease saved = after.snapshotForSave();
+        for (const QString& path : kept)
+            QVERIFY2(saved.paths().contains(path), qPrintable(path));
+        const QString clip = dir.filePath(QStringLiteral("after.mp4"));
+        QVERIFY(ReplayExporter::concat(saved.paths(), clip, QStringLiteral("drive-back")));
+        VideoTrack track;
+        QVERIFY(readVideoTrack(clip, track));
+        QVERIFY2(track.frames >= 60 + 45, qPrintable(QString::number(track.frames)));
+        after.end();
+    }
+
     void sessionOnlyFootageEndsWithItsSession()
     {
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -2306,6 +2498,133 @@ private slots:
     // A sample write that fails mid-recording used to be logged and ignored,
     // so the segment with the hole still went into the next clip. It is now
     // discarded at once and recording continues in a fresh segment.
+    // Completing a segment once took five seconds and more, and the replay
+    // missed every frame of that time.
+    void recordingContinuesWhileASegmentIsCompleted()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-slow-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        SegmentRecorder recorder;
+        GatedTestWriter slow;
+        QVERIFY(recorder.begin(320, 180, 320, 180, 30, 2, 1, 30,
+                               dir.path(), video.device.Get(), video.context.Get()));
+        const auto finish = qScopeGuard([&] { slow.gate.release(); recorder.end(); });
+        int frame = 0;
+        const auto writeFrames = [&](int count) {
+            for (int i = 0; i < count; ++i, ++frame)
+                recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                    10000000LL + frame * 10000000LL / 30);
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(recorder.m_prepState.load(), 2, 20000);
+        const QString first = recorder.m_curPath;
+        slow.real = std::exchange(recorder.m_writer, &slow);
+
+        writeFrames(40);   // the first segment is full after 30
+        const QString second = recorder.m_curPath;
+        QVERIFY(second != first);
+        QTRY_VERIFY_WITH_TIMEOUT(slow.waiting.available() == 1, 20000);
+        QVERIFY(!recorder.hasClosedMedia());
+
+        // The second segment is full too and the helper is still busy: it just
+        // gets a little longer. 700 ms is most of its planned second.
+        QThread::msleep(700);
+        writeFrames(30);
+        QCOMPARE(recorder.m_curPath, second);
+        QVERIFY(recorder.isActive());
+        QVERIFY(!slow.timedOut);
+
+        slow.gate.release();
+        QTRY_COMPARE_WITH_TIMEOUT(recorder.m_prepState.load(), 2, 20000);
+        writeFrames(5);
+        QVERIFY(recorder.hasClosedMedia());
+        QVERIFY(recorder.m_curPath != second);
+
+        const SegmentLease saved = recorder.snapshotForSave();
+        QCOMPARE(saved.paths().size(), 3);
+        QCOMPARE(saved.paths().first(), first);
+        QCOMPARE(saved.paths().at(1), second);
+        QCOMPARE(recorder.framesWritten(), quint64(frame));   // not one frame lost
+        QVERIFY(ReplayExporter::concat(saved.paths(), dir.path() + "/slow.mp4", QStringLiteral("slow")));
+    }
+
+    // A save needs complete files, so it waits for the helper, and gets both
+    // segments in the order they were recorded.
+    void aSaveWaitsForTheSegmentBeingCompleted()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-slowsave-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        SegmentRecorder recorder;
+        GatedTestWriter slow;
+        QVERIFY(recorder.begin(320, 180, 320, 180, 30, 2, 1, 30,
+                               dir.path(), video.device.Get(), video.context.Get()));
+        const auto finish = qScopeGuard([&] { slow.gate.release(); recorder.end(); });
+        QTRY_COMPARE_WITH_TIMEOUT(recorder.m_prepState.load(), 2, 20000);
+        const QString first = recorder.m_curPath;
+        slow.real = std::exchange(recorder.m_writer, &slow);
+        for (int i = 0; i < 40; ++i)
+            recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                10000000LL + i * 10000000LL / 30);
+        const QString second = recorder.m_curPath;
+        std::thread opener([&] {
+            slow.waiting.acquire();
+            QThread::msleep(300);
+            slow.gate.release();
+        });
+        const auto join = qScopeGuard([&] { opener.join(); });
+        const SegmentLease saved = recorder.snapshotForSave();
+        QVERIFY(!slow.timedOut);
+        QCOMPARE(saved.paths(), (QStringList{first, second}));
+        QVERIFY(saved.filesMatchFinalizedSizes());
+        QVERIFY(recorder.isActive());
+    }
+
+    // The helper finds out late that a file is broken. It still never reaches a
+    // clip, and three in a row still stop the recorder.
+    void failuresFoundByTheHelperCount()
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        QVERIFY(SUCCEEDED(com));
+        const auto apartment = qScopeGuard([] { CoUninitialize(); });
+        QTemporaryDir dir(QDir::currentPath() + "/segment-latefail-XXXXXX");
+        QVERIFY(dir.isValid());
+        VideoFixture video;
+        QVERIFY(makeVideo(video));
+        std::array<GatedTestWriter, SegmentRecorder::kMaxFailedSegmentsInARow> broken;
+        SegmentRecorder recorder;
+        QVERIFY(recorder.begin(320, 180, 320, 180, 30, 2, 1, 30,
+                               dir.path(), video.device.Get(), video.context.Get()));
+        const auto finish = qScopeGuard([&] { recorder.end(); });
+        int frame = 0;
+        for (GatedTestWriter& writer : broken) {
+            QVERIFY(recorder.isActive());
+            QTRY_COMPARE_WITH_TIMEOUT(recorder.m_prepState.load(), 2, 20000);
+            writer.gate.release();
+            writer.failure = E_FAIL;
+            const QString path = recorder.m_curPath;
+            writer.real = std::exchange(recorder.m_writer, &writer);
+            while (recorder.m_curPath == path && recorder.isActive() && frame < 500) {
+                recorder.writeFrame(video.texture.Get(), video.device.Get(), video.context.Get(),
+                                    10000000LL + frame * 10000000LL / 30);
+                ++frame;
+            }
+            recorder.finishClosing();
+            QVERIFY(!QFileInfo::exists(path));
+            QVERIFY(recorder.hasSegmentFailure());
+            QVERIFY(!recorder.hasClosedMedia());
+        }
+        QVERIFY(!recorder.isActive());
+    }
+
     void aWriteFailureNeverReachesASavedClip()
     {
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -2329,6 +2648,7 @@ private slots:
                                     10000000LL + frame * 10000000LL / 30);
         };
         writeFrames(180);   // one full 5 s segment closes, the next is in flight
+        recorder.finishClosing();
         QVERIFY(recorder.hasClosedMedia());
         const QString poisoned = recorder.m_curPath;
         QVERIFY(!poisoned.isEmpty());

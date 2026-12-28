@@ -499,7 +499,7 @@ QString GameInputRouter::controllerSummary() const
                           : rows.join(QStringLiteral("\n"));
 }
 
-QString GameInputRouter::compatibilityReport() const
+QString GameInputRouter::compatibilityReport(const QStringList& providerLayouts) const
 {
     QStringList report{
         QStringLiteral("GameHQ controller compatibility report"),
@@ -520,9 +520,11 @@ QString GameInputRouter::compatibilityReport() const
         report << QStringLiteral("Device: %1").arg(
                       logical.displayName.isEmpty() ? QStringLiteral("Controller") : logical.displayName)
                << QStringLiteral("Anonymous ID: %1").arg(logical.logicalId)
-               << QStringLiteral("VID/PID: %1:%2")
+               << (!m_descriptors.contains(logical.logicalId)
+                       ? QStringLiteral("VID/PID: not reported by GameInput")
+                       : QStringLiteral("VID/PID: %1:%2")
                       .arg(descriptor.vendorId, 4, 16, QLatin1Char('0'))
-                      .arg(descriptor.productId, 4, 16, QLatin1Char('0'))
+                      .arg(descriptor.productId, 4, 16, QLatin1Char('0')))
                << QStringLiteral("Providers: %1").arg(
                       providers.isEmpty() ? QStringLiteral("Disconnected")
                                           : providers.join(QStringLiteral(", ")))
@@ -536,6 +538,9 @@ QString GameInputRouter::compatibilityReport() const
                       .arg(m_layoutWarnings.contains(logical.logicalId)
                                ? QStringLiteral("Required") : QStringLiteral("No"));
     }
+    // Provider-local observations do not establish physical identity.
+    if (!providerLayouts.isEmpty())
+        report << QStringLiteral("Provider layouts (independent of device identity):") << providerLayouts;
     return report.join(QStringLiteral("\n"));
 }
 

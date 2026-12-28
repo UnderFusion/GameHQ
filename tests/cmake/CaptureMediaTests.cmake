@@ -38,6 +38,7 @@ gamehq_add_test(tst_segmentrecorder
     "${CMAKE_SOURCE_DIR}/src/capture/SinkWriterVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReusedEncoderVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/HwH264Encoder.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/EncoderThread.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/SegmentLease.cpp")
 target_link_libraries(tst_segmentrecorder PRIVATE
     gamehq_replay_export
@@ -60,6 +61,23 @@ target_compile_definitions(tst_segmentrecorder PRIVATE
     AUDIO_TONE_FIXTURE="$<TARGET_FILE:audio_tone_fixture>")
 add_dependencies(tst_segmentrecorder audio_tone_fixture)
 
+# Encoder reuse on the AMD and the NVIDIA GPU of this PC, with generated
+# pictures; a missing GPU skips its rows.
+gamehq_add_test(tst_encoderreuse
+    tst_encoderreuse.cpp
+    "${CMAKE_SOURCE_DIR}/src/capture/SegmentRecorder.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/SegmentTimeline.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/SegmentRing.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/GpuFrameReader.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/SinkWriterVideo.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/ReusedEncoderVideo.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/HwH264Encoder.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/EncoderThread.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/SegmentLease.cpp")
+target_link_libraries(tst_encoderreuse PRIVATE
+    gamehq_replay_export
+    Qt6::Gui d3d11 dxgi dxguid ole32 oleaut32 mfplat mfreadwrite mfuuid uuid)
+
 # The recorder's timeline, footage ring and video backends without a recorder.
 gamehq_add_test(tst_segmentparts
     tst_segmentparts.cpp
@@ -69,6 +87,7 @@ gamehq_add_test(tst_segmentparts
     "${CMAKE_SOURCE_DIR}/src/capture/SinkWriterVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReusedEncoderVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/HwH264Encoder.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/EncoderThread.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/SegmentLease.cpp")
 target_link_libraries(tst_segmentparts PRIVATE
     gamehq_replay_export
@@ -153,6 +172,7 @@ gamehq_test_library(gamehq_test_capture
     "${CMAKE_SOURCE_DIR}/src/capture/SinkWriterVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReusedEncoderVideo.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/HwH264Encoder.cpp"
+    "${CMAKE_SOURCE_DIR}/src/capture/EncoderThread.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/SegmentLease.cpp"
     "${CMAKE_SOURCE_DIR}/src/config/CaptureLocations.cpp"
     "${CMAKE_SOURCE_DIR}/src/games/GameDetector.cpp"
@@ -166,7 +186,7 @@ target_link_libraries(gamehq_test_capture PUBLIC gamehq_test_request gamehq_game
 target_compile_definitions(gamehq_test_capture PUBLIC UNICODE _UNICODE)
 target_link_libraries(gamehq_test_capture PUBLIC
     Qt6::Gui Qt6::Widgets Qt6::Network
-    user32 gdi32 version winmm dwmapi windowsapp runtimeobject ole32 oleaut32
+    user32 gdi32 version dwmapi windowsapp runtimeobject ole32 oleaut32
     d3d11 dxgi dxguid uuid d3dcompiler mfplat mfreadwrite mfuuid mf avrt ksuser mmdevapi)
 gamehq_add_test(tst_captureacknowledgement tst_captureacknowledgement.cpp)
 target_link_libraries(tst_captureacknowledgement PRIVATE gamehq_test_capture)

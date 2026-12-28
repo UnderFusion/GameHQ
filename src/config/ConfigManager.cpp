@@ -14,10 +14,14 @@
 #include <QSignalBlocker>
 #include <QDebug>
 
+#include <utility>
+
 ConfigManager::ConfigManager(QString filePath, QObject* parent)
     : QObject(parent)
     , m_filePath(std::move(filePath))
 {
+    m_writer.setObjectName(QStringLiteral("GameHQ settings"));
+    m_writer.setMaxThreadCount(1);
 }
 
 QJsonObject ConfigManager::defaults()
@@ -228,24 +232,67 @@ bool ConfigManager::save() const
     // and rename) on every settings interaction.
     if (!m_dirty)
         return true;
-    QSaveFile file(m_filePath);
+    // An older snapshot must not replace the file after this write.
+    m_writer.waitForDone();
+    if (!writeFile(m_filePath, m_overrides))
+        return false;   // still dirty: the next save retries
+    m_dirty = false;
+    ++m_fileWrites;
+    ++m_saves;
+    return true;
+}
+
+bool ConfigManager::writeFile(const QString& path, const QJsonObject& overrides)
+{
+    QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
-        qWarning() << "Config: cannot write" << m_filePath;
+        qWarning() << "Config: cannot write" << path;
         return false;
     }
-    const QByteArray contents = QJsonDocument(m_overrides).toJson(QJsonDocument::Indented);
+    const QByteArray contents = QJsonDocument(overrides).toJson(QJsonDocument::Indented);
     if (file.write(contents) != contents.size()) {
-        qWarning() << "Config: cannot write" << m_filePath << file.errorString();
+        qWarning() << "Config: cannot write" << path << file.errorString();
         file.cancelWriting();
         return false;
     }
     if (!file.commit()) {
-        qWarning() << "Config: cannot replace" << m_filePath << file.errorString();
-        return false;   // still dirty: the next save retries
+        qWarning() << "Config: cannot replace" << path << file.errorString();
+        return false;
     }
-    m_dirty = false;
-    ++m_fileWrites;
     return true;
+}
+
+void ConfigManager::saveInBackground()
+{
+    if (!m_dirty)
+        return;
+    if (m_backgroundSave) {
+        m_backgroundSaveAgain = true;   // one write at a time, the last one wins
+        return;
+    }
+    m_backgroundSave = true;
+    m_writer.start([this, path = m_filePath, snapshot = m_overrides, saves = m_saves] {
+        const bool written = writeFile(path, snapshot);
+        // The destructor waits for this worker, so `this` is alive here.
+        QMetaObject::invokeMethod(this, [this, snapshot, written, saves] {
+            m_backgroundSave = false;
+            if (written) {
+                ++m_fileWrites;
+                // Unless save() has replaced the file since.
+                if (saves == m_saves && m_overrides == snapshot)
+                    m_dirty = false;
+            }
+            if (std::exchange(m_backgroundSaveAgain, false))
+                saveInBackground();
+        }, Qt::QueuedConnection);
+    });
+}
+
+ConfigManager::~ConfigManager()
+{
+    m_writer.waitForDone();
+    if (m_backgroundSaveAgain && m_dirty)
+        writeFile(m_filePath, m_overrides);   // a change made during the last write
 }
 
 QVariant ConfigManager::value(const QString& key, const QVariant& fallback) const

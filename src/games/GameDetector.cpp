@@ -27,8 +27,10 @@
 #include <chrono>
 #include <condition_variable>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
+#include <utility>
 
 namespace
 {
@@ -243,13 +245,13 @@ QString readVersionString(const QString& fullPath, const wchar_t* field)
 // This runs on the GUI thread (FramePumpService / CurrentGameService ticks).
 // The scan used to run here in full, for every new executable and again for
 // any that fell out of the 4-entry cache below (aud3-p4). Now each library is
-// indexed once on the thread pool and this waits at most kSteamWaitMs for it:
+// indexed once on the thread pool and this waits at most kTitleWaitMs for it:
 // long enough for a warm library, so the first title is normally already the
 // Steam one, but a cold or slow disk can no longer freeze the interface. Then
 // `pending` is set and a later tick picks the name up.
-constexpr int kSteamWaitMs = 100;
+constexpr int kTitleWaitMs = 100;
 
-QString steamTitleForPath(const QString& fullPath, bool* pending, int waitMs = kSteamWaitMs)
+QString steamTitleForPath(const QString& fullPath, bool* pending, int waitMs = kTitleWaitMs)
 {
     const SteamAppLookup::CachedLookup lookup =
         SteamAppLookup::cachedForExecutable(fullPath, waitMs);
@@ -277,6 +279,46 @@ bool isPlausibleTitle(const QString& cand, const QString& exeBase)
     return true;
 }
 
+// The two version resource fields of an executable, read on a worker thread: a
+// game can sit on a sleeping or busy disk, and the reader is the GUI thread.
+struct VersionTitles
+{
+    std::mutex mutex;
+    std::condition_variable finished;
+    bool ready = false;
+    QString productName;
+    QString fileDesc;
+};
+
+std::shared_ptr<VersionTitles> startVersionRead(const QString& fullPath)
+{
+    auto titles = std::make_shared<VersionTitles>();
+    if (fullPath.isEmpty()) {
+        titles->ready = true;
+        return titles;
+    }
+    // Heap-allocated and never freed, like the Steam index: a read may still be
+    // running while static destructors run at exit.
+    static QThreadPool& pool = *[] {
+        auto* created = new QThreadPool;
+        created->setObjectName(QStringLiteral("GameHQ title reader"));
+        created->setMaxThreadCount(2);
+        return created;
+    }();
+    pool.start([titles, fullPath] {
+        QString product = readVersionString(fullPath, L"ProductName");
+        QString description = readVersionString(fullPath, L"FileDescription");
+        {
+            std::lock_guard<std::mutex> lock(titles->mutex);
+            titles->productName = std::move(product);
+            titles->fileDesc = std::move(description);
+            titles->ready = true;
+        }
+        titles->finished.notify_all();
+    });
+    return titles;
+}
+
 // The title sources that cost disk I/O: a Steam library scan plus two version
 // resource reads. All three describe the executable file, so they cannot change
 // while a process lives — unlike the window caption, which games rewrite freely.
@@ -287,6 +329,22 @@ struct TitleSources
     bool    steamPending = false;   // Steam index still building: ask again
     QString productName;
     QString fileDesc;
+    std::shared_ptr<VersionTitles> version;   // set until its answer was taken
+
+    // Waits at most `waitMs` for the version fields; later ticks ask again.
+    void takeVersion(int waitMs)
+    {
+        if (!version)
+            return;
+        std::unique_lock<std::mutex> lock(version->mutex);
+        if (!version->finished.wait_for(lock, std::chrono::milliseconds(waitMs),
+                                        [this] { return version->ready; }))
+            return;
+        productName = version->productName;
+        fileDesc = version->fileDesc;
+        lock.unlock();
+        version.reset();
+    }
 };
 
 // Memoized so the 1.5 s autoTick does not re-read the disk on the GUI thread
@@ -294,7 +352,7 @@ struct TitleSources
 // file, so alternating focus between two apps (or a relaunch changing the pid)
 // must not trigger another Steam manifest scan. A small LRU keeps the last few
 // executables warm; anything older is simply re-read on demand.
-constexpr int kTitleSourceCacheSize = 4;
+constexpr int kTitleSourceCacheSize = 16;
 
 struct TitleSourceEntry
 {
@@ -319,6 +377,7 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
     for (TitleSourceEntry& entry : entries) {
         if (!entry.key.isEmpty() && entry.key == key) {
             entry.lastUsed = stamp;
+            entry.sources.takeVersion(0);
             if (entry.sources.steamPending) {
                 // The library index was not ready on the first lookup; poll it
                 // without waiting until it answers.
@@ -341,9 +400,11 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
 
     TitleSources& cached = slot->sources;
     cached.fromExe     = prettifyGameName(exe, fullPath);
+    cached.productName.clear();
+    cached.fileDesc.clear();
+    cached.version     = startVersionRead(fullPath);
     cached.steamName   = steamTitleForPath(fullPath, &cached.steamPending);
-    cached.productName = readVersionString(fullPath, L"ProductName");
-    cached.fileDesc    = readVersionString(fullPath, L"FileDescription");
+    cached.takeVersion(kTitleWaitMs);
     slot->key      = key;
     slot->lastUsed = stamp;
 
@@ -352,8 +413,10 @@ TitleSources titleSourcesFor(unsigned long pid, const QString& exe,
                       << "| steam:" << (cached.steamPending ? QStringLiteral("<pending>")
                                         : cached.steamName.isEmpty() ? QStringLiteral("<none>") : cached.steamName)
                       << "| window:" << (winTitle.isEmpty() ? QStringLiteral("<none>") : winTitle)
-                      << "| ProductName:" << (cached.productName.isEmpty() ? QStringLiteral("<none>") : cached.productName)
-                      << "| FileDescription:" << (cached.fileDesc.isEmpty() ? QStringLiteral("<none>") : cached.fileDesc)
+                      << "| ProductName:" << (cached.version ? QStringLiteral("<pending>")
+                                              : cached.productName.isEmpty() ? QStringLiteral("<none>") : cached.productName)
+                      << "| FileDescription:" << (cached.version ? QStringLiteral("<pending>")
+                                                  : cached.fileDesc.isEmpty() ? QStringLiteral("<none>") : cached.fileDesc)
                       << "| fromExe:" << cached.fromExe
                       << "| path:" << (fullPath.isEmpty() ? QStringLiteral("<none>") : fullPath);
     return cached;

@@ -11,6 +11,7 @@
 #include "core/ThumbnailCachePath.h"
 #include "storage/CaptureDatabase.h"
 #include "storage/CaptureScanner.h"
+#include "storage/LibraryRevision.h"
 
 #include <QDir>
 #include <QFile>
@@ -446,7 +447,10 @@ private slots:
         QVERIFY(db->hasCapture(file));
         QCOMPARE(stale.favoriteVideos, 1);
         apply.previewToken = stale.previewToken;
+        const quint64 commits = LibraryRevision::otherCommits();
         QCOMPARE(cleanupImports(apply).removed, 1);
+        // The cleanup writes through its own connection and must say so.
+        QVERIFY(LibraryRevision::otherCommits() > commits);
         QVERIFY(!db->hasCapture(file));
     }
 

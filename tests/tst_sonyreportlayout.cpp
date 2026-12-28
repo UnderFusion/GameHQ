@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "input/Gamepad.h"
+#include "input/SonyCompatibility.h"
 #include "input/SonyReportLayout.h"
 #include "input/StickNav.h"
 
@@ -15,6 +16,36 @@ class SonyReportLayoutTest : public QObject
     Q_OBJECT
 
 private slots:
+    void diagnosticRulesAreUniqueAndFailClosed()
+    {
+        using namespace SonyCompatibility;
+        QSet<QString> ids;
+        QSet<QPair<quint32, quint32>> models;
+        for (const auto& rule : kRules) {
+            const auto id = QString::fromLatin1(rule.id);
+            const auto model = qMakePair(rule.vendor, rule.product);
+            QVERIFY(!id.isEmpty() && !ids.contains(id));
+            QVERIFY(!models.contains(model));
+            ids.insert(id);
+            models.insert(model);
+        }
+        QSet<QPair<int, int>> shapes;
+        for (const auto& fixture : kFixtures) {
+            const auto key = qMakePair(int(fixture.reportId), fixture.bytes);
+            QVERIFY(!shapes.contains(key));
+            shapes.insert(key);
+            const auto offsets = SonyReportLayout::locate(
+                fixture.reportId, fixture.decoder, fixture.bytes);
+            QVERIFY(offsets.valid() && offsets.axes >= 1);
+            QVERIFY(offsets.axes + 4 <= offsets.buttons && offsets.buttons + 3 <= fixture.bytes);
+        }
+        QCOMPARE(explain(0x054c, 0x0ce6, Family::Ds4, 1, 64).reason, "ambiguous");
+        QCOMPARE(explain(0x054c, 0x0ce6, Family::DualSense, 1, 4).reason, "no-layout");
+        QCOMPARE(explain(0x054c, 0x0ce6, Family::DualSense, 1, 65536 + 64).evidence, "untested");
+        QCOMPARE(explain(0x054c, 0x09cc, Family::Ds4, 1, 64).rule, "generic");
+        QCOMPARE(explain(0x1234, 0x0ce6, Family::DualSense, 1, 64).rule, "generic");
+    }
+
     void resolvesEveryTransportLayout()
     {
         auto check = [](unsigned char id, Family f, int len, int axes, int buttons) {

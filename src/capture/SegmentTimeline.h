@@ -46,6 +46,11 @@ public:
     // False: drop the packet. A silenceUntil of 0 or more asks for silence up
     // to that gpts first.
     bool audioArrived(qint64 audioTime100ns, long long* silenceUntil);
+    // A sound card's clock never runs at exactly the speed of ours: within hours
+    // the samples would lead or trail the picture by more than a second. Ask
+    // after audioArrived(): -1 leave one sample frame of this packet out, 1 play
+    // one twice, 0 in step.
+    int audioCorrection(qint64 audioTime100ns) const;
     // How far to pad while no packets arrive; empty when there is no real gap.
     std::optional<long long> silencePadding(qint64 audioTime100ns);
     // How far to fill the open segment before it closes.
@@ -69,6 +74,8 @@ public:
 private:
     // Forward audio gaps longer than this are real silence and get zero-filled.
     static constexpr long long kAudioGapFill100ns = 1000000;   // 100 ms
+    // Sound this close to the picture is in step.
+    static constexpr long long kAudioInStep100ns = 300000;     // 30 ms
     // Past this a gap is not silence to fill but a stall (sleep, a frozen
     // capture, a suspended process): the audio clock re-anchors instead, or
     // waking from hours of sleep would encode hours of zeros in one call.

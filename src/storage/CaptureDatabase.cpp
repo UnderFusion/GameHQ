@@ -2,6 +2,7 @@
 #include "core/GameIdentity.h"
 #include "storage/GameIconCache.h"
 #include "storage/CaptureQueries.h"
+#include "storage/LibraryRevision.h"
 #include "storage/GameRowRepair.h"
 #include "storage/SqlTransaction.h"
 #include "config/Paths.h"
@@ -317,12 +318,13 @@ QVector<GameEntry> CaptureDatabase::listGames() const
 
 QString CaptureDatabase::contentRevision() const
 {
+    // Neither part may touch the file: this runs on the GUI thread every capture
+    // check, and a busy disk would freeze the interface (LibraryRevision.h).
     QSqlQuery changes(m_db);
-    QSqlQuery version(m_db);
-    if (!changes.exec(QStringLiteral("SELECT total_changes()")) || !changes.next()
-        || !version.exec(QStringLiteral("PRAGMA data_version")) || !version.next())
+    if (!changes.exec(QStringLiteral("SELECT total_changes()")) || !changes.next())
         return {};
-    return changes.value(0).toString() + QLatin1Char(':') + version.value(0).toString();
+    return changes.value(0).toString() + QLatin1Char(':')
+        + QString::number(LibraryRevision::otherCommits());
 }
 
 void CaptureDatabase::removeUnusedGames(const QStringList& pinnedKeys)

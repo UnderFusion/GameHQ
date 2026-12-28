@@ -361,7 +361,7 @@ int main(int argc, char* argv[])
             qWarning() << "Log folder unavailable:" << chosen << "- using" << active;
     }
     // From here an unhandled crash leaves a small local minidump next to the log.
-    CrashDump::install(Paths::logsDir());
+    CrashDump::install(Paths::logsDir(), QStringLiteral(GAMEHQ_VERSION));
 
     // Setup and Uninstall observe this process-lifetime mutex. It is acquired
     // only after QLockFile accepts this copy, so rejected second instances do

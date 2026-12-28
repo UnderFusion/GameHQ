@@ -1,15 +1,18 @@
 # Changelog
 
-Public release history and the current local release candidate.
+Public release history.
 
 ## [Unreleased]
 
-## [0.8.3 Beta 3] - Release candidate
+## [0.8.3 Beta 3] - 2026-12-28
 
 [Beta 3 release notes](docs/releases/0.8.3-beta3.md)
 
 ### Changed
 
+- Replay can reuse the hardware encoder across segments on AMD as well as NVIDIA graphics.
+- If an active encoder stops responding, GameHQ limits the wait and tries to restart it. The incomplete segment may be lost. If reuse fails, GameHQ tries a separate encoder for each segment.
+- Controller diagnostics explain which DualSense layout was selected, why it matched and which cases have synthetic test coverage. Existing shortcuts and presets are preserved.
 - Mouse, keyboard and controller share one position in the gallery window. A click selects without the blue frame, and the next key or controller move continues from the last click. Hovering a capture no longer moves the selection.
 - The sidebar cursor stays on its row when a game starts or quits instead of jumping to another entry.
 - Themes show their own window background again, such as the purple fade and fine lines of Synthwave.
@@ -19,6 +22,11 @@ Public release history and the current local release candidate.
 
 ### Fixed
 
+- On NVIDIA graphics, a second program using the encoder could stall recording at a segment change. Stopping a recording under heavy load could also crash GameHQ.
+- Fixed a memory leak at recording segment boundaries and reduced audio drift on long recordings when the sound card clock runs fast.
+- The legacy joystick fallback reads HID reports directly to avoid a crash in the Windows multimedia input path. GameHQ filters duplicate presses when Windows exposes one controller through multiple interfaces.
+- The main window rechecks its position when the monitor resolution or display scale changes.
+- GameHQ keeps the Windows capture library loaded to prevent a crash during capture shutdown.
 - A completed replay can be restored after a failed rename or an unavailable drive. Retrying recovery avoids duplicate library entries.
 - Deletion checks keep the gallery responsive on slow drives. The overlay checks the original capture again before deleting it.
 - Resetting a shortcut restores both slots if a write fails. A timed-out share no longer blocks the next request.
@@ -37,6 +45,8 @@ Public release history and the current local release candidate.
 
 ### Performance
 
+- Finishing a recording segment on a busy disk can now overlap with recording the next one, reducing pauses and dropped frames.
+- Saving settings and checking the library for missing files do less work on the interface thread, reducing freezes when storage is busy.
 - GameHQ backs up the library and removes thousands of unused game entries left by browser titles, and no longer adds new ones.
 - Without a game in front, GameHQ no longer inspects every running program every 1.5 seconds. While you play, it no longer writes to its database on every check.
 - Large libraries open without rewriting every entry, and filtering no longer checks every file on disk.
@@ -47,7 +57,9 @@ Public release history and the current local release candidate.
 
 - Buttons, tiles and settings announce their name, role and state to screen readers. Enter opens the sidebar language list.
 - Freeze warnings in the log name the work that was running, and repeated short ones are summarised.
+- Crash reporting can now save a short text record even after heap corruption.
 - Release checks fail when a critical test is skipped or the source has uncommitted changes.
+- Windows build automation supports Qt 6.11's package layout and recognizes Playnite plugin pre-releases during metadata checks.
 
 ## [0.8.3 Beta 2] - 2026-12-19
 

@@ -117,9 +117,9 @@
       <translation>Cancelar</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1414"></location>
-      <location filename="src/ui/qml/Main.qml" line="1435"></location>
-      <location filename="src/ui/qml/Main.qml" line="1476"></location>
+      <location filename="src/ui/qml/Main.qml" line="1422"></location>
+      <location filename="src/ui/qml/Main.qml" line="1443"></location>
+      <location filename="src/ui/qml/Main.qml" line="1484"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
@@ -1385,20 +1385,20 @@
       <translation>Agregar carpeta…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1478"></location>
+      <location filename="src/ui/qml/Main.qml" line="1486"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>Selección múltiple</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1472"></location>
+      <location filename="src/ui/qml/Main.qml" line="1480"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Compartir</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1474"></location>
+      <location filename="src/ui/qml/Main.qml" line="1482"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1412,7 +1412,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1402"></location>
+      <location filename="src/ui/qml/Main.qml" line="1410"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1421,13 +1421,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 El archivo se moverá a la Papelera de reciclaje. Los archivos de las carpetas supervisadas no se modifican.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1412"></location>
+      <location filename="src/ui/qml/Main.qml" line="1420"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>¿Eliminar la captura?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="624"></location>
+      <location filename="src/ui/qml/Main.qml" line="632"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1440,7 +1440,7 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1433"></location>
+      <location filename="src/ui/qml/Main.qml" line="1441"></location>
       <source>Delete selected captures?</source>
       <translation>¿Eliminar las capturas seleccionadas?</translation>
     </message>
@@ -2004,7 +2004,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Triple pulsación</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="464"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="465"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 está conectado a Windows, pero las aplicaciones no lo ven: un controlador de filtro HID lo está ocultando.</translation>
     </message>
@@ -2029,7 +2029,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>No se pudo permitir automáticamente (código %1). Agrega GameHQ.exe en la pestaña "Applications" de HidHide Configuration Client.</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="455"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="456"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 está conectado, pero el controlador HidHide (instalado con DSX, DS4Windows o reWASD) lo oculta a las aplicaciones.</translation>
     </message>
@@ -2151,7 +2151,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Windows reserva F12 para la depuración. Prueba con F10 o Ctrl+Mayús+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1383"></location>
+      <location filename="src/ui/qml/Main.qml" line="1391"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Elegir una carpeta para supervisar</translation>

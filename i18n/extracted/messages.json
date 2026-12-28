@@ -416,15 +416,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1414
+          "line": 1422
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1435
+          "line": 1443
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1476
+          "line": 1484
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -4899,7 +4899,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1478
+          "line": 1486
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
@@ -4920,7 +4920,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1472
+          "line": 1480
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -4945,7 +4945,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1474
+          "line": 1482
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -4998,7 +4998,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1402
+          "line": 1410
         }
       ],
       "plural": false,
@@ -5018,7 +5018,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1412
+          "line": 1420
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -5039,7 +5039,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 624
+          "line": 632
         }
       ],
       "plural": true,
@@ -5058,7 +5058,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1433
+          "line": 1441
         }
       ],
       "plural": false,
@@ -6977,7 +6977,7 @@
       "locations": [
         {
           "file": "src/input/InputEngine_Wiring.cpp",
-          "line": 464
+          "line": 465
         }
       ],
       "plural": false,
@@ -7074,7 +7074,7 @@
       "locations": [
         {
           "file": "src/input/InputEngine_Wiring.cpp",
-          "line": 455
+          "line": 456
         }
       ],
       "plural": false,
@@ -7520,7 +7520,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1383
+          "line": 1391
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",

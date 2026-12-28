@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Verify sixteen-locale sources and generated assets
         shell: pwsh
@@ -47,7 +47,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Verify sixteen-locale sources and finalized release evidence
         shell: pwsh
@@ -69,17 +69,30 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Verify public download and Playnite release metadata
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           & packaging/update-public-downloads.ps1 -Check
           $stable = $env:GITHUB_REF -eq 'refs/heads/main' -or
             $env:GITHUB_REF -like 'refs/heads/release/*' -or
             $env:GITHUB_BASE_REF -eq 'main' -or $env:GITHUB_BASE_REF -like 'release/*'
-          & integrations/playnite/packaging/verify.ps1 -AllowUnlistedCandidate:(-not $stable)
+          # A plugin version published only as a GitHub pre-release is deliberately
+          # missing from the public Playnite manifest, also on main. Any other
+          # unlisted version there is a forgotten release step and must fail.
+          $unlisted = -not $stable
+          if ($stable) {
+            $PSNativeCommandUseErrorActionPreference = $false
+            $plugin = (Get-Content integrations/playnite/VERSION -Raw).Trim()
+            $preview = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/playnite-v$plugin" --jq .prerelease
+            $unlisted = $LASTEXITCODE -eq 0 -and $preview -eq 'true'
+            $global:LASTEXITCODE = 0
+          }
+          & integrations/playnite/packaging/verify.ps1 -AllowUnlistedCandidate:$unlisted
 
       - name: Bootstrap pinned Ninja
         shell: pwsh
@@ -111,10 +124,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $toolchain = Import-PowerShellDataFile packaging/qt-toolchain.psd1
-          $qtModules = $toolchain.Modules
+          # aqtinstall 3.3.0 cannot read Qt 6.11's per-architecture repository, so the
+          # kit comes from the repository-aware installer; aqt still installs the tool.
           python -m pip install --disable-pip-version-check aqtinstall==3.3.0
-          python -m aqt install-qt windows desktop $toolchain.Version $toolchain.Architecture `
-            -O "$PWD\tools\Qt" -m @qtModules
+          python packaging/install-qt-toolchain.py `
+            --version $toolchain.Version `
+            --arch $toolchain.Architecture `
+            --modules ($toolchain.Modules -join ',') `
+            --output "$PWD\tools\Qt"
           python -m aqt install-tool windows desktop $toolchain.CompilerPackage `
             -O "$PWD\tools\Qt"
 
@@ -167,7 +184,7 @@ jobs:
 
       - name: Upload automated regression evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: GameHQ-regression-${{ github.sha }}
           retention-days: 7
@@ -208,7 +225,7 @@ jobs:
       # This is CI evidence, not a GitHub Release. Production signing remains
       # unavailable until t48 provisions an external key and t30 adds Authenticode.
       - name: Upload verified Beta evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: GameHQ-unsigned-beta-test-key-${{ github.sha }}
           retention-days: 7

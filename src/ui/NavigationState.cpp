@@ -12,7 +12,7 @@ NavigationState::NavigationState(ConfigManager* config, QObject* parent)
     // Navigation happens at pad speed. Do not write to disk on every move.
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(500);
-    connect(&m_saveTimer, &QTimer::timeout, this, [this] { m_config->save(); });
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { m_config->saveInBackground(); });
 }
 
 const QStringList& NavigationState::pageKeys()

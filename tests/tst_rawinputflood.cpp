@@ -522,6 +522,146 @@ private slots:
         QCOMPARE(pressed.size(), 1);
     }
 
+    void compatibilityFollowsAcceptedShapes_data()
+    {
+        QTest::addColumn<bool>("direct");
+        QTest::addColumn<bool>("inspect");
+        QTest::newRow("raw-baseline") << false << false;
+        QTest::newRow("raw-export") << false << true;
+        QTest::newRow("hid-baseline") << true << false;
+        QTest::newRow("hid-export") << true << true;
+    }
+
+    void compatibilityFollowsAcceptedShapes()
+    {
+        QFETCH(bool, direct);
+        QFETCH(bool, inspect);
+        FakeHidReaders readers;
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        if (direct)
+            pad.setHidReaderFactory(readers.factory());
+        void* ds = handle(0x8121);
+        api->devices.insert(ds, FakeRawInputApi::hidDevice(
+            kSonyVid, kDualSensePid, kUsageGamepad, kBtPath));
+        pad.onDeviceChange(true, ds);
+        const quint64 reader = readers.idFor(kBtPath);
+        QCOMPARE(reader != 0, direct);
+        QSignalSpy pressed(&pad, &Gamepad::controlPressed);
+        QSignalSpy released(&pad, &Gamepad::controlReleased);
+        auto feed = [&](const QByteArray& packet) {
+            if (direct) {
+                pad.onHidReport(reader, packet);
+            } else {
+                api->devices[ds].report = packet;
+                pad.onRawInput(ds);
+            }
+        };
+        InputDiagnostics diagnostics;
+        diagnostics.setControllerLayoutReader([&] { return pad.compatibilityLines(); });
+        auto check = [&](const QString& shape) {
+            if (!inspect)
+                return;
+            const auto rows = pad.compatibilityLines();
+            QCOMPARE(rows.size(), 1);
+            const auto& row = rows.front();
+            QVERIFY2(row.contains(shape), qPrintable(row));
+            QVERIFY(row.contains(direct ? "source=direct-hid" : "source=raw-input"));
+            QVERIFY(row.contains("rule=sony.dualsense reason=gamepad+model+shape"));
+            QVERIFY(row.contains("evidence=fixture hardware=pending"));
+            QVERIFY(!row.contains("endpoint"));
+            QVERIFY(!row.contains("HID#"));
+            QVERIFY(diagnostics.exportBetaText("build", "windows", {}, {}).contains(row));
+        };
+        api->resetCounters();
+        feed(dsReport(DsTransport::Usb, 0x08).left(4));
+        if (inspect)
+            QVERIFY(pad.compatibilityLines().first().contains("reason=no-layout"));
+        feed(dsReport(DsTransport::Usb, 0x08));
+        check("layout=dualsense-usb");
+        const auto initial = pad.profile();
+        feed(dsReport(DsTransport::BtSimple10, 0x08));
+        check("report=01 bytes=10");
+        feed(dsReport(DsTransport::BtSimple78, 0x08, 0x10));
+        check("layout=dualsense-bt-simple");
+        feed(dsReport(DsTransport::BtFull, 0x08, 0x10));
+        check("layout=dualsense-bt-full");
+        feed(dsReport(DsTransport::Usb, 0x08).left(4));
+        check("layout=dualsense-bt-full");
+        QVERIFY(released.isEmpty());
+        feed(dsReport(DsTransport::BtFull, 0x08));
+        QCOMPARE(controlIds(pressed), QStringList{ControlId::Capture});
+        QCOMPARE(controlIds(released), QStringList{ControlId::Capture});
+        QCOMPARE(pad.profile().fingerprint, initial.fingerprint);
+        QCOMPARE(pad.profile().endpointId, initial.endpointId);
+        QCOMPARE(api->describeCalls, 0);
+        QCOMPARE(api->pathCalls, 0);
+        QCOMPARE(api->enumerations, 0);
+        pad.onDeviceChange(false, ds);
+        if (direct)
+            pad.onHidReport(reader, dsReport(DsTransport::Usb, 0x08, 0x10));
+        if (inspect) {
+            QVERIFY(pad.compatibilityLines().isEmpty());
+            QVERIFY(!diagnostics.exportBetaText("build", "windows", {}, {}).contains("rule="));
+        }
+        QCOMPARE(pressed.size(), 1);
+    }
+
+    void steadySonyReportsDoNotRefreshDiagnostics()
+    {
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        const auto ds = handle(0x8124);
+        auto device = FakeRawInputApi::hidDevice(kSonyVid, kDualSensePid, kUsageGamepad);
+        device.report = dsReport(DsTransport::Usb, 0x08);
+        api->devices.insert(ds, device);
+        pad.onRawInput(ds);
+        const auto before = pad.compatibilityLines();
+        api->resetCounters();
+        g_allocations.store(0, std::memory_order_relaxed);
+        g_countAllocations.store(true, std::memory_order_relaxed);
+        for (int i = 0; i < 8000; ++i)
+            pad.onRawInput(ds);
+        g_countAllocations.store(false, std::memory_order_relaxed);
+        QCOMPARE(g_allocations.load(std::memory_order_relaxed), 0ll);
+        QCOMPARE(pad.compatibilityLines(), before);
+        QCOMPARE(api->payloadReads, 8000);
+        QCOMPARE(api->describeCalls, 0);
+        QCOMPARE(api->pathCalls, 0);
+        QCOMPARE(api->enumerations, 0);
+    }
+
+    void compatibilityIsPerAttachmentAndConservative()
+    {
+        auto* api = new FakeRawInputApi;
+        DualSenseDevice pad(api);
+        const auto first = handle(0x8122);
+        const auto second = handle(0x8123);
+        auto add = [&](void* id, quint32 pid, const QString& path, const QByteArray& packet) {
+            auto device = FakeRawInputApi::hidDevice(kSonyVid, pid, kUsageGamepad, path);
+            device.report = packet;
+            api->devices.insert(id, device);
+            pad.onRawInput(id);
+        };
+        add(first, kDualSensePid, kUsbPath, dsReport(DsTransport::Usb, 0x08));
+        add(second, kDualSensePid, kBtPath, dsReport(DsTransport::BtFull, 0x08));
+        auto lines = pad.compatibilityLines();
+        QCOMPARE(lines.size(), 2);
+        QCOMPARE(lines.filter("layout=dualsense-bt-full").size(), 1);
+        QCOMPARE(lines.filter("layout=dualsense-usb").size(), 1);
+        pad.onDeviceChange(false, first);
+        add(first, 0x0df2, kUsbPath, dsReport(DsTransport::Usb, 0x08));
+        lines = pad.compatibilityLines();
+        QCOMPARE(lines.filter("rule=sony.dualsense").size(), 1);
+        QCOMPARE(lines.filter("rule=generic reason=no-model-rule").size(), 1);
+        api->devices[second].report = dualSenseReport(false); // accepted 16-byte variant
+        pad.onRawInput(second);
+        lines = pad.compatibilityLines();
+        QCOMPARE(lines.filter("reason=unverified-shape").size(), 1);
+        QCOMPARE(lines.filter("evidence=untested").size(), 2);
+        QVERIFY(lines.filter("rule=sony.dualsense").isEmpty());
+    }
+
     // Two 0x31 reports in one RAWHID batch: press and release both surface.
     void dualSenseBluetoothBatchKeepsPressAndRelease()
     {
@@ -573,6 +713,7 @@ private slots:
 
         QCOMPARE(api->describeCalls, 1);
         QCOMPARE(api->payloadReads, 0);
+        QVERIFY(pad.compatibilityLines().isEmpty());
     }
 
     // A query that failed is not a verdict. Caching it as "ignored" would make

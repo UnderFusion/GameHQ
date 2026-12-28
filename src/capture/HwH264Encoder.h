@@ -1,11 +1,15 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 #include <deque>
 #include <vector>
 
+struct ID3D11Device;
+struct IDXGIAdapter;
 struct IMFActivate;
+struct IMFDXGIDeviceManager;
 struct IMFMediaEventGenerator;
 struct IMFMediaType;
 struct IMFSample;
@@ -26,7 +30,9 @@ struct IMFTransform;
 // beyond it the oldest is dropped and counted. drain() is the only blocking
 // call and is bounded by a timeout.
 //
-// Single-thread affinity: create, feed and close on the capture worker.
+// Any of these calls can hang inside a graphics driver, so the recorder goes
+// through EncoderThread. Single-thread affinity: create, feed and close it on
+// one thread.
 // Input is NV12 in system memory at the encode size.
 class HwH264Encoder
 {
@@ -42,15 +48,22 @@ public:
     HwH264Encoder(const HwH264Encoder&) = delete;
     HwH264Encoder& operator=(const HwH264Encoder&) = delete;
 
-    // Picks the first hardware H.264 encoder (sorted like the sink writer's
-    // own choice) that accepts the types. On failure, why explains it.
-    bool open(const Settings& s, QString* why);
+    // With a capture device, first tries the encoder of its GPU (AMD and
+    // NVIDIA). Otherwise, or if that fails, picks the first hardware H.264
+    // encoder (sorted like the sink writer's own choice) that accepts the
+    // types. On failure, why explains it. captureDevice is only asked for its
+    // adapter.
+    bool open(const Settings& s, QString* why, ID3D11Device* captureDevice = nullptr);
     void close();
 
     bool isOpen() const { return m_mft != nullptr; }
     bool failed() const { return m_failed; }
     const QString& failure() const { return m_failure; }
     const QString& encoderName() const { return m_name; }
+    // For the log: the encoder, its GPU if known, or why the capture GPU's
+    // encoder is not the one in use.
+    QString description() const;
+    bool onCaptureAdapter() const { return !m_adapterName.isEmpty(); }
 
     // Encoded output type with MF_MT_MPEG_SEQUENCE_HEADER, for pass-through
     // writers. Borrowed; valid while open.
@@ -78,10 +91,21 @@ public:
     // input, or the next drain() fail as if the encoder had stalled.
     void injectFailure() { m_injectFailure = true; }
     void injectDrainFailure() { m_injectDrainFailure = true; }
+    // Tests: encoders activate and then refuse, in every later open().
+    enum class Refuse { Nothing, CaptureAdapter, Everything };
+    static void refuseForTests(Refuse what);
+    // Tests: the next calls of encode() do not return, like a stuck driver, until
+    // this is set to 0.
+    static void hangForTests(int calls);
 
 private:
     struct Pending { IMFSample* sample; bool key; };
-    bool tryActivate(IMFActivate* act, const Settings& s, QString* why);
+    struct Gpu;
+    bool openOnCaptureAdapter(ID3D11Device* captureDevice);
+    bool openInSystemOrder(QString* why);
+    bool activateFirst(IMFActivate** acts, unsigned count, const Gpu* gpu, QStringList* rejected);
+    bool tryActivate(IMFActivate* act, const Settings& s, const Gpu* gpu, QString* why);
+    bool attachD3dManager(IDXGIAdapter* adapter, QString* why);
     bool pumpEvents(bool* drainComplete);
     bool submitPending();
     bool collectOutput();
@@ -93,9 +117,13 @@ private:
     IMFTransform*           m_mft = nullptr;
     IMFMediaEventGenerator* m_events = nullptr;
     IMFMediaType*           m_outType = nullptr;
+    IMFDXGIDeviceManager*   m_manager = nullptr;   // holds the encoder's own D3D11 device
     Settings                m_settings;
     QString                 m_name;
+    QString                 m_adapterName;         // empty: picked in system order
+    QString                 m_adapterNote;         // why the capture GPU's encoder is not used
     bool                    m_providesSamples = false;
+    bool                    m_returnsEveryFrame = false;   // needs no drain command to do so
     // Set by tryActivate: the refusal depends only on this encoder and the
     // requested types (not on a transient activation or streaming failure).
     bool                    m_refusalDeterministic = false;
@@ -116,6 +144,7 @@ private:
     // (measured up to ~1.2 s under heavy GPU load) while staying bounded;
     // the per-segment path's sink writer queues RGB32 without any limit.
     static constexpr size_t kMinPending = 8;
+    static constexpr int kQuietBeforeDrainMs = 300;
     static constexpr size_t kPendingBytesCap = 128u * 1024u * 1024u;
     size_t                  m_maxPending = kMinPending;
 };

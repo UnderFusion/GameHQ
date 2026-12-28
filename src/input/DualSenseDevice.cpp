@@ -8,6 +8,7 @@
 #include "input/ControllerIdentity.h"
 #include "input/InputDiagnostics.h"
 #include "input/SelectiveRawHidFallback.h"
+#include "input/SonyCompatibility.h"
 #include "input/SonyHidReader.h"
 #include "input/SonyReportQueue.h"
 #include "input/SonyReportLayout.h"
@@ -875,6 +876,36 @@ QString DualSenseDevice::deviceLabel(void* handle, bool ignored) const
         return QStringLiteral("device");
     return QStringLiteral("%1 %2").arg(QString::fromLatin1(padName(it->layout)),
                                        deviceIdentity(it->vendorId, it->productId));
+}
+
+QStringList DualSenseDevice::compatibilityLines() const
+{
+    // Both Raw Input and direct HID validate the collection before delivery.
+    // Use the accepted shape even if the latest packet was truncated. No
+    // enumeration, endpoint identifiers or report bytes enter either export.
+    constexpr int maxRows = 8;
+    QStringList lines;
+    for (const auto& st : m_devices) {
+        if (lines.size() == maxRows) {
+            lines << QStringLiteral("Sony layouts truncated");
+            break;
+        }
+        const auto family = st.layout == LayoutDs4 ? SonyReportLayout::Family::Ds4
+                                                    : SonyReportLayout::Family::DualSense;
+        const auto decision = SonyCompatibility::explain(
+            st.vendorId, st.productId, family, st.reportId, st.reportBytes);
+        const auto source = !st.reported ? "none" : st.reportViaHid ? "direct-hid" : "raw-input";
+        lines << QStringLiteral("Sony source=%1 model=%2:%3 report=%4 bytes=%5 rule=%6 "
+                                "reason=%7 layout=%8 evidence=%9 hardware=pending")
+                     .arg(QLatin1String(source))
+                     .arg(st.vendorId, 4, 16, QLatin1Char('0'))
+                     .arg(st.productId, 4, 16, QLatin1Char('0'))
+                     .arg(st.reportId, 2, 16, QLatin1Char('0')).arg(st.reportBytes)
+                     .arg(QLatin1String(decision.rule), QLatin1String(decision.reason),
+                          QLatin1String(decision.layout), QLatin1String(decision.evidence));
+    }
+    lines.sort();
+    return lines;
 }
 
 ControlId::DeviceProfile DualSenseDevice::profile() const

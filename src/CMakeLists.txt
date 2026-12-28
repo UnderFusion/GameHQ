@@ -48,7 +48,7 @@ gamehq_add_common_library(gamehq_input_diagnostics
 
 gamehq_add_common_library(gamehq_storage
     SOURCES
-        storage/CaptureDatabase.cpp storage/CaptureDatabase.h
+        storage/CaptureDatabase.cpp storage/CaptureDatabase.h storage/LibraryRevision.h
         storage/CaptureDatabase_Migrations.cpp storage/CaptureDatabase_Bindings.cpp
         storage/CaptureDatabase_MappingPresets.cpp storage/SqlTransaction.h
         storage/CaptureDatabase_MappingPresetRows.cpp
@@ -117,6 +117,7 @@ qt_add_executable(GameHQ
     capture/SinkWriterVideo.cpp capture/SinkWriterVideo.h
     capture/ReusedEncoderVideo.cpp capture/ReusedEncoderVideo.h capture/SegmentVideo.h
     capture/HwH264Encoder.cpp capture/HwH264Encoder.h
+    capture/EncoderThread.cpp capture/EncoderThread.h
     capture/SegmentLease.cpp capture/SegmentLease.h capture/ReplayExportTask.h
     capture/ReplayCache.cpp capture/ReplayCache.h
     config/PortableProfileImporter.cpp config/PortableProfileImporter.h
@@ -176,12 +177,13 @@ qt_add_executable(GameHQ
     input/DualSenseDevice.cpp input/DualSenseDevice.h
     input/DualSenseDevice_RawInputWindow.cpp input/DualSenseDevice_SourceArbitration.cpp
     input/DualSenseDevice_ReportDecoding.cpp input/DualSenseDeviceInternal.h
-    input/SupportedPads.h
+    input/SupportedPads.h input/SonyCompatibility.h
     input/SonyHidReader.cpp input/SonyHidReader.h
     input/SonyReportQueue.cpp input/SonyReportQueue.h
     input/HidCloakMonitor.cpp input/HidCloakMonitor.h
     input/ButtonEdges.h
     input/XInputDevice.cpp input/XInputDevice.h
+    input/HidJoystick.cpp input/HidJoystick.h
     input/WinMMDevice.cpp input/WinMMDevice.h
     integration/IntegrationMessage.h
     integration/IntegrationProtocol.cpp integration/IntegrationProtocol.h
@@ -512,7 +514,7 @@ target_link_libraries(GameHQ PRIVATE
     Qt6::Multimedia Qt6::Network
     # `hid` backs the selective Raw HID fallback's report parsing
     # (RIDI_PREPARSEDDATA + HidP_GetUsages in RawInputApi.cpp).
-    user32 gdi32 version winmm cfgmgr32 hid dwmapi
+    user32 gdi32 version cfgmgr32 hid dwmapi
     # GetDpiForMonitor: Windows' current scale per monitor (NativeDisplays.h).
     shcore
     # 0.5 Windows Graphics Capture frame pump (WinRT raw-ABI path, no cppwinrt).

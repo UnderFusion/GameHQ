@@ -222,20 +222,20 @@ void App::wireUpdates()
             [this](const QDateTime& when) {
         m_config->setValue(ConfigKeys::InternalUpdatesNextAllowedCheckUtc,
                             when.isValid() ? when.toUTC().toString(Qt::ISODate) : QString());
-        m_config->save();
+        m_config->saveInBackground();
     });
     connect(m_updates.get(), &UpdateService::etagUpdated, this, [this](const QString& etag) {
         m_config->setValue(ConfigKeys::InternalUpdatesEtag, etag);
-        m_config->save();
+        m_config->saveInBackground();
     });
     connect(m_updates.get(), &UpdateService::versionSkipped, this, [this](const QString& version) {
         m_config->setValue(ConfigKeys::UpdatesSkippedVersion, version);
-        m_config->save();
+        m_config->saveInBackground();
     });
     connect(m_updates.get(), &UpdateService::lastCheckedChanged, this, [this] {
         m_config->setValue(ConfigKeys::InternalUpdatesLastCheckUtc,
                             m_updates->lastChecked().toUTC().toString(Qt::ISODate));
-        m_config->save();
+        m_config->saveInBackground();
     });
     wireUpdatePreparation();
 

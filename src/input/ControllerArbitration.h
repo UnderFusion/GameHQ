@@ -111,6 +111,15 @@ inline bool heldPressSurvives(qint64 pressedMs, qint64 activeLastControlMs,
     return resolveMs - pressedMs >= BackendCandidateConfirmMs;
 }
 
+// A control the active backend still holds down cannot be pressed again: the
+// same control from another backend is that press arriving late, however late a
+// busy interface thread made it. Bounded by the takeover silence, so a backend
+// that died without reporting its release cannot block the control for good.
+inline bool repeatsHeldPress(qint64 activePressedMs, qint64 candidateMs)
+{
+    return candidateMs - activePressedMs <= BackendTakeoverSilenceMs;
+}
+
 // Within the Sony Raw Input backend, prefer a higher-quality device
 // immediately (physical Sony > virtual DualSense > virtual DS4). A lower or
 // equal-priority device may still rescue input after the active device has

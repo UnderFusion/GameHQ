@@ -300,6 +300,9 @@ private:
     // Returns false when the edge is a cross-provider duplicate.
     bool routeLegacySystemEdge(Gamepad* source, const QString& providerDeviceId,
                                const QString& controlId, bool pressed);
+    // The action a release started may have kept this thread busy; copies of it
+    // from other paths waited meanwhile and are measured from now.
+    void restampSystemControlRelease(const QString& logicalProfile, const QString& controlId);
     void noteSystemControlReleased(const QString& logicalProfile, const QString& controlId,
                                    ModernInput::ControllerProvider provider);
     bool hasExplicitViewBinding(const QString& logicalProfile) const;
@@ -430,6 +433,8 @@ private:
     QElapsedTimer m_controllerClock;
     QHash<Gamepad*, qint64> m_backendLastControlMs;
     QHash<Gamepad*, QHash<QString, qint64>> m_backendLastReleaseMs;
+    // Presses of the active backend that were delivered and not released yet.
+    QHash<QString, qint64> m_activeHeldSinceMs;
     // First event of each non-active backend's current pending run; cleared on
     // takeover and on disconnect, restarted whenever the active backend speaks.
     QHash<Gamepad*, qint64> m_backendCandidateFirstMs;

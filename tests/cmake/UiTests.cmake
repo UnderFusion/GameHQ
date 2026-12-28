@@ -15,7 +15,8 @@ gamehq_add_test(tst_gallerycursor tst_gallerycursor.cpp
     "${CMAKE_SOURCE_DIR}/src/ui/NavigationCursor.h"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.h")
-target_link_libraries(tst_gallerycursor PRIVATE Qt6::Quick Qt6::Qml)
+find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)   # reports a monitor change to Qt
+target_link_libraries(tst_gallerycursor PRIVATE Qt6::Quick Qt6::Qml Qt6::GuiPrivate)
 target_compile_definitions(tst_gallerycursor PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(tst_gallerycursor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
