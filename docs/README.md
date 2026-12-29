@@ -113,10 +113,11 @@ local note disagrees with a published document, the published document wins.
 
 | Document | Topic |
 |---|---|
+| [releases/0.8.3.md](releases/0.8.3.md) | 0.8.3 Stable — current stable — and the Beta 1-3 summary |
 | [releases/0.8.3-beta3.md](releases/0.8.3-beta3.md) | 0.8.3 Beta 3 — screenshots, recording stability, replay recovery, library and controller fixes |
 | [releases/0.8.3-beta2.md](releases/0.8.3-beta2.md) | 0.8.3 Beta 2 — recording diagnostics and clip recovery |
 | [releases/0.8.3-beta1.md](releases/0.8.3-beta1.md) | 0.8.3 Beta 1 — replay storage maintenance |
-| [releases/0.8.2.md](releases/0.8.2.md) | 0.8.2 Stable — current stable — and the Beta 1-11 changelog |
+| [releases/0.8.2.md](releases/0.8.2.md) | 0.8.2 Stable and the Beta 1-11 changelog |
 | [releases/0.8.2-beta11.md](releases/0.8.2-beta11.md) | 0.8.2 Beta 11 |
 | [releases/0.8.2-beta10.md](releases/0.8.2-beta10.md) | 0.8.2 Beta 10 |
 | [0.8.2 Beta 9](releases/0.8.2-beta9.md), [Beta 8](releases/0.8.2-beta8.md), [Beta 7](releases/0.8.2-beta7.md), [Beta 6](releases/0.8.2-beta6.md), [Beta 5](releases/0.8.2-beta5.md), [Beta 4](releases/0.8.2-beta4.md), [Beta 3](releases/0.8.2-beta3.md) | Earlier 0.8.2 betas |

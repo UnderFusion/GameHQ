@@ -3,8 +3,8 @@
   "schema_version": 2,
   "version": "0.8.3",
   "locale": "tr-TR",
-  "date": "2026-12-16",
+  "date": "2026-12-29",
   "mode": "fallback",
-  "source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef",
+  "source_integrity": "sha256:a242434d30e1400e627c713d12a18c3127d77743002dd39416645137b2cbdee2",
   "fallback_locale": "en-US"
 }

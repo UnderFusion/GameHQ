@@ -31,12 +31,16 @@
   "releases": [
     {
       "version": "0.8.3",
-      "date": "2026-12-16",
+      "date": "2026-12-29",
       "status": "released",
       "localization_policy": "fallback-allowed",
-      "source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef",
+      "source_integrity": "sha256:a242434d30e1400e627c713d12a18c3127d77743002dd39416645137b2cbdee2",
       "original_source_integrity": "sha256:1a4b0a312675a318ae4ebecb35da3fdceaa5625e223bd621b8b1585f2ae674ef",
-      "correction": null
+      "correction": {
+        "reason": "Replaces the Beta 1 notes with the owner-authorized stable summary of Betas 1-3. Published beta notes and assets remain unchanged.",
+        "approved_by": "owner",
+        "corrected_at": "2026-12-29"
+      }
     },
     {
       "version": "0.8.2",

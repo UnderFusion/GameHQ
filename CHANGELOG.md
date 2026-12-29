@@ -4,6 +4,82 @@ Public release history.
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-29
+
+Every change since 0.8.2, collected from Betas 1-3. [Stable release notes](docs/releases/0.8.3.md)
+
+### Added
+
+- Settings > Replay shows recording status, frame delivery, dropped frames, audio timing and estimated buffer size. The measurements can be copied without game names or file paths.
+- Recording presets for the most recently identified game: global settings, 30 fps at 8 Mbps, or 60 fps at 20 Mbps.
+- Restore brings back a clip that finished encoding but could not be renamed or whose drive was unavailable. Retrying avoids duplicate library entries.
+- Low-disk protection: when the replay drive has less than 512 MB free, GameHQ clears unused temporary footage, then pauses recording with a notification if space is still low. Recording resumes at 768 MB.
+- Controller diagnostics explain which DualSense layout was selected, why it matched and which cases have synthetic test coverage.
+- GameHQ can save a short text crash record even after heap corruption.
+
+### Changed
+
+- Replay footage is limited across windows and games to the two most recent buffers. Closing a game window frees its footage, and an export keeps what it needs until the save finishes.
+- Replay can reuse the hardware encoder across segments on AMD as well as NVIDIA graphics. If reuse fails, GameHQ tries a separate encoder for each segment.
+- If an active encoder stops responding, GameHQ limits the wait and tries to restart it. The incomplete segment may be lost.
+- Repeated replay saves keep more of the requested history. Disk space checks account for recording quality and duration.
+- Mouse, keyboard and controller share one position in the gallery. A click selects without the blue frame, the next key or controller move continues from it, and hovering no longer moves the selection.
+- The sidebar cursor stays on its row when a game starts or quits.
+- Themes show their own window background, such as the purple fade and fine lines of Synthwave.
+- Advanced settings show the real folder, capture and HDR state, and Help shows your current shortcuts.
+- The overlay game list scrolls and always highlights the game being shown.
+
+### Fixed
+
+Recording and replays:
+
+- Temporary replay segments could accumulate until the system drive ran out of space. Segments left by earlier runs are removed on the first launch and checked for periodically.
+- A failed recording segment no longer silently exports older footage as the latest replay. Capture is retried after certain device interruptions, with longer waits between repeated failures.
+- On NVIDIA graphics, a second program using the encoder could stall recording at a segment change. Stopping a recording under heavy load could also crash GameHQ.
+- Fixed a memory leak at recording segment boundaries and reduced audio drift on long recordings when the sound card clock runs fast.
+- Replay keeps recording, and keeps its footage, while the picture stands still. Resizing a window that then stands still no longer freezes the previous picture into the recording, and windows with an odd size no longer risk a slanted picture.
+- Desktop sound follows a change of the Windows output.
+- GameHQ keeps the Windows capture library loaded to prevent a crash during capture shutdown.
+
+Gallery and library:
+
+- A new capture that reuses a deleted filename appears in the gallery, also when a folder scan found the file first. Sorting and large selections are more reliable.
+- Captures return when a disconnected drive comes back, failed thumbnails are not retried until the file changes, renaming a folder by letter case keeps one entry per capture, and a large delete finishes after changing the filter.
+- Deletion checks keep the gallery responsive on slow drives. The overlay checks the original capture again before deleting it.
+- Beta 2 screenshots listed as imported can be deleted in GameHQ again when its log proves it took them.
+
+Controllers and shortcuts:
+
+- Disconnecting a controller while holding a button no longer triggers that button or interrupts gestures on another controller. Switching between two PlayStation controllers, changing focus and using several controllers no longer lose, repeat or invent presses.
+- The legacy joystick fallback reads HID reports directly to avoid a crash in the Windows multimedia input path. Duplicate presses are filtered when Windows exposes one controller through multiple interfaces.
+- Extra controller buttons and mouse shortcuts in a preset work after setup, after a restart and when presets change.
+- Resetting a shortcut restores both slots if a write fails, and GameHQ reports settings that could not be saved.
+
+Interface, sharing and updates:
+
+- Clicks in About, other dialogs and the update banner no longer reach the settings behind them. Tab stays inside a dialog and focus returns when it closes. Alt+F4 in the overlay or viewer cleans up like the normal close.
+- The main window rechecks its position when the monitor resolution or display scale changes.
+- Portable profiles opened by recent versions can be imported, including controller presets. Interrupted imports preserve a newly created profile.
+- A failed update backup leaves the live library untouched, and a rolled-back update cannot leave a database journal beside the restored library. An interrupted update is recovered even without its download, and another update can be installed right after updating.
+- Update cleanup keeps files needed by a new download or an interrupted installation.
+- A cancelled or timed-out share no longer interferes with the next request. Share destinations that cannot be loaded show why and can be retried. Unfinished Telegram sign-ins close by themselves, and late replies cannot complete a different share.
+- Playnite reconnections and state synchronization are more reliable.
+
+### Performance
+
+- Finishing a recording segment on a busy disk can overlap with recording the next one, reducing pauses and dropped frames.
+- Recording copies only the frames it needs, does not wait for the graphics card on every frame, and resumes without reopening stored footage.
+- Large libraries open without rewriting every entry, and filtering no longer checks every file on disk. Thumbnail generation slows down during recording.
+- Without a game in front, GameHQ no longer inspects every running program every 1.5 seconds. While you play, it no longer writes to its database on every check.
+- Saving settings and checking the library for missing files do less work on the interface thread. Replay settings discover storage in the background.
+- GameHQ backs up the library and removes thousands of unused game entries left by browser titles, and no longer adds new ones.
+- The hidden overlay releases its large images, and unneeded controller polling slows down.
+
+### Accessibility and diagnostics
+
+- Buttons, tiles and settings announce their name, role and state to screen readers. Enter opens the sidebar language list.
+- Freeze warnings in the log name the work that was running, and repeated short ones are summarised.
+
 ## [0.8.3 Beta 3] - 2026-12-28
 
 [Beta 3 release notes](docs/releases/0.8.3-beta3.md)
