@@ -113,6 +113,7 @@ local note disagrees with a published document, the published document wins.
 
 | Document | Topic |
 |---|---|
+| [releases/0.8.4-beta1.md](releases/0.8.4-beta1.md) | 0.8.4 Beta 1 — window styles without the Windows title bar |
 | [releases/0.8.3.md](releases/0.8.3.md) | 0.8.3 Stable — current stable — and the Beta 1-3 summary |
 | [releases/0.8.3-beta3.md](releases/0.8.3-beta3.md) | 0.8.3 Beta 3 — screenshots, recording stability, replay recovery, library and controller fixes |
 | [releases/0.8.3-beta2.md](releases/0.8.3-beta2.md) | 0.8.3 Beta 2 — recording diagnostics and clip recovery |

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../../i18n/schema/release-note-document.schema.json",
+  "schema_version": 2,
+  "version": "0.8.4",
+  "locale": "es-ES",
+  "date": "2026-12-31",
+  "mode": "fallback",
+  "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+  "fallback_locale": "en-US"
+}

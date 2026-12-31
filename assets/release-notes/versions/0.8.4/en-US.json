@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../i18n/schema/release-note-document.schema.json",
+  "schema_version": 2,
+  "version": "0.8.4",
+  "locale": "en-US",
+  "date": "2026-12-31",
+  "sections": [
+    {
+      "id": "window",
+      "title": "Window styles",
+      "items": [
+        {
+          "id": "no-title-bar",
+          "text": "The gallery window opens without the Windows title bar. Minimize, maximize and close sit at the top right, next to Bulk select."
+        },
+        {
+          "id": "moving",
+          "text": "Drag the page title, the logo area or the top edge to move the window. The cursor turns into a hand there."
+        },
+        {
+          "id": "styles",
+          "text": "Settings > General > Window style offers four styles with small previews: No header, Blended header, Header bar and Windows title bar. The change applies right away."
+        }
+      ]
+    },
+    {
+      "id": "known-limits",
+      "title": "Known limitations",
+      "items": [
+        {
+          "id": "display-scale",
+          "text": "If the Windows display scale changes while GameHQ is running, the content can sit a few pixels off until GameHQ is restarted."
+        }
+      ]
+    }
+  ]
+}

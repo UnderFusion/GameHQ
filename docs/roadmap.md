@@ -59,6 +59,8 @@ recorded in `CHANGELOG.md`; highlights:
   protection, recording diagnostics and presets, clip recovery, encoder and
   memory fixes, faster libraries, controller and accessibility work. Notes:
   [releases/0.8.3.md](releases/0.8.3.md).
+- **0.8.4** (Beta 1): GameHQ's own window frame in four styles. Notes:
+  [releases/0.8.4-beta1.md](releases/0.8.4-beta1.md).
 
 ## Storage & Cleanup (planned; originally 0.7, not shipped)
 GameHQ still has no quota or automatic capture cleanup ([storage.md](storage.md#cleanup)).

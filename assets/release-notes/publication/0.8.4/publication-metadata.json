@@ -1,0 +1,534 @@
+{
+  "schema_version": 1,
+  "kind": "release-publication",
+  "version": "0.8.4",
+  "date": "2026-12-31",
+  "source_locale": "en-US",
+  "default_locale": "en-US",
+  "localization_policy": "fallback-allowed",
+  "release_source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+  "release_body": {
+    "filename": "RELEASE_BODY.md",
+    "size": 2113,
+    "sha256": "a5d73816faa8f1ff461e81d8b4e012ddba0cb91efac11234ef0444ee3c467c89"
+  },
+  "distribution": {
+    "localized_documents": "repository",
+    "github_release_assets": false,
+    "localized_documents_url": "https://github.com/underfusion/GameHQ/tree/v0.8.4/assets/release-notes/publication/0.8.4"
+  },
+  "localized_documents": [
+    {
+      "canonical_locale": "en-US",
+      "requested_locale": "en-US",
+      "effective_locale": "en-US",
+      "fallback": false,
+      "fallback_state": "authored",
+      "fallback_reason": null,
+      "language_english_name": "English (United States)",
+      "language_native_name": "English",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.en-US.md",
+      "size": 605,
+      "sha256": "af3bd6155d064ec754e599001d98870ee1c15ffe377dc36ca7578741ddc841f1",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "zh-Hans",
+      "requested_locale": "zh-Hans",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Chinese (Simplified)",
+      "language_native_name": "简体中文",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.zh-Hans.md",
+      "size": 795,
+      "sha256": "c098183e8c56351d5d322994eb56722136ad5fe6f39a2b45abdff7a5fbbc99b8",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "ru-RU",
+      "requested_locale": "ru-RU",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Russian",
+      "language_native_name": "Русский",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.ru-RU.md",
+      "size": 782,
+      "sha256": "baa320a4a63b0c9589514f4820deec2d0627ede9bf0b1bb0d786d956436ea94a",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "es-ES",
+      "requested_locale": "es-ES",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Spanish",
+      "language_native_name": "Español",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.es-ES.md",
+      "size": 782,
+      "sha256": "3efc1d17befdeec22c50b27d92a73cf0a8a80d365829e2890af34a8e3d8a90cf",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "pt-BR",
+      "requested_locale": "pt-BR",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Portuguese (Brazil)",
+      "language_native_name": "Português (Brasil)",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.pt-BR.md",
+      "size": 794,
+      "sha256": "4b626eeb02efe6b02334d115a8d7e5e1722a51c7020f0ef6968c41475cdf5443",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "de-DE",
+      "requested_locale": "de-DE",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "German",
+      "language_native_name": "Deutsch",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.de-DE.md",
+      "size": 781,
+      "sha256": "348dbdb565c1681dafabb13b9a3750cb3713d62d9e751681c4944cdac40004ab",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "ja-JP",
+      "requested_locale": "ja-JP",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Japanese",
+      "language_native_name": "日本語",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.ja-JP.md",
+      "size": 783,
+      "sha256": "35a78d35c9e165281de5df96bb745fe3b12ae07742a7d7821035d8f38ba41523",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "fr-FR",
+      "requested_locale": "fr-FR",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "French",
+      "language_native_name": "Français",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.fr-FR.md",
+      "size": 781,
+      "sha256": "9f97baa92f208d5bee6e8f481cde94bf0612094923e68393f44f59c9d36b499e",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "pl-PL",
+      "requested_locale": "pl-PL",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Polish",
+      "language_native_name": "Polski",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.pl-PL.md",
+      "size": 781,
+      "sha256": "4b49d0247eb17afc8319ae5a008743c4c16b4faa3675b661b849839f4c906002",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "ko-KR",
+      "requested_locale": "ko-KR",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Korean",
+      "language_native_name": "한국어",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.ko-KR.md",
+      "size": 781,
+      "sha256": "27f9fafb90fee540131a0da45639b8e0b07c8b4f35b81f5b3bfd6d54d451b1f1",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "zh-Hant",
+      "requested_locale": "zh-Hant",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Chinese (Traditional)",
+      "language_native_name": "繁體中文",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.zh-Hant.md",
+      "size": 796,
+      "sha256": "4dcd0e0413ade8eab33fa977cb42c2cab42f849001d6e2180a1ba77dcbd55827",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "tr-TR",
+      "requested_locale": "tr-TR",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Turkish",
+      "language_native_name": "Türkçe",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.tr-TR.md",
+      "size": 782,
+      "sha256": "a75548fc3851c4ddea200c04c44734fafe61de9a567a77a58b94f59872e3c307",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "th-TH",
+      "requested_locale": "th-TH",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Thai",
+      "language_native_name": "ไทย",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.th-TH.md",
+      "size": 779,
+      "sha256": "a319a87734a14ebe86dc78a38529a0a1e8cb10f950920f52d3b8262c9a244c64",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "es-419",
+      "requested_locale": "es-419",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Spanish (Latin America)",
+      "language_native_name": "Español (Latinoamérica)",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.es-419.md",
+      "size": 798,
+      "sha256": "0048608b77da1a91b77573382069c6b58deb2c6fc577cc832f861e311483e4df",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "uk-UA",
+      "requested_locale": "uk-UA",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Ukrainian",
+      "language_native_name": "Українська",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.uk-UA.md",
+      "size": 784,
+      "sha256": "bf6044fac451ffa0aee5a9b6e3dd0355b1d668e837f85b0be3b83ad431b973f5",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    },
+    {
+      "canonical_locale": "it-IT",
+      "requested_locale": "it-IT",
+      "effective_locale": "en-US",
+      "fallback": true,
+      "fallback_state": "whole-document-fallback",
+      "fallback_reason": "declared-en-US-fallback",
+      "language_english_name": "Italian",
+      "language_native_name": "Italiano",
+      "version": "0.8.4",
+      "date": "2026-12-31",
+      "filename": "release-notes.it-IT.md",
+      "size": 782,
+      "sha256": "16265fd94372d6f4e159c862762db90e63ffacf6df8a77648269c03759909f56",
+      "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+      "structure": [
+        {
+          "section_id": "window",
+          "item_ids": [
+            "no-title-bar",
+            "moving",
+            "styles"
+          ]
+        },
+        {
+          "section_id": "known-limits",
+          "item_ids": [
+            "display-scale"
+          ]
+        }
+      ]
+    }
+  ]
+}
