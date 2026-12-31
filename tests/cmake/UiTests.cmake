@@ -13,12 +13,28 @@ set_tests_properties(tst_maindeleteui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 gamehq_add_test(tst_gallerycursor tst_gallerycursor.cpp
     "${CMAKE_SOURCE_DIR}/src/ui/NavigationCursor.cpp"
     "${CMAKE_SOURCE_DIR}/src/ui/NavigationCursor.h"
+    "${CMAKE_SOURCE_DIR}/src/ui/WindowChrome.cpp"
+    "${CMAKE_SOURCE_DIR}/src/ui/WindowChrome.h"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.cpp"
     "${CMAKE_SOURCE_DIR}/src/capture/ReplayBufferState.h")
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)   # reports a monitor change to Qt
-target_link_libraries(tst_gallerycursor PRIVATE Qt6::Quick Qt6::Qml Qt6::GuiPrivate)
+target_link_libraries(tst_gallerycursor PRIVATE Qt6::Quick Qt6::Qml Qt6::GuiPrivate shell32)
 target_compile_definitions(tst_gallerycursor PRIVATE GAMEHQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(tst_gallerycursor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+# The main window's own frame, on real but never shown Win32 windows.
+gamehq_add_test(tst_windowchrome tst_windowchrome.cpp
+    "${CMAKE_SOURCE_DIR}/src/ui/WindowChrome.cpp"
+    "${CMAKE_SOURCE_DIR}/src/ui/WindowChrome.h")
+target_link_libraries(tst_windowchrome PRIVATE Qt6::Quick shell32 advapi32)
+qt_add_resources(tst_windowchrome "cursors"
+    PREFIX "/cursors"
+    BASE "${CMAKE_SOURCE_DIR}/assets/cursors"
+    FILES
+        "${CMAKE_SOURCE_DIR}/assets/cursors/grab.cur"
+        "${CMAKE_SOURCE_DIR}/assets/cursors/grabbing.cur")
+set_tests_properties(tst_windowchrome PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=windows;QT_QUICK_BACKEND=software")
 
 gamehq_add_test(tst_aboutbetatoggle tst_aboutbetatoggle.cpp)
 target_link_libraries(tst_aboutbetatoggle PRIVATE gamehq_config Qt6::Quick Qt6::Qml)

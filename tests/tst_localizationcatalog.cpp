@@ -109,6 +109,9 @@ QStringList p4OneSourceFiles()
         qmlRoot + QStringLiteral("components/SettingsDisclosure.qml"),
         qmlRoot + QStringLiteral("components/SettingsPathRow.qml"),
         qmlRoot + QStringLiteral("components/UpdateBanner.qml"),
+        qmlRoot + QStringLiteral("components/VersionPill.qml"),
+        qmlRoot + QStringLiteral("components/WindowControls.qml"),
+        qmlRoot + QStringLiteral("components/WindowStylePicker.qml"),
     };
     QDirIterator themes(qmlRoot + QStringLiteral("themes"),
                         {QStringLiteral("*.qml")}, QDir::Files);
@@ -748,26 +751,28 @@ void LocalizationCatalogTest::sidebarFooterStringsAndExternalLinkAreReleaseReady
         QStringLiteral("Layout.preferredWidth: root.expanded ? root.expandedWidth : Theme.sidebarRailWidth")));
     QVERIFY(!sidebarItemSource.contains(
         QStringLiteral("width: parent ? parent.width : implicitWidth")));
-    const qsizetype versionIndex = sidebarSource.indexOf(
-        QStringLiteral("id: headerVersionText"));
+    QFile pill(QStringLiteral(GAMEHQ_SOURCE_DIR "/src/ui/qml/components/VersionPill.qml"));
+    QVERIFY(pill.open(QIODevice::ReadOnly));
+    const QString pillSource = QString::fromUtf8(pill.readAll());
+    const qsizetype versionIndex = sidebarSource.indexOf(QStringLiteral("VersionPill {"));
     QVERIFY(versionIndex >= 0 && versionIndex < aboutIndex);
-    QVERIFY(sidebarSource.contains(
+    QVERIFY(pillSource.contains(
         QStringLiteral("qsTrId(\"gamehq.format.version_short\").arg(app.version)")));
     // The version pill is the About launcher and the update beacon: it opens
     // the same dialog as the About row and reuses reviewed locale strings.
     QVERIFY(sidebarSource.contains(QStringLiteral("objectName: \"sidebarVersionPill\"")));
     QVERIFY(sidebarSource.contains(QStringLiteral("objectName: \"sidebarBrandHome\"")));
     QVERIFY(sidebarSource.contains(QStringLiteral("app.setGameCategory(\"all\", -1)")));
-    QVERIFY(sidebarSource.contains(QStringLiteral("qsTrId(\"gamehq.update.status.update_available\")")));
-    QVERIFY(sidebarSource.count(QStringLiteral("onClicked: root.aboutRequested()")) == 1);
-    QVERIFY(sidebarSource.contains(QStringLiteral("Theme.successSoft")));
-    QVERIFY(!sidebarSource.contains(
+    QVERIFY(pillSource.contains(QStringLiteral("qsTrId(\"gamehq.update.status.update_available\")")));
+    QVERIFY(sidebarSource.count(QStringLiteral("onClicked: root.aboutRequested()")) == 2);
+    QVERIFY(pillSource.contains(QStringLiteral("Theme.successSoft")));
+    QVERIFY(!pillSource.contains(
         QStringLiteral("ToolTip.visible: versionPillMouse.containsMouse")));
-    QVERIFY(sidebarSource.contains(QStringLiteral("id: versionPillHover")));
-    QVERIFY(sidebarSource.contains(QStringLiteral("versionPillHover.hovered")));
-    QVERIFY(sidebarSource.contains(
+    QVERIFY(pillSource.contains(QStringLiteral("id: versionPillHover")));
+    QVERIFY(pillSource.contains(QStringLiteral("versionPillHover.hovered")));
+    QVERIFY(pillSource.contains(
         QStringLiteral("Qt.tint(Theme.surfaceElevated, Theme.hoverTint)")));
-    QVERIFY(sidebarSource.contains(QStringLiteral("onTapped: root.aboutRequested()")));
+    QVERIFY(pillSource.contains(QStringLiteral("onTapped: versionPill.clicked()")));
     // The header brand text must elide instead of forcing a minimum width that
     // would push every fillWidth row past the sidebar's right padding.
     const qsizetype brandTextIndex = sidebarSource.indexOf(QStringLiteral("text: Brand.name"));

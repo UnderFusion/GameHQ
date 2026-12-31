@@ -8,6 +8,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -685,6 +686,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -1180,7 +1190,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "en-US": {
@@ -1188,6 +1201,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -1865,6 +1879,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -2360,7 +2383,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "es-419": {
@@ -2368,6 +2394,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -3045,6 +3072,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -3540,7 +3576,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "es-ES": {
@@ -3548,6 +3587,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -4225,6 +4265,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -4720,7 +4769,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "fr-FR": {
@@ -4728,6 +4780,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -5405,6 +5458,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -5900,7 +5962,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "it-IT": {
@@ -5908,6 +5973,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -6585,6 +6651,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -7080,7 +7155,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "ja-JP": {
@@ -7088,6 +7166,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -7765,6 +7844,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -8260,7 +8348,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "ko-KR": {
@@ -8268,6 +8359,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -8945,6 +9037,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -9440,7 +9541,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "pl-PL": {
@@ -9448,6 +9552,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -10125,6 +10230,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -10620,7 +10734,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "pt-BR": {
@@ -10628,6 +10745,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -11305,6 +11423,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -11800,7 +11927,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "ru-RU": {
@@ -11808,6 +11938,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -12485,6 +12616,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -12980,7 +13120,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "th-TH": {
@@ -12988,6 +13131,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -13665,6 +13809,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -14160,7 +14313,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "tr-TR": {
@@ -14168,6 +14324,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -14845,6 +15002,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -15340,7 +15506,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "uk-UA": {
@@ -15348,6 +15517,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -16025,6 +16195,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -16520,7 +16699,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "zh-Hans": {
@@ -16528,6 +16710,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -17205,6 +17388,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -17700,7 +17892,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     },
     "zh-Hant": {
@@ -17708,6 +17903,7 @@
       "missing": [],
       "stale": [],
       "obsolete": [
+        "gamehq.action.close",
         "gamehq.notification.replay_failed.reason_audio",
         "gamehq.settings.presets.select.assigned",
         "gamehq.settings.presets.select.managing",
@@ -18385,6 +18581,15 @@
         "gamehq.settings.general.theme.fallback",
         "gamehq.settings.general.theme.label",
         "gamehq.settings.general.title",
+        "gamehq.settings.general.window_style.classic.description",
+        "gamehq.settings.general.window_style.classic.label",
+        "gamehq.settings.general.window_style.compact.description",
+        "gamehq.settings.general.window_style.compact.label",
+        "gamehq.settings.general.window_style.label",
+        "gamehq.settings.general.window_style.raised.description",
+        "gamehq.settings.general.window_style.raised.label",
+        "gamehq.settings.general.window_style.seamless.description",
+        "gamehq.settings.general.window_style.seamless.label",
         "gamehq.settings.input.bindings.action_description",
         "gamehq.settings.input.bindings.assignment_heading",
         "gamehq.settings.input.bindings.assignment_hint",
@@ -18880,7 +19085,10 @@
         "gamehq.update.view_release_notes",
         "gamehq.update.view_update",
         "gamehq.update.waiting_for_capture",
-        "gamehq.update.waiting_for_stable"
+        "gamehq.update.waiting_for_stable",
+        "gamehq.window.maximize",
+        "gamehq.window.minimize",
+        "gamehq.window.restore"
       ]
     }
   }

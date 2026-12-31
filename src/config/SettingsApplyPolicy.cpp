@@ -82,6 +82,7 @@ constexpr std::array liveKeys{
     ConfigKeys::ThemeMainScale,
     ConfigKeys::ThemeOverlayScale,
     ConfigKeys::ThemeActiveSkin,
+    ConfigKeys::ThemeWindowStyle,
     ConfigKeys::ThemeOverlayScrimStrength,
     ConfigKeys::UpdatesCheckAutomatically,
     ConfigKeys::UpdatesSkippedVersion,

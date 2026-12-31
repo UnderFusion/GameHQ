@@ -3,6 +3,7 @@
 // stubbed services and drives it with window events and controller signals.
 #include "capture/ReplayBufferState.h"
 #include "ui/NavigationCursor.h"
+#include "ui/WindowChrome.h"
 
 #include <QAccessible>
 #include <QDir>
@@ -15,6 +16,7 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QSet>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <qpa/qwindowsysteminterface.h>
@@ -231,6 +233,10 @@ class GalleryCursorTest : public QObject
             QVERIFY(QMetaObject::invokeMethod(item, "selectCategory", Q_ARG(QVariant, index),
                                               Q_ARG(QVariant, true)));
         QCoreApplication::processEvents();
+        // A page keeps its scroll position; every case starts at the top.
+        for (auto* view : items("contentY"))
+            if (view->isVisible())
+                view->setProperty("contentY", 0);
     }
     // Scrolls the page until a control of this type lies under `area`, and
     // returns it with a point inside both.
@@ -277,6 +283,7 @@ private slots:
     void initTestCase()
     {
         qmlRegisterType<NavigationCursor>("GameHQ", 1, 0, "NavigationCursor");
+        qmlRegisterType<WindowChrome>("GameHQ", 1, 0, "WindowChrome");
         qmlRegisterUncreatableType<ReplayBufferState>("GameHQ", 1, 0, "ReplayBufferState",
                                                       QStringLiteral("state only"));
         // The app finds Theme, Brand and the Settings pages in its compiled
@@ -348,7 +355,8 @@ private slots:
     signal configChanged(string key, var value)
     signal configGroupReset(string prefix)
     property var written: []
-    function config(key, fallback) { return fallback }
+    property string windowStyle: "compact"
+    function config(key, fallback) { return key === "theme.window_style" ? stub.windowStyle : fallback }
     function setConfig(key, value) { stub.written = stub.written.concat([key]) }
     function setConfigValues(values) {}
     function resetAllConfig() { return true }
@@ -358,6 +366,7 @@ private slots:
         return { thumbnail: "", captureType: "screenshot", gameName: "G",
                  dateText: "t" + i, favorite: false, filePath: "p" + i }
     }
+    function givePicture(row, path) { gallery.setProperty(row, "thumbnail", path) }
     function setGameCategory(key, id) { stub.category = key; stub.gameId = id }
     function setGame(id) { stub.gameId = id }
     function swapGames() { stub.games = [stub.games[1], stub.games[0]] }
@@ -501,6 +510,145 @@ private slots:
         QCOMPARE(m_window->property("sidebarHoverIndex").toInt(), before - 1);
         QVERIFY(QMetaObject::invokeMethod(m_app, "swapGames"));
         QCOMPARE(m_window->property("sidebarHoverIndex").toInt(), before);
+    }
+
+    // Every window style of Settings > General: the window buttons are there
+    // exactly when Windows draws none, and nothing of the title row is under them.
+    void windowStylesPlaceTheirButtons_data()
+    {
+        QTest::addColumn<QString>("style");
+        QTest::addColumn<bool>("ownButtons");
+        QTest::addColumn<bool>("header");
+        QTest::newRow("no header") << "compact" << true << false;
+        QTest::newRow("blended") << "seamless" << true << true;
+        QTest::newRow("bar") << "raised" << true << true;
+        QTest::newRow("Windows") << "classic" << false << false;
+        QTest::newRow("unknown value") << "?" << true << false;
+    }
+    void windowStylesPlaceTheirButtons()
+    {
+        QFETCH(QString, style);
+        QFETCH(bool, ownButtons);
+        QFETCH(bool, header);
+        const auto apply = [this](const QString& value) {
+            QMetaObject::invokeMethod(m_app, "configChanged",
+                                      Q_ARG(QString, QStringLiteral("theme.window_style")),
+                                      Q_ARG(QVariant, value));
+        };
+        QCOMPARE(m_window->property("windowStyle").toString(), QStringLiteral("compact"));
+        m_app->setProperty("windowStyle", style);
+        apply(style);
+        const auto restore = qScopeGuard([&] {
+            m_app->setProperty("windowStyle", QStringLiteral("compact"));
+            apply(QStringLiteral("compact"));
+        });
+        QCoreApplication::processEvents();
+        auto* chrome = m_window->findChild<WindowChrome*>();
+        QVERIFY(chrome);
+        QCOMPARE(chrome->isCustom(), ownButtons);
+        const auto controls = items("maximizeButton");
+        QCOMPARE(controls.size(), 1);
+        QCOMPARE(controls.first()->isVisible(), ownButtons);
+        const auto scene = [](QQuickItem* item) {
+            return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+        };
+        const QRectF buttons = scene(controls.first());
+        if (ownButtons)
+            QVERIFY(QRectF(QPointF(0, 0), QSizeF(m_window->size())).contains(buttons));
+        for (const bool settings : { false, true }) {
+            m_window->setProperty("settingsOpen", settings);
+            QCoreApplication::processEvents();
+            QCOMPARE(row(category("all"))->isVisible(), true);
+            if (!ownButtons)
+                continue;   // Windows moves the window by its own title bar
+            const auto areas = chrome->property("dragAreas").toList();
+            QVERIFY(!areas.isEmpty());
+            for (const auto& area : areas) {
+                auto* item = area.value<QQuickItem*>();
+                QVERIFY(item);
+                // The top edge runs above the buttons, the rest beside them.
+                if (item->isVisible())
+                    QTRY_VERIFY2(!scene(item).intersects(scene(controls.first())),
+                                 qPrintable(QDebug::toString(scene(item))));
+            }
+        }
+        const auto headers = items("controlsWidth");
+        QCOMPARE(headers.size(), 1);
+        QCOMPARE(headers.first()->isVisible(), header);
+        // The first tile starts below whatever row holds the buttons.
+        m_window->setProperty("settingsOpen", false);
+        if (ownButtons)
+            QTRY_VERIFY(scene(tile(QStringLiteral("t0"))).top() >= buttons.bottom());
+    }
+
+    // A click beside an open list closes it; it must not grab the window.
+    void openListTakesTheClickBesideIt()
+    {
+        auto* chrome = m_window->findChild<WindowChrome*>();
+        QVERIFY(chrome);
+        const auto areas = [chrome] { return chrome->property("dragAreas").toList().size(); };
+        QTRY_VERIFY(areas() > 0);
+        QObject* popup = nullptr;
+        for (auto* combo : items("popupMinimumWidth"))
+            if (combo->isVisible())
+                popup = combo->property("popup").value<QObject*>();
+        QVERIFY(popup);
+        QVERIFY(QMetaObject::invokeMethod(popup, "open"));
+        QTRY_VERIFY(popup->property("opened").toBool());
+        QCOMPARE(areas(), 0);
+        click(items("titleItem").first()->property("titleItem").value<QQuickItem*>());
+        QTRY_VERIFY(!popup->property("visible").toBool());
+        QTRY_VERIFY(areas() > 0);
+        clickTile(QStringLiteral("t1"), 1);   // the gallery takes clicks again
+    }
+
+    void windowButtonsReachTheWindow()
+    {
+        QSignalSpy closing(m_window.get(), &QQuickWindow::visibilityChanged);
+        auto* maximize = items("maximizeButton").first()->property("maximizeButton").value<QQuickItem*>();
+        QVERIFY(maximize);
+        click(maximize);
+        QTRY_COMPARE(m_window->visibility(), QWindow::Maximized);
+        QTRY_VERIFY(items("maximizeButton").first()->property("maximized").toBool());
+        click(maximize);
+        QTRY_COMPARE(m_window->visibility(), QWindow::Windowed);
+    }
+
+    void windowComesBackAsItWasLeft()
+    {
+        const auto picture = [this](int row) {
+            QMetaObject::invokeMethod(m_app, "givePicture", Q_ARG(QVariant, row),
+                                      Q_ARG(QVariant, m_module.filePath(QStringLiteral("shot.png"))));
+        };
+        const auto pictures = [this] {
+            int ready = 0;
+            for (auto* image : items("retainWhileLoading"))
+                ready += image->property("source").toUrl().fileName() == QLatin1String("shot.png")
+                      && image->property("status").toInt() == 1;   // Image.Ready
+            return ready;
+        };
+        QImage shot(64, 36, QImage::Format_RGB32);
+        shot.fill(Qt::red);
+        QVERIFY(shot.save(m_module.filePath(QStringLiteral("shot.png"))));
+        picture(0);
+        QTRY_COMPARE(pictures(), 1);
+        QTRY_VERIFY(!m_window->property("returning").toBool());
+
+        m_window->showMaximized();
+        QTRY_COMPARE(m_window->visibility(), QWindow::Maximized);
+        m_window->hide();
+        QCOMPARE(pictures(), 1);
+        // One that arrives meanwhile is there without waiting for a loader.
+        QVERIFY(m_window->property("returning").toBool());
+        picture(1);
+        QCOMPARE(pictures(), 2);
+
+        WindowChrome::showAsLeft(m_window.get());
+        QCOMPARE(m_window->visibility(), QWindow::Maximized);
+        QCOMPARE(pictures(), 2);
+        QTRY_VERIFY(!m_window->property("returning").toBool());
+        m_window->showNormal();
+        QTRY_COMPARE(m_window->visibility(), QWindow::Windowed);
     }
 
     // A control that takes focus on click, and one that only reacts to it.

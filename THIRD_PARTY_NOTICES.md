@@ -54,6 +54,14 @@ BSD license option; the complete license is included at
 
 - Source: https://monocypher.org/download/
 
+## Mocu cursors
+
+The open and closed hand cursors shown while moving the gallery window
+(`assets/cursors/grab.cur`, `grabbing.cur`) use drawings from Mocu by sevmeyer,
+dedicated to the public domain under CC0 1.0.
+
+- Source: https://github.com/sevmeyer/mocu-xcursor
+
 ## Mesa llvmpipe
 
 Qt's Windows deployment includes `opengl32sw.dll`, its Mesa llvmpipe software

@@ -206,6 +206,9 @@ The desktop gallery entry point remains `src/ui/qml/Main.qml`, but presentationa
 
 - `components/DesktopSidebar.qml` owns the desktop navigation/sidebar presentation.
 - `components/DesktopGalleryHeader.qml` owns the title and bulk-selection action row.
+- `ui/WindowChrome` (C++) removes the native title bar while keeping the native frame, so resizing, snapping, shadows and animations stay with Windows. It answers hit tests from the QML items listed in `dragAreas` and `maximizeButton` and shows the hand cursor over drag areas. The client-area calculation goes through Qt's native event filter so Qt learns the margins; all other messages need the window-procedure hook, because Qt does not pass input messages to native event filters.
+- `components/WindowControls.qml` owns minimize/maximize/close, `components/WindowHeader.qml` the optional header, and `components/WindowStylePicker.qml` the choice in Settings. `Main.qml` maps `theme.window_style` (`compact`, `seamless`, `raised`, `classic`) to them.
+- `components/VersionPill.qml` is the version/update pill shared by the sidebar and the header.
 - `components/DesktopGalleryGrid.qml` owns the desktop capture grid, empty state, and standalone scrollbar surface.
 - `components/DesktopGalleryFooter.qml` owns footer hints and zoom controls.
 - `components/DesktopEmptyState.qml` owns the no-captures prompt.

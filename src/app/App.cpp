@@ -44,6 +44,7 @@
 #include "ui/AppController.h"
 #include "ui/GalleryModel.h"
 #include "ui/NavigationCursor.h"
+#include "ui/WindowChrome.h"
 #include "ui/SteamInputHelper.h"
 #include "updates/UpdateSchedule.h"
 #include "updates/UpdateService.h"
@@ -365,6 +366,7 @@ bool App::init()
 
     m_languageManager->setQmlRetranslateCallback([this] { m_engine.retranslate(); });
     qmlRegisterType<NavigationCursor>("GameHQ", 1, 0, "NavigationCursor");
+    qmlRegisterType<WindowChrome>("GameHQ", 1, 0, "WindowChrome");
     qmlRegisterUncreatableType<ReplayBufferState>("GameHQ", 1, 0, "ReplayBufferState",
                                                 QStringLiteral("Replay state is owned by the capture service"));
     qmlRegisterUncreatableMetaObject(CaptureBorder::staticMetaObject, "GameHQ", 1, 0,
@@ -482,7 +484,7 @@ void App::showWindow()
     }
     m_pendingActivation = false;
     if (auto* window = qobject_cast<QQuickWindow*>(m_engine.rootObjects().first())) {
-        window->show();
+        WindowChrome::showAsLeft(window);
         window->raise();
         window->requestActivate();
     }
@@ -496,7 +498,7 @@ void App::focusDesktopWindow()
     if (!window)
         return;
 
-    window->show();
+    WindowChrome::showAsLeft(window);
     window->raise();
     window->requestActivate();
     m_desktopFocus->acquire(reinterpret_cast<void*>(window->winId()),

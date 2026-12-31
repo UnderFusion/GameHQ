@@ -45,7 +45,7 @@
       <translation>面向 PC 游戏、支持手柄操作的截图、回放和媒体图库。</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="99"></location>
+      <location filename="src/ui/qml/Main.qml" line="141"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 已更新</translation>
@@ -76,7 +76,7 @@
       <translation>在 GitHub 上点星</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="101"></location>
+      <location filename="src/ui/qml/Main.qml" line="143"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="965"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
@@ -116,21 +116,26 @@
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
+    <message id="gamehq.action.close">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
+      <source>Close</source>
+      <translation type="vanished"></translation>
+    </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1422"></location>
-      <location filename="src/ui/qml/Main.qml" line="1443"></location>
-      <location filename="src/ui/qml/Main.qml" line="1484"></location>
+      <location filename="src/ui/qml/Main.qml" line="1561"></location>
+      <location filename="src/ui/qml/Main.qml" line="1583"></location>
+      <location filename="src/ui/qml/Main.qml" line="1626"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="78"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="19"></location>
       <source>Delete</source>
       <translation>删除</translation>
     </message>
     <message id="gamehq.action.deselect_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="54"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="59"></location>
       <source>Deselect all</source>
       <translation>取消全选</translation>
     </message>
@@ -171,7 +176,7 @@
     </message>
     <message id="gamehq.action.desktop.favorite.label">
       <location filename="src/input/ActionCatalog.cpp" line="234"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="202"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="209"></location>
       <source>Toggle Favorite</source>
       <translation>收藏 / 取消收藏</translation>
     </message>
@@ -301,7 +306,7 @@
       <translation>忽略</translation>
     </message>
     <message id="gamehq.action.done">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="87"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="92"></location>
       <location filename="src/ui/qml/components/ShareDialog.qml" line="189"></location>
       <source>Done</source>
       <translation>完成</translation>
@@ -560,7 +565,7 @@
       <translation>屏幕截图</translation>
     </message>
     <message id="gamehq.action.select_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="57"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="62"></location>
       <source>Select all</source>
       <translation>全选</translation>
     </message>
@@ -580,6 +585,7 @@
     <message id="gamehq.common.action.close">
       <location filename="src/ui/qml/components/DialogCloseButton.qml" line="9"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="121"></location>
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
       <source>Close</source>
       <translation>关闭</translation>
     </message>
@@ -1371,9 +1377,9 @@
       <translation>%1 MB</translation>
     </message>
     <message id="gamehq.format.version_short">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="179"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="185"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="204"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="15"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="21"></location>
       <source>v%1</source>
       <translation>v%1</translation>
     </message>
@@ -1383,34 +1389,34 @@
       <translation>添加文件夹…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1486"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
+      <location filename="src/ui/qml/Main.qml" line="1628"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="45"></location>
       <source>Bulk select</source>
       <translation>批量选择</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1480"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
+      <location filename="src/ui/qml/Main.qml" line="1622"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="199"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>分享</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1482"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
+      <location filename="src/ui/qml/Main.qml" line="1624"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="193"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>在文件夹中显示</translation>
     </message>
     <message id="gamehq.gallery.capture_caption">
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="223"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="230"></location>
       <location filename="src/ui/qml/components/Lightbox.qml" line="249"></location>
       <location filename="src/ui/qml/components/OverlayViewer.qml" line="154"></location>
       <source>%1 · %2</source>
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1410"></location>
+      <location filename="src/ui/qml/Main.qml" line="1548"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1419,13 +1425,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 该文件将被移到回收站。监视文件夹中的文件不会被改动。</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1420"></location>
+      <location filename="src/ui/qml/Main.qml" line="1559"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>删除该捕获内容？</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="632"></location>
+      <location filename="src/ui/qml/Main.qml" line="688"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1436,7 +1442,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1441"></location>
+      <location filename="src/ui/qml/Main.qml" line="1581"></location>
       <source>Delete selected captures?</source>
       <translation>删除选中的捕获内容？</translation>
     </message>
@@ -1476,7 +1482,7 @@ Files in imported folders are left untouched.</oldsource>
       <translation>↑↓ — 选择 | Enter — 确认 | Esc — 返回网格</translation>
     </message>
     <message id="gamehq.gallery.selection.count" numerus="yes">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="26"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="29"></location>
       <source>%n selected</source>
       <translation>
         <numerusform>已选择 %n 个</numerusform>
@@ -2146,7 +2152,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Windows 将 F12 保留用于调试。请尝试 F10 或 Ctrl+Shift+F10。</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1391"></location>
+      <location filename="src/ui/qml/Main.qml" line="1529"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>选择要监视的文件夹</translation>
@@ -2154,13 +2160,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.navigation.about">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="174"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="206"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="188"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="439"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="386"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="24"></location>
       <source>About</source>
       <translation>关于</translation>
     </message>
     <message id="gamehq.navigation.category.all">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="131"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="143"></location>
       <location filename="src/ui/qml/components/SidebarRows.qml" line="16"></location>
       <source>All</source>
       <translation>全部</translation>
@@ -2171,7 +2177,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>片段</translation>
     </message>
     <message id="gamehq.navigation.category.favorites">
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="36"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="41"></location>
       <location filename="src/ui/qml/components/SidebarRows.qml" line="20"></location>
       <source>Favorites</source>
       <translation>收藏</translation>
@@ -2207,20 +2213,21 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>取消置顶</translation>
     </message>
     <message id="gamehq.navigation.games">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="281"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="228"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="101"></location>
       <source>Games</source>
       <translation>游戏</translation>
     </message>
     <message id="gamehq.navigation.help">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="421"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="368"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="99"></location>
       <source>Help</source>
       <translation>帮助</translation>
     </message>
     <message id="gamehq.navigation.settings">
+      <location filename="src/ui/qml/Main.qml" line="1412"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="410"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="357"></location>
       <source>Settings</source>
       <translation>设置</translation>
     </message>
@@ -2242,17 +2249,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.navigation.support_gamehq">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="176"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="208"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="467"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="414"></location>
       <source>Support GameHQ</source>
       <translation>支持 GameHQ</translation>
     </message>
     <message id="gamehq.navigation.tools.hide">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="346"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="293"></location>
       <source>Hide tools</source>
       <translation>隐藏工具</translation>
     </message>
     <message id="gamehq.navigation.tools.show">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="291"></location>
       <source>Show tools</source>
       <translation>显示工具</translation>
     </message>
@@ -2397,17 +2404,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>屏幕截图已保存</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="328"></location>
+      <location filename="src/app/App.cpp" line="329"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ 已使用默认设置启动。系统保留了之前的设置文件，因此没有丢失任何内容。</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="323"></location>
+      <location filename="src/app/App.cpp" line="324"></location>
       <source>Settings could not be read</source>
       <translation>无法读取设置</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="355"></location>
+      <location filename="src/app/App.cpp" line="356"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>部分界面声音不可用</translation>
     </message>
@@ -2661,7 +2668,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.about.updates.title">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="69"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="218"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="219"></location>
       <source>Updates</source>
       <translation>更新</translation>
     </message>
@@ -2718,7 +2725,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>刷新显示器状态</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.title">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="397"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="168"></location>
       <source>Tools</source>
       <translation>工具</translation>
@@ -3383,98 +3390,98 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>外观、启动和窗口行为。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="166"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="167"></location>
       <source>Keep capture and replay services running; when disabled, Close exits %1.</source>
       <translation>保持捕获和回放服务继续运行；禁用后，关闭窗口将退出 %1。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="165"></location>
       <source>Close to tray</source>
       <translation>关闭时最小化到托盘</translation>
     </message>
     <message id="gamehq.settings.general.desktop.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="154"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="155"></location>
       <source>Choose what happens when the main window is minimized or closed.</source>
       <translation>选择主窗口最小化或关闭时的行为。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="151"></location>
       <source>Desktop</source>
       <translation>桌面</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="159"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="160"></location>
       <source>Minimizing the window sends it straight to the tray instead of the taskbar.</source>
       <translation>最小化窗口时直接进入托盘，而不是任务栏。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="158"></location>
       <source>Minimize to tray</source>
       <translation>最小化到托盘</translation>
     </message>
     <message id="gamehq.settings.general.desktop.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="153"></location>
       <source>Window and tray behavior</source>
       <translation>窗口和托盘的行为</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="186"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="187"></location>
       <source>Keeps the %1 icon and adds a small corner badge for the current state.</source>
       <translation>保留 %1 图标，并在角落添加一个表示当前状态的小角标。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="193"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="194"></location>
       <source>Badge</source>
       <translation>角标</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="175"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="176"></location>
       <source>Tray icon status</source>
       <translation>托盘图标状态</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="180"></location>
       <source>Swaps the whole icon for a status symbol while a game is detected.</source>
       <translation>检测到游戏时，用状态图标替换整个图标。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="195"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="196"></location>
       <source>Replace icon</source>
       <translation>替换图标</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="184"></location>
       <source>Always shows the plain %1 icon; only the tooltip reports status.</source>
       <translation>始终显示普通的 %1 图标，仅在工具提示中显示状态。</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="197"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="198"></location>
       <source>Static</source>
       <translation>静态</translation>
     </message>
     <message id="gamehq.settings.general.interface_scale.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="90"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="102"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="103"></location>
       <source>Enlarge text, icons, and controls. Applies immediately; reduced automatically when space is limited.</source>
       <translation>放大文字、图标和控件。立即生效；空间不足时会自动缩小。</translation>
     </message>
     <message id="gamehq.settings.general.main_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="88"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="89"></location>
       <source>Main interface size</source>
       <translation>主界面大小</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="114"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="115"></location>
       <source>How strongly the in-game overlay darkens the game behind it. 100% is the theme's own dimming; lower values keep more of the game visible.</source>
       <translation>游戏内叠加层将其后方的游戏画面变暗的程度。100% 为主题自带的变暗强度；数值越低，游戏画面越清晰可见。</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="113"></location>
       <source>Overlay dimming</source>
       <translation>叠加层变暗</translation>
     </message>
     <message id="gamehq.settings.general.overlay_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="100"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="101"></location>
       <source>Overlay interface size</source>
       <translation>游戏内叠加界面大小</translation>
     </message>
@@ -3494,37 +3501,37 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>外观与风格</translation>
     </message>
     <message id="gamehq.settings.general.startup.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="131"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="132"></location>
       <source>Choose whether GameHQ starts when you sign in to Windows and opens quietly.</source>
       <translation>选择是否让 GameHQ 随 Windows 登录启动并静默打开。</translation>
     </message>
     <message id="gamehq.settings.general.startup.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="127"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="128"></location>
       <source>Startup</source>
       <translation>启动</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="143"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="144"></location>
       <source>Launch directly in the system tray without opening the main window.</source>
       <translation>直接在系统托盘中启动，不打开主窗口。</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="142"></location>
       <source>Launch minimized</source>
       <translation>最小化启动</translation>
     </message>
     <message id="gamehq.settings.general.startup.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="130"></location>
       <source>How %1 starts</source>
       <translation>%1 的启动方式</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="136"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="137"></location>
       <source>Register %1 for the current Windows user; no administrator access is required.</source>
       <translation>为当前 Windows 用户注册 %1；无需管理员权限。</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="134"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="135"></location>
       <source>Start with Windows</source>
       <translation>随 Windows 启动</translation>
     </message>
@@ -3542,6 +3549,51 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="16"></location>
       <source>General</source>
       <translation>常规</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="40"></location>
+      <source>The standard title bar drawn by Windows.</source>
+      <translation>由 Windows 绘制的标准标题栏。</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="38"></location>
+      <source>Windows title bar</source>
+      <translation>Windows 标题栏</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="19"></location>
+      <source>The window buttons sit next to the page title, which leaves the most room for captures. Drag the title or the top edge to move the window.</source>
+      <translation>窗口按钮位于页面标题旁，为捕获内容留出最大空间。拖动标题或上边缘即可移动窗口。</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="17"></location>
+      <source>No header</source>
+      <translation>无标题栏</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="229"></location>
+      <source>Window style</source>
+      <translation>窗口样式</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="33"></location>
+      <source>The logo and window buttons sit on a separate bar in the theme's colors.</source>
+      <translation>徽标和窗口按钮位于采用主题颜色的独立标题栏中。</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="31"></location>
+      <source>Header bar</source>
+      <translation>独立标题栏</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="26"></location>
+      <source>The logo and window buttons share a header that blends into the window.</source>
+      <translation>徽标和窗口按钮位于与窗口融为一体的标题栏中。</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="24"></location>
+      <source>Blended header</source>
+      <translation>融合式标题栏</translation>
     </message>
     <message id="gamehq.settings.input.bindings.action_description">
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="435"></location>
@@ -3702,7 +3754,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>自动修复</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="193"></location>
+      <location filename="src/ui/qml/Main.qml" line="235"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>
@@ -4087,7 +4139,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>语言</translation>
     </message>
     <message id="gamehq.settings.language.label">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="521"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="468"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="30"></location>
       <source>Display language</source>
       <translation>显示语言</translation>
@@ -4098,7 +4150,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>更改会立即应用到整个 GameHQ。</translation>
     </message>
     <message id="gamehq.settings.language.system">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="536"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="483"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="40"></location>
       <source>System language</source>
       <translation>系统语言</translation>
@@ -5801,14 +5853,14 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.update.check_automatically.description">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="122"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="223"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="224"></location>
       <source>Checks shortly after startup and every hour in the background.</source>
       <oldsource>At most once every 24 hours, in the background.</oldsource>
       <translation>启动后不久检查更新，之后每小时在后台检查一次。</translation>
     </message>
     <message id="gamehq.update.check_automatically.label">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="120"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="221"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="222"></location>
       <source>Check automatically</source>
       <translation>自动检查</translation>
     </message>
@@ -6042,7 +6094,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.update.status.update_available">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="323"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="183"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="19"></location>
       <source>Update available</source>
       <translation>有可用更新</translation>
     </message>
@@ -6103,6 +6155,21 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="108"></location>
       <source>Waiting for a newer stable release</source>
       <translation>正在等待更新的稳定版</translation>
+    </message>
+    <message id="gamehq.window.maximize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="96"></location>
+      <source>Maximize</source>
+      <translation>最大化</translation>
+    </message>
+    <message id="gamehq.window.minimize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="83"></location>
+      <source>Minimize</source>
+      <translation>最小化</translation>
+    </message>
+    <message id="gamehq.window.restore">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="93"></location>
+      <source>Restore</source>
+      <translation>还原</translation>
     </message>
   </context>
 </TS>

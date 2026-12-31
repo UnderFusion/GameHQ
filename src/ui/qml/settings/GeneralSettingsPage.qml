@@ -83,6 +83,7 @@ SettingsPage {
                 })
             }
         }
+        WindowStylePicker {}
         SettingsRow {
             //% "Main interface size"
             label: qsTrId("gamehq.settings.general.main_scale.label")

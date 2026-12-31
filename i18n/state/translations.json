@@ -7378,6 +7378,105 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -12833,11 +12932,44 @@
             "actor": null
           },
           "updated_at": null
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": null,
+          "status": "missing",
+          "provenance": {
+            "kind": "none",
+            "actor": null
+          },
+          "updated_at": null
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
+          "total": 1178,
           "current": 0,
           "missing": [
             "gamehq.about.enjoying_gamehq",
@@ -13510,6 +13642,15 @@
             "gamehq.settings.general.theme.fallback",
             "gamehq.settings.general.theme.label",
             "gamehq.settings.general.title",
+            "gamehq.settings.general.window_style.classic.description",
+            "gamehq.settings.general.window_style.classic.label",
+            "gamehq.settings.general.window_style.compact.description",
+            "gamehq.settings.general.window_style.compact.label",
+            "gamehq.settings.general.window_style.label",
+            "gamehq.settings.general.window_style.raised.description",
+            "gamehq.settings.general.window_style.raised.label",
+            "gamehq.settings.general.window_style.seamless.description",
+            "gamehq.settings.general.window_style.seamless.label",
             "gamehq.settings.input.bindings.action_description",
             "gamehq.settings.input.bindings.assignment_heading",
             "gamehq.settings.input.bindings.assignment_hint",
@@ -14005,7 +14146,10 @@
             "gamehq.update.view_release_notes",
             "gamehq.update.view_update",
             "gamehq.update.waiting_for_capture",
-            "gamehq.update.waiting_for_stable"
+            "gamehq.update.waiting_for_stable",
+            "gamehq.window.maximize",
+            "gamehq.window.minimize",
+            "gamehq.window.restore"
           ],
           "stale": []
         },
@@ -21398,6 +21542,105 @@
           },
           "updated_at": "2026-09-04T12:00:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "96478532ec53cae1b8dbbad75e6f8e8c748969fdd3473d37399bfbf73249f0f1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "c7e42c3e6b84d00590c6bcfaea91571918ed7978152aeac3c365ccf7b7095eee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "7b012a930371afb335ed6c65d94e970d5d5c06c4f1f443aea8aa58484c2f9fa8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "8e8f880460841848045d2074b55ecc368a33a50b41d8c252542d97304ccf7727",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "b59ccc59030c803083fe4c499279332b0673270eb8d8fed36897133678ff5e7d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "5997e30b329f80595c330c50ea8b85559cbe49a5eff46ad04149007e88ea53ef",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "0248c465fc7fb2a5b5c71e790536dfa79c5ed120232c6ee699c2909af53efc96",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "e1ac9a278569519fe430d422e6e88b94eca7cc4b1c79e99ee0d32ad3a3fd0750",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "badb74800eb086b0a4795c5fd6fb160456e717b840f6dcb7d0d65a0b365ebfdf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -26853,12 +27096,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "1e9b90a047ebbb1d6f03274acf88d38b149666f2f036c1851231ca4efbc36c43",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "f18dd9a48668db2decd1a05067b347c6a75f8cca41d25a627a2143c190989ad9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "b8787a4409e150dd07ea32be2150db4eea726e30eb19aba4e9809a10a33acd6e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -34251,6 +34527,105 @@
           },
           "updated_at": null
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "7d9b7b36b5503f2cc29608000f43519a4bcd0b24ecf5d6dd8f05b04821796add",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "5203305b1681b1291427530eba432fed741b34c7cb895b2d348e460009b960ce",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "2f48920fe89346a40f75b9f6e5aaa730d109639c948ccc84fffa55cd55bc5cba",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "e8505e656bdf5f13c344443ad83cede55d73c443c53c989624d4c34f282c81b5",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "41ffce9ff39325099939e12f7967f4220cdae43f11fd672f8ef9074842eb204f",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "b9f664eef01956ee5ccccb612950156333f752febfd6c8df5b4dfb3386203bd6",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "4afe1b3b116abded6f7b48a01eab6890229ff556c0b5aa00e716e7310358e1e7",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "44a8b6276485d1a17b3b9fd3181340830fe77d091ae3c9b63a820637d443031d",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "6b2210788c33cf07ac5632d0f786a512a111fd9785a4936495eb32be599ebb91",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -39706,12 +40081,45 @@
             "actor": "repository"
           },
           "updated_at": null
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "e37868dc33614ff323e21413c0ef52c3ff568a6c6b4bb710a41f8a68e82f5693",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "9a2273e6defa7dc8ac3598bf52325eb0ee2d43ff1d0d5451665ef8612a926437",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "03e46dab389943c31f90461f19b1edc3261e0fa1c2dc9be320779fbcc37056c4",
+          "status": "human_reviewed",
+          "provenance": {
+            "kind": "source",
+            "actor": "repository"
+          },
+          "updated_at": null
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -47104,6 +47512,105 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "af21ccf68c83be9556bb21c6b86d48fa76b49a096cc6151653b3f2d46d8a5318",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "4e1c539aa1ff190fb04354f292694a6ca7ddd0ea0d4fe3f29267d8c4058a659f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "aced83015d654b44936e2b0e9dfcb5cf9141f460556eef6df1a1a4f23ac7d5b0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "cd014f0af4602506492dac89ca115981bd8ab89704caba02e6bbc7e3acc45dcb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "2c037329f8bc1c6405d932d96ae607b143eb03c9b1f3abdd9daec51d47517d74",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "e3ff55c911e3e212ccf7eac8a40bfa6546a71219982dc6993e145d12e66a5e56",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "4cc8d85af64e0fbd73549515aaf286a4d39d5ff6599bc515c8af4f145c7547db",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "b911b9ea7d4fb86034650fe6826df9a4d464fcf10eb9bd20d891c283292b5508",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "0538f202fd8f1bdf1400c7d6ed582c6ed13f48c126152c47c5a64537debc6dd9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -52559,12 +53066,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "0241176f503d5c38273bbc4c8843d8733cfaada7b530f1b0c7cf833f05f69888",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "aded4f658790486949f3bc5b931b04e5595b1de240377f9bb434d9d2822bffee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "7743ace352749ddb2be3b7a2afb913b484216d697b6dc99ae819f6e5e301ea23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -59957,6 +60497,105 @@
           },
           "updated_at": "2026-09-04T02:45:50Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "e498ab94ecaf2aa40f266e0b9be18dbc6e307b236c19babccecca5384218b920",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "4e1c539aa1ff190fb04354f292694a6ca7ddd0ea0d4fe3f29267d8c4058a659f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "4de92cec59613b57312123e990dd2c6a189defcdb38581f78d40d84f2bdc7be6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "cd014f0af4602506492dac89ca115981bd8ab89704caba02e6bbc7e3acc45dcb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "2c037329f8bc1c6405d932d96ae607b143eb03c9b1f3abdd9daec51d47517d74",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "e3ff55c911e3e212ccf7eac8a40bfa6546a71219982dc6993e145d12e66a5e56",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "4cc8d85af64e0fbd73549515aaf286a4d39d5ff6599bc515c8af4f145c7547db",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "c0063ff4dfd9dc2f9b2256665d2dbdbfb222c2a98f31e0525859a27e95eed272",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "0538f202fd8f1bdf1400c7d6ed582c6ed13f48c126152c47c5a64537debc6dd9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -65412,12 +66051,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "0241176f503d5c38273bbc4c8843d8733cfaada7b530f1b0c7cf833f05f69888",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "aded4f658790486949f3bc5b931b04e5595b1de240377f9bb434d9d2822bffee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "7743ace352749ddb2be3b7a2afb913b484216d697b6dc99ae819f6e5e301ea23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -72810,6 +73482,105 @@
           },
           "updated_at": "2026-09-04T16:30:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "c8e877103ad718a6f17859c832e0adac0b8e33d6e6135a795f238c7c71fb2047",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "30e86e3f3228b465a5be9172944dea2cd445a69a3fbe44f62fa4143877f5e2cb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "76a4b89192a624b5ac8eda29d99966a5cd96a80f78183120ce7bb12c000f8c38",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "64482b859a7e100390897d1d06e2383d321fd0c15e3fb8a01f99c9fc4b5c2e38",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "31e7485fb45ffaca462874d124daeed5c9cca1dc19d35c27a962aca422a48aad",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "2cda48af2ee6958b7617c0ee6e308e01748aa98dfbd951b733a88e1b1479305e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "60f8fadf78450091949c77d66e1f588463b2af627ccae5130502335540358d59",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "222c2942abf581b5c3ab7d95995a40e866c3552c2788080df5aef81f2182464a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "c6d059052ed55abc5df22e6bb960e2b3cadfac7c7d811890fc69d37a68d17cf7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -78265,12 +79036,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "3763d9af6b7923908497a4b9965415ec2614c556bfb12e192ce98ad81b8c2c69",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "823313916ecdb95f759b8a7951b51fac2b3905fe8e7bee2af7450bfa065159b1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "317f0cc59afbcd35d781f39907f769b822888ffbe99bd7d371992b05ff094cbf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -85663,6 +86467,105 @@
           },
           "updated_at": "2026-09-04T13:20:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "f0f44678b8bbaf8902300e4980800fc731e1ba732050f92b7c26ea829cc349e1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "2979503be416e92a1c5dffecd31ba2ee3ca60c0edd73464cdc28c5657666b683",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "7e59eeae1cc70ae948df4b57d84d9e47318b01c3f5abbb51fd8391ceb222f1e5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "fcc30aadbf46e4adea5019aec39d21b635a066a3a21ef57dac23f252a8471db5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "a2c7a117b108651284a62103069d0c495da68553e3919716b28b1f380d124eef",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "b821e3be4a709b983d60e508a1866a4042c6a65a85816a1c8e6f31160ce69b48",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "5440c6a2b4a0fa98358e9049531731c74ab779fa1c457034de6d9430965c1bbf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "3e4fe3260d7bfc7389b20dc20c54418630212802d987da122b40d03b452f3efa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "0b238b77bca6a0edecbfd58f720d3d6dea3e34ad5ca43dc29f11db8d26d5d9e9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -91118,12 +92021,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "0b0746310bb7a7d65ac58666e7b3bedc3519e79feb684f0b86192d684c0b6e6c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "cc0fef886f47c1f4aae7b41322197fa7872a33f9345221394c5f6f01549508c1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "2583c7df65992714c23422a848e22e62e5c0dc4d453d03be47e63f4dc8dc4991",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -98516,6 +99452,105 @@
           },
           "updated_at": "2026-09-04T14:30:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "0c8009209dda142470b29b16d4e421021fcdd52d3e540ab4cdad55e2aff7050e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "83061beedb0c8302b0a76c991c661178f3179e94d2f65e858b2e0652d73713f2",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "62be3e7f529dbc401940e841b4301eb9920d69ddcd5c727c16849b6b3f322829",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "765353aa7a47f22183ccce39b8240ab3835700be4702dc154b0d4a4a53111625",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "31759f8257f8a871461eafe297a4a4d9ecef824cbfc14686c76b372ec9565c66",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "ff30e681c01086d661aa5838dcbadb56004ddc64181d03ad4f54091cf4925c34",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "f34b0237460a872c4aee4592fc56322e2a72a4fc1c65b4140bd4d01fdf1f953f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "2ab52e026823e6179833d58b9093bc28fe4f07dc1acfaaffc65b802c6724a46a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "04076729eed78c92b70f7a7a6744b760909f459498ab79ce7cd32fca1121bf4a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -103971,12 +105006,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "4680775fc5db3b62f15053d9ea790a43ae03aa7c1d5ffc4797a3ad8814eb4979",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "43c7b4ee75668e15266790b169edd307073ff4d4b229fd402a753e50a37ffead",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "d17a35cb4fe7b5d6d25c939d482166618819229208e5cf27cef3a413e498c484",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -111369,6 +112437,105 @@
           },
           "updated_at": "2026-09-04T20:00:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "d8dab9ec51e0b48fae264ffab3cded99b36ebce22719271fb302d0b78d50f24e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "99442cecbaad8ff50fd6d89f8af8aa304066d63c0356238f05a97697633636d5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "d5ef620d1b771035ae6afb6e51fb325d7a355f50e874f49f6edfbdcb5bbb8958",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "9a27d9f2728ddfba587c629068ac2305e44eac336d2a3c148e0560c47082ee4e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "95bc61f6b1b30754be2679129ac2ae59754f2eabed8ad260b025244e81cf58be",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "d28565d133f91208022f75f37568d989598b67fa96904792271b8eee702b327b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "23e6e84263a4b13d8f7e5b3f2568db9b91b907f7f5b34e2da087d9e572c99e35",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "496267aad79e87e49492ee47786233732d09f46c1ba1b5bf475ad35ad1921a2f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "11653c6c84859ba306d28f32b168b798a7f882764858018bf8750dbef8f15e2b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -116824,12 +117991,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "8fd7c4ce098f71b09657bba9f4b1723f8dde59a2e072e7cada76403d292e0824",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "40ac76592d4f56db52311111e09e6adf40dcd9314e674e2343bd33877735e609",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "df3f61b1e28efc53c2a99e7196957cc54d0296869e8df1daa010a2694d01815d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -124222,6 +125422,105 @@
           },
           "updated_at": "2026-09-03T22:45:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "79b476516801701b083418339419f18bdc89155ba8efd0b5917eabcf52fda34b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "38fd8f3efdb9b702d409371f2500045f3bc88b222e7239c4a84306a51874c67a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "8e2835228cc1e29b9bbcdf2a47914471ad91dc925f6739b0eee795be2a47daed",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "fd921547fe7cdd5a8fdfb8107e914a796c7038f93276b526b07263f31a81e405",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "07f4d36de921de9588afa9f44cba72638e3ab242c132149f2071aa249d92c6cb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "7b8501002334404d80c815d7c4fc4679b61f3b8980d75054059de0c1ba58c3c7",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "a46153ae9059c0525fe3bb497143aa68bce3b29b8dcee7eb9234de8c2a649ddd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "18bc895ed390df378a87411fe28bbb141208adc130b19f44ac80d248292a60ee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "f7259036f11a048bf52b50b2b726306bae8b7a0cea6fc38ade752610974db2cb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -129677,12 +130976,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "7aa9b97020b12c96f3aab7f90860e4316ebc2725b2c780441e4d7d6400551e7d",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "a4dc4810bc69a596e7ee17cb60ef915365fdc41c9eb4ef82abc38de0f500e1ae",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "bebbfb608228e7d3adb3fab7beda70098951d3f8cbf7fa70c71c4423908b8cf0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -137075,6 +138407,105 @@
           },
           "updated_at": "2026-09-04T03:19:03Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "debc29739a25ba625c44a41fc2c1e54d152b3f4feb4a295c0b1ab9ab4793f54c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "661529b3362d6a13f5637565f80e2530dc64600a518c7751fdea0e0376cbfdfe",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "d0bb6c08ba15cf4cecd280579de8910af78410838b27fb13f6a0cce549889cfa",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "5a82bacb81fd99a60e064d13b11f1a677ab047f8d2b75709d0c1b69eb72368c6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "0e03b02e8196c47800a84183e342b2c6cfa1caf52fa273860fe0c6636fe5f8cd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "d1045b98e3534fc08c37b66f82c2a18536ee2342e261ea4856c7b2a1d378070a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "1b5a8ebd74ba7ddc20c3db4449b19fa60d1ce3251baf989f9e47319176cde476",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "8b0e73c5cf1e90a08856d6e36af85d6702f010616e0187fe437fb55f54200428",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "03bc894bf47510a50c34b45f1f09ed9da54df3428b0d8155c15ed60f0d517c05",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -142530,12 +143961,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "0241176f503d5c38273bbc4c8843d8733cfaada7b530f1b0c7cf833f05f69888",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "aded4f658790486949f3bc5b931b04e5595b1de240377f9bb434d9d2822bffee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "7743ace352749ddb2be3b7a2afb913b484216d697b6dc99ae819f6e5e301ea23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -149928,6 +151392,105 @@
           },
           "updated_at": "2026-09-04T04:00:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "0bee388b6fe7455573a0095bfc2d85433dd6ddd17cb6e6e44c14196b3a7e08a4",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "a16015b66c9bc43c59021ee225f346f618b407a631392652287d981eb8440485",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "6d9654efa9f0878efbcbe1d0386ae041d00209b6318a240ebc88bfb35d385e23",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "5dbb26696cde8bf56ecf051fa03309a1a559b93a41df010a8ded43aa2c4645c6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "a98c1409be5bc90bdb538c6f7709e53391db34af843d4701b44ab1c7e588c245",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "67a5df87e4b7d756dacc3de060f663b2014df1040cd39bdb1f1838e28c3619b3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "e15b8ff927d6b6b483a4bf7d773c2933a3c0d8502f9d044f9711b7890685dd33",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "30c826ffd3747aa9124cf4835810e70d9c050fc84ccc359d58dbddcc078e32b3",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "844a5782c421377c01898b47cac62613dd15d4566ba7eec1f11fda92886a9f62",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -155383,12 +156946,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "39f8178fac56c380238e85a1cf079ba11213f436506ef70534b07e55cff5b8ee",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "5cdde66b5aeea2df6c9555cb6ebdf8009f21bd07bb46241d0b9595b5b10ca420",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "b8987445a98331b45fffa3e9221bc9bf647f84df731ac56ac0be62239b5184c1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -162781,6 +164377,105 @@
           },
           "updated_at": "2026-09-04T17:00:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "e0c021f0dd6deae6a6fc4321562b6ccec3c351ea045f4c024d35281928e36956",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "1d503001a8269f7722d2d0d2a3c7dfe6c5f07416458babfc98bee4ec6486d827",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "45be4bd3ef5c543fe88598e0b9abd75bd88c19598e2da457569f35ef6848b807",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "575c9aa0b4fb3dd46780a00f136bd9d44e9ee457925ce647cbdb6af35fdf5a71",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "3f402bd2c2a06845aa4fab754b94b5660c124d93a43d2af5b5dc6a6d46397002",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "44977cf1c00eba8a85279acb997405a98f4930f8d31949acf2fd8a3df53786cf",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "caa5afc0a1c0427675041e77c74e49e5132e7ef9cf92ac398f23c5175544b23f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "e80f2fef452d0ba935381881a4b20ecb47c469b292902297ef164b77975df291",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "c09aab0ffb953c1fa3ed9343c51e60a1b6cf9d657cd83d8767fa3152c0a88607",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -168236,12 +169931,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "7748a3b7d9964e4c6fdc6f356e361354d5147a5e1a495ed3e14cdd94a473b8cd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "7788268bb7b98507b334e26c1f4dd2ac28f0f343aa6ddcdd86c1143f8652348c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "b2134127df0432f9e3c11a287051ffd17397706fdacb12573c2242ef6affa6ac",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -175634,6 +177362,105 @@
           },
           "updated_at": "2026-09-04T08:11:57Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "aaa8c43bb30e11c8509d97a7c5b8ae1f9adf71376dc4b989cd2cb447b6d8befd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "ccc70322886485af4170f67434f6d48c2cf755000bf02f465a4d5216a1ae1617",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "7296e405d7bd702abfde1b46df55da08d29de52c61257a2ba6e7661089870073",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "892d071e89b0331cb398ffb8ccf43bd8798fa6f01430e2171719ae46cefea197",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "179b7399c0e8f78cfaf5cde1f2614823fb61730ba0ed35eb589ed8445d15ee39",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "6a613f5e22a7f95e44a66aa6288b0b49a0fd3e5f3df92df468aed1fc6d57bc6a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "c6120dd5ad068e6f6c2a8105e651d384a83068d67a440729eb8aab3a313b9dd5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "bb4a710e6aa4a8ea94595c9ff48c8df189f4480479ab76c88558e98a270dda02",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "84940398e723a2277c5e97944472e45a33c8b3cd6c889226aba9c28ef7d9e0ef",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -181089,12 +182916,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "10f89fefa0f216a62ddbd68da849353e9bed2e73f57767d9307f0d7e9c28080e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "6a686e3ef37b481aca14e1f9a4e67233a181ce6eb9cabdba8b24656f1cbad09a",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "d971da3c06edbdd53a63c3e748fc7a4840299c0c44f48eeba37bb30aa48ee686",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -188487,6 +190347,105 @@
           },
           "updated_at": "2026-09-04T11:59:30Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "60c10198e24fc2db3cd43012722c41be5570ed7567983ba5047965fe8a534be9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "a16015b66c9bc43c59021ee225f346f618b407a631392652287d981eb8440485",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "3110733d4bdc7e85a4fb886e5483350e2573dd7efa191e6d783ff8bc0271b2a8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "5dbb26696cde8bf56ecf051fa03309a1a559b93a41df010a8ded43aa2c4645c6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "f764c6dddc5924ec3bd7432b251c79bd80f5195aa756a3e18b7fafc7c6be0fb0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "4895e1765575fc27bc03dea94c0f823846d01a29fa0db4cb5ce0aa60713c81f0",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "e15b8ff927d6b6b483a4bf7d773c2933a3c0d8502f9d044f9711b7890685dd33",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "2e0295530daa424eff1e6d9c0f4b6bc7e2c6432719b46d803ce29631d4968c16",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "3269b681412d12428db7bd22cbdbbad8f11afabe347b494b9b74afb427eef059",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -193942,12 +195901,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "c651372e7e5d5d7802d7f6f80e411a23d71813c48b2ee2511e71640585cca643",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "d7060fde6cc54699ae1cc57c8a5d08a473d700e58d5167e302393cda609764a6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "b6b91b43c4b039c37d3666059ceeea2db9cccba82041a45ebe1f394e04c0a9ac",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -201340,6 +203332,105 @@
           },
           "updated_at": "2026-09-04T03:10:00Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "cdf8dc9fc24b271fcede7c566233e7c34c6c40b3ee8df2ebd9c2d2b27c45ae6f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "a1f40beb8b9e9415dcb500aeb14461e7a3217d5df35b45532ea9721483f883f9",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "695c77ed4ef5ef95177494838dc7e4465bc062a75489f68da3ed975980e57ef6",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "b998e4653fa167eb62a44783ffa928a19b5ed2ac1a8af398678bc8cee27f12cd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "61ac1501458215128a1d3013e152ef535477072e1f45df015b398f5ac86381dd",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "7ec9fc898831f04210e48555a6ad4d2ebd69bf6392f235305e96a0843869a200",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "326d136ff0463f0431a085e733fe7a814cdbab8aa80d1e6fe2d9e39c836a9d2b",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "f25045b2440b923c98fbcebc292a9e17f84ff4d4846d757fe6cfcf413fd0bb4e",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "1da1c393294e5d89d4d0d74fcf31959bce54a6d8a3cc556e008a07146d5a6f87",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -206795,12 +208886,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "4680775fc5db3b62f15053d9ea790a43ae03aa7c1d5ffc4797a3ad8814eb4979",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "43c7b4ee75668e15266790b169edd307073ff4d4b229fd402a753e50a37ffead",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "86026f982e307c01dfba1876f5aca2071d52227472b3c9ae700919ad2d4ec258",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },
@@ -214193,6 +216317,105 @@
           },
           "updated_at": "2026-09-04T06:45:28Z"
         },
+        "gamehq.settings.general.window_style.classic.description": {
+          "domain": "application",
+          "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689",
+          "translation_hash": "751eb7472d1b911810350fb61242eee0caed3ef128a2982565013a3c65113156",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.classic.label": {
+          "domain": "application",
+          "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b",
+          "translation_hash": "44374555afbe911b2228825086c9f3cc4aba8d4520b40a7cd6720ae150c0b7a1",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.description": {
+          "domain": "application",
+          "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737",
+          "translation_hash": "39cbd53c1b1b24e507c78a2d3df7117940d4995f08701773aa3e9b8d5e5b1d2c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.compact.label": {
+          "domain": "application",
+          "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b",
+          "translation_hash": "618468715765e56bc55f5cf429a221cc095fb3b6ee16761dd6c63a4cf598919c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.label": {
+          "domain": "application",
+          "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65",
+          "translation_hash": "b464b98e58cbdd9c6c799250502b4db03096ce3866a4d5f389cecb93a4147d82",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.description": {
+          "domain": "application",
+          "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6",
+          "translation_hash": "8b40ef54c42333d93bc9a2732863274951b6a6c7ccf32242c720a9b91c8d05fb",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.raised.label": {
+          "domain": "application",
+          "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc",
+          "translation_hash": "fa01624e96d78166a0b2698459239b202893f40370f8e5acd8ad3b8899c483c5",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.description": {
+          "domain": "application",
+          "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7",
+          "translation_hash": "7882ff5714d81704a46c0a4909b79e2014bc9d64826936e1d2d652abb4cf33f8",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.settings.general.window_style.seamless.label": {
+          "domain": "application",
+          "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f",
+          "translation_hash": "3c436aa241e3e0469bb5ff3e8e29228aa9bce6a31e6cd9b403865956dc547e2c",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
         "gamehq.settings.input.bindings.action_description": {
           "domain": "application",
           "source_hash": "badcb83617f95ae25dad09632c73d3401a28cca5a4d56b18aea9588a27fbf5aa",
@@ -219648,12 +221871,45 @@
             "actor": "codex-beta-channel-popup-context-review"
           },
           "updated_at": "2026-10-29T20:00:00Z"
+        },
+        "gamehq.window.maximize": {
+          "domain": "application",
+          "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147",
+          "translation_hash": "4680775fc5db3b62f15053d9ea790a43ae03aa7c1d5ffc4797a3ad8814eb4979",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.minimize": {
+          "domain": "application",
+          "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e",
+          "translation_hash": "43c7b4ee75668e15266790b169edd307073ff4d4b229fd402a753e50a37ffead",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
+        },
+        "gamehq.window.restore": {
+          "domain": "application",
+          "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a",
+          "translation_hash": "cbae3c8778c406b961271e61f0184536e458f2641c03e02d64058f346eb5ea3f",
+          "status": "contextually_reviewed",
+          "provenance": {
+            "kind": "agent",
+            "actor": "claude-opus-5-6-window-style-contextual-review"
+          },
+          "updated_at": "2026-12-31T02:00:00Z"
         }
       },
       "completeness": {
         "application": {
-          "total": 1166,
-          "current": 1166,
+          "total": 1178,
+          "current": 1178,
           "missing": [],
           "stale": []
         },

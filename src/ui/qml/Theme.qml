@@ -152,6 +152,11 @@ QtObject {
     function focusVisible(win) { return !win || win.navCursorVisible !== false }
     readonly property color divider: skin.stroke
 
+    // The Windows title bar as drawn in the window style previews.
+    readonly property bool nativeDark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
+    readonly property color nativeTitleBar:     nativeDark ? "#202020" : "#F3F3F3"
+    readonly property color nativeTitleBarText: nativeDark ? "#FFFFFF" : "#1A1A1A"
+
     // Video play badge — the circular ▶ marker drawn over a video thumbnail
     // (capture tile, overlay preview, toast). Reads on any frame, so it is
     // deliberately independent of the surface palette.
@@ -248,6 +253,7 @@ QtObject {
     readonly property int fontBody:    14
     readonly property int fontCaption: 12
     readonly property int fontGlyph:   28   // tall glyph inside a 44 px icon button
+    readonly property int fontWindowGlyph: 10   // minimize/maximize/close, drawn on a 10 px grid
 
     // Spacing (4-base scale)
     readonly property int s4:  4
@@ -257,6 +263,16 @@ QtObject {
     readonly property int s24: 24
     readonly property int s32: 32
     readonly property int s48: 48
+
+    // Window styles GameHQ draws itself (theme.window_style): window buttons,
+    // the two headers, the title row the buttons share without a header, and
+    // the smallest preview tile in Settings.
+    readonly property int windowButtonWidth: 36
+    readonly property int windowButtonHeight: 32
+    readonly property int windowHeaderHeight: 48
+    readonly property int windowHeaderRaisedHeight: 44
+    readonly property int windowTitleRowHeight: 44
+    readonly property int windowStyleTileMinWidth: 132
 
     // Left sidebars: full width per surface, the shared compact rail, how long
     // an Auto overlay sidebar stays open after the last Up/Down, and the grace
