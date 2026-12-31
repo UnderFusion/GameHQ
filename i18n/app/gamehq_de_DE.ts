@@ -45,7 +45,7 @@
       <translation>Eine für Controller optimierte Screenshot-, Replay- und Mediengalerie für PC-Spiele.</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="137"></location>
+      <location filename="src/ui/qml/Main.qml" line="141"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 aktualisiert</translation>
@@ -76,7 +76,7 @@
       <translation>Stern auf GitHub vergeben</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="139"></location>
+      <location filename="src/ui/qml/Main.qml" line="143"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="965"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
@@ -122,9 +122,9 @@
       <translation type="vanished"></translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1545"></location>
-      <location filename="src/ui/qml/Main.qml" line="1567"></location>
-      <location filename="src/ui/qml/Main.qml" line="1610"></location>
+      <location filename="src/ui/qml/Main.qml" line="1549"></location>
+      <location filename="src/ui/qml/Main.qml" line="1571"></location>
+      <location filename="src/ui/qml/Main.qml" line="1614"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
@@ -1391,20 +1391,20 @@
       <translation>Ordner hinzufügen…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1612"></location>
+      <location filename="src/ui/qml/Main.qml" line="1616"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="45"></location>
       <source>Bulk select</source>
       <translation>Massenauswahl</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1606"></location>
+      <location filename="src/ui/qml/Main.qml" line="1610"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Teilen</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1608"></location>
+      <location filename="src/ui/qml/Main.qml" line="1612"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1418,7 +1418,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1532"></location>
+      <location filename="src/ui/qml/Main.qml" line="1536"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1427,13 +1427,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 Die Datei wird in den Papierkorb verschoben. Dateien in überwachten Ordnern bleiben unverändert.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1543"></location>
+      <location filename="src/ui/qml/Main.qml" line="1547"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>Aufnahme löschen?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="673"></location>
+      <location filename="src/ui/qml/Main.qml" line="677"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1446,7 +1446,7 @@ Dateien in überwachten Ordnern bleiben unverändert.</numerusform>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1565"></location>
+      <location filename="src/ui/qml/Main.qml" line="1569"></location>
       <source>Delete selected captures?</source>
       <translation>Ausgewählte Aufnahmen löschen?</translation>
     </message>
@@ -2157,7 +2157,7 @@ Um %1 auch für %3 zu verwenden, muss GameHQ %2 von Drücken auf Kurz drücken �
       <translation>Windows reserviert F12 zum Debuggen. Versuchen Sie es mit F10 oder Strg+Umschalt+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1513"></location>
+      <location filename="src/ui/qml/Main.qml" line="1517"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Zu überwachenden Ordner auswählen</translation>
@@ -2230,7 +2230,7 @@ Um %1 auch für %3 zu verwenden, muss GameHQ %2 von Drücken auf Kurz drücken �
       <translation>Hilfe</translation>
     </message>
     <message id="gamehq.navigation.settings">
-      <location filename="src/ui/qml/Main.qml" line="1397"></location>
+      <location filename="src/ui/qml/Main.qml" line="1401"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
       <location filename="src/ui/qml/components/DesktopSidebar.qml" line="357"></location>
       <source>Settings</source>
@@ -3759,7 +3759,7 @@ Um %1 auch für %3 zu verwenden, muss GameHQ %2 von Drücken auf Kurz drücken �
       <translation>Automatisch beheben</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="231"></location>
+      <location filename="src/ui/qml/Main.qml" line="235"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>

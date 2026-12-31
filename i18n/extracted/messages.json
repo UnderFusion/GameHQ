@@ -153,7 +153,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 137
+          "line": 141
         },
         {
           "file": "src/ui/qml/components/AboutProductHeader.qml",
@@ -261,7 +261,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 139
+          "line": 143
         },
         {
           "file": "src/ui/qml/components/AboutProductHeader.qml",
@@ -416,15 +416,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1545
+          "line": 1549
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1567
+          "line": 1571
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1610
+          "line": 1614
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -4903,7 +4903,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1612
+          "line": 1616
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
@@ -4924,7 +4924,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1606
+          "line": 1610
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -4949,7 +4949,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1608
+          "line": 1612
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -5002,7 +5002,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1532
+          "line": 1536
         }
       ],
       "plural": false,
@@ -5022,7 +5022,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1543
+          "line": 1547
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -5043,7 +5043,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 673
+          "line": 677
         }
       ],
       "plural": true,
@@ -5062,7 +5062,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1565
+          "line": 1569
         }
       ],
       "plural": false,
@@ -7524,7 +7524,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1513
+          "line": 1517
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
@@ -7777,7 +7777,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1397
+          "line": 1401
         },
         {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",
@@ -13039,7 +13039,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 231
+          "line": 235
         },
         {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",

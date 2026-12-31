@@ -20,7 +20,7 @@
   },
   "reviewed": {
     "path": "i18n/app/gamehq_tr_TR.ts",
-    "sha256": "bfa81ea927d8faccef771648cb8b5df6add01c1877fe1819b2d4028f8128637d",
+    "sha256": "c95712246da49249a69b6cc2585b9d99a151b5e7f08e9fe64de7182ff6ef19ad",
     "message_count": 1178
   },
   "coverage": [
@@ -102,7 +102,7 @@
       "source_hash": "2a074ea41839444055c6f3bedec6130ef84f20b5532a152e123c1c188113dc71",
       "translation_hash": "47f41384b2d75fd0d254659da985a2140bfe335299acbec8ecc6b76c620072d4",
       "locations": [
-        "src/ui/qml/Main.qml:137",
+        "src/ui/qml/Main.qml:141",
         "src/ui/qml/components/AboutProductHeader.qml:32"
       ],
       "decision": "corrected"
@@ -157,7 +157,7 @@
       "source_hash": "06bfa6f0722cc6a83b2d102c26a9a02a9832f01b16195743999135b0e61949b6",
       "translation_hash": "3f5734b474e6949453048ad3bc6791617d88b938214d8ece1cc158825a53c654",
       "locations": [
-        "src/ui/qml/Main.qml:139",
+        "src/ui/qml/Main.qml:143",
         "src/ui/qml/components/AboutProductHeader.qml:47",
         "src/ui/qml/components/AboutWhatsNewDialog.qml:965",
         "src/ui/qml/settings/AboutSettingsPage.qml:18"
@@ -218,9 +218,9 @@
       "source_hash": "a2e10c435dfed8812d4c500638275e96120dbf17d6e3ea9d29edc2bc7d1ef8c6",
       "translation_hash": "7588e56e3e7c3e35dd4515e305a0c8204e5ef465950e3b3224bf9fb7406d8f9f",
       "locations": [
-        "src/ui/qml/Main.qml:1545",
-        "src/ui/qml/Main.qml:1567",
-        "src/ui/qml/Main.qml:1610",
+        "src/ui/qml/Main.qml:1549",
+        "src/ui/qml/Main.qml:1571",
+        "src/ui/qml/Main.qml:1614",
         "src/ui/qml/OverlayWindow.qml:1183",
         "src/ui/qml/components/CaptureTile.qml:179",
         "src/ui/qml/components/ConfirmDialog.qml:17",
@@ -2433,7 +2433,7 @@
       "source_hash": "71e48f5d88c620a5129e51bad78fa7ea07224b5370e9efdf0dfe83b4ebaac8ba",
       "translation_hash": "aea6c9c7ae760a3f34248e92939da67d2dc105d35042db121f6d30b4c241a482",
       "locations": [
-        "src/ui/qml/Main.qml:1612",
+        "src/ui/qml/Main.qml:1616",
         "src/ui/qml/components/DesktopGalleryHeader.qml:45"
       ],
       "decision": "corrected"
@@ -2443,7 +2443,7 @@
       "source_hash": "c3c50d7c18e0f0173e1b81913bef5b14ccef0489bc3eca4408587d98135ee134",
       "translation_hash": "10c3d1d8fc77e26f3d030d626a4f90ff1cb0bab66b0ef35d50b291107b62ffa4",
       "locations": [
-        "src/ui/qml/Main.qml:1606",
+        "src/ui/qml/Main.qml:1610",
         "src/ui/qml/components/CaptureTile.qml:192",
         "src/ui/qml/components/OverlayActionMenu.qml:15"
       ],
@@ -2454,7 +2454,7 @@
       "source_hash": "a5aba3b31aac37525488e0d1b3b9d34a18cf32b5b7531b3ae0f6acdfda4b1f65",
       "translation_hash": "f6b4fc0fb354af7be975792fb5b22c7e1437e934b86425f00e68945bab955dbd",
       "locations": [
-        "src/ui/qml/Main.qml:1608",
+        "src/ui/qml/Main.qml:1612",
         "src/ui/qml/components/CaptureTile.qml:186",
         "src/ui/qml/components/OverlayActionMenu.qml:17"
       ],
@@ -2476,7 +2476,7 @@
       "source_hash": "78ec4fedffd6a94965727328871a1fb8a9b0a4ef0b8621024ada89cd87cb89a2",
       "translation_hash": "92d04a0ce9119a1f4916b3be1fab4269344dcddce69d6a7366645085c6ec86f7",
       "locations": [
-        "src/ui/qml/Main.qml:1532"
+        "src/ui/qml/Main.qml:1536"
       ],
       "decision": "accepted"
     },
@@ -2485,7 +2485,7 @@
       "source_hash": "dc9d379e0965e3e2dde43ccdee2a9b0fd4028f5ede83e5f947221da301f2280e",
       "translation_hash": "68e3cb07d0ba366be75301f5201471b08cf6a4585562d143e63aac162a61b65a",
       "locations": [
-        "src/ui/qml/Main.qml:1543",
+        "src/ui/qml/Main.qml:1547",
         "src/ui/qml/OverlayWindow.qml:1181"
       ],
       "decision": "corrected"
@@ -2495,7 +2495,7 @@
       "source_hash": "8d82e4e85db8ae65f31e33d5fd48188a644aeb2bd9684840f9c7ac4c124734de",
       "translation_hash": "83fb9abfd7be71cf74f0d685d2c7e6ee87a2b8d99db78688965886d2a3caf101",
       "locations": [
-        "src/ui/qml/Main.qml:673"
+        "src/ui/qml/Main.qml:677"
       ],
       "decision": "corrected"
     },
@@ -2504,7 +2504,7 @@
       "source_hash": "4acca6ec2298ea62a7bd3accc3ba79d900afc0400e7deb982f420c11054e12e9",
       "translation_hash": "943661d38cc1b7280214ba4117e277e33b3e587088b9676d2e015e1233470ee3",
       "locations": [
-        "src/ui/qml/Main.qml:1565"
+        "src/ui/qml/Main.qml:1569"
       ],
       "decision": "corrected"
     },
@@ -3736,7 +3736,7 @@
       "source_hash": "2b75fa0e1934ad730f1f748b51ec5a495fd45d37f982204595d51432a6cb4978",
       "translation_hash": "527302bd1b9d31c8539e91a65cdb55dafef2a09d95ffa0887e8a6cb05742afc9",
       "locations": [
-        "src/ui/qml/Main.qml:1513",
+        "src/ui/qml/Main.qml:1517",
         "src/ui/qml/settings/LibrarySettingsPage.qml:433"
       ],
       "decision": "corrected"
@@ -3861,7 +3861,7 @@
       "source_hash": "6264d1c9f07783289ab12c97c4ac107bcdde9f7a57672af7b493f964a5c7c95c",
       "translation_hash": "45c547e895104561b0e906d5f289119445dea017a45e0b3d7ae4eb7cd9e3f5fc",
       "locations": [
-        "src/ui/qml/Main.qml:1397",
+        "src/ui/qml/Main.qml:1401",
         "src/ui/qml/components/ControllerWarningBanner.qml:101",
         "src/ui/qml/components/DesktopSidebar.qml:357"
       ],
@@ -6575,7 +6575,7 @@
       "source_hash": "d4f723e72d138c06ee78c2ab0e67f07674d5e6aa4532b7a67ee3bf299801501e",
       "translation_hash": "da19e8c676312383d0e7b1d9681579f681e1380754f2a09caaf465a68ba96dd7",
       "locations": [
-        "src/ui/qml/Main.qml:231",
+        "src/ui/qml/Main.qml:235",
         "src/ui/qml/components/ControllerWarningBanner.qml:69",
         "src/ui/qml/settings/InputSettingsPage.qml:135"
       ],
@@ -16955,7 +16955,7 @@
     {
       "surface": "application",
       "path": "i18n/app/gamehq_tr_TR.ts",
-      "sha256": "bfa81ea927d8faccef771648cb8b5df6add01c1877fe1819b2d4028f8128637d",
+      "sha256": "c95712246da49249a69b6cc2585b9d99a151b5e7f08e9fe64de7182ff6ef19ad",
       "reviewed_units": 1178
     },
     {
