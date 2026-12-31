@@ -40,6 +40,10 @@ Rectangle {
     // Last controller row: the language selector below the mode toggle.
     readonly property int languageRowIndex: root.modeRowIndex + 1
     readonly property alias languageCombo: sidebarLanguageCombo
+    // The brand row moves into the window header when there is one.
+    property bool brandVisible: true
+    // Free space above the brand row; it moves a window without a header.
+    readonly property alias dragArea: brandMargin
     // Labels follow the animated width, so they appear once there is room
     // for them and vanish before the rail clips them.
     readonly property bool compact: root.width < Theme.sidebarCompactBelow
@@ -78,6 +82,13 @@ Rectangle {
 
     HoverHandler { id: sidebarHover }
 
+    Item {
+        id: brandMargin
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Theme.s16
+    }
+
     // Mouse-only resize of the expanded width; saved on release, restored to
     // the default by a double-click. Hidden in the rail.
     SidebarResizeHandle {
@@ -115,6 +126,7 @@ Rectangle {
         spacing: Theme.s4 / 2
 
         RowLayout {
+            visible: root.brandVisible
             Layout.fillWidth: true
             Layout.margins: root.compact ? 0 : Theme.s8
             Layout.topMargin: Theme.s8
@@ -168,77 +180,12 @@ Rectangle {
                 }
             }
 
-            // Version pill doubles as the About launcher; it turns green and
-            // gains an arrow once an update is known, and the same About
-            // dialog then opens on the update release with its install action.
-            Rectangle {
-                id: versionPill
+            VersionPill {
                 objectName: "sidebarVersionPill"
                 visible: !root.compact
-                //% "v%1"
-                readonly property string versionLabel: qsTrId("gamehq.format.version_short").arg(app.version)
-                // Reuse the reviewed update-status string shipped by every locale.
-                // Each call keeps its own source comment so extraction stays exact.
-                //% "Update available"
-                readonly property string updateStatusLabel: qsTrId("gamehq.update.status.update_available")
-                //% "v%1"
-                readonly property string availableVersionLabel: qsTrId("gamehq.format.version_short").arg(root.availableVersion)
-                readonly property string updateLabel: updateStatusLabel + " · " + availableVersionLabel
-                //% "About"
-                readonly property string aboutLabel: qsTrId("gamehq.navigation.about")
-                implicitWidth: headerVersionRow.implicitWidth + Theme.s8 * 2
-                implicitHeight: Theme.s24 - Theme.s4
-                radius: Theme.radiusPill
-                color: root.updateAvailable
-                       ? (versionPillHover.hovered ? Theme.success : Theme.successSoft)
-                       : (versionPillHover.hovered
-                          ? Qt.tint(Theme.surfaceElevated, Theme.hoverTint)
-                          : Theme.surfaceElevated)
-                border.width: root.updateAvailable ? Theme.borderWidth : Theme.borderWidthNone
-                border.color: Theme.success
-                Behavior on color { ColorAnimation { duration: Theme.durFast } }
-
-                Row {
-                    id: headerVersionRow
-                    anchors.centerIn: parent
-                    spacing: Theme.s4
-
-                    Text {
-                        visible: root.updateAvailable
-                        text: "\u2191"
-                        color: versionPillHover.hovered ? Theme.bg0 : Theme.success
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontCaption
-                        font.weight: Font.Bold
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        id: headerVersionText
-                        text: versionPill.versionLabel
-                        color: root.updateAvailable
-                               ? (versionPillHover.hovered ? Theme.bg0 : Theme.success)
-                               : Theme.textFaint
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontCaption
-                        font.weight: root.updateAvailable ? Font.DemiBold : Font.Normal
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                Accessible.role: Accessible.Button
-                Accessible.name: root.updateAvailable ? versionPill.updateLabel : versionPill.aboutLabel
-
-                // Keep hover observation separate from click handling. A
-                // MouseArea can briefly lose containsMouse during pointer-grab
-                // transitions even while the cursor remains inside the pill.
-                HoverHandler {
-                    id: versionPillHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: root.aboutRequested()
-                }
+                updateAvailable: root.updateAvailable
+                availableVersion: root.availableVersion
+                onClicked: root.aboutRequested()
             }
         }
 

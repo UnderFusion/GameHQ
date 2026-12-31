@@ -108,6 +108,7 @@ PURPOSE = {
     "theme.main_scale": "Main window interface size, in percent.",
     "theme.overlay_scale": "Overlay interface size, in percent.",
     "theme.active_skin": "Active color skin.",
+    "theme.window_style": "Main window frame: `compact` (no header), `seamless`, `raised` or `classic` (the Windows title bar).",
     "theme.overlay_scrim_strength": "Dimming behind the overlay, in percent of the skin's own dimming.",
     "updates.check_automatically": "Check for updates automatically.",
     "updates.skipped_version": "Update version the user chose to skip.",

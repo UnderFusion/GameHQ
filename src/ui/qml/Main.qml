@@ -72,6 +72,48 @@ ApplicationWindow {
     onXChanged: window.persistGeometry()
     onYChanged: window.persistGeometry()
 
+    // Who draws the window frame (theme.window_style): compact (no header, the
+    // window buttons share the page title row) | seamless | raised | classic
+    // (the Windows title bar).
+    property string windowStyle: window.normalizedWindowStyle(app.config("theme.window_style", "compact"))
+    readonly property bool windowHeaderShown: windowStyle === "seamless" || windowStyle === "raised"
+    readonly property bool windowCompact: windowStyle === "compact"
+    // The window buttons share the page title row; the controller notice,
+    // while shown, sits beside them instead and pushes that row down.
+    readonly property bool titleRowShared: windowCompact && controllerBanner.height === 0
+    readonly property real windowControlsReserve: windowControls.width + Theme.s12
+    function normalizedWindowStyle(value) {
+        return ["compact", "seamless", "raised", "classic"].indexOf(value) >= 0 ? value : "compact"
+    }
+    function refreshWindowStyle() {
+        window.windowStyle = window.normalizedWindowStyle(app.config("theme.window_style", "compact"))
+    }
+    function toggleMaximized() {
+        if (window.visibility === Window.Maximized)
+            window.showNormal()
+        else
+            window.showMaximized()
+    }
+    WindowChrome {
+        id: windowChrome
+        target: window
+        custom: window.windowStyle !== "classic"
+        maximizeButton: windowControls.maximizeButton
+        dragAreas: {
+            // A click beside an open list or menu closes it, so it must reach
+            // the page instead of moving the window.
+            if (window.menuOpen || window.Overlay.overlay.visible)
+                return []
+            if (window.windowHeaderShown)
+                return windowHeader.dragAreas
+            // A dialog can reach up to the title row; the top edge stays free.
+            return window.surfaceCovered()
+                ? [windowTopEdge]
+                : [windowTopEdge, desktopSidebar.dragArea, galleryHeader.titleItem, settingsTitle]
+        }
+        onMaximizeClicked: window.toggleMaximized()
+    }
+
     property bool settingsOpen: false
     property bool helpOpen: false
     // Last-view memory: the page is remembered as the user moves between the
@@ -199,6 +241,8 @@ ApplicationWindow {
         function onConfigChanged(key, value) {
             if (key === "ui.main_sidebar_mode" || key === "ui.main_tools_collapsed")
                 window.refreshSidebarPreferences()
+            if (key === "theme.window_style")
+                window.refreshWindowStyle()
             if (key === "internal.updates.pending_post_update_version") {
                 window.pendingPostUpdateVersion = value
                 window.maybeShowPostUpdateGreeting()
@@ -208,6 +252,7 @@ ApplicationWindow {
         }
         function onConfigGroupReset(prefix) {
             window.refreshSidebarPreferences()
+            window.refreshWindowStyle()
         }
     }
 
@@ -1198,6 +1243,54 @@ ApplicationWindow {
         z: -1
     }
 
+    // ─────────────────────── Window frame ───────────────────────
+    // Above the dialogs, like the title bar Windows would draw.
+    Item {
+        id: windowTopEdge
+        parent: uiSurface.contentItem
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Theme.s16
+    }
+    WindowHeader {
+        id: windowHeader
+        parent: uiSurface.contentItem
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        visible: window.windowHeaderShown
+        height: visible ? implicitHeight : 0
+        z: 600
+        raised: window.windowStyle === "raised"
+        updateAvailable: UpdateUi.releaseVisible(updates)
+        availableVersion: updates.latestVersion
+        controlsWidth: window.windowControlsReserve
+        onAboutRequested: window.openAbout(false)
+    }
+    WindowControls {
+        id: windowControls
+        objectName: "windowControls"
+        parent: uiSurface.contentItem
+        visible: window.windowStyle !== "classic"
+        anchors.top: parent.top
+        anchors.topMargin: Math.round(window.windowCompact
+            ? Theme.s16 + (Theme.windowTitleRowHeight - height) / 2
+            : (windowHeader.height - height) / 2)
+        anchors.right: parent.right
+        anchors.rightMargin: window.windowCompact ? Theme.s16 : Theme.s8
+        width: implicitWidth
+        height: implicitHeight
+        z: 601
+        separated: window.titleRowShared && !window.settingsOpen
+        maximized: window.visibility === Window.Maximized
+        maximizeHovered: windowChrome.maximizeHovered
+        maximizePressed: windowChrome.maximizePressed
+        onMinimizeClicked: windowChrome.minimize()
+        onMaximizeClicked: window.toggleMaximized()
+        onCloseClicked: window.close()
+    }
+
     // Key target for the sidebar cursor while Settings hides the grid: same
     // routing as the grid's own key handlers.
     Item {
@@ -1219,10 +1312,12 @@ ApplicationWindow {
     ControllerWarningBanner {
         id: controllerBanner
         parent: uiSurface.contentItem
-        anchors.top: parent.top
+        anchors.top: windowHeader.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.s16
+        anchors.topMargin: window.windowStyle === "seamless" ? Theme.s4 : Theme.s16
+        anchors.rightMargin: Theme.s16 + (window.windowCompact ? window.windowControlsReserve : 0)
         anchors.bottomMargin: 0
         // Settings > Input already shows the same card in place.
         suppressed: window.settingsOpen
@@ -1250,6 +1345,7 @@ ApplicationWindow {
         // ───────────────────────── Sidebar ─────────────────────────
         DesktopSidebar {
             id: desktopSidebar
+            brandVisible: !window.windowHeaderShown
             categories: window.sidebarCategories
             settingsOpen: window.settingsOpen
             helpOpen: window.helpOpen
@@ -1290,15 +1386,40 @@ ApplicationWindow {
             onAboutRequested: window.openAbout(false)
         }
         // ───────────────────────── Settings ─────────────────────────
-        SettingsView {
-            id: settingsView
+        ColumnLayout {
             visible: window.settingsOpen
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.fillHeight: true
-            onCloseRequested: {
-                window.settingsOpen = false
-                window.focusGalleryOrSidebar()
+            spacing: Theme.s16
+
+            // Without a header the window buttons need a title row here too.
+            Text {
+                id: settingsTitle
+                visible: window.titleRowShared
+                //% "Settings"
+                text: qsTrId("gamehq.navigation.settings")
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontDisplay
+                font.weight: Font.Light
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredHeight: Theme.windowTitleRowHeight
+                Layout.rightMargin: window.windowControlsReserve
+            }
+            SettingsView {
+                id: settingsView
+                visible: window.settingsOpen
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                onCloseRequested: {
+                    window.settingsOpen = false
+                    window.focusGalleryOrSidebar()
+                }
             }
         }
 
@@ -1310,6 +1431,9 @@ ApplicationWindow {
             spacing: Theme.s16
 
             DesktopGalleryHeader {
+                id: galleryHeader
+                Layout.preferredHeight: window.windowCompact ? Theme.windowTitleRowHeight : -1
+                Layout.rightMargin: window.titleRowShared ? window.windowControlsReserve : 0
                 titleText: {
                     if (app.currentGameAvailable && app.gameId === app.currentGameId && app.category === "favorites")
                         return window.sidebarCategoryLabels["game_favorites"]
@@ -1377,10 +1501,12 @@ ApplicationWindow {
     UpdateBanner {
         parent: uiSurface.contentItem
         id: updateBanner
-        anchors.top: controllerBanner.height > 0 ? controllerBanner.bottom : parent.top
+        anchors.top: controllerBanner.height > 0 ? controllerBanner.bottom : windowHeader.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.s16
+        // Below the row that holds the window buttons.
+        anchors.topMargin: Theme.s16 + (window.titleRowShared ? Theme.windowTitleRowHeight + Theme.s8 : 0)
         z: 50
         onDetailsRequested: window.openAbout(false)
     }
@@ -1415,6 +1541,7 @@ ApplicationWindow {
         parent: uiSurface.contentItem
         id: deleteDialog
         anchors.fill: parent
+        anchors.topMargin: windowHeader.height
         z: 100
         //% "Delete capture?"
         title: qsTrId("gamehq.gallery.delete_capture.title")
@@ -1436,6 +1563,7 @@ ApplicationWindow {
         parent: uiSurface.contentItem
         id: bulkDeleteDialog
         anchors.fill: parent
+        anchors.topMargin: windowHeader.height
         z: 100
         //% "Delete selected captures?"
         title: qsTrId("gamehq.gallery.delete_selected.title")
@@ -1450,6 +1578,7 @@ ApplicationWindow {
         parent: uiSurface.contentItem
         id: aboutDialog
         anchors.fill: parent
+        anchors.topMargin: windowHeader.height
         z: 500
         onVisibleChanged: input.cancelNavigationRepeat()
         onClosed: window.finishAbout()
@@ -1461,6 +1590,7 @@ ApplicationWindow {
         parent: uiSurface.contentItem
         id: helpDialog
         anchors.fill: parent
+        anchors.topMargin: windowHeader.height
         z: 500
         onClosed: window.finishHelp()
     }

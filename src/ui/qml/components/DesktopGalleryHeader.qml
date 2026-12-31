@@ -10,6 +10,8 @@ RowLayout {
     property bool bulkMode: false
     property int bulkCount: 0
     property bool bulkAllSelected: false
+    // The title and the free space beside it move a window without a header.
+    readonly property alias titleItem: titleLabel
 
     signal bulkEnterRequested()
     signal bulkSelectAllRequested()
@@ -19,6 +21,7 @@ RowLayout {
     Layout.fillWidth: true
 
     Text {
+        id: titleLabel
         text: {
             if (!root.bulkMode)
                 return root.titleText
@@ -29,7 +32,9 @@ RowLayout {
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontDisplay
         font.weight: Font.Light
+        elide: Text.ElideRight
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
     }
 
     AccentButton {

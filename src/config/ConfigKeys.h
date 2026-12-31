@@ -149,6 +149,9 @@ inline constexpr QLatin1StringView UiWindowHeight{ "ui.window_height" };
 inline constexpr QLatin1StringView ThemeMainScale{ "theme.main_scale" }; // percent: 100,125,150,175,200
 inline constexpr QLatin1StringView ThemeOverlayScale{ "theme.overlay_scale" };
 inline constexpr QLatin1StringView ThemeActiveSkin{ "theme.active_skin" };  // see Theme.skinOrder (QML); default obsidian
+// Main window frame: compact (no header) | seamless | raised | classic (the
+// Windows title bar). QML reads an unknown value as compact.
+inline constexpr QLatin1StringView ThemeWindowStyle{ "theme.window_style" };
 // Percent multiplier (25-150) on the active skin's overlay scrim alpha, so
 // "100" always means "the skin's own dimming" regardless of which skin is on.
 inline constexpr QLatin1StringView ThemeOverlayScrimStrength{ "theme.overlay_scrim_strength" };

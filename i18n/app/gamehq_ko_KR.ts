@@ -45,7 +45,7 @@
       <translation>PC 게임을 위한 컨트롤러 친화적인 스크린샷, 리플레이 및 미디어 갤러리입니다.</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="99"></location>
+      <location filename="src/ui/qml/Main.qml" line="137"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 업데이트됨</translation>
@@ -76,7 +76,7 @@
       <translation>GitHub에서 별표 주기</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="101"></location>
+      <location filename="src/ui/qml/Main.qml" line="139"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="965"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
@@ -116,21 +116,26 @@
       <source>Cancel</source>
       <translation>취소</translation>
     </message>
+    <message id="gamehq.action.close">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
+      <source>Close</source>
+      <translation type="vanished"></translation>
+    </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1422"></location>
-      <location filename="src/ui/qml/Main.qml" line="1443"></location>
-      <location filename="src/ui/qml/Main.qml" line="1484"></location>
+      <location filename="src/ui/qml/Main.qml" line="1545"></location>
+      <location filename="src/ui/qml/Main.qml" line="1567"></location>
+      <location filename="src/ui/qml/Main.qml" line="1610"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="78"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="19"></location>
       <source>Delete</source>
       <translation>삭제</translation>
     </message>
     <message id="gamehq.action.deselect_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="54"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="59"></location>
       <source>Deselect all</source>
       <translation>모두 선택 해제</translation>
     </message>
@@ -301,7 +306,7 @@
       <translation>닫기</translation>
     </message>
     <message id="gamehq.action.done">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="87"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="92"></location>
       <location filename="src/ui/qml/components/ShareDialog.qml" line="189"></location>
       <source>Done</source>
       <translation>완료</translation>
@@ -560,7 +565,7 @@
       <translation>스크린샷</translation>
     </message>
     <message id="gamehq.action.select_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="57"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="62"></location>
       <source>Select all</source>
       <translation>모두 선택</translation>
     </message>
@@ -580,6 +585,7 @@
     <message id="gamehq.common.action.close">
       <location filename="src/ui/qml/components/DialogCloseButton.qml" line="9"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="121"></location>
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
       <source>Close</source>
       <translation>닫기</translation>
     </message>
@@ -1371,9 +1377,9 @@
       <translation>%1 MB</translation>
     </message>
     <message id="gamehq.format.version_short">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="179"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="185"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="204"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="15"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="21"></location>
       <source>v%1</source>
       <translation>v%1</translation>
     </message>
@@ -1383,20 +1389,20 @@
       <translation>폴더 추가…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1486"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
+      <location filename="src/ui/qml/Main.qml" line="1612"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="45"></location>
       <source>Bulk select</source>
       <translation>일괄 선택</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1480"></location>
+      <location filename="src/ui/qml/Main.qml" line="1606"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>공유</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1482"></location>
+      <location filename="src/ui/qml/Main.qml" line="1608"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1410,7 +1416,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1410"></location>
+      <location filename="src/ui/qml/Main.qml" line="1532"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1419,13 +1425,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 파일이 휴지통으로 이동됩니다. 감시 폴더의 파일은 변경되지 않습니다.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1420"></location>
+      <location filename="src/ui/qml/Main.qml" line="1543"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>캡처를 삭제할까요?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="632"></location>
+      <location filename="src/ui/qml/Main.qml" line="673"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1436,7 +1442,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1441"></location>
+      <location filename="src/ui/qml/Main.qml" line="1565"></location>
       <source>Delete selected captures?</source>
       <translation>선택한 캡처를 삭제할까요?</translation>
     </message>
@@ -1476,7 +1482,7 @@ Files in imported folders are left untouched.</oldsource>
       <translation>↑↓ — 고르기 | Enter — 선택 | Esc — 그리드로 돌아가기</translation>
     </message>
     <message id="gamehq.gallery.selection.count" numerus="yes">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="26"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="29"></location>
       <source>%n selected</source>
       <translation>
         <numerusform>%n개 선택됨</numerusform>
@@ -2146,7 +2152,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>F12는 Windows에서 디버깅용으로 예약한 키입니다. F10 또는 Ctrl+Shift+F10을 사용해 보세요.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1391"></location>
+      <location filename="src/ui/qml/Main.qml" line="1513"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>감시할 폴더 선택</translation>
@@ -2154,13 +2160,13 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.navigation.about">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="174"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="206"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="188"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="439"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="386"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="24"></location>
       <source>About</source>
       <translation>정보</translation>
     </message>
     <message id="gamehq.navigation.category.all">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="131"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="143"></location>
       <location filename="src/ui/qml/components/SidebarRows.qml" line="16"></location>
       <source>All</source>
       <translation>전체</translation>
@@ -2207,20 +2213,21 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>게임 고정 해제</translation>
     </message>
     <message id="gamehq.navigation.games">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="281"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="228"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="101"></location>
       <source>Games</source>
       <translation>게임</translation>
     </message>
     <message id="gamehq.navigation.help">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="421"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="368"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="99"></location>
       <source>Help</source>
       <translation>도움말</translation>
     </message>
     <message id="gamehq.navigation.settings">
+      <location filename="src/ui/qml/Main.qml" line="1397"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="410"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="357"></location>
       <source>Settings</source>
       <translation>설정</translation>
     </message>
@@ -2242,17 +2249,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     <message id="gamehq.navigation.support_gamehq">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="176"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="208"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="467"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="414"></location>
       <source>Support GameHQ</source>
       <translation>GameHQ 후원</translation>
     </message>
     <message id="gamehq.navigation.tools.hide">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="346"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="293"></location>
       <source>Hide tools</source>
       <translation>도구 숨기기</translation>
     </message>
     <message id="gamehq.navigation.tools.show">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="291"></location>
       <source>Show tools</source>
       <translation>도구 표시</translation>
     </message>
@@ -2397,17 +2404,17 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>스크린샷 저장됨</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="328"></location>
+      <location filename="src/app/App.cpp" line="329"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ가 기본 설정으로 시작되었습니다. 이전 설정 파일은 그대로 보관되어 손실된 항목이 없습니다.</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="323"></location>
+      <location filename="src/app/App.cpp" line="324"></location>
       <source>Settings could not be read</source>
       <translation>설정을 읽을 수 없습니다</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="355"></location>
+      <location filename="src/app/App.cpp" line="356"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>일부 인터페이스 소리를 사용할 수 없습니다</translation>
     </message>
@@ -2661,7 +2668,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.settings.about.updates.title">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="69"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="218"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="219"></location>
       <source>Updates</source>
       <translation>업데이트</translation>
     </message>
@@ -2718,7 +2725,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>디스플레이 상태 새로 고침</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.title">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="397"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="168"></location>
       <source>Tools</source>
       <translation>도구</translation>
@@ -3383,98 +3390,98 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>모양, 시작 및 창 동작을 설정합니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="166"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="167"></location>
       <source>Keep capture and replay services running; when disabled, Close exits %1.</source>
       <translation>캡처 및 리플레이 서비스를 계속 실행합니다. 비활성화하면 닫기를 선택할 때 %1이(가) 종료됩니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="165"></location>
       <source>Close to tray</source>
       <translation>닫을 때 알림 영역으로</translation>
     </message>
     <message id="gamehq.settings.general.desktop.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="154"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="155"></location>
       <source>Choose what happens when the main window is minimized or closed.</source>
       <translation>기본 창을 최소화하거나 닫을 때 수행할 작업을 선택합니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="151"></location>
       <source>Desktop</source>
       <translation>데스크톱</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="159"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="160"></location>
       <source>Minimizing the window sends it straight to the tray instead of the taskbar.</source>
       <translation>창을 최소화하면 작업 표시줄 대신 알림 영역으로 바로 이동합니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="158"></location>
       <source>Minimize to tray</source>
       <translation>최소화할 때 알림 영역으로</translation>
     </message>
     <message id="gamehq.settings.general.desktop.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="153"></location>
       <source>Window and tray behavior</source>
       <translation>창 및 알림 영역 동작</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="186"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="187"></location>
       <source>Keeps the %1 icon and adds a small corner badge for the current state.</source>
       <translation>%1 아이콘을 유지하고 현재 상태를 나타내는 작은 모서리 배지를 추가합니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="193"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="194"></location>
       <source>Badge</source>
       <translation>배지</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="175"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="176"></location>
       <source>Tray icon status</source>
       <translation>트레이 아이콘 상태</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="180"></location>
       <source>Swaps the whole icon for a status symbol while a game is detected.</source>
       <translation>게임이 감지되는 동안 아이콘 전체를 상태 기호로 바꿉니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="195"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="196"></location>
       <source>Replace icon</source>
       <translation>아이콘 교체</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="184"></location>
       <source>Always shows the plain %1 icon; only the tooltip reports status.</source>
       <translation>%1 아이콘을 항상 그대로 표시하며 상태는 툴팁으로만 알립니다.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="197"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="198"></location>
       <source>Static</source>
       <translation>고정</translation>
     </message>
     <message id="gamehq.settings.general.interface_scale.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="90"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="102"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="103"></location>
       <source>Enlarge text, icons, and controls. Applies immediately; reduced automatically when space is limited.</source>
       <translation>텍스트, 아이콘 및 컨트롤을 확대합니다. 즉시 적용되며 공간이 부족하면 자동으로 축소됩니다.</translation>
     </message>
     <message id="gamehq.settings.general.main_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="88"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="89"></location>
       <source>Main interface size</source>
       <translation>메인 인터페이스 크기</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="114"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="115"></location>
       <source>How strongly the in-game overlay darkens the game behind it. 100% is the theme's own dimming; lower values keep more of the game visible.</source>
       <translation>게임 내 오버레이가 뒤의 게임 화면을 어둡게 하는 정도입니다. 100%는 테마의 기본 어둡기이며, 값을 낮추면 게임 화면이 더 잘 보입니다.</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="113"></location>
       <source>Overlay dimming</source>
       <translation>오버레이 어둡기</translation>
     </message>
     <message id="gamehq.settings.general.overlay_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="100"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="101"></location>
       <source>Overlay interface size</source>
       <translation>오버레이 인터페이스 크기</translation>
     </message>
@@ -3494,37 +3501,37 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>화면 스타일</translation>
     </message>
     <message id="gamehq.settings.general.startup.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="131"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="132"></location>
       <source>Choose whether GameHQ starts when you sign in to Windows and opens quietly.</source>
       <translation>Windows 로그인 시 GameHQ를 시작하고 기본 창을 열지 않은 채 알림 영역에서 실행할지 선택합니다.</translation>
     </message>
     <message id="gamehq.settings.general.startup.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="127"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="128"></location>
       <source>Startup</source>
       <translation>시작</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="143"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="144"></location>
       <source>Launch directly in the system tray without opening the main window.</source>
       <translation>기본 창을 열지 않고 시스템 알림 영역에서 바로 시작합니다.</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="142"></location>
       <source>Launch minimized</source>
       <translation>최소화 상태로 시작</translation>
     </message>
     <message id="gamehq.settings.general.startup.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="130"></location>
       <source>How %1 starts</source>
       <translation>%1 시작 방식</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="136"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="137"></location>
       <source>Register %1 for the current Windows user; no administrator access is required.</source>
       <translation>현재 Windows 사용자에 대해 %1을(를) 등록합니다. 관리자 권한은 필요하지 않습니다.</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="134"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="135"></location>
       <source>Start with Windows</source>
       <translation>Windows와 함께 시작</translation>
     </message>
@@ -3542,6 +3549,51 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="16"></location>
       <source>General</source>
       <translation>일반</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="40"></location>
+      <source>The standard title bar drawn by Windows.</source>
+      <translation>Windows가 그리는 표준 제목 표시줄입니다.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="38"></location>
+      <source>Windows title bar</source>
+      <translation>Windows 제목 표시줄</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="19"></location>
+      <source>The window buttons sit next to the page title, which leaves the most room for captures. Drag the title or the top edge to move the window.</source>
+      <translation>창 버튼이 페이지 제목 옆에 있어 캡처를 표시할 공간이 가장 넓습니다. 창을 옮기려면 제목이나 위쪽 가장자리를 드래그하세요.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="17"></location>
+      <source>No header</source>
+      <translation>헤더 없음</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="229"></location>
+      <source>Window style</source>
+      <translation>창 스타일</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="33"></location>
+      <source>The logo and window buttons sit on a separate bar in the theme's colors.</source>
+      <translation>로고와 창 버튼이 테마 색상의 별도 막대에 표시됩니다.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="31"></location>
+      <source>Header bar</source>
+      <translation>헤더 막대</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="26"></location>
+      <source>The logo and window buttons share a header that blends into the window.</source>
+      <translation>로고와 창 버튼이 창과 자연스럽게 이어지는 헤더에 함께 표시됩니다.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="24"></location>
+      <source>Blended header</source>
+      <translation>일체형 헤더</translation>
     </message>
     <message id="gamehq.settings.input.bindings.action_description">
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="435"></location>
@@ -3702,7 +3754,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>자동으로 수정</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="193"></location>
+      <location filename="src/ui/qml/Main.qml" line="231"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>
@@ -4087,7 +4139,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>언어</translation>
     </message>
     <message id="gamehq.settings.language.label">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="521"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="468"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="30"></location>
       <source>Display language</source>
       <translation>표시 언어</translation>
@@ -4098,7 +4150,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>변경 사항은 GameHQ 전체에 즉시 적용됩니다.</translation>
     </message>
     <message id="gamehq.settings.language.system">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="536"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="483"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="40"></location>
       <source>System language</source>
       <translation>시스템 언어</translation>
@@ -5801,14 +5853,14 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.update.check_automatically.description">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="122"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="223"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="224"></location>
       <source>Checks shortly after startup and every hour in the background.</source>
       <oldsource>At most once every 24 hours, in the background.</oldsource>
       <translation>시작 직후와 이후 매시간 백그라운드에서 업데이트를 확인합니다.</translation>
     </message>
     <message id="gamehq.update.check_automatically.label">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="120"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="221"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="222"></location>
       <source>Check automatically</source>
       <translation>자동으로 확인</translation>
     </message>
@@ -6042,7 +6094,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
     </message>
     <message id="gamehq.update.status.update_available">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="323"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="183"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="19"></location>
       <source>Update available</source>
       <translation>업데이트 사용 가능</translation>
     </message>
@@ -6103,6 +6155,21 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="108"></location>
       <source>Waiting for a newer stable release</source>
       <translation>새로운 안정 버전을 기다리는 중</translation>
+    </message>
+    <message id="gamehq.window.maximize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="96"></location>
+      <source>Maximize</source>
+      <translation>최대화</translation>
+    </message>
+    <message id="gamehq.window.minimize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="83"></location>
+      <source>Minimize</source>
+      <translation>최소화</translation>
+    </message>
+    <message id="gamehq.window.restore">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="93"></location>
+      <source>Restore</source>
+      <translation>이전 크기로 복원</translation>
     </message>
   </context>
 </TS>

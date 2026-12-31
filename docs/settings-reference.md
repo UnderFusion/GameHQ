@@ -91,6 +91,7 @@ changing one of them, run `python tools/testing/settings_reference.py`.
 | `theme.main_scale` | `100` | Live | Main window interface size, in percent. |
 | `theme.overlay_scale` | `100` | Live | Overlay interface size, in percent. |
 | `theme.active_skin` | `"obsidian"` | Live | Active color skin. |
+| `theme.window_style` | `"compact"` | Live | Main window frame: `compact` (no header), `seamless`, `raised` or `classic` (the Windows title bar). |
 | `theme.overlay_scrim_strength` | `100` | Live | Dimming behind the overlay, in percent of the skin's own dimming. |
 | `updates.check_automatically` | `true` | Live | Check for updates automatically. |
 | `updates.skipped_version` | `""` | Live | Update version the user chose to skip. |

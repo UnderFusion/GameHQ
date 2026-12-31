@@ -153,7 +153,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 99
+          "line": 137
         },
         {
           "file": "src/ui/qml/components/AboutProductHeader.qml",
@@ -261,7 +261,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 101
+          "line": 139
         },
         {
           "file": "src/ui/qml/components/AboutProductHeader.qml",
@@ -416,15 +416,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1422
+          "line": 1545
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1443
+          "line": 1567
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1484
+          "line": 1610
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -440,7 +440,7 @@
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 73
+          "line": 78
         },
         {
           "file": "src/ui/qml/components/MappingPresetDeleteDialog.qml",
@@ -465,7 +465,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 54
+          "line": 59
         }
       ],
       "plural": false,
@@ -1047,7 +1047,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 87
+          "line": 92
         },
         {
           "file": "src/ui/qml/components/ShareDialog.qml",
@@ -1943,7 +1943,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 57
+          "line": 62
         }
       ],
       "plural": false,
@@ -2011,6 +2011,10 @@
         {
           "file": "src/ui/qml/components/HelpDialog.qml",
           "line": 121
+        },
+        {
+          "file": "src/ui/qml/components/WindowControls.qml",
+          "line": 107
         }
       ],
       "plural": false,
@@ -4854,16 +4858,16 @@
       "domain": "application",
       "locations": [
         {
-          "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 179
-        },
-        {
-          "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 185
-        },
-        {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
           "line": 204
+        },
+        {
+          "file": "src/ui/qml/components/VersionPill.qml",
+          "line": 15
+        },
+        {
+          "file": "src/ui/qml/components/VersionPill.qml",
+          "line": 21
         }
       ],
       "plural": false,
@@ -4899,11 +4903,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1486
+          "line": 1612
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 40
+          "line": 45
         }
       ],
       "plural": false,
@@ -4920,7 +4924,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1480
+          "line": 1606
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -4945,7 +4949,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1482
+          "line": 1608
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
@@ -4998,7 +5002,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1410
+          "line": 1532
         }
       ],
       "plural": false,
@@ -5018,7 +5022,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1420
+          "line": 1543
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -5039,7 +5043,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 632
+          "line": 673
         }
       ],
       "plural": true,
@@ -5058,7 +5062,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1441
+          "line": 1565
         }
       ],
       "plural": false,
@@ -5194,7 +5198,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
-          "line": 26
+          "line": 29
         }
       ],
       "plural": true,
@@ -7520,7 +7524,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1391
+          "line": 1513
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
@@ -7549,11 +7553,11 @@
         },
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 188
+          "line": 386
         },
         {
-          "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 439
+          "file": "src/ui/qml/components/VersionPill.qml",
+          "line": 24
         }
       ],
       "plural": false,
@@ -7570,7 +7574,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 131
+          "line": 143
         },
         {
           "file": "src/ui/qml/components/SidebarRows.qml",
@@ -7731,7 +7735,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 281
+          "line": 228
         },
         {
           "file": "src/ui/qml/components/OverlaySidebar.qml",
@@ -7752,7 +7756,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 421
+          "line": 368
         },
         {
           "file": "src/ui/qml/components/HelpDialog.qml",
@@ -7772,12 +7776,16 @@
       "domain": "application",
       "locations": [
         {
+          "file": "src/ui/qml/Main.qml",
+          "line": 1397
+        },
+        {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",
           "line": 101
         },
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 410
+          "line": 357
         }
       ],
       "plural": false,
@@ -7853,7 +7861,7 @@
         },
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 467
+          "line": 414
         }
       ],
       "plural": false,
@@ -7872,7 +7880,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 346
+          "line": 293
         }
       ],
       "plural": false,
@@ -7889,7 +7897,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 344
+          "line": 291
         }
       ],
       "plural": false,
@@ -8366,7 +8374,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 328
+          "line": 329
         }
       ],
       "plural": false,
@@ -8385,7 +8393,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 323
+          "line": 324
         }
       ],
       "plural": false,
@@ -8402,7 +8410,7 @@
       "locations": [
         {
           "file": "src/app/App.cpp",
-          "line": 355
+          "line": 356
         }
       ],
       "plural": false,
@@ -9287,7 +9295,7 @@
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 218
+          "line": 219
         }
       ],
       "plural": false,
@@ -9482,7 +9490,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 397
+          "line": 344
         },
         {
           "file": "src/ui/qml/settings/AdvancedSettingsPage.qml",
@@ -11772,7 +11780,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 166
+          "line": 167
         }
       ],
       "plural": false,
@@ -11791,7 +11799,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 164
+          "line": 165
         }
       ],
       "plural": false,
@@ -11808,7 +11816,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 154
+          "line": 155
         }
       ],
       "plural": false,
@@ -11825,7 +11833,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 150
+          "line": 151
         }
       ],
       "plural": false,
@@ -11842,7 +11850,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 159
+          "line": 160
         }
       ],
       "plural": false,
@@ -11859,7 +11867,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 157
+          "line": 158
         }
       ],
       "plural": false,
@@ -11876,7 +11884,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 152
+          "line": 153
         }
       ],
       "plural": false,
@@ -11893,7 +11901,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 186
+          "line": 187
         }
       ],
       "plural": false,
@@ -11912,7 +11920,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 193
+          "line": 194
         }
       ],
       "plural": false,
@@ -11929,7 +11937,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 175
+          "line": 176
         }
       ],
       "plural": false,
@@ -11946,7 +11954,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 179
+          "line": 180
         }
       ],
       "plural": false,
@@ -11963,7 +11971,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 195
+          "line": 196
         }
       ],
       "plural": false,
@@ -11980,7 +11988,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 183
+          "line": 184
         }
       ],
       "plural": false,
@@ -11999,7 +12007,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 197
+          "line": 198
         }
       ],
       "plural": false,
@@ -12016,11 +12024,11 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 90
+          "line": 91
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 102
+          "line": 103
         }
       ],
       "plural": false,
@@ -12037,7 +12045,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 88
+          "line": 89
         }
       ],
       "plural": false,
@@ -12054,7 +12062,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 114
+          "line": 115
         }
       ],
       "plural": false,
@@ -12071,7 +12079,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 112
+          "line": 113
         }
       ],
       "plural": false,
@@ -12088,7 +12096,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 100
+          "line": 101
         }
       ],
       "plural": false,
@@ -12156,7 +12164,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 131
+          "line": 132
         }
       ],
       "plural": false,
@@ -12175,7 +12183,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 127
+          "line": 128
         }
       ],
       "plural": false,
@@ -12192,7 +12200,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 143
+          "line": 144
         }
       ],
       "plural": false,
@@ -12209,7 +12217,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 141
+          "line": 142
         }
       ],
       "plural": false,
@@ -12226,7 +12234,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 129
+          "line": 130
         }
       ],
       "plural": false,
@@ -12245,7 +12253,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 136
+          "line": 137
         }
       ],
       "plural": false,
@@ -12264,7 +12272,7 @@
       "locations": [
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 134
+          "line": 135
         }
       ],
       "plural": false,
@@ -12325,6 +12333,159 @@
       "markup_signature": [],
       "protected_tokens": [],
       "source_hash": "452f3f59dfdc58a47cb75313ea6bd4a292371b61aeabb5367931188eac9d9ca3"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.classic.description",
+      "source": "The standard title bar drawn by Windows.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 40
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "a9510d520821505502489a0930e2d5889a827d4f426880b92e110a4192e91689"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.classic.label",
+      "source": "Windows title bar",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 38
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "175284698e77a878726fd446092622972c99b6f57fd7e76caba0191025c8199b"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.compact.description",
+      "source": "The window buttons sit next to the page title, which leaves the most room for captures. Drag the title or the top edge to move the window.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 19
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "af5f9e625d79a6499943108f6af93131084dcf2d5de4ec13cca627e0c9d15737"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.compact.label",
+      "source": "No header",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 17
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "a3f3e49b4b6e37e42d724a1e8e9b8d63729812b26f6719cf19310fe466405e3b"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.label",
+      "source": "Window style",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 229
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "30d0b39997f9ebff14059ab3ef868b852cf72ac2b7596de1bd5d67b6354bec65"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.raised.description",
+      "source": "The logo and window buttons sit on a separate bar in the theme's colors.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 33
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "31aecaa132eac7363b3f86cecbe28205428bcd0f22744c67f4acd1ee69d3f5d6"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.raised.label",
+      "source": "Header bar",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 31
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "9357c79cab3c9ec8a731b863f74290862b4736d9aca02ef29f784ada8ae40ffc"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.seamless.description",
+      "source": "The logo and window buttons share a header that blends into the window.",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 26
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "0b70df1877f03d1f28307bc5832d8989fe724b9c75dc46ac85b79e866fe9c4f7"
+    },
+    {
+      "id": "gamehq.settings.general.window_style.seamless.label",
+      "source": "Blended header",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowStylePicker.qml",
+          "line": 24
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "477f84d1d8083d8468b98f1604708cb9a1ca90dd20863b9a16a36125e9cddc4f"
     },
     {
       "id": "gamehq.settings.input.bindings.action_description",
@@ -12878,7 +13039,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 193
+          "line": 231
         },
         {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",
@@ -14213,7 +14374,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 521
+          "line": 468
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
@@ -14253,7 +14414,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 536
+          "line": 483
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
@@ -20117,7 +20278,7 @@
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 223
+          "line": 224
         }
       ],
       "plural": false,
@@ -20138,7 +20299,7 @@
         },
         {
           "file": "src/ui/qml/settings/GeneralSettingsPage.qml",
-          "line": 221
+          "line": 222
         }
       ],
       "plural": false,
@@ -20987,8 +21148,8 @@
           "line": 323
         },
         {
-          "file": "src/ui/qml/components/DesktopSidebar.qml",
-          "line": 183
+          "file": "src/ui/qml/components/VersionPill.qml",
+          "line": 19
         }
       ],
       "plural": false,
@@ -21205,6 +21366,57 @@
       "markup_signature": [],
       "protected_tokens": [],
       "source_hash": "3e67abe020c4b14fd7bdfc07307a9769b29645978fb014b5224103ff66d2625e"
+    },
+    {
+      "id": "gamehq.window.maximize",
+      "source": "Maximize",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowControls.qml",
+          "line": 96
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "3e7e91890791971a165565a620600292e0bf861bdfb5451ea30f47bab9052147"
+    },
+    {
+      "id": "gamehq.window.minimize",
+      "source": "Minimize",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowControls.qml",
+          "line": 83
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "47aba99ea9a12939e06265a83dd1907052baa1cdcfaf4857d442b92c55a7d85e"
+    },
+    {
+      "id": "gamehq.window.restore",
+      "source": "Restore",
+      "context": "ID",
+      "domain": "application",
+      "locations": [
+        {
+          "file": "src/ui/qml/components/WindowControls.qml",
+          "line": 93
+        }
+      ],
+      "plural": false,
+      "placeholders": [],
+      "markup_signature": [],
+      "protected_tokens": [],
+      "source_hash": "25c1c01db46b8278ce91c982321dffed5536bb219f9e928156ea2c4f7adcc43a"
     }
   ]
 }

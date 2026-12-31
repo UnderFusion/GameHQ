@@ -113,6 +113,7 @@ QJsonObject ConfigManager::defaults()
         { ConfigKeys::ThemeMainScale,          100 },
         { ConfigKeys::ThemeOverlayScale,       100 },
         { ConfigKeys::ThemeActiveSkin,         "obsidian" },
+        { ConfigKeys::ThemeWindowStyle,        "compact" },
         { ConfigKeys::ThemeOverlayScrimStrength, 100 },   // percent, 25-150
         { ConfigKeys::UpdatesCheckAutomatically, true },
         { ConfigKeys::UpdatesSkippedVersion,   "" },

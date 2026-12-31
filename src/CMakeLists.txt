@@ -255,6 +255,7 @@ qt_add_executable(GameHQ
     ui/AppController_Profile.cpp ui/AppController_Settings.cpp
     ui/NavigationState.cpp ui/NavigationState.h
     ui/NavigationCursor.cpp ui/NavigationCursor.h
+    ui/WindowChrome.cpp ui/WindowChrome.h
     ui/CaptureLibraryService.cpp ui/CaptureLibraryService.h
     ui/SettingsRouter.cpp ui/SettingsRouter.h
     ui/CurrentGameService.cpp ui/CurrentGameService.h
@@ -318,6 +319,10 @@ qt_add_qml_module(GameHQ
         ui/qml/components/SidebarModeButton.qml
         ui/qml/components/SidebarResizeHandle.qml
         ui/qml/components/PinGlyph.qml
+        ui/qml/components/VersionPill.qml
+        ui/qml/components/WindowControls.qml
+        ui/qml/components/WindowHeader.qml
+        ui/qml/components/WindowStylePicker.qml
         ui/qml/components/DesktopSidebar.qml
         ui/qml/components/DesktopGalleryHeader.qml
         ui/qml/components/DesktopGalleryFooter.qml
@@ -442,6 +447,14 @@ qt_add_resources(GameHQ "icons"
     FILES
         "${CMAKE_SOURCE_DIR}/assets/icons/gamehq.svg"
         "${CMAKE_SOURCE_DIR}/assets/icons/gamehq.ico"
+)
+
+qt_add_resources(GameHQ "cursors"
+    PREFIX "/cursors"
+    BASE "${CMAKE_SOURCE_DIR}/assets/cursors"
+    FILES
+        "${CMAKE_SOURCE_DIR}/assets/cursors/grab.cur"
+        "${CMAKE_SOURCE_DIR}/assets/cursors/grabbing.cur"
 )
 
 qt_add_resources(GameHQ "sounds"

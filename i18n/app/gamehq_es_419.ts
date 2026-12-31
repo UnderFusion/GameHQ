@@ -45,7 +45,7 @@
       <translation>Una galería de capturas de pantalla, repeticiones y contenido multimedia para juegos de PC, pensada para usarse con un control.</translation>
     </message>
     <message id="gamehq.about.product_updated">
-      <location filename="src/ui/qml/Main.qml" line="99"></location>
+      <location filename="src/ui/qml/Main.qml" line="137"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="32"></location>
       <source>%1 updated</source>
       <translation>%1 actualizado</translation>
@@ -76,7 +76,7 @@
       <translation>Dar una estrella en GitHub</translation>
     </message>
     <message id="gamehq.about.version">
-      <location filename="src/ui/qml/Main.qml" line="101"></location>
+      <location filename="src/ui/qml/Main.qml" line="139"></location>
       <location filename="src/ui/qml/components/AboutProductHeader.qml" line="47"></location>
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="965"></location>
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="18"></location>
@@ -116,21 +116,26 @@
       <source>Cancel</source>
       <translation>Cancelar</translation>
     </message>
+    <message id="gamehq.action.close">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
+      <source>Close</source>
+      <translation type="vanished"></translation>
+    </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1422"></location>
-      <location filename="src/ui/qml/Main.qml" line="1443"></location>
-      <location filename="src/ui/qml/Main.qml" line="1484"></location>
+      <location filename="src/ui/qml/Main.qml" line="1545"></location>
+      <location filename="src/ui/qml/Main.qml" line="1567"></location>
+      <location filename="src/ui/qml/Main.qml" line="1610"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="73"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="78"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="19"></location>
       <source>Delete</source>
       <translation>Eliminar</translation>
     </message>
     <message id="gamehq.action.deselect_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="54"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="59"></location>
       <source>Deselect all</source>
       <translation>Desmarcar todo</translation>
     </message>
@@ -301,7 +306,7 @@
       <translation>Descartar</translation>
     </message>
     <message id="gamehq.action.done">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="87"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="92"></location>
       <location filename="src/ui/qml/components/ShareDialog.qml" line="189"></location>
       <source>Done</source>
       <translation>Listo</translation>
@@ -560,7 +565,7 @@
       <translation>Captura de pantalla</translation>
     </message>
     <message id="gamehq.action.select_all">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="57"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="62"></location>
       <source>Select all</source>
       <translation>Seleccionar todo</translation>
     </message>
@@ -580,6 +585,7 @@
     <message id="gamehq.common.action.close">
       <location filename="src/ui/qml/components/DialogCloseButton.qml" line="9"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="121"></location>
+      <location filename="src/ui/qml/components/WindowControls.qml" line="107"></location>
       <source>Close</source>
       <translation>Cerrar</translation>
     </message>
@@ -1373,9 +1379,9 @@
       <translation>%1 MB</translation>
     </message>
     <message id="gamehq.format.version_short">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="179"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="185"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="204"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="15"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="21"></location>
       <source>v%1</source>
       <translation>v%1</translation>
     </message>
@@ -1385,20 +1391,20 @@
       <translation>Agregar carpeta…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1486"></location>
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
+      <location filename="src/ui/qml/Main.qml" line="1612"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="45"></location>
       <source>Bulk select</source>
       <translation>Selección múltiple</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1480"></location>
+      <location filename="src/ui/qml/Main.qml" line="1606"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Compartir</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1482"></location>
+      <location filename="src/ui/qml/Main.qml" line="1608"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1412,7 +1418,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1410"></location>
+      <location filename="src/ui/qml/Main.qml" line="1532"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1421,13 +1427,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 El archivo se moverá a la Papelera de reciclaje. Los archivos de las carpetas supervisadas no se modifican.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1420"></location>
+      <location filename="src/ui/qml/Main.qml" line="1543"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>¿Eliminar la captura?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="632"></location>
+      <location filename="src/ui/qml/Main.qml" line="673"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1440,7 +1446,7 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1441"></location>
+      <location filename="src/ui/qml/Main.qml" line="1565"></location>
       <source>Delete selected captures?</source>
       <translation>¿Eliminar las capturas seleccionadas?</translation>
     </message>
@@ -1480,7 +1486,7 @@ Los archivos de las carpetas supervisadas no se modifican.</numerusform>
       <translation>↑↓ — elegir | Enter — seleccionar | Esc — volver a la cuadrícula</translation>
     </message>
     <message id="gamehq.gallery.selection.count" numerus="yes">
-      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="26"></location>
+      <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="29"></location>
       <source>%n selected</source>
       <translation>
         <numerusform>%n seleccionada</numerusform>
@@ -2151,7 +2157,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Windows reserva F12 para la depuración. Prueba con F10 o Ctrl+Mayús+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1391"></location>
+      <location filename="src/ui/qml/Main.qml" line="1513"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Elegir una carpeta para supervisar</translation>
@@ -2159,13 +2165,13 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     <message id="gamehq.navigation.about">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="174"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="206"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="188"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="439"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="386"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="24"></location>
       <source>About</source>
       <translation>Acerca de</translation>
     </message>
     <message id="gamehq.navigation.category.all">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="131"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="143"></location>
       <location filename="src/ui/qml/components/SidebarRows.qml" line="16"></location>
       <source>All</source>
       <translation>Todos</translation>
@@ -2212,20 +2218,21 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Dejar de fijar juego</translation>
     </message>
     <message id="gamehq.navigation.games">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="281"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="228"></location>
       <location filename="src/ui/qml/components/OverlaySidebar.qml" line="101"></location>
       <source>Games</source>
       <translation>Juegos</translation>
     </message>
     <message id="gamehq.navigation.help">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="421"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="368"></location>
       <location filename="src/ui/qml/components/HelpDialog.qml" line="99"></location>
       <source>Help</source>
       <translation>Ayuda</translation>
     </message>
     <message id="gamehq.navigation.settings">
+      <location filename="src/ui/qml/Main.qml" line="1397"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="410"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="357"></location>
       <source>Settings</source>
       <translation>Configuración</translation>
     </message>
@@ -2247,17 +2254,17 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     <message id="gamehq.navigation.support_gamehq">
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="176"></location>
       <location filename="src/app/PackagedLocalizationProbe.cpp" line="208"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="467"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="414"></location>
       <source>Support GameHQ</source>
       <translation>Apoyar a GameHQ</translation>
     </message>
     <message id="gamehq.navigation.tools.hide">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="346"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="293"></location>
       <source>Hide tools</source>
       <translation>Ocultar herramientas</translation>
     </message>
     <message id="gamehq.navigation.tools.show">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="291"></location>
       <source>Show tools</source>
       <translation>Mostrar herramientas</translation>
     </message>
@@ -2402,17 +2409,17 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Captura de pantalla guardada</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.body">
-      <location filename="src/app/App.cpp" line="328"></location>
+      <location filename="src/app/App.cpp" line="329"></location>
       <source>GameHQ started with default settings. Your previous settings file was kept so nothing was lost.</source>
       <translation>GameHQ se inició con la configuración predeterminada. Se conservó el archivo de configuración anterior para que no se perdiera nada.</translation>
     </message>
     <message id="gamehq.notification.settings_quarantined.title">
-      <location filename="src/app/App.cpp" line="323"></location>
+      <location filename="src/app/App.cpp" line="324"></location>
       <source>Settings could not be read</source>
       <translation>No se pudo leer la configuración</translation>
     </message>
     <message id="gamehq.notification.sounds_unavailable.title">
-      <location filename="src/app/App.cpp" line="355"></location>
+      <location filename="src/app/App.cpp" line="356"></location>
       <source>Some interface sounds are unavailable</source>
       <translation>Algunos sonidos de la interfaz no están disponibles</translation>
     </message>
@@ -2666,7 +2673,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.settings.about.updates.title">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="69"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="218"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="219"></location>
       <source>Updates</source>
       <translation>Actualizaciones</translation>
     </message>
@@ -2723,7 +2730,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Actualizar el estado de la pantalla</translation>
     </message>
     <message id="gamehq.settings.advanced.diagnostics.title">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="397"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="344"></location>
       <location filename="src/ui/qml/settings/AdvancedSettingsPage.qml" line="168"></location>
       <source>Tools</source>
       <translation>Herramientas</translation>
@@ -3388,98 +3395,98 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Apariencia, inicio y comportamiento de la ventana.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="166"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="167"></location>
       <source>Keep capture and replay services running; when disabled, Close exits %1.</source>
       <translation>Mantener activos los servicios de captura y repetición; si se desactiva, al cerrar se sale de %1.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.close_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="164"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="165"></location>
       <source>Close to tray</source>
       <translation>Cerrar en la bandeja del sistema</translation>
     </message>
     <message id="gamehq.settings.general.desktop.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="154"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="155"></location>
       <source>Choose what happens when the main window is minimized or closed.</source>
       <translation>Elige lo que sucede cuando la ventana principal se minimiza o se cierra.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="150"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="151"></location>
       <source>Desktop</source>
       <translation>Escritorio</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="159"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="160"></location>
       <source>Minimizing the window sends it straight to the tray instead of the taskbar.</source>
       <translation>Al minimizar la ventana, se envía directamente a la bandeja en lugar de a la barra de tareas.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.minimize_to_tray.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="157"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="158"></location>
       <source>Minimize to tray</source>
       <translation>Minimizar a la bandeja del sistema</translation>
     </message>
     <message id="gamehq.settings.general.desktop.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="152"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="153"></location>
       <source>Window and tray behavior</source>
       <translation>Comportamiento de la ventana y la bandeja del sistema</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="186"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="187"></location>
       <source>Keeps the %1 icon and adds a small corner badge for the current state.</source>
       <translation>Mantiene el ícono %1 y agrega una pequeña insignia en la esquina para el estado actual.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.badge.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="193"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="194"></location>
       <source>Badge</source>
       <translation>Insignia</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="175"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="176"></location>
       <source>Tray icon status</source>
       <translation>Estado del ícono de bandeja</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="179"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="180"></location>
       <source>Swaps the whole icon for a status symbol while a game is detected.</source>
       <translation>Reemplaza todo el ícono por un símbolo de estado mientras se detecta un juego.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.replace.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="195"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="196"></location>
       <source>Replace icon</source>
       <translation>Reemplazar ícono</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="183"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="184"></location>
       <source>Always shows the plain %1 icon; only the tooltip reports status.</source>
       <translation>Siempre muestra el ícono %1 simple; solo la descripción emergente muestra el estado.</translation>
     </message>
     <message id="gamehq.settings.general.desktop.tray_status.static.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="197"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="198"></location>
       <source>Static</source>
       <translation>Estático</translation>
     </message>
     <message id="gamehq.settings.general.interface_scale.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="90"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="102"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="91"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="103"></location>
       <source>Enlarge text, icons, and controls. Applies immediately; reduced automatically when space is limited.</source>
       <translation>Amplía el texto, los íconos y los controles. Se aplica al instante; se reduce automáticamente si falta espacio.</translation>
     </message>
     <message id="gamehq.settings.general.main_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="88"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="89"></location>
       <source>Main interface size</source>
       <translation>Tamaño de la interfaz principal</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="114"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="115"></location>
       <source>How strongly the in-game overlay darkens the game behind it. 100% is the theme's own dimming; lower values keep more of the game visible.</source>
       <translation>Intensidad con la que la superposición dentro del juego oscurece el contenido situado detrás. El 100 % usa el oscurecimiento propio del tema; los valores inferiores dejan más visible el juego.</translation>
     </message>
     <message id="gamehq.settings.general.overlay_dimming.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="112"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="113"></location>
       <source>Overlay dimming</source>
       <translation>Oscurecimiento de la superposición</translation>
     </message>
     <message id="gamehq.settings.general.overlay_scale.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="100"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="101"></location>
       <source>Overlay interface size</source>
       <translation>Tamaño de la interfaz superpuesta</translation>
     </message>
@@ -3499,37 +3506,37 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Aspecto</translation>
     </message>
     <message id="gamehq.settings.general.startup.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="131"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="132"></location>
       <source>Choose whether GameHQ starts when you sign in to Windows and opens quietly.</source>
       <translation>Elige si GameHQ se inicia al iniciar sesión en Windows y si se abre minimizado en la bandeja del sistema.</translation>
     </message>
     <message id="gamehq.settings.general.startup.eyebrow">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="127"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="128"></location>
       <source>Startup</source>
       <translation>Inicio</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="143"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="144"></location>
       <source>Launch directly in the system tray without opening the main window.</source>
       <translation>Iniciar directamente en la bandeja del sistema sin abrir la ventana principal.</translation>
     </message>
     <message id="gamehq.settings.general.startup.minimized.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="141"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="142"></location>
       <source>Launch minimized</source>
       <translation>Iniciar minimizado</translation>
     </message>
     <message id="gamehq.settings.general.startup.title">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="129"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="130"></location>
       <source>How %1 starts</source>
       <translation>Cómo se inicia %1</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.description">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="136"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="137"></location>
       <source>Register %1 for the current Windows user; no administrator access is required.</source>
       <translation>Registrar %1 para el usuario actual de Windows; no requiere permisos de administrador.</translation>
     </message>
     <message id="gamehq.settings.general.startup.windows.label">
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="134"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="135"></location>
       <source>Start with Windows</source>
       <translation>Iniciar con Windows</translation>
     </message>
@@ -3547,6 +3554,51 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="16"></location>
       <source>General</source>
       <translation>General</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="40"></location>
+      <source>The standard title bar drawn by Windows.</source>
+      <translation>La barra de título estándar que dibuja Windows.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.classic.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="38"></location>
+      <source>Windows title bar</source>
+      <translation>Barra de título de Windows</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="19"></location>
+      <source>The window buttons sit next to the page title, which leaves the most room for captures. Drag the title or the top edge to move the window.</source>
+      <translation>Los botones de la ventana están junto al título de la página, lo que deja el mayor espacio para las capturas. Arrastra el título o el borde superior para mover la ventana.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.compact.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="17"></location>
+      <source>No header</source>
+      <translation>Sin encabezado</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="229"></location>
+      <source>Window style</source>
+      <translation>Estilo de ventana</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="33"></location>
+      <source>The logo and window buttons sit on a separate bar in the theme's colors.</source>
+      <translation>El logotipo y los botones de la ventana están en una barra aparte con los colores del tema.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.raised.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="31"></location>
+      <source>Header bar</source>
+      <translation>Barra de encabezado</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.description">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="26"></location>
+      <source>The logo and window buttons share a header that blends into the window.</source>
+      <translation>El logotipo y los botones de la ventana comparten un encabezado que se integra con la ventana.</translation>
+    </message>
+    <message id="gamehq.settings.general.window_style.seamless.label">
+      <location filename="src/ui/qml/components/WindowStylePicker.qml" line="24"></location>
+      <source>Blended header</source>
+      <translation>Encabezado integrado</translation>
     </message>
     <message id="gamehq.settings.input.bindings.action_description">
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="435"></location>
@@ -3707,7 +3759,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Corregir automáticamente</translation>
     </message>
     <message id="gamehq.settings.input.hidden.title">
-      <location filename="src/ui/qml/Main.qml" line="193"></location>
+      <location filename="src/ui/qml/Main.qml" line="231"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="69"></location>
       <location filename="src/ui/qml/settings/InputSettingsPage.qml" line="135"></location>
       <source>Controller hidden</source>
@@ -4092,7 +4144,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Idioma</translation>
     </message>
     <message id="gamehq.settings.language.label">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="521"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="468"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="30"></location>
       <source>Display language</source>
       <translation>Idioma mostrado</translation>
@@ -4103,7 +4155,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <translation>Los cambios se aplican de inmediato en todo GameHQ.</translation>
     </message>
     <message id="gamehq.settings.language.system">
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="536"></location>
+      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="483"></location>
       <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="40"></location>
       <source>System language</source>
       <translation>Idioma del sistema</translation>
@@ -5808,14 +5860,14 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.update.check_automatically.description">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="122"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="223"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="224"></location>
       <source>Checks shortly after startup and every hour in the background.</source>
       <oldsource>At most once every 24 hours, in the background.</oldsource>
       <translation>Busca actualizaciones en segundo plano poco después de iniciar y cada hora.</translation>
     </message>
     <message id="gamehq.update.check_automatically.label">
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="120"></location>
-      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="221"></location>
+      <location filename="src/ui/qml/settings/GeneralSettingsPage.qml" line="222"></location>
       <source>Check automatically</source>
       <translation>Comprobar automáticamente</translation>
     </message>
@@ -6049,7 +6101,7 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
     </message>
     <message id="gamehq.update.status.update_available">
       <location filename="src/ui/qml/components/AboutWhatsNewDialog.qml" line="323"></location>
-      <location filename="src/ui/qml/components/DesktopSidebar.qml" line="183"></location>
+      <location filename="src/ui/qml/components/VersionPill.qml" line="19"></location>
       <source>Update available</source>
       <translation>Actualización disponible</translation>
     </message>
@@ -6110,6 +6162,21 @@ A partir de entonces, %2 se activará al soltar el botón y podrá esperar hasta
       <location filename="src/ui/qml/settings/AboutSettingsPage.qml" line="108"></location>
       <source>Waiting for a newer stable release</source>
       <translation>Esperando una versión estable más reciente</translation>
+    </message>
+    <message id="gamehq.window.maximize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="96"></location>
+      <source>Maximize</source>
+      <translation>Maximizar</translation>
+    </message>
+    <message id="gamehq.window.minimize">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="83"></location>
+      <source>Minimize</source>
+      <translation>Minimizar</translation>
+    </message>
+    <message id="gamehq.window.restore">
+      <location filename="src/ui/qml/components/WindowControls.qml" line="93"></location>
+      <source>Restore</source>
+      <translation>Restaurar</translation>
     </message>
   </context>
 </TS>
