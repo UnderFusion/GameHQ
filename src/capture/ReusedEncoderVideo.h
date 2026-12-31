@@ -1,6 +1,6 @@
 #pragma once
 
-#include "capture/HwH264Encoder.h"
+#include "capture/EncoderThread.h"
 #include "capture/SegmentVideo.h"
 
 #include <QString>
@@ -27,7 +27,9 @@ public:
     ReusedEncoderVideo& operator=(const ReusedEncoderVideo&) = delete;
 
     // False, with the reason, when the GPU or the encoder cannot do it.
-    bool start(const SegmentVideoFormat& format, GpuFrameReader& reader, QString* why);
+    // captureDevice picks the GPU that encodes.
+    bool start(const SegmentVideoFormat& format, GpuFrameReader& reader,
+               ID3D11Device* captureDevice, QString* why);
     bool isActive() const { return m_active; }
     // Release the encoder and everything it still holds. The stream type
     // stays: a prep thread may be reading it until it has been joined.
@@ -40,7 +42,8 @@ public:
     bool submit(GpuFrameReader& reader, ID3D11Texture2D* tex, ID3D11Device* dev,
                 ID3D11DeviceContext* ctx, long long gpts, QString* why) const;
     // Encode a frame that has arrived from the GPU and store whatever encoded
-    // samples are ready. Never blocks. False: the encoder failed, see failure().
+    // samples are ready. Waits for the encoder only while its driver is stuck,
+    // and never for long. False: the encoder failed, see failure().
     bool encode(IMFSample* nv12, long long gpts, SegmentVideoSink& sink);
     // Store encoded samples (global times) in the open segment; takes them over.
     void store(std::vector<IMFSample*>& samples, SegmentVideoSink& sink);
@@ -57,7 +60,9 @@ public:
     unsigned segmentDroppedFrames() const { return m_segDroppedFrames; }
     unsigned segmentInFlightPeak() const { return m_segInFlightPeak; }
 
-    HwH264Encoder* encoder() const { return m_encoder.get(); }
+    HwH264Encoder* encoder() const { return m_encoder ? m_encoder->encoder() : nullptr; }
+    // The driver stopped answering, as opposed to reporting a failure.
+    bool encoderLost() const { return m_encoder && !m_encoder->encoder(); }
 
 private:
     void writeHeld(long long nextSegPts, SegmentVideoSink& sink);
@@ -65,7 +70,7 @@ private:
     SegmentVideoFormat m_format;
     bool m_active = false;
     bool m_forceKeyframe = false;            // next encoded frame starts a segment
-    std::unique_ptr<HwH264Encoder> m_encoder;
+    std::unique_ptr<EncoderThread> m_encoder;
     IMFMediaType* m_streamType = nullptr;    // immutable copy; read by the prep thread
     // The newest encoded sample waits until the next one arrives, so its
     // duration covers the real gap before that frame.

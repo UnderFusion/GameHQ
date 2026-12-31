@@ -516,6 +516,44 @@ private slots:
         QCOMPARE(restarted.value(ConfigKeys::UiWindowWidth).toInt(), 777);
     }
 
+    void aBackgroundSaveEndsWithTheNewestValues()
+    {
+        ConfigManager cfg(path());
+        cfg.setValue(ConfigKeys::UiWindowWidth, 1001);
+        cfg.saveInBackground();
+        cfg.setValue(ConfigKeys::UiWindowWidth, 1002);
+        cfg.saveInBackground();   // joins the write above, then writes again
+        QTRY_VERIFY(!cfg.hasUnsavedChanges());
+        ConfigManager reopened(path());
+        QVERIFY(reopened.load());
+        QCOMPARE(reopened.value(ConfigKeys::UiWindowWidth).toInt(), 1002);
+
+        // A direct save during a background write wins, whatever finishes first.
+        cfg.setValue(ConfigKeys::UiWindowWidth, 1003);
+        cfg.saveInBackground();
+        cfg.setValue(ConfigKeys::UiWindowWidth, 1004);
+        QVERIFY(cfg.save());
+        cfg.setValue(ConfigKeys::UiWindowWidth, 1003);
+        QCoreApplication::processEvents();
+        QVERIFY(cfg.hasUnsavedChanges());   // the file still says 1004
+        QVERIFY(reopened.load());
+        QCOMPARE(reopened.value(ConfigKeys::UiWindowWidth).toInt(), 1004);
+    }
+
+    void closingFinishesABackgroundSave()
+    {
+        {
+            ConfigManager cfg(path());
+            cfg.setValue(ConfigKeys::UiWindowWidth, 1101);
+            cfg.saveInBackground();
+            cfg.setValue(ConfigKeys::UiWindowWidth, 1102);
+            cfg.saveInBackground();
+        }
+        ConfigManager reopened(path());
+        QVERIFY(reopened.load());
+        QCOMPARE(reopened.value(ConfigKeys::UiWindowWidth).toInt(), 1102);
+    }
+
     void groupAndFullResetsAreWritten()
     {
         ConfigManager cfg(path());

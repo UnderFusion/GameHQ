@@ -16,6 +16,7 @@
 // physical acceptance work; here the engine's half of the contract is fixed.
 #include "config/ConfigManager.h"
 #include "config/ConfigKeys.h"
+#include "input/ControllerArbitration.h"
 #include "input/BindingEditorModel.h"
 #include "input/BindingRuntime.h"
 #include "input/DualSenseDevice.h"
@@ -136,10 +137,11 @@ class SyntheticWinMM final : public WinMMDevice
 {
 public:
     QString endpoint;
+    QString fingerprint = QStringLiteral("winmm.slot0");
     QString modelFingerprint;
     ControlId::DeviceProfile profile() const override
     {
-        return {QStringLiteral("WinMM joystick"), QStringLiteral("winmm.slot0"),
+        return {QStringLiteral("WinMM joystick"), fingerprint,
                 ControlId::ControllerFamily::PlayStation, QStringLiteral("Synthetic WinMM"),
                 modelFingerprint, endpoint};
     }
@@ -166,6 +168,12 @@ private slots:
     void inactiveProviderReleaseClosesItsSystemCycle();
     void delayedMirrorAfterReleaseDoesNotToggleAgain();
     void activeReleaseCancelsBufferedMirror();
+    void lateCopyOfAHeldPressActsOnce_data();
+    void lateCopyOfAHeldPressActsOnce();
+    void betterPathTakeoverUsesFingerprint_data();
+    void betterPathTakeoverUsesFingerprint();
+    void slowActionDoesNotLetItsCopyThrough();
+    void slowOverlayToggleIsNotUndoneByItsCopy();
     void viewFallbackCanBeDisabledWithoutChangingNativeShareOrAnotherXbox();
     void viewFallbackPolicyCancelsInFlightGestures();
     void viewFallbackPersistsAcrossReconnect();
@@ -216,6 +224,7 @@ private:
     BindingRuntime& rt() { return *engine->m_runtime; }
     void pinXInputProfile();
     SyntheticSony* addSony();
+    SyntheticWinMM* addJoystickMirror(SyntheticSony* sony, bool sameFingerprint, bool sameEndpoint);
     void promoteXbox(SyntheticSony* sony);
 
     std::unique_ptr<QTemporaryDir> dir;
@@ -452,6 +461,146 @@ void InputReleaseHandoffTest::activeReleaseCancelsBufferedMirror()
     pad->press(ControlId::Guide);
     pad->release(ControlId::Guide);
     QCOMPARE(toggles.count(), 2);
+}
+
+SyntheticWinMM* InputReleaseHandoffTest::addJoystickMirror(
+    SyntheticSony* sony, bool sameFingerprint, bool sameEndpoint)
+{
+    auto synthetic = std::make_unique<SyntheticWinMM>();
+    auto* joystick = synthetic.get();
+    joystick->endpoint = sony && sameEndpoint ? sony->profile().endpointId : QStringLiteral("endpoint-b");
+    if (sony && sameFingerprint)
+        joystick->fingerprint = sony->profile().fingerprint;
+    engine->m_winmmPad = joystick;
+    engine->attachGamepad(std::move(synthetic), QStringLiteral("Synthetic WinMM"));
+    joystick->arrive();
+    if (sony)
+        engine->activateBackend(joystick, QStringLiteral("test setup"));
+    return joystick;
+}
+
+void InputReleaseHandoffTest::betterPathTakeoverUsesFingerprint_data()
+{
+    QTest::addColumn<bool>("sameFingerprint");
+    QTest::addColumn<bool>("sameEndpoint");
+    QTest::newRow("neither") << false << false;
+    QTest::newRow("fingerprint only") << true << false;
+    QTest::newRow("endpoint only") << false << true;
+    QTest::newRow("both") << true << true;
+}
+
+void InputReleaseHandoffTest::betterPathTakeoverUsesFingerprint()
+{
+    // A held mirror is rejected before identity is compared. Use a fresh
+    // control between mirror and silence thresholds to reach the comparison.
+    QFETCH(bool, sameFingerprint);
+    QFETCH(bool, sameEndpoint);
+    auto* sony = addSony();
+    auto* joystick = addJoystickMirror(sony, sameFingerprint, sameEndpoint);
+    engine->m_backendLastControlMs[joystick] = engine->m_controllerClock.elapsed() - 400;
+    sony->press(ControlId::FaceSouth);
+    QCOMPARE(engine->m_activeBackend == sony, sameFingerprint);
+    QCOMPARE(engine->m_pending.source == sony, !sameFingerprint);
+    sony->release(ControlId::FaceSouth);
+}
+
+void InputReleaseHandoffTest::lateCopyOfAHeldPressActsOnce_data()
+{
+    QTest::addColumn<bool>("betterPath");
+    QTest::addColumn<bool>("sameFingerprint");
+    QTest::addColumn<bool>("sameEndpoint");
+    QTest::newRow("another path") << false << false << false;
+    QTest::newRow("higher priority only") << true << false << false;
+    QTest::newRow("same fingerprint") << true << true << false;
+    QTest::newRow("same endpoint") << true << false << true;
+    QTest::newRow("both match") << true << true << true;
+}
+
+// The button is still down when its copy arrives, later than the mirror window
+// because the interface was busy in between.
+void InputReleaseHandoffTest::lateCopyOfAHeldPressActsOnce()
+{
+    QFETCH(bool, betterPath);
+    QFETCH(bool, sameFingerprint);
+    QFETCH(bool, sameEndpoint);
+    SyntheticSony* sony = betterPath ? addSony() : nullptr;
+    auto* joystick = addJoystickMirror(sony, sameFingerprint, sameEndpoint);
+    Gamepad* active = engine->m_activeBackend;
+    const auto edge = [&](Gamepad* from, bool down) {
+        if (from == joystick)
+            joystick->edge(down, ControlId::FaceSouth);
+        else if (from == sony)
+            down ? sony->press(ControlId::FaceSouth) : sony->release(ControlId::FaceSouth);
+        else
+            down ? pad->press(ControlId::FaceSouth) : pad->release(ControlId::FaceSouth);
+    };
+    Gamepad* late = betterPath ? static_cast<Gamepad*>(sony) : joystick;
+
+    QSignalSpy inputs(engine.get(), &InputEngine::lastInputChanged);
+    edge(active, true);
+    const auto once = inputs.count();
+    QVERIFY(once > 0);
+    const qint64 pressed = engine->m_controllerClock.elapsed() - 400;
+    engine->m_backendLastControlMs[active] = pressed;
+    engine->m_activeHeldSinceMs[ControlId::FaceSouth] = pressed;
+    edge(late, true);
+    QVERIFY(!engine->m_pending.source);
+    QTest::qWait(ControllerArbitration::BackendCandidateConfirmMs + 60);
+    QCOMPARE(inputs.count(), once);
+    QCOMPARE(engine->m_activeBackend, active);
+    edge(active, false);
+    edge(late, false);
+    QCOMPARE(inputs.count(), once);
+
+    // A new press of the same button is a new press, and still active.
+    QVERIFY(!engine->m_activeHeldSinceMs.contains(ControlId::FaceSouth));
+    edge(active, true);
+    QVERIFY(engine->m_activeHeldSinceMs.contains(ControlId::FaceSouth));
+    edge(active, false);
+    QCOMPARE(engine->m_activeBackend, active);
+}
+
+// The action itself keeps the interface busy longer than the mirror window;
+// a copy under another control id waits in the queue meanwhile.
+void InputReleaseHandoffTest::slowActionDoesNotLetItsCopyThrough()
+{
+    auto synthetic = std::make_unique<SyntheticWinMM>();
+    auto* mirror = synthetic.get();
+    mirror->endpoint = QStringLiteral("endpoint-b");
+    engine->m_winmmPad = mirror;
+    engine->attachGamepad(std::move(synthetic), QStringLiteral("Synthetic WinMM"));
+    mirror->arrive();
+    const auto slow = connect(engine.get(), &InputEngine::lastInputChanged, this,
+                              [] { QTest::qSleep(180); });
+    pad->press(ControlId::FaceSouth);
+    disconnect(slow);
+    QSignalSpy inputs(engine.get(), &InputEngine::lastInputChanged);
+    mirror->edge(true, ControlId::FaceEast);
+    QVERIFY(!engine->m_pending.source);
+    QTest::qWait(ControllerArbitration::BackendCandidateConfirmMs + 60);
+    QCOMPARE(inputs.count(), 0);
+    QCOMPARE(engine->m_activeBackend, static_cast<Gamepad*>(pad));
+}
+
+// A tap opens the overlay on release. If that takes a while, the copy of the
+// same tap must not close it again.
+void InputReleaseHandoffTest::slowOverlayToggleIsNotUndoneByItsCopy()
+{
+    auto synthetic = std::make_unique<SyntheticWinMM>();
+    auto* mirror = synthetic.get();
+    mirror->endpoint = QStringLiteral("endpoint-a");   // proven the same controller
+    engine->m_winmmPad = mirror;
+    engine->attachGamepad(std::move(synthetic), QStringLiteral("Synthetic WinMM"));
+    mirror->arrive();
+    QSignalSpy toggles(engine.get(), &InputEngine::overlayToggleRequested);
+    connect(engine.get(), &InputEngine::overlayToggleRequested, this,
+            [] { QTest::qSleep(180); });
+    pad->press(ControlId::Guide);
+    pad->release(ControlId::Guide);
+    QCOMPARE(toggles.count(), 1);
+    mirror->edge(true, ControlId::Guide);
+    mirror->edge(false, ControlId::Guide);
+    QCOMPARE(toggles.count(), 1);
 }
 
 void InputReleaseHandoffTest::pinXInputProfile()

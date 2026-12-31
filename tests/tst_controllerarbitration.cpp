@@ -62,6 +62,16 @@ private slots:
         QVERIFY(!ControllerArbitration::backendMayTakeOver(true, 1000, 1005, true));
     }
 
+    void aHeldControlIsNotPressedTwice()
+    {
+        // However late the copy arrives while the first press is still down...
+        QVERIFY(ControllerArbitration::repeatsHeldPress(1000, 1005));
+        QVERIFY(ControllerArbitration::repeatsHeldPress(1000, 1700));
+        // ...but a backend that went silent does not block the control forever.
+        QVERIFY(!ControllerArbitration::repeatsHeldPress(
+            1000, 1001 + ControllerArbitration::BackendTakeoverSilenceMs));
+    }
+
     // The pending-candidate rule exists so a real backend switch (DSX toggled
     // between Sony and Xbox mode) does not cost the user a full second of
     // dropped presses while the silence threshold runs down.

@@ -155,6 +155,7 @@ void InputEngine::activateBackend(Gamepad* pick, const QString& reason)
     else
         m_runtime->cancelAll(); // No surviving controller source.
     m_legacyViewFallbackHeld.clear();
+    m_activeHeldSinceMs.clear();
     m_activeBackend = pick;
     updateWinMMStandby();
     m_lastBackendSwitchReason = reason;

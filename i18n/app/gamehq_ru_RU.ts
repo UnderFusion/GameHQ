@@ -117,9 +117,9 @@
       <translation>Отменить</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1414"></location>
-      <location filename="src/ui/qml/Main.qml" line="1435"></location>
-      <location filename="src/ui/qml/Main.qml" line="1476"></location>
+      <location filename="src/ui/qml/Main.qml" line="1422"></location>
+      <location filename="src/ui/qml/Main.qml" line="1443"></location>
+      <location filename="src/ui/qml/Main.qml" line="1484"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
@@ -1387,20 +1387,20 @@
       <translation>Добавить папку…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1478"></location>
+      <location filename="src/ui/qml/Main.qml" line="1486"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>Множественный выбор</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1472"></location>
+      <location filename="src/ui/qml/Main.qml" line="1480"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Поделиться</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1474"></location>
+      <location filename="src/ui/qml/Main.qml" line="1482"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1414,7 +1414,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1402"></location>
+      <location filename="src/ui/qml/Main.qml" line="1410"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1423,13 +1423,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 Файл будет перемещён в корзину. Файлы в отслеживаемых папках не изменяются.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1412"></location>
+      <location filename="src/ui/qml/Main.qml" line="1420"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>Удалить запись?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="624"></location>
+      <location filename="src/ui/qml/Main.qml" line="632"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1444,7 +1444,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1433"></location>
+      <location filename="src/ui/qml/Main.qml" line="1441"></location>
       <source>Delete selected captures?</source>
       <translation>Удалить выбранные записи?</translation>
     </message>
@@ -2009,7 +2009,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Тройное нажатие</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="464"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="465"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 подключён к Windows, но невидим для приложений: его скрывает драйвер-фильтр HID.</translation>
     </message>
@@ -2034,7 +2034,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>Не удалось разрешить автоматически (код %1). Добавьте GameHQ.exe на вкладке «Applications» в HidHide Configuration Client.</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="455"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="456"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 подключён, но драйвер HidHide (устанавливается вместе с DSX, DS4Windows или reWASD) скрывает его от приложений.</translation>
     </message>
@@ -2156,7 +2156,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>В Windows клавиша F12 зарезервирована для отладки. Попробуйте F10 или Ctrl+Shift+F10.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1383"></location>
+      <location filename="src/ui/qml/Main.qml" line="1391"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>Выберите папку для отслеживания</translation>

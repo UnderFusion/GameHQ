@@ -273,6 +273,14 @@ void InputEngine::noteSystemControlReleased(const QString& logicalProfile,
     m_systemControlReleases.insert(key, {initiatingProvider, m_controllerClock.elapsed()});
 }
 
+void InputEngine::restampSystemControlRelease(const QString& logicalProfile,
+                                              const QString& controlId)
+{
+    const auto release = m_systemControlReleases.find(logicalProfile + QChar(0x1f) + controlId);
+    if (release != m_systemControlReleases.end())
+        release->timeMs = m_controllerClock.elapsed();
+}
+
 void InputEngine::releaseControllerControl(const QString& logicalProfile, const QString& controlId)
 {
     const QString group = QStringLiteral("controller");
@@ -385,6 +393,12 @@ void InputEngine::onControlPressed(const QString& controlId, int family,
                 return;
             }
         }
+        const auto heldSince = m_activeHeldSinceMs.constFind(controlId);
+        if (heldSince != m_activeHeldSinceMs.cend()
+            && ControllerArbitration::repeatsHeldPress(*heldSince, now)) {
+            ++m_mirrorWindowDrops;
+            return;
+        }
         const auto activeIt = m_backendLastControlMs.constFind(m_activeBackend);
         // Same fingerprint on a higher-priority backend = the same physical
         // pad reached us over a better path (Sony Raw Input and WinMM both
@@ -439,7 +453,12 @@ void InputEngine::onControlPressed(const QString& controlId, int family,
     if (m_pending.source && m_pending.source != source)
         clearPendingCandidate();
     m_backendLastControlMs.insert(source, now);
+    m_activeHeldSinceMs.insert(controlId, now);
     deliverPress(source, controlId, family, fingerprint);
+    // Opening a window or a menu can take longer than the mirror window. What
+    // another backend reported meanwhile is handled next and is still a mirror.
+    if (source == m_activeBackend)
+        m_backendLastControlMs.insert(source, m_controllerClock.elapsed());
 }
 
 void InputEngine::deliverPress(Gamepad* source, const QString& controlId, int family,
@@ -522,6 +541,7 @@ void InputEngine::onControlReleased(const QString& controlId, int, const QString
             && routeLegacySystemEdge(source, fingerprint, controlId, false)) {
             releaseControllerControl(canonicalProfile(source, fingerprint), controlId);
             stopNavRepeatOnRelease(controlId);
+            restampSystemControlRelease(canonicalProfile(source, fingerprint), controlId);
         }
         return;
     }
@@ -556,7 +576,10 @@ void InputEngine::onControlReleased(const QString& controlId, int, const QString
         }
         return;
     }
+    m_activeHeldSinceMs.remove(controlId);
     const QString logicalProfile = canonicalProfile(source, fingerprint);
     releaseControllerControl(logicalProfile, controlId);
     stopNavRepeatOnRelease(controlId);
+    if (backendConnected(source))
+        m_backendLastReleaseMs[source].insert(controlId, m_controllerClock.elapsed());
 }

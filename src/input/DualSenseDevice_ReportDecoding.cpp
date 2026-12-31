@@ -107,9 +107,10 @@ void DualSenseDevice::parseReport(void* handle, DeviceState& st,
     // One line per pad whenever its report shape changes (first report, or
     // a Bluetooth pad switching simple -> full), so a user log shows which
     // layout was decoded without dumping every report.
-    const int shape = (int(reportId) << 16) | (len & 0xFFFF);
-    if (shape != st.reportShape) {
-        st.reportShape = shape;
+    st.reportViaHid = st.hidPreferred;
+    if (reportId != st.reportId || len != st.reportBytes) {
+        st.reportId = reportId;
+        st.reportBytes = len;
         qInfo().noquote() << QStringLiteral(
             "Gamepad: input layout %1 provider=%7 report_id=0x%2 length=%3 "
             "variant=%4 axes=%5 buttons=%6")

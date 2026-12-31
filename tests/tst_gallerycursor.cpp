@@ -17,6 +17,7 @@
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
+#include <qpa/qwindowsysteminterface.h>
 
 #include <memory>
 #include <vector>
@@ -333,7 +334,8 @@ private slots:
     }
     property QtObject windowPlacement: QtObject {
         function restoredWindowGeometry() { return Qt.rect(0, 0, 1280, 900) }
-        function settleWindowPlacement(window) { return 0 }
+        property int checks: 0
+        function settleWindowPlacement(window) { checks += 1; return 0 }
         function windowPlacementSettled(window) { return false }
     }
     property QtObject navigation: QtObject {
@@ -940,6 +942,42 @@ private slots:
     }
 
     // Alt+F4 on the viewer is the same as its close button.
+    // The monitor under the window changes resolution or scale while the window
+    // stays on it: the placement is checked again without waiting for a focus
+    // change. In the background nothing moves until the window is used again.
+    void monitorChangeRechecksThePlacement()
+    {
+        auto* placement = m_app->property("windowPlacement").value<QObject*>();
+        QVERIFY(placement);
+        const auto checks = [placement] { return placement->property("checks").toInt(); };
+        QScreen* screen = m_window->screen();
+        const QRect original = screen->geometry();
+        const auto resize = [screen](const QRect& area) {
+            QWindowSystemInterface::handleScreenGeometryChange(screen, area, area);
+            QCoreApplication::processEvents();
+        };
+        const auto restore = qScopeGuard([&] { resize(original); m_window->requestActivate(); });
+        m_window->requestActivate();
+        QTRY_VERIFY(m_window->isActive());
+        QTest::qWait(600);   // the check that activation itself schedules
+        const int before = checks();
+
+        resize(QRect(original.topLeft(), original.size() * 2));
+        QTRY_COMPARE(checks(), before + 1);
+
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QTRY_VERIFY(!m_window->isActive());
+        QTest::qWait(600);
+        const int inBackground = checks();
+        resize(original);
+        QTest::qWait(600);
+        QCOMPARE(checks(), inBackground);
+        m_window->requestActivate();
+        QTRY_COMPARE(checks(), inBackground + 1);
+    }
+
     void nativeCloseCleansTheViewer()
     {
         click(tile(QStringLiteral("t1")));

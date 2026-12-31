@@ -66,7 +66,7 @@ public:
     int deviceObservationCount() const { return m_deviceObservations; }
     const PhysicalControllerRegistry& registry() const;
     QString controllerSummary() const;
-    QString compatibilityReport() const;
+    QString compatibilityReport(const QStringList& providerLayouts = {}) const;
     bool layoutWarning() const { return !m_layoutWarnings.isEmpty(); }
 
 signals:

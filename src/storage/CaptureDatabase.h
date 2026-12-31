@@ -418,7 +418,8 @@ private:
     QSqlDatabase m_db;
 
     // Changes with every write through this connection (total_changes) and
-    // every commit by another one (data_version); empty when unreadable.
+    // every commit reported by another one (LibraryRevision); empty when
+    // unreadable. Never reads the file.
     QString contentRevision() const;
     mutable QString m_gamesRevision;
     mutable QVector<GameEntry> m_games;

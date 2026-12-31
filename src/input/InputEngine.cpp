@@ -17,6 +17,7 @@
 #include "input/GameInputRouter.h"
 #include "input/BindingEditorModel.h"
 #include "input/BindingRuntime.h"
+#include "input/DualSenseDevice.h"
 #include "input/EventLoopStallMonitor.h"
 #include "input/Gamepad.h"
 #include "input/GestureTiming.h"
@@ -28,6 +29,7 @@
 #include "storage/CaptureDatabase.h"
 
 #include <QDebug>
+#include <QPointer>
 #include <QTimer>
 
 #include <windows.h>
@@ -75,6 +77,11 @@ InputEngine::InputEngine(ConfigManager* config, CaptureDatabase* db,
     createLegacyBackends();
     createGameInput();
     wireSonyBackend();
+    // The global diagnostic export can outlive this engine and its backends.
+    InputDiagnostics::instance().setControllerLayoutReader(
+        [pad = QPointer<DualSenseDevice>(m_sonyPad)] {
+            return pad ? pad->compatibilityLines() : QStringList{};
+        });
 }
 
 InputEngine::~InputEngine()

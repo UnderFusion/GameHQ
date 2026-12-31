@@ -232,6 +232,28 @@ private slots:
         QCOMPARE(registry.controllers().size(), 2);
     }
 
+    void reusingAJoystickSlotDependsOnEndpointEvidence()
+    {
+        // Pin the registry contract, including the risk of a provider
+        // presenting a reusable slot as if it were a permanent endpoint.
+        auto reconnect = [](const QString& firstEndpoint, const QString& secondEndpoint) {
+            PhysicalControllerRegistry registry;
+            ProviderObservation pad{ControllerProvider::WinMM, QStringLiteral("winmm.slot0")};
+            pad.endpointId = firstEndpoint;
+            pad.modelFingerprint = QStringLiteral("054c:0ce6");
+            const auto first = registry.observe(pad);
+            registry.removeProvider(pad.provider, pad.providerDeviceId);
+            pad.endpointId = secondEndpoint;
+            pad.modelFingerprint = QStringLiteral("054c:09cc");
+            const auto next = registry.observe(pad);
+            return first == next;
+        };
+        QVERIFY(!reconnect({}, {}));
+        QVERIFY(!reconnect(QStringLiteral("endpoint-a"), QStringLiteral("endpoint-b")));
+        const auto slot = QStringLiteral("winmm.slot0");
+        QVERIFY(reconnect(slot, slot)); // current WinMM profile, not proof of identity
+    }
+
     void twoIdenticalPadsWithStrongEndpointsStayDistinct()
     {
         PhysicalControllerRegistry registry;

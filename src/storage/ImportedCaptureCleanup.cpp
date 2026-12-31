@@ -3,6 +3,7 @@
 #include "config/Paths.h"
 #include "core/PathContainment.h"
 #include "core/ThumbnailCachePath.h"
+#include "storage/LibraryRevision.h"
 #include "storage/SqlTransaction.h"
 
 #include <QCryptographicHash>
@@ -306,6 +307,7 @@ Result cleanup(QSqlDatabase& db, const QStringList& managedRoots, const QString&
         query.finish();
         if (canceled.load() || !write.commit())
             return {};
+        LibraryRevision::noteOtherCommit();
     }
     result.unwatched = unwatch;
     result.removed = int(selected.size());

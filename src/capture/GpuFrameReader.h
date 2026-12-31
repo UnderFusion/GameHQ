@@ -47,6 +47,7 @@ public:
     void attach(ID3D11Device* dev, ID3D11DeviceContext* ctx, Deliver deliver);
     void detach();
     bool hasDevice() const { return m_dev && m_ctx; }
+    ID3D11Device* device() const { return m_dev; }
 
     // Needs a device. On failure no scaler is left open.
     bool openScaler(unsigned srcW, unsigned srcH, unsigned w, unsigned h, bool nv12);

@@ -76,7 +76,7 @@ foreach(unit IN ITEMS
     BindingRelation InputPatternRecognizer
     ControllerIdentity GestureTiming HotkeyManager
     DualSenseDevice DualSenseDevice_RawInputWindow DualSenseDevice_SourceArbitration
-    DualSenseDevice_ReportDecoding SonyHidReader SonyReportQueue XInputDevice WinMMDevice RawInputApi HidCloakMonitor
+    DualSenseDevice_ReportDecoding SonyHidReader SonyReportQueue XInputDevice HidJoystick WinMMDevice RawInputApi HidCloakMonitor
     SelectiveRawHidFallback RawHidBindingCatalog StoredControllerBindings ProviderIntegration
     PhysicalControllerRegistry CapabilityEventRouter
     InputRateMonitor PerfTrace EventLoopStallMonitor
@@ -94,7 +94,7 @@ target_link_libraries(gamehq_test_input PUBLIC
     gamehq_test_request gamehq_game_identity
     gamehq_config gamehq_input_bindings gamehq_input_diagnostics gamehq_storage
     gamehq_input_values gamehq_paths
-    Qt6::Sql Qt6::Gui Qt6::Widgets user32 winmm cfgmgr32 hid)
+    Qt6::Sql Qt6::Gui Qt6::Widgets user32 cfgmgr32 hid)
 
 # Owning-engine teardown, with real mouse parsing/hook lifecycle and isolated DB.
 gamehq_add_test(tst_inputengineshutdown tst_inputengineshutdown.cpp)

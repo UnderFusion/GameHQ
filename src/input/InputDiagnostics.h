@@ -6,6 +6,7 @@
 #include <QVector>
 #include <QVariantMap>
 #include <QtGlobal>
+#include <functional>
 
 // Per-window payload-read budget for the "press your button now" probe.
 //
@@ -189,6 +190,8 @@ public:
     // counters) - each still passed through the export allowlist.
     void setControllerRouting(const QString& servingProvider, const QString& switchReason,
                               const QStringList& arbitrationLines);
+    // Sample on export: a neutral pad can change layouts without a routing event.
+    void setControllerLayoutReader(std::function<QStringList()> reader);
     // runningGameKey is the raw canonical key (a full executable path while the
     // game runs); the export hashes it and reports presence only, and a change
     // pushes one stamped game-session transition entry.
@@ -302,6 +305,7 @@ private:
     QString m_servingProvider;
     QString m_switchReason;
     QStringList m_arbitrationLines;
+    std::function<QStringList()> m_controllerLayoutReader;
     bool m_mappingStateSeen = false;
     QString m_gameKey;   // raw canonical key; hashed in the export
     QVector<MappingChainSnapshot> m_mappingChains;

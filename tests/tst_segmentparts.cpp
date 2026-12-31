@@ -188,6 +188,43 @@ private slots:
         }
     }
 
+    // No sound card keeps exactly our time. Four hours of game sound from one
+    // that is a little fast or slow must stay with the picture, without silence
+    // being cut in and without a step backwards.
+    void audioStaysWithThePictureWhenTheSoundCardClockIsOff_data()
+    {
+        QTest::addColumn<int>("partsPerMillion");
+        QTest::newRow("exact") << 0;
+        QTest::newRow("slow") << -200;
+        QTest::newRow("fast") << 200;
+        QTest::newRow("very fast") << 1000;
+    }
+    void audioStaysWithThePictureWhenTheSoundCardClockIsOff()
+    {
+        QFETCH(const int, partsPerMillion);
+        SegmentTimeline t = timeline();
+        record(t, kOrigin);
+        long long corrected = 0, lastEnd = 0;
+        constexpr int kPackets = 4 * 3600 * 100;   // 480 frames each: 10 ms
+        for (int i = 0; i < kPackets; ++i) {
+            const long long wall = i * (kSecond / 100) - i * (kSecond / 100) / 1000000 * partsPerMillion;
+            long long silence = 0;
+            QVERIFY(t.audioArrived(kOrigin + wall, &silence));
+            QCOMPARE(silence, -1LL);
+            const int correction = t.audioCorrection(kOrigin + wall);
+            corrected += correction;
+            const long long start = t.advanceAudio(unsigned(480 + correction), 48000);
+            QVERIFY(start >= lastEnd);
+            lastEnd = start;
+            if (qAbs(start - wall) > 4 * kSecond / 100)
+                QFAIL(qPrintable(QStringLiteral("%1 ms apart after %2 s").arg((start - wall) / 10000).arg(i / 100)));
+        }
+        // What the clocks differ by, less the 30 ms that are left alone.
+        const long long expected = -48LL * 4 * 3600 * partsPerMillion / 1000;
+        QVERIFY2(qAbs(corrected - expected) <= 48 * 40 + qAbs(expected) / 100,
+                 qPrintable(QString::number(corrected)));
+    }
+
     void timelinePlacesBoundaryAudioInTheNewSegment()
     {
         SegmentTimeline t = timeline();

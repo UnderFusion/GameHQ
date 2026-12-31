@@ -49,6 +49,22 @@
 
 namespace {
 
+// Windows unloads GraphicsCapture.dll as soon as this worker leaves its COM
+// apartment, even while one of the library's own thread-pool callbacks is still
+// returning; that callback then runs unmapped code and takes GameHQ down. Once a
+// capture class has been activated, the library stays for the life of the process.
+void keepCaptureLibraryLoaded()
+{
+    static const bool pinned = [] {
+        HMODULE module = nullptr;
+        const bool ok = GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"GraphicsCapture.dll", &module);
+        if (!ok)
+            qWarning() << "FramePump: could not keep the capture library loaded, error" << GetLastError();
+        return ok;
+    }();
+    Q_UNUSED(pinned);
+}
+
 // GraphicsCaptureAccess.RequestAccessAsync(Borderless), resolved once per process.
 // Must run on the MTA worker thread. Returns an AppCapabilityAccessStatus value, or
 // CaptureBorder::AccessNotRequested when the request could not even be started.
@@ -74,6 +90,7 @@ int requestBorderlessAccess()
                               << Qt::hex << quint32(hr);
             return CaptureBorder::AccessNotRequested;
         }
+        keepCaptureLibraryLoaded();
 
         IAsyncOperationAppCapabilityAccessStatus* op = nullptr;
         hr = statics->RequestAccessAsync(GraphicsCaptureAccessKind_Borderless, &op);
@@ -408,7 +425,10 @@ IDirect3D11CaptureFramePoolStatics2* framePoolStatics(HRESULT* result)
     *result = RoGetActivationFactory(poolClass, IID_IDirect3D11CaptureFramePoolStatics2,
                                      reinterpret_cast<void**>(&statics));
     if (poolClass) WindowsDeleteString(poolClass);
-    return SUCCEEDED(*result) ? statics : nullptr;
+    if (FAILED(*result))
+        return nullptr;
+    keepCaptureLibraryLoaded();
+    return statics;
 }
 
 } // namespace
@@ -477,6 +497,7 @@ bool FramePumpWorker::createCaptureItem(Pipeline* pipe, void* hwndPtr, unsigned 
     if (itemClass) WindowsDeleteString(itemClass);
     if (FAILED(hr) || !interop)
         return failStep("RoGetActivationFactory(interop)", hr);
+    keepCaptureLibraryLoaded();
 
     // Device initialization and WinRT activation can outlive the original HWND.
     // Check on both sides of item creation, before any capture session starts.

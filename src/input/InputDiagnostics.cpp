@@ -4,6 +4,7 @@
 #include <QCryptographicHash>
 #include <QSet>
 #include <QDebug>
+#include <utility>
 
 InputDiagnostics& InputDiagnostics::instance()
 {
@@ -103,6 +104,11 @@ void InputDiagnostics::setControllerRouting(const QString& servingProvider,
     m_servingProvider = servingProvider;
     m_switchReason = switchReason;
     m_arbitrationLines = arbitrationLines;
+}
+
+void InputDiagnostics::setControllerLayoutReader(std::function<QStringList()> reader)
+{
+    m_controllerLayoutReader = std::move(reader);
 }
 
 void InputDiagnostics::setMappingState(
@@ -380,6 +386,7 @@ void InputDiagnostics::clear()
     m_servingProvider.clear();
     m_switchReason.clear();
     m_arbitrationLines.clear();
+    m_controllerLayoutReader = {};
     m_mappingStateSeen = false;
     m_gameKey.clear();
     m_mappingChains.clear();
@@ -451,6 +458,12 @@ QString InputDiagnostics::exportBetaText(const QString& build, const QString& wi
     } else {
         for (const QString& line : m_arbitrationLines)
             lines << QStringLiteral("  ") + safe(line);
+    }
+
+    if (m_controllerLayoutReader) {
+        const auto layouts = m_controllerLayoutReader();
+        for (const auto& layout : layouts)
+            lines << QStringLiteral("  ") + safe(layout);
     }
 
     // cpo-x01: what each mapping route currently serves, why, and which broken

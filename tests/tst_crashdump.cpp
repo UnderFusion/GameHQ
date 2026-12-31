@@ -78,6 +78,16 @@ private:
         return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }
 
+    static QByteArray onlyRecord(const QString& logsDir)
+    {
+        const QStringList records = QDir(logsDir).entryList({QStringLiteral("gamehq-crash-*.txt")},
+                                                            QDir::Files);
+        if (records.size() != 1)
+            return {};
+        QFile f(QDir(logsDir).filePath(records.first()));
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+
 private slots:
     void fileNameIsZeroPaddedAndRecognized()
     {
@@ -130,6 +140,23 @@ private slots:
         QVERIFY(CrashDump::namesToPrune(names, 4).isEmpty());
         QVERIFY(CrashDump::namesToPrune(names, 10).isEmpty());
     }
+
+    // One crash leaves two files; they are kept and deleted together, also when
+    // one of them is missing.
+    void bothFilesOfACrashAreKeptTogether()
+    {
+        const QStringList names = {
+            QStringLiteral("gamehq-crash-20260101-100000-7.dmp"),
+            QStringLiteral("gamehq-crash-20260101-100000-7.txt"),
+            QStringLiteral("gamehq-crash-20260102-100000-8.txt"),
+            QStringLiteral("gamehq-crash-20260103-100000-9.txt"),
+            QStringLiteral("gamehq-crash-20260103-100000-9.dmp"),
+            QStringLiteral("notes.txt"),
+        };
+        QCOMPARE(CrashDump::namesToPrune(names, 2), names.mid(0, 2));
+        QCOMPARE(CrashDump::namesToPrune(names, 1), (QStringList{names[2], names[0], names[1]}));
+        QVERIFY(CrashDump::namesToPrune(names, 3).isEmpty());
+    }
     // A real crash in a child process leaves exactly one readable dump whose
     // exception stream names the access violation.
     void accessViolationWritesAReadableDump()
@@ -141,6 +168,37 @@ private slots:
         QVERIFY2(!dump.isEmpty(), "no dump was written");
         QVERIFY2(dump.size() < 16 * 1024 * 1024, QByteArray::number(dump.size()).constData());
         QCOMPARE(dumpExceptionCode(dump), quint32(0xC0000005));
+        const QByteArray record = onlyRecord(logs.path());
+        for (const char* part : {"GameHQ 1.2.3 crash", "exception: 0xc0000005 at crashdump_fixture.exe+0x",
+                                 "writing 0x0", "crashing thread", "  00 crashdump_fixture.exe+0x",
+                                 "KERNEL32"})
+            QVERIFY2(record.toLower().contains(QByteArray(part).toLower()), record.constData());
+        QVERIFY2(!record.contains('\\') && !record.contains('/'), "a folder name leaked");
+    }
+
+    // Windows ends a process with a damaged heap without telling the exception
+    // filter: such crashes used to leave nothing at all.
+    void heapCorruptionIsRecorded()
+    {
+        QTemporaryDir logs;
+        QVERIFY(logs.isValid());
+        QVERIFY(crashFixture(logs.path(), "heap") >= 0);
+        const QByteArray record = onlyRecord(logs.path());
+        QVERIFY2(record.contains("exception: 0xc0000374 at ntdll.dll+0x"), record.constData());
+        QVERIFY2(record.contains("crashdump_fixture.exe+0x"), record.constData());
+    }
+
+    // The crash can leave the process heap locked for good. The minidump may
+    // then be impossible, the record is not, and the process still ends.
+    void aLockedHeapStillLeavesARecord()
+    {
+        QTemporaryDir logs;
+        QVERIFY(logs.isValid());
+        const qint64 elapsed = crashFixture(logs.path(), "heaplock");
+        QVERIFY(elapsed >= 0);
+        QVERIFY2(elapsed < 20000, QByteArray::number(elapsed).constData());
+        const QByteArray record = onlyRecord(logs.path());
+        QVERIFY2(record.contains("  00 crashdump_fixture.exe+0x"), record.constData());
     }
 
     // An uncaught C++ exception never reaches the exception filter; the

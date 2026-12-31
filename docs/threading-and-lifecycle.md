@@ -10,8 +10,9 @@ safely is waited for, never abandoned.** No `QThread::terminate`, no "timeout
 then delete" of an object a worker still uses. A wait that outlives its grace
 period is reported through `ShutdownWait::untilDone` (`src/core/ShutdownWait.h`):
 after 2 s the log names the dependency holding the exit, repeats every 5 s,
-and records the total once it finishes. The one bounded exception is the Sony
-HID reader ([section 3](#the-one-bounded-abandonment-sony-hid)).
+and records the total once it finishes. The two bounded exceptions are the Sony
+HID reader ([section 3](#bounded-abandonment-sony-hid)) and the hardware encoder
+([section 3](#bounded-abandonment-hardware-encoder)).
 
 ## 1. Threads
 
@@ -21,7 +22,8 @@ The GUI thread owns `App`, `AppController`, the QML engine, every model, `Captur
 |---|---|---|---|
 | GUI (main) | `QApplication` in `src/main.cpp` | QML, tray, models, DB, config, notifications, XInput poll timer, Raw Input `WM_INPUT` (message-only window in `src/input/DualSenseDevice_RawInputWindow.cpp`), `IntegrationService` / `ExternalProviderHost` local sockets, `QNetworkAccessManager` users (updates, Discord webhook) | n/a |
 | Frame pump worker (`QThread m_thread`) | `FramePumpService` (`src/capture/FramePumpService.cpp`) | `FramePumpWorker` is moved to it; `RoInitialize(MTA)`; all WGC/D3D11 work, segment recording, stale replay-cache sweep | Worker signals connected to the service (auto/queued); state signals carry a generation so stale ones are dropped |
-| Segment prep thread (`std::thread`) | `SegmentRecorder::startPrep` (`src/capture/SegmentRecorder.cpp`) | Builds the next segment's MF writer ahead of time | Atomic state flag; joined by `joinPrep()` |
+| Segment prep thread (`QThreadPool`, one worker per recording) | `SegmentRecorder::startPrep` (`src/capture/SegmentRecorder.cpp`) | Completes the segment that just closed, then builds the next segment's MF writer | Atomic state flags; `joinPrep()` waits for them. Recording goes on meanwhile; only a save and `end()` wait for it |
+| Hardware encoder (`std::thread`) | `EncoderThread` (`src/capture/EncoderThread.cpp`) | Every call into the reused H.264 encoder, which runs inside the graphics driver | The capture worker waits for each call, at most 5 s |
 | Replay export (`ReplayExportTask : QThread`) | `FramePumpWorker::runExport` | Remux-concat of leased segments, thumbnail, `.part` publish | `QThread::finished` queued to the worker, which emits `clipSaved` / `clipFailed` |
 | Game-audio drain (`std::thread`) | `AudioCapture::startDrainThread` (`src/capture/AudioCapture.cpp`) | Game (per-process) loopback only: drains WASAPI packets into a FIFO that `poll()` reads | FIFO; joined in `stop()` |
 | Windows audio notifications (COM thread) | `AudioEndpointWatcher` (`src/capture/AudioEndpointWatcher.cpp`) | Notes a new default output under a mutex, nothing else | The frame pump worker reads the settled result twice a second and moves desktop audio over |
@@ -36,7 +38,7 @@ The GUI thread owns `App`, `AppController`, the QML engine, every model, `Captur
 | Mouse hook thread (`std::thread`) | `MouseHookDevice::start` (`src/input/MouseHookDevice.cpp`) | `SetWindowsHookExW(WH_MOUSE_LL)` plus its own message loop; observes only and always calls `CallNextHookEx`. Installed lazily, only while a binding needs an extra mouse button (`MouseMonitorPolicy`) | Signals queued to the GUI thread, stamped with a hook generation |
 | Sony HID readers (`std::thread` per pad) | `SonyHidReader::open` (`src/input/SonyHidReader.cpp`) | Overlapped HID reads | Per-reader `SonyReportQueue`: one queued drain outstanding at a time; reports with unchanged buttons and stick zones collapse, every edge is kept |
 | Sony PnP scan pool (`QThreadPool`, one worker) | `DualSenseDevice::m_pnpScanPool` | CfgMgr topology scan for Sony pads | Queued result |
-| WinMM worker (`std::thread`) | `WinMMDevice` (`src/input/WinMMDevice.cpp`) | Joystick sampling and the slow device rescan (161 ms measured) | Queued `drainSamples()` / `applyScanResult()` |
+| WinMM worker (`std::thread`) | `WinMMDevice` (`src/input/WinMMDevice.cpp`) | Joystick sampling and the device rescan, both over plain HID reads (`src/input/HidJoystick.h`); no DirectInput or vendor driver code is loaded | Queued `drainSamples()` / `applyScanResult()` |
 | GameInput dispatcher (`std::thread`) | `GameInputQtDispatcher` (`src/gameinput/GameInputQtDispatcher.cpp`) | Takes callback batches from `GameInputEventQueue` | Queued `eventsReady` |
 | TDLib receive (`QThread::create`) | `telegram::TdJsonTransport::start` (`src/telegram/TdJsonTransport.cpp`) | Blocking `td_receive` loop (only in builds with Telegram Integrated) | Queued `received`, guarded by a mutex-protected target pointer |
 
@@ -96,8 +98,9 @@ Worker threads are always joined before the objects they post to or read from ar
 |---|---|---|---|---|
 | Capture pipeline | `FramePumpService` → `FramePumpWorker` on its `QThread` | `shutdownForExit` (queued), interruption flag | `QThread::finished`; `~FramePumpService` waits via `ShutdownWait` | Waits for the steps below |
 | Replay export | `ReplayExportTask` (`QThread`), joined by the worker | None: a remux is not cancellable | `QThread::finished` → queued result | 5 s grace, then keeps waiting (logged). A segment that returns 256 empty reads in a row fails the export instead of looping |
-| Segment writer prep | `SegmentRecorder::m_prepThread` (`std::thread`) | None | `join()` | One writer creation |
-| Hardware encoder (MFT) | Capture worker thread | `close()` / `ShutdownObject` | Call returns | Driver-bound; not interruptible |
+| Segment writer prep | `SegmentRecorder::m_prepPool` (1 thread) | None | `joinPrep()`, then `waitForDone()` in `end()` | One finished segment plus one writer creation |
+| Reused hardware encoder (MFT) | `EncoderThread` | `close()` / `ShutdownObject` | `join()` | 5 s per call, then abandoned (below) |
+| Per-segment encoder (sink writer) | Capture worker and prep thread | `Finalize` / `Release` | Call returns | Driver-bound; not interruptible |
 | Audio drain | `AudioCapture::m_drainThread` | `m_stopDrain` + `SetEvent` | `join()` | Loop wakes every 20 ms |
 | Screenshot encodes | `ScreenshotService::m_encodePool` (2 threads) | None: a started write always completes | `waitForDone` via `ShutdownWait` | One encode per thread |
 | HDR probe | `HdrStatusMonitor::m_pool` (1 thread) | Waiting probes cleared | `waitForDone(5000)`, then `~QThreadPool` | One encoder activation |
@@ -107,15 +110,14 @@ Worker threads are always joined before the objects they post to or read from ar
 | Running-game check | `CurrentGameService::m_pool` (1 thread) | None | `waitForDone` via `ShutdownWait` | One process snapshot |
 | Sony HID reader | `SonyHidReader` worker | `stopEvent` → `CancelIoEx` | `doneEvent`, 500 ms | Abandonment handshake (below) |
 | Sony PnP scan | `DualSenseDevice::m_pnpScanPool` | None | `waitForDone` via `ShutdownWait` | One CfgMgr scan |
-| WinMM sampler | `WinMMDevice::m_worker` (`std::thread`) | `m_quit` + condition variable | `join()` | One `joyGetPosEx` call plus a scan |
+| WinMM sampler | `WinMMDevice::m_worker` (`std::thread`) | `m_quit` + condition variable | `join()` | One HID read plus a scan |
 | GameInput dispatcher | `GameInputQtDispatcher` (`std::thread`) | `stopAccepting()` wakes it | `join()`; at most one queued drain, dropped with the object | Immediate |
 | Update download | `UpdateDownloader` on the GUI event loop | `abort` + `cancelled()` | Reply signals | No thread |
 | Update helper | `UpdateInstaller` (detached process) | Helper protocol | Ready event | 15 s, then the install fails safely |
 
-### The one bounded abandonment: Sony HID
+### Bounded abandonment: Sony HID
 
-`SonyHidReader` is the only worker GameHQ leaves running at shutdown, and it
-does so safely. Its owner waits 500 ms for `doneEvent`. If the cancelled read
+`SonyHidReader` may be left running at shutdown, safely. Its owner waits 500 ms for `doneEvent`. If the cancelled read
 has not completed, the owner sets `abandoned` under `lifetimeMutex`, detaches
 the thread and hands it ownership of its `Impl`. The worker frees `Impl` itself
 once the kernel releases its buffer. Its callbacks check `abandoned` under the
@@ -123,12 +125,47 @@ same mutex, so nothing reaches the destroyed `DualSenseDevice`. The cost is a
 leaked thread and handle if the driver never completes the read; it is
 logged. Do not replace this with thread termination.
 
+### Bounded abandonment: hardware encoder
+
+NVIDIA's encoder (driver 617.42) can hang for good: one of its own threads
+spins inside `nvEncodeAPI64` while it holds the lock every other encoder call
+needs. Called directly, that froze the capture worker: no more recording, no
+error, and no exit.
+
+The trigger is `MFT_MESSAGE_COMMAND_DRAIN`, sent at every segment end while
+another program encodes too. `HwH264Encoder::drain()` therefore waits for
+NVIDIA's encoder to return its frames, which it does by itself, and sends the
+command only when nothing arrived for 300 ms. Side by side under the same load,
+the command caused 6 hangs in 1,722 segments and waiting none in 2,784. AMD's
+encoder holds up to three frames back and still needs the command.
+
+The time limit below stays for whatever else may stop a driver.
+
+`EncoderThread` therefore gives every call 5 s (opening an encoder 15 s),
+counted in 100 ms slices so that a PC that slept does not use them up. Then it
+logs `the graphics driver's encoder did not answer`, detaches the thread and
+hands it ownership of the encoder. `SegmentRecorder` discards the segment being
+written, keeps everything before it and opens a new encoder, up to three times
+per recording and only if the last one completed a segment; after that every
+segment gets its own encoder. The cost is one leaked thread and encoder, and up
+to one busy processor core until GameHQ closes, because the spinning thread
+belongs to the driver. If the driver ever returns, the abandoned thread closes
+the encoder and ends. Covered by `tst_encoderreuse`.
+
+Closing has its own trap. After `Shutdown()` NVIDIA's encoder may still have a
+work item queued that does not keep the encoder alive. Released at once on a
+busy PC, it ran on freed memory and ended the program, with or without frames
+inside. `HwH264Encoder::releaseMft()` therefore waits 100 ms at low priority
+between `Shutdown()` and the last `Release()`. Do not remove that pause;
+`closingWithFramesInsideIsSafe` in several processes at once
+(`GAMEHQ_CLOSE_ROUNDS=250`) crashes within seconds without it.
+
 ### Not interruptible (waited for, by design)
 
 - A Media Foundation remux (`ReplayExporter::concat`), the first-frame video
-  thumbnail decode, MFT encoder calls and `ShutdownObject`.
+  thumbnail decode, and the per-segment encoder of a sink writer.
 - A screenshot encode/write that has started.
-- Driver calls: `joyGetPosEx`, CfgMgr PnP scans.
+- Driver calls: CfgMgr PnP scans.
 
 A stalled one holds the exit and says so in the log. If measurement ever shows
 one of them hanging in practice, isolate it (a child process) rather than
@@ -172,7 +209,7 @@ What it never does:
 - **Database:** default SQLite journaling (no WAL pragma is set). `PRAGMA foreign_keys = ON`. Schema migrations run inside transactions with `PRAGMA user_version`. No integrity check runs at startup. See [database.md](database.md).
 - **Config:** an unreadable `config.json` is renamed to `config.json.corrupt-<stamp>.json`, and GameHQ starts on defaults with a one-time warning notification. If the rename fails, startup is refused.
 - **Interrupted update:** handed to `GameHQUpdater.exe --recover` before the instance lock is taken.
-- **Crash dump:** `CrashDump::install` (`src/diagnostics/CrashDump.cpp`) runs right after the log is installed. An unhandled SEH exception (unhandled-exception filter) or `std::terminate` (terminate handler, exception code `0xE0000001`) writes `logs/gamehq-crash-YYYYMMDD-HHMMSS-<pid>.dmp` from a pre-started writer thread, so it also works after a stack overflow. Dumps hold thread stacks, thread info and referenced memory, never full process memory (~100 KiB). The module list in the dump identifies the exact binaries; symbols come from the build's separate debug info. At most 5 dumps are kept; only files with that exact name pattern are pruned. Nothing is uploaded. **Not covered:** fail-fast terminations (`RaiseFailFastException`, `__fastfail`, heap-corruption fail-fast such as `0xC0000374` when Windows terminates the process directly) bypass every in-process handler and write no dump here; use Windows Error Reporting LocalDumps for those. If the logs folder is unwritable, no dump is written and the process still dies normally (writer wait capped at 30 s). Covered by `tst_crashdump` (real child-process crashes).
+- **Crash dump:** `CrashDump::install` (`src/diagnostics/CrashDump.cpp`) runs right after the log is installed. An unhandled SEH exception (unhandled-exception filter), heap corruption (`0xC0000374`, which Windows only shows to a vectored handler) or `std::terminate` (terminate handler, exception code `0xE0000001`) writes two files from a pre-started writer thread, so it also works after a stack overflow. First `logs/gamehq-crash-YYYYMMDD-HHMMSS-<pid>.txt`: version, exception, thread name and that thread's call stack as `module+offset`. It uses only system calls and no process-heap allocation, because a heap crash leaves the heap lock taken for good; that same lock makes `MiniDumpWriteDump` hang, which is why several crashes left no dump at all. Then the matching `.dmp`: thread stacks, thread info and referenced memory, never full process memory (~100 KiB). Offsets into `GameHQ.exe` resolve with `addr2line -Cfe GameHQ.exe 0x140000000+offset` on the same build's symbols. The files of at most 5 crashes are kept; only names with that exact pattern are pruned. Nothing is uploaded. **Not covered:** fail-fast terminations (`RaiseFailFastException`, `__fastfail`) bypass every in-process handler; use Windows Error Reporting LocalDumps for those. If the logs folder is unwritable, nothing is written and the process still dies normally (writer wait capped at 10 s). Covered by `tst_crashdump` (real child-process crashes, including a damaged and a locked heap).
 
 ## 6. When a capture counts as valid
 

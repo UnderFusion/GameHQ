@@ -14,9 +14,13 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <optional>
+#include <utility>
 #include <vector>
 #include <string>
 
@@ -71,6 +75,14 @@ bool SegmentRecorder::encoderReuseEnabled()
     return s_encoderReuse.load(std::memory_order_relaxed);
 }
 
+SegmentRecorder::SegmentRecorder()
+{
+    m_prepPool.setMaxThreadCount(1);
+    m_prepPool.setExpiryTimeout(-1);   // kept until end()
+    // Not the raised priority of the capture worker that starts it.
+    m_prepPool.setThreadPriority(QThread::NormalPriority);
+}
+
 SegmentRecorder::~SegmentRecorder()
 {
     end();
@@ -114,7 +126,7 @@ bool SegmentRecorder::begin(int sourceWidth, int sourceHeight, int encodeWidth, 
         QString why;
         if (!m_frames.hasDevice())
             why = QStringLiteral("no D3D device");
-        if (!m_frames.hasDevice() || !m_reusedVideo.start(m_format, m_frames, &why)) {
+        if (!m_frames.hasDevice() || !m_reusedVideo.start(m_format, m_frames, dev, &why)) {
             qWarning().noquote() << QStringLiteral(
                 "SegmentRecorder: hardware encoder reuse unavailable (%1) - "
                 "using a new encoder for every segment").arg(why);
@@ -133,6 +145,7 @@ bool SegmentRecorder::begin(int sourceWidth, int sourceHeight, int encodeWidth, 
     m_discardCurrentSegment = false;
     m_segmentWriteFailed = false;
     m_failedSegmentsInARow = 0;
+    m_encoderRestarts = 0;
     m_cacheHistory = history;
     m_segIndex = 0;
     m_framesWritten = 0;
@@ -167,22 +180,37 @@ bool SegmentRecorder::begin(int sourceWidth, int sourceHeight, int encodeWidth, 
     return true;
 }
 
-// Leave the reuse path for the rest of this recording. The in-flight segment
-// is poisoned (its encoded frames are incomplete), so the next roll discards
-// it and opens a per-segment-encoder writer instead.
-void SegmentRecorder::stopEncoderReuse(const QString& why)
+// The reused encoder is gone. The in-flight segment is poisoned (its encoded
+// frames are incomplete), so the next roll discards it. A hung driver usually
+// still opens a new encoder, which then takes over: one encoder per segment
+// costs about ten handles per file in NVIDIA's driver. Otherwise, and when the
+// new one does not even complete a segment, the rest of this recording uses
+// per-segment-encoder writers.
+void SegmentRecorder::encoderFailed(const QString& why)
 {
     if (!m_reusedVideo.isActive())
         return;
-    qWarning().noquote() << QStringLiteral(
-        "SegmentRecorder: hardware encoder reuse stopped (%1) - "
-        "falling back to a new encoder for every segment").arg(why);
+    const bool restart = m_reusedVideo.encoderLost() && m_failedSegmentsInARow == 0
+        && m_encoderRestarts < kMaxEncoderRestarts;
     if (m_writer)
         noteWriteFailure("video");
     m_reusedVideo.stop();
-    joinPrep();   // the prep thread may still read the stream type
+    discardPrep();   // it reads, or was built with, the old encoder's stream type
     m_reusedVideo.releaseStreamType();
     m_frames.release();
+    QString reason = why;
+    if (restart) {
+        ++m_encoderRestarts;
+        if (m_reusedVideo.start(m_format, m_frames, m_frames.device(), &reason)) {
+            qWarning().noquote() << QStringLiteral(
+                "SegmentRecorder: hardware encoder replaced (%1)").arg(why);
+            return;
+        }
+        reason = why + QStringLiteral("; ") + reason;
+    }
+    qWarning().noquote() << QStringLiteral(
+        "SegmentRecorder: hardware encoder reuse stopped (%1) - "
+        "falling back to a new encoder for every segment").arg(reason);
     m_segmentVideo.start(m_format, m_frames);
 }
 
@@ -305,20 +333,31 @@ void SegmentRecorder::startPrep()
     if (m_prepState.load(std::memory_order_relaxed) != 0)
         return;
 
-    const QString path = uniqueSegmentPath(m_ring.cacheDir());
+    const QString cacheDir = m_ring.cacheDir();
     const bool wantAudio = (m_audioRate > 0 && m_audioChannels > 0);
     const bool passthrough = m_reusedVideo.isActive();
     releasePrep();
     m_prepState.store(1, std::memory_order_relaxed);
+    const bool closing = m_closingState.load(std::memory_order_relaxed) == Closing::Waiting;
+    if (closing)
+        m_closingState.store(Closing::Running, std::memory_order_relaxed);
     // MF stays started for this recorder's whole lifetime (worker holds the
     // ref), so the prep thread only needs its own COM apartment.
-    m_prepThread = std::thread([this, path, wantAudio, passthrough] {
+    m_prepPool.start([this, cacheDir, wantAudio, passthrough, closing] {
         nameCurrentThread(L"GameHQ segment prep");
         const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        // First, so that there are never more encoders open than the recording
+        // one and one more.
+        if (closing) {
+            completeSegment(m_closing);
+            m_closingState.store(Closing::Completed, std::memory_order_release);
+            m_closingState.notify_one();
+        }
         PendingWriter pw;
-        const bool built = buildWriter(path, pw, wantAudio, passthrough);
+        const bool built = buildWriter(uniqueSegmentPath(cacheDir), pw, wantAudio, passthrough);
         m_prep = pw;
         m_prepState.store(built ? 2 : 3, std::memory_order_release);
+        m_prepState.notify_one();
         if (SUCCEEDED(hrCo))
             CoUninitialize();
     });
@@ -326,8 +365,7 @@ void SegmentRecorder::startPrep()
 
 void SegmentRecorder::joinPrep()
 {
-    if (m_prepThread.joinable())
-        m_prepThread.join();
+    m_prepState.wait(1, std::memory_order_acquire);
 }
 
 void SegmentRecorder::discardPrep()
@@ -378,6 +416,7 @@ bool SegmentRecorder::openSegment()
     }
 
     if (!pw.writer) {
+        finishClosing();   // may hold the only encoder session
         const QString path = uniqueSegmentPath(m_ring.cacheDir());
         if (!buildWriter(path, pw, m_audioRate > 0 && m_audioChannels > 0, m_reusedVideo.isActive()))
             return false;
@@ -398,6 +437,7 @@ bool SegmentRecorder::openSegment()
     m_curPath     = pw.path;
     m_segVideoFrames  = 0;
     m_segAudioPackets = 0;
+    m_segmentAge.start();
     m_frames.segmentOpened();
     m_reusedVideo.segmentOpened();
 
@@ -413,9 +453,20 @@ bool SegmentRecorder::openSegment()
 
 void SegmentRecorder::closeSegment()
 {
-    if (!m_writer)
+    if (!m_writer) {
+        finishClosing();
         return;
+    }
+    ClosingSegment segment = detachSegment();
+    // Before waiting for the helper: it may need the encoder this one holds.
+    completeSegment(segment);
+    finishClosing();   // the segment before this one comes first in the ring
+    segmentClosed(segment);
+    m_ring.trim();     // keeps the normal window plus leased snapshots
+}
 
+SegmentRecorder::ClosingSegment SegmentRecorder::detachSegment()
+{
     // Frames still on their way out of the GPU belong to this segment.
     if (m_discardCurrentSegment || m_segmentWriteFailed)
         m_frames.drop();
@@ -428,58 +479,22 @@ void SegmentRecorder::closeSegment()
     if (m_reusedVideo.isActive()
         && !m_reusedVideo.drain(!m_discardCurrentSegment && !m_segmentWriteFailed, *this)) {
         const QString why = m_reusedVideo.failure();
-        stopEncoderReuse(why.isEmpty() ? QStringLiteral("drain failed") : why);
+        encoderFailed(why.isEmpty() ? QStringLiteral("drain failed") : why);
     }
     m_reusedVideo.releaseHeld();   // reuse stopped mid-segment: that segment is discarded
 
-    const bool writeFailed = m_segmentWriteFailed;
-    m_segmentWriteFailed = false;
-    if (writeFailed) {
-        m_discardCurrentSegment = true;
-        ++m_failedSegmentsInARow;
-    }
-    if (m_discardCurrentSegment) {
-        m_writer->Release();
-        m_writer = nullptr;
+    ClosingSegment segment;
+    segment.writer = std::exchange(m_writer, nullptr);
+    segment.path = std::exchange(m_curPath, QString());
+    segment.writeFailed = std::exchange(m_segmentWriteFailed, false);
+    segment.discard = std::exchange(m_discardCurrentSegment, false) || segment.writeFailed;
+    segment.videoFrames = m_segVideoFrames;
+    segment.duration = m_timeline.lastSegmentPts() + m_timeline.frameInterval();
+    if (segment.discard) {
         m_videoStream = 0;
         m_audioStream = 0;
-        qWarning().noquote()
-            << QStringLiteral("SegmentRecorder: discarded in-flight segment after %1: %2")
-                   .arg(writeFailed ? QStringLiteral("a write failure")
-                                    : QStringLiteral("capture discontinuity"))
-                   .arg(QDir(m_ring.cacheDir()).relativeFilePath(m_curPath));
-        if (!m_curPath.isEmpty())
-            QFile::remove(m_curPath);
-        m_curPath.clear();
-        m_discardCurrentSegment = false;
-        return;
+        return segment;
     }
-
-    const HRESULT hrFin = m_writer->Finalize();   // writes final index -> playable
-    m_writer->Release();
-    m_writer = nullptr;
-
-    // A static scene may deliver no video. That neither loses footage nor
-    // proves recovery from a previous failure. Never append an audio-only file.
-    if (FAILED(hrFin) || !m_segVideoFrames) {
-        if (FAILED(hrFin) && (m_segVideoFrames || hrFin != MF_E_SINK_NO_SAMPLES_PROCESSED)) {
-            ++m_failedSegmentsInARow;
-            qWarning().nospace() << "SegmentRecorder: failed to finalize "
-                                 << QDir(m_ring.cacheDir()).relativeFilePath(m_curPath)
-                                 << " (hr=0x" << Qt::hex << quint32(hrFin) << ")";
-        }
-        if (!m_curPath.isEmpty())
-            QFile::remove(m_curPath);
-        m_curPath.clear();
-        return;
-    }
-
-    m_failedSegmentsInARow = 0;
-    // Keeps the normal window plus leased snapshots; unrelated old files go.
-    if (m_curPath.isEmpty())
-        m_ring.trim();
-    else
-        m_ring.append(m_curPath, m_timeline.lastSegmentPts() + m_timeline.frameInterval());
 
     // Per-segment stats: frames vs the ~expected count at the target fps make
     // capture starvation visible; the span is the segment's video length.
@@ -487,10 +502,7 @@ void SegmentRecorder::closeSegment()
     const unsigned dropped = m_reusedVideo.segmentDroppedFrames();
     const unsigned inFlightPeak = m_reusedVideo.segmentInFlightPeak();
     const ReadbackTiming& readback = m_frames.segmentTiming();
-    qInfo().noquote() << QStringLiteral(
-        "SegmentRecorder: finalized %1 (ring=%2/%3, %4 frames / %5 audio pkts, span=%6ms%7%8%9)")
-        .arg(QDir(m_ring.cacheDir()).relativeFilePath(m_curPath))
-        .arg(m_ring.segments().size()).arg(m_ring.capacity())
+    segment.details = QStringLiteral("%1 frames / %2 audio pkts, span=%3ms%4%5%6")
         .arg(m_segVideoFrames).arg(m_segAudioPackets)
         .arg(span >= 0 ? span / 10000 : 0)
         .arg(dropped ? QStringLiteral(", %1 frames dropped waiting for the encoder").arg(dropped)
@@ -502,7 +514,109 @@ void SegmentRecorder::closeSegment()
                                   .arg(readback.waitUs / 1000.0, 0, 'f', 1)
                                   .arg(readback.worstUs / 1000.0, 0, 'f', 1)
                             : QString());
-    m_curPath.clear();
+    return segment;
+}
+
+void SegmentRecorder::completeSegment(ClosingSegment& segment)
+{
+    QElapsedTimer timer;
+    timer.start();
+    if (!segment.discard)
+        segment.result = segment.writer->Finalize();   // writes final index -> playable
+    segment.writer->Release();
+    segment.writer = nullptr;
+    if (!segment.path.isEmpty()) {
+        if (!segment.discard && SUCCEEDED(segment.result) && segment.videoFrames)
+            segment.bytes = QFileInfo(segment.path).size();
+        else
+            QFile::remove(segment.path);
+    }
+    segment.expired.removeIf([](const QString& path) { return !SegmentLease::removeIfUnleased(path); });
+    segment.completedInMs = timer.elapsed();
+}
+
+void SegmentRecorder::segmentClosed(const ClosingSegment& segment)
+{
+    const QString name = QDir(m_ring.cacheDir()).relativeFilePath(segment.path);
+    if (segment.discard) {
+        if (segment.writeFailed)
+            ++m_failedSegmentsInARow;
+        qWarning().noquote()
+            << QStringLiteral("SegmentRecorder: discarded in-flight segment after %1: %2")
+                   .arg(segment.writeFailed ? QStringLiteral("a write failure")
+                                            : QStringLiteral("capture discontinuity"))
+                   .arg(name);
+        return;
+    }
+
+    // A static scene may deliver no video. That neither loses footage nor
+    // proves recovery from a previous failure. Never append an audio-only file.
+    const HRESULT hrFin = segment.result;
+    if (FAILED(hrFin) || !segment.videoFrames) {
+        if (FAILED(hrFin) && (segment.videoFrames || hrFin != MF_E_SINK_NO_SAMPLES_PROCESSED)) {
+            ++m_failedSegmentsInARow;
+            qWarning().nospace() << "SegmentRecorder: failed to finalize "
+                                 << name << " (hr=0x" << Qt::hex << quint32(hrFin) << ")";
+        }
+        return;
+    }
+
+    m_failedSegmentsInARow = 0;
+    if (!segment.path.isEmpty())
+        m_ring.add(segment.path, segment.duration, segment.bytes);
+    qInfo().noquote() << QStringLiteral("SegmentRecorder: finalized %1 (ring=%2/%3, %4%5)")
+        .arg(name).arg(m_ring.segments().size()).arg(m_ring.capacity()).arg(segment.details)
+        .arg(segment.completedInMs >= 250
+                 ? QStringLiteral(", completing the file took %1 ms").arg(segment.completedInMs)
+                 : QString());
+}
+
+void SegmentRecorder::collectClosed()
+{
+    if (m_closingState.load(std::memory_order_acquire) != Closing::Completed)
+        return;
+    const ClosingSegment segment = std::exchange(m_closing, ClosingSegment());
+    m_closingState.store(Closing::None, std::memory_order_relaxed);
+    m_ring.forget(segment.expired);
+    segmentClosed(segment);
+    stopAfterTooManyFailures();
+}
+
+void SegmentRecorder::finishClosing()
+{
+    const Closing state = m_closingState.load(std::memory_order_relaxed);
+    if (state == Closing::Waiting) {
+        completeSegment(m_closing);
+        m_closingState.store(Closing::Completed, std::memory_order_relaxed);
+    } else {
+        m_closingState.wait(Closing::Running, std::memory_order_acquire);
+    }
+    collectClosed();
+}
+
+bool SegmentRecorder::stopAfterTooManyFailures()
+{
+    if (m_failedSegmentsInARow < kMaxFailedSegmentsInARow)
+        return false;
+    if (m_active)
+        qCritical().noquote() << QStringLiteral(
+            "SegmentRecorder: %1 segments in a row failed to write or finalize - stopping the replay buffer")
+            .arg(m_failedSegmentsInARow);
+    m_active = false;
+    return true;
+}
+
+// A segment is due to close while the helper still works on the one before it.
+// Recording on in the open segment loses nothing; waiting would. Only for a
+// segment that really took its time: frames fed faster than real time (tests)
+// have to wait.
+bool SegmentRecorder::helperNeedsMoreTime() const
+{
+    if (m_prepState.load(std::memory_order_acquire) != 1)
+        return false;
+    const qint64 planned = m_timeline.segmentTicks() / 10000;
+    const qint64 age = m_segmentAge.elapsed();
+    return age > planned / 2 && age < planned + kMaxRollDelayMs;
 }
 
 SegmentLease SegmentRecorder::snapshotForSave()
@@ -521,10 +635,8 @@ SegmentLease SegmentRecorder::snapshotForSave()
     SegmentLease clip;
     if (!hasSegmentFailure())
         clip = m_ring.lease();
-    if (m_failedSegmentsInARow >= kMaxFailedSegmentsInARow) {
-        m_active = false;
+    if (stopAfterTooManyFailures())
         return clip;
-    }
     ++m_segIndex;
     if (!openSegment()) { m_active = false; return clip; }
     m_timeline.segmentReopened();
@@ -536,25 +648,42 @@ SegmentLease SegmentRecorder::snapshotForSave()
 
 void SegmentRecorder::rollIfDue()
 {
+    collectClosed();
     if (!m_active || !m_writer)
         return;
     // A poisoned segment rolls at once instead of waiting out its window.
-    if (!m_segmentWriteFailed && !m_timeline.rollDue())
+    if (!m_segmentWriteFailed && (!m_timeline.rollDue() || helperNeedsMoreTime()))
         return;
     if (!m_segmentWriteFailed)
         fillSilentAudioTail();
     QElapsedTimer rollTimer;
     rollTimer.start();
-    closeSegment();
-    if (m_failedSegmentsInARow >= kMaxFailedSegmentsInARow) {
-        qCritical().noquote() << QStringLiteral(
-            "SegmentRecorder: %1 segments in a row failed to write or finalize - stopping the replay buffer")
-            .arg(m_failedSegmentsInARow);
-        m_active = false;
+    if (m_prepState.load(std::memory_order_acquire) == 2) {
+        // The usual case: the next file is ready and the helper is free to
+        // complete this one, so recording goes on without waiting for either.
+        collectClosed();
+        ClosingSegment segment = detachSegment();
+        if (segment.discard) {
+            completeSegment(segment);
+            segmentClosed(segment);
+        } else {
+            segment.expired = m_ring.expired();
+            m_closing = std::move(segment);
+            m_closingState.store(Closing::Waiting, std::memory_order_relaxed);
+        }
+    } else {
+        closeSegment();
+    }
+    if (stopAfterTooManyFailures()) {
+        finishClosing();
         return;
     }
     ++m_segIndex;
-    if (!openSegment()) { m_active = false; return; }
+    if (!openSegment()) {
+        finishClosing();
+        m_active = false;
+        return;
+    }
     m_timeline.segmentReopened();
     // The roll used to cost ~300 ms (inline encoder init) and dropped frames
     // + audio at every boundary; with the pre-built writer it should be ~1 ms.
@@ -609,8 +738,12 @@ void SegmentRecorder::recordFrame(ID3D11Texture2D* tex, ID3D11Device* dev,
     // NV12) instead of ~33 MB.
     if (m_reusedVideo.isActive()) {
         QString why;
+        const int restarts = m_encoderRestarts;
         if (!m_reusedVideo.submit(m_frames, tex, dev, ctx, gpts, &why)) {
-            stopEncoderReuse(why);
+            // Making room for this frame handed an older one to the encoder. If
+            // that got it replaced, this frame is lost with the segment.
+            if (m_encoderRestarts == restarts)
+                encoderFailed(why);
             return;
         }
     } else if (!m_segmentVideo.submit(m_frames, tex, dev, ctx, gpts)) {
@@ -626,7 +759,7 @@ void SegmentRecorder::frameArrived(IMFSample* sample, long long gpts, bool nv12)
     if (!nv12)
         m_segmentVideo.write(sample, gpts, *this);
     else if (!m_reusedVideo.encode(sample, gpts, *this))
-        stopEncoderReuse(m_reusedVideo.failure());
+        encoderFailed(m_reusedVideo.failure());
 }
 
 bool SegmentRecorder::takesVideo() const
@@ -656,7 +789,38 @@ void SegmentRecorder::writeAudio(const float* samples, unsigned numFrames, qint6
         return;
     if (silenceUntil >= 0)
         fillAudioSilence(silenceUntil);
+    // One frame of a usual 10 ms packet changes the pitch by 0.2 percent.
+    constexpr unsigned kMinCorrectedFrames = 240;
+    const int correction = numFrames >= kMinCorrectedFrames
+        ? m_timeline.audioCorrection(audioTime100ns) : 0;
+    if (correction != 0) {
+        samples = shiftedByOneFrame(samples, numFrames, correction);
+        numFrames += correction;
+    }
     writeAudioAt(samples, numFrames);
+}
+
+const float* SegmentRecorder::shiftedByOneFrame(const float* samples, unsigned numFrames,
+                                                int correction)
+{
+    const unsigned ch = m_audioChannels;
+    // Where the neighbours of a frame are closest to each other.
+    unsigned best = 1;
+    float bestStep = std::numeric_limits<float>::max();
+    for (unsigned i = 1; i + 1 < numFrames; ++i) {
+        float step = 0.0f;
+        for (unsigned c = 0; c < ch; ++c)
+            step += std::fabs(samples[(i + 1) * ch + c] - samples[(i - 1) * ch + c]);
+        if (step < bestStep) {
+            bestStep = step;
+            best = i;
+        }
+    }
+    const float* const end = samples + size_t(numFrames) * ch;
+    m_shiftedAudio.assign(samples, samples + size_t(correction < 0 ? best : best + 1) * ch);
+    m_shiftedAudio.insert(m_shiftedAudio.end(),
+                          samples + size_t(correction < 0 ? best + 1 : best) * ch, end);
+    return m_shiftedAudio.data();
 }
 
 void SegmentRecorder::padAudioSilence(qint64 audioTime100ns)
@@ -784,7 +948,9 @@ void SegmentRecorder::end()
         discardCurrentSegment();
     if (m_active || m_writer)
         closeSegment();
+    finishClosing();
     discardPrep();
+    m_prepPool.waitForDone();   // and ends its thread
     if (dropRing)
         m_ring.removeAll();
     m_reusedVideo.stop();

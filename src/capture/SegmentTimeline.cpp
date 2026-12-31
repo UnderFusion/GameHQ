@@ -112,8 +112,16 @@ bool SegmentTimeline::audioArrived(qint64 audioTime100ns, long long* silenceUnti
     // time) is never corrected by pulling the clock down: this packet would
     // then be stamped before the ones already written into the open segment,
     // and both the muxer and the player need increasing times. The sample
-    // clock carries on instead and the wall catches up.
+    // clock carries on instead and audioCorrection() lets the wall catch up.
     return true;
+}
+
+int SegmentTimeline::audioCorrection(qint64 audioTime100ns) const
+{
+    if (m_originTime < 0 || m_audioClockPts < 0)
+        return 0;
+    const long long lead = m_audioClockPts - (audioTime100ns - m_originTime);
+    return lead > kAudioInStep100ns ? -1 : lead < -kAudioInStep100ns ? 1 : 0;
 }
 
 std::optional<long long> SegmentTimeline::silencePadding(qint64 audioTime100ns)

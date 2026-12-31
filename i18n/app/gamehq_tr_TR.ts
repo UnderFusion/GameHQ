@@ -117,9 +117,9 @@
       <translation>İptal</translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1414"></location>
-      <location filename="src/ui/qml/Main.qml" line="1435"></location>
-      <location filename="src/ui/qml/Main.qml" line="1476"></location>
+      <location filename="src/ui/qml/Main.qml" line="1422"></location>
+      <location filename="src/ui/qml/Main.qml" line="1443"></location>
+      <location filename="src/ui/qml/Main.qml" line="1484"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
@@ -1383,20 +1383,20 @@
       <translation>Klasör ekle…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1478"></location>
+      <location filename="src/ui/qml/Main.qml" line="1486"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="40"></location>
       <source>Bulk select</source>
       <translation>Toplu seçim</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1472"></location>
+      <location filename="src/ui/qml/Main.qml" line="1480"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>Paylaş</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1474"></location>
+      <location filename="src/ui/qml/Main.qml" line="1482"></location>
       <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
@@ -1410,7 +1410,7 @@
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1402"></location>
+      <location filename="src/ui/qml/Main.qml" line="1410"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1419,13 +1419,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 Dosya Geri Dönüşüm Kutusu'na taşınacak. İzlenen klasörlerdeki dosyalara dokunulmaz.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1412"></location>
+      <location filename="src/ui/qml/Main.qml" line="1420"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>Çekim silinsin mi?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="624"></location>
+      <location filename="src/ui/qml/Main.qml" line="632"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1436,7 +1436,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1433"></location>
+      <location filename="src/ui/qml/Main.qml" line="1441"></location>
       <source>Delete selected captures?</source>
       <translation>Seçili çekimler silinsin mi?</translation>
     </message>
@@ -1999,7 +1999,7 @@ Bu değişiklikten sonra %2 eylemi düğme bırakıldığında etkinleşir ve %3
       <translation>Üç kez basma</translation>
     </message>
     <message id="gamehq.input.hidden.filter">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="464"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="465"></location>
       <source>%1 is connected to Windows but invisible to applications — a HID filter driver is hiding it.</source>
       <translation>%1 Windows’a bağlı, ancak uygulamalar onu göremiyor: bir HID filtre sürücüsü onu gizliyor.</translation>
     </message>
@@ -2024,7 +2024,7 @@ Bu değişiklikten sonra %2 eylemi düğme bırakıldığında etkinleşir ve %3
       <translation>Otomatik izin verme başarısız oldu (kod %1). Bunun yerine GameHQ.exe’yi HidHide Configuration Client’taki “Applications” sekmesine ekleyin.</translation>
     </message>
     <message id="gamehq.input.hidden.hidhide">
-      <location filename="src/input/InputEngine_Wiring.cpp" line="455"></location>
+      <location filename="src/input/InputEngine_Wiring.cpp" line="456"></location>
       <source>%1 is connected but hidden from applications by the HidHide driver (installed with DSX, DS4Windows, or reWASD).</source>
       <translation>%1 bağlı, ancak HidHide sürücüsü (DSX, DS4Windows veya reWASD ile yüklenir) onu uygulamalardan gizliyor.</translation>
     </message>
@@ -2146,7 +2146,7 @@ Bu değişiklikten sonra %2 eylemi düğme bırakıldığında etkinleşir ve %3
       <translation>Windows, F12 tuşunu hata ayıklama için ayırır. F10 veya Ctrl+Shift+F10 tuşlarını deneyin.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1383"></location>
+      <location filename="src/ui/qml/Main.qml" line="1391"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>İzlenecek bir klasör seçin</translation>

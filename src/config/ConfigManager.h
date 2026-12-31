@@ -4,6 +4,7 @@
 #include <functional>
 #include <QString>
 #include <QStringList>
+#include <QThreadPool>
 #include <QVariant>
 
 // JSON config (config.json). Flat keys with dotted namespaces, e.g. "capture.mode".
@@ -13,6 +14,7 @@ class ConfigManager : public QObject
     Q_OBJECT
 public:
     explicit ConfigManager(QString filePath, QObject* parent = nullptr);
+    ~ConfigManager() override;
 
     // Outcome of load(). A missing file is normal; anything else means the
     // caller must not let a later save() overwrite the only copy of the user's
@@ -27,6 +29,10 @@ public:
     // successful write; otherwise returns true without touching the disk.
     // A failed write keeps the changes pending, so the next save retries.
     bool save() const;
+    // The same write on a worker thread, for bookkeeping nobody waits for
+    // (update check times, the last page). A busy disk held the interface for
+    // 8 seconds here. Failures stay pending, like in save().
+    void saveInBackground();
     // UI edits become observable only after durable storage succeeds.
     bool saveEdit(const std::function<void()>& edit, QStringList& effectiveChanges,
                   const QString& resetPrefix = {});
@@ -57,6 +63,7 @@ private:
     QString m_quarantinedPath;
     static QJsonObject defaults();
     static bool preservesExplicitDefault(const QString& key);
+    static bool writeFile(const QString& path, const QJsonObject& overrides);
 
     QString m_filePath;
     QJsonObject m_overrides;
@@ -64,4 +71,8 @@ private:
     // canonicalized on load, or a change since the last successful save.
     mutable bool m_dirty = true;
     mutable int m_fileWrites = 0;
+    mutable quint64 m_saves = 0;           // direct writes by save()
+    mutable QThreadPool m_writer;          // one thread: background saves
+    bool m_backgroundSave = false;         // a background write is in flight
+    bool m_backgroundSaveAgain = false;    // something changed since it started
 };

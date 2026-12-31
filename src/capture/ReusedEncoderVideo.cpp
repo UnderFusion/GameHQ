@@ -30,24 +30,25 @@ ReusedEncoderVideo::~ReusedEncoderVideo()
 
 // Encoder reuse setup (#39): GPU NV12 converter + one hardware encoder, and an
 // immutable copy of its output type for the pass-through segment writers.
-bool ReusedEncoderVideo::start(const SegmentVideoFormat& format, GpuFrameReader& reader, QString* why)
+bool ReusedEncoderVideo::start(const SegmentVideoFormat& format, GpuFrameReader& reader,
+                               ID3D11Device* captureDevice, QString* why)
 {
     if (!reader.openScaler(format.srcW, format.srcH, format.w, format.h, true)) {
         *why = QStringLiteral("GPU video processor cannot produce NV12");
         return false;
     }
-    auto encoder = std::make_unique<HwH264Encoder>();
+    auto encoder = std::make_unique<EncoderThread>();
     HwH264Encoder::Settings settings;
     settings.width = format.w;
     settings.height = format.h;
     settings.fps = unsigned(format.fps);
     settings.bitrate = format.bitrate;
-    if (!encoder->open(settings, why)) {
+    if (!encoder->open(settings, why, captureDevice)) {
         reader.release();
         return false;
     }
     IMFMediaType* copy = nullptr;
-    if (FAILED(MFCreateMediaType(&copy)) || FAILED(encoder->outputType()->CopyAllItems(copy))) {
+    if (FAILED(MFCreateMediaType(&copy)) || FAILED(encoder->encoder()->outputType()->CopyAllItems(copy))) {
         if (copy) copy->Release();
         *why = QStringLiteral("could not copy the encoder output type");
         reader.release();
@@ -60,7 +61,7 @@ bool ReusedEncoderVideo::start(const SegmentVideoFormat& format, GpuFrameReader&
     m_active = true;
     qInfo().noquote() << QStringLiteral(
         "SegmentRecorder: reusing one hardware encoder (%1) for every segment, queue up to %2 frames")
-        .arg(m_encoder->encoderName()).arg(m_encoder->queueLimit());
+        .arg(this->encoder()->description()).arg(this->encoder()->queueLimit());
     return true;
 }
 
@@ -115,29 +116,31 @@ bool ReusedEncoderVideo::submit(GpuFrameReader& reader, ID3D11Texture2D* tex, ID
 }
 
 // Reused-encoder video path (#39): hand the NV12 frame to the encoder and
-// store whatever encoded samples are ready. Never blocks on the encoder.
+// store whatever encoded samples are ready.
 bool ReusedEncoderVideo::encode(IMFSample* sample, long long gpts, SegmentVideoSink& sink)
 {
     if (!m_encoder)
         return true;
+    if (!this->encoder())
+        return false;
     // The encoder sees the global timeline (monotonic across segments);
     // store() rebases each sample onto its segment.
     sample->SetSampleTime(gpts);
     sample->SetSampleDuration(m_format.frameInterval);
-    const unsigned droppedBefore = m_encoder->droppedFrames();
+    const unsigned droppedBefore = this->encoder()->droppedFrames();
     const bool key = m_forceKeyframe;
     m_forceKeyframe = false;
-    if (!m_encoder->encode(sample, key))
+    std::vector<IMFSample*> encoded;
+    const bool encoding = m_encoder->encode(sample, key, encoded);
+    if (!this->encoder())
         return false;
-    const auto dropped = m_encoder->droppedFrames() - droppedBefore;
+    const auto dropped = this->encoder()->droppedFrames() - droppedBefore;
     m_segDroppedFrames += dropped;
     m_framesDropped += dropped;
-    m_segInFlightPeak = std::max(m_segInFlightPeak, m_encoder->framesInFlight());
+    m_segInFlightPeak = std::max(m_segInFlightPeak, this->encoder()->framesInFlight());
 
-    std::vector<IMFSample*> encoded;
-    m_encoder->takeOutput(encoded);
     store(encoded, sink);
-    return !m_encoder->failed();
+    return encoding;
 }
 
 void ReusedEncoderVideo::store(std::vector<IMFSample*>& samples, SegmentVideoSink& sink)

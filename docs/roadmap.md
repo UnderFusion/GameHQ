@@ -55,9 +55,10 @@ recorded in `CHANGELOG.md`; highlights:
 - **0.8.2** (Betas 1-11, then Stable): native Share/Guide routing,
   update-dialog feedback, community capture/controller/Playnite fixes. Notes:
   [releases/0.8.2.md](releases/0.8.2.md).
-- **0.8.3 Beta 1, Beta 2**: replay storage maintenance, then recording
-  diagnostics and safer clip handling. Notes:
-  [releases/0.8.3-beta2.md](releases/0.8.3-beta2.md).
+- **0.8.3** (Betas 1-3, then Stable): replay storage limits and low-disk
+  protection, recording diagnostics and presets, clip recovery, encoder and
+  memory fixes, faster libraries, controller and accessibility work. Notes:
+  [releases/0.8.3.md](releases/0.8.3.md).
 
 ## Storage & Cleanup (planned; originally 0.7, not shipped)
 GameHQ still has no quota or automatic capture cleanup ([storage.md](storage.md#cleanup)).

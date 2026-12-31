@@ -1,6 +1,7 @@
 #include "capture/hdr/GpuToneMapper.h"
 #include "capture/hdr/HdrToneMapMath.h"
 
+#include <QScopeGuard>
 #include <QTest>
 
 #include <d3d11.h>
@@ -142,6 +143,43 @@ private slots:
         m_context->Unmap(staging, 0);
         staging->Release();
         srcTex->Release();
+    }
+
+    // A frame that cannot be converted is dropped, never replaced by an older
+    // picture or garbage, and the next good frame is converted again.
+    void aFrameThatCannotBeConvertedIsDroppedAndTheNextOneWorks()
+    {
+        if (!capture::hdr::GpuToneMapper::checkFp16Support(m_device))
+            QSKIP("GPU does not report FP16 texture/sample support");
+        const auto texture = [this](unsigned bind) {
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = desc.Height = 16;
+            desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+            desc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            desc.BindFlags = bind;
+            ID3D11Texture2D* result = nullptr;
+            return SUCCEEDED(m_device->CreateTexture2D(&desc, nullptr, &result)) ? result : nullptr;
+        };
+        ID3D11Texture2D* const good = texture(D3D11_BIND_SHADER_RESOURCE);
+        ID3D11Texture2D* const unreadable = texture(D3D11_BIND_RENDER_TARGET);
+        const auto release = qScopeGuard([&] {
+            if (good) good->Release();
+            if (unreadable) unreadable->Release();
+        });
+        QVERIFY(good && unreadable);
+
+        capture::hdr::GpuToneMapper mapper;
+        QVERIFY(!mapper.apply(good));       // not set up yet
+        QVERIFY(!mapper.init(m_device, m_context, 0, 0, 200.0f));   // no such output
+        QVERIFY(!mapper.isValid() && !mapper.apply(good));
+
+        QVERIFY(mapper.init(m_device, m_context, 16, 16, 200.0f));
+        QVERIFY(mapper.apply(good));
+        QVERIFY(!mapper.apply(nullptr));
+        QVERIFY(!mapper.apply(unreadable));
+        QVERIFY(mapper.isValid());
+        QCOMPARE(mapper.apply(good), mapper.lastOutput());
     }
 
     // Every session start and one-shot HDR screenshot makes a new mapper, each

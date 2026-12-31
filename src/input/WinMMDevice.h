@@ -4,36 +4,32 @@
 
 #include <atomic>
 #include <climits>
-#include <windows.h>
-
-#include <chrono>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
 
+class HidJoystick;
 class QTimer;
 
-// Last-resort fallback using the legacy Windows multimedia joystick API
-// (joyGetPosEx). Some virtual controllers (DSX, ViGEm, etc.) that do not
-// appear through Raw Input or XInput still enumerate as a standard Windows
-// joystick.
+// Last-resort fallback for controllers that neither the Sony Raw Input nor the
+// XInput backend reads: generic pads, sticks and some virtual controllers.
 //
-// While disconnected, slots are scanned only on rescan() — driven by the
-// Raw Input backend's device-topology hint — plus a slow safety-net timer,
-// because probing all 16 empty slots at poll rate is wasted work. While
-// connected, the active slot is sampled every few ms and only state CHANGES
-// are handed to the owning thread, in order, so a tap that starts and ends
-// inside a GUI stall is delivered late rather than dropped.
+// The name is historic. This backend used the Windows multimedia joystick API
+// until that API, and the DirectInput and vendor drivers behind it, kept
+// corrupting the process heap after an unplug; it now reads the controller's
+// HID reports itself (HidJoystick). The name stays because saved bindings refer
+// to its endpoints ("winmm.slotN").
 //
-// Every joy* call runs on ONE long-lived worker thread, one call at a time:
-// the legacy WinMM/DirectInput stack is not safe to drive from several or
-// short-lived threads, and touching it right after a joystick disappears
-// corrupted the process heap (three field crashes, 2026-09-30, each on the
-// first WinMM call ~0.5 s after an unplug). So after an unplug or a device
-// topology change the worker also stays away from WinMM for a quiet period
-// before it scans again. Only results are marshalled back to the owning
-// thread; all state, timers and signals stay there.
+// While disconnected, controllers are looked for only on rescan() - driven by
+// the Raw Input backend's device-topology hint - plus a slow safety-net timer.
+// While connected, the reports of the active controller are taken every few ms
+// and only state CHANGES are handed to the owning thread, in order, so a tap
+// that starts and ends inside a GUI stall is delivered late rather than dropped.
+//
+// All device access runs on ONE long-lived worker thread. Only results are
+// marshalled back to the owning thread; all state, timers and signals stay there.
 class WinMMDevice : public Gamepad
 {
     Q_OBJECT
@@ -50,18 +46,18 @@ public:
     void setStandby(bool standby);
     int sampleIntervalMs() const { return m_sampleMs.load(std::memory_order_relaxed); }
 
-    // Pure DirectInput button-mask normalization, exposed so the canonical
+    // Pure joystick button-mask normalization, exposed so the canonical
     // control each physical button produces can be compared against the Sony
     // HID and XInput views of the same pad without a real device.
     static quint32 mapDigitalButtons(quint32 rawButtons, bool ds4Layout);
 
-    // One sampled reading; `result` is the joyGetPosEx code and `state` the
-    // decoded absolute control mask (not a delta).
+    // One sampled reading: the decoded absolute control mask (not a delta), or
+    // the news that the controller is gone.
     struct Sample {
-        UINT result = 0;
+        bool unplugged = false;
         quint32 state = 0;
         // Sampler generation it was read under. stopSampler() does not wait
-        // for the worker (a WinMM call can stall), so the owning thread drops
+        // for the worker (a driver call can stall), so the owning thread drops
         // readings from a generation it already stopped.
         quint64 gen = 0;
     };
@@ -80,39 +76,30 @@ public:
 
 public slots:
     void rescan();   // kick a background scan for a newly arrived joystick
-    // A HID device arrived or left: hold off WinMM for the quiet period, then
-    // scan. The stack is still tearing the old device down at this point.
+    // A HID device arrived or left: scan now and keep looking for a while.
     void rescanAfterTopologyChange();
 
 protected:
     // Protected test seam: tests drive the owning thread's connect, state and
-    // unplug path without a joystick; no WinMM call runs unless start() did.
+    // unplug path without a joystick; no device is touched unless start() ran.
     // What the worker thread found; everything Qt-visible happens in
     // applyScanResult() on the owning thread.
     struct ScanResult {
         bool found = false;
-        UINT id = 0;
+        unsigned id = 0;        // place in HidJoystick::candidates()
         quint32 mid = 0;
         quint32 pid = 0;
         qint64 elapsedUs = 0;
-        // The slot was accepted although Windows never described it (no
-        // vendor/product id), so its button order is a guess (aud3-f15).
-        bool identityUnknown = false;
     };
     void applyScanResult(const ScanResult& result);
     void applyState(quint32 state);
     void disconnectActive();
 
 private:
-    // A pad whose description fails is skipped for this many scans (one
-    // every ~2 s after an arrival) before it is accepted with the Xbox order,
-    // so a transient failure cannot decode a PlayStation pad with swapped
-    // buttons.
-    static constexpr int kCapsRetryScans = 3;
-    // Worker thread; touches no members. `capsFailures` is the worker's own
-    // count of consecutive scans whose found slot could not be described.
-    static ScanResult scanSlots(int& capsFailures);
-    void workerLoop();   // the only code that calls into WinMM
+    static constexpr unsigned kNoSlot = UINT_MAX;
+    // Worker thread; touches no members. Opens the best controller it can.
+    static ScanResult scanControllers(std::unique_ptr<HidJoystick>& opened);
+    void workerLoop();   // the only code that touches a device
     void startSampler();
     void stopSampler();
     void pushSample(const Sample& sample);   // worker thread
@@ -128,12 +115,11 @@ private:
     std::condition_variable m_workerCv;
     bool m_quit = false;
     bool m_scanRequested = false;
-    UINT m_sampleId = UINT_MAX;        // slot to sample, UINT_MAX = none
+    unsigned m_sampleId = kNoSlot;     // slot to sample
     bool m_sampleDs4 = false;
     quint64 m_sampleGen = 0;           // bumped on every start/stop request
     quint64 m_workerGen = 0;           // generation the worker has adopted
     quint64 m_liveGen = 0;             // owning thread: generation whose samples apply
-    std::chrono::steady_clock::time_point m_quietUntil{};
     std::mutex m_sampleMutex;          // guards the two members below
     std::vector<Sample> m_samples;
     bool m_drainPosted = false;
@@ -145,7 +131,7 @@ private:
     bool m_baselinePending = false;
     bool m_connected = false;
     bool m_ds4Layout = false;   // Sony button order (Share=8, PS=12) vs Xbox
-    UINT m_activeId = UINT_MAX;
+    unsigned m_activeId = kNoSlot;
     quint32 m_vendorId = 0;
     quint32 m_productId = 0;
 };

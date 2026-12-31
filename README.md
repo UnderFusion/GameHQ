@@ -32,11 +32,9 @@ overlay, and Settings - can be driven from the controller alone.</p>
 
 ![GameHQ gallery](docs/assets/gamehq-gallery.png)
 
-## New in 0.8.2 (latest stable)
+## New in 0.8.3 (latest stable)
 
-Keep the last game recording in the background, pin a capture target from the tray, and choose whether screenshots and replays show the Windows pointer. The library can now clear imports from unwatched folders without touching the original files. See the [stable notes and full beta changelog](docs/releases/0.8.2.md).
-
-The latest published beta is [0.8.3 Beta 2](docs/releases/0.8.3-beta2.md). The [Beta 3 candidate](docs/releases/0.8.3-beta3.md) restores screenshot confirmations and gallery updates, improves replay recovery and reduces background work. See [release status](docs/versioning.md) for availability.
+Temporary replay footage no longer fills the drive, and recording pauses and resumes by itself when space runs low. Recording is steadier on busy PCs, finished clips can be restored after an interruption, and each game can use its own recording preset. Large libraries open with less work, and controllers behave better when they disconnect or switch. See the [stable notes](docs/releases/0.8.3.md) and the [full changelog](CHANGELOG.md#083---2026-12-29).
 
 ## Highlights
 
@@ -104,8 +102,8 @@ The latest published beta is [0.8.3 Beta 2](docs/releases/0.8.3-beta2.md). The [
 - Separate switches for capture-request, Steam Input conflict, and
   controller-hidden notices, plus early dismissal with the mouse.
 
-See [what's new in 0.8.2](docs/releases/0.8.2.md)
-for the full release notes and all eleven beta changelogs. The 0.8.2 notes
+See [what's new in 0.8.3](docs/releases/0.8.3.md)
+for the full release notes and links to all three betas. The 0.8.3 notes
 are in English, with an English fallback for the other 15 locales.
 
 ## Languages

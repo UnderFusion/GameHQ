@@ -182,7 +182,8 @@ QVariantList InputEngine::modernLayoutWarnings() const
 void InputEngine::copyControllerCompatibilityReport() const
 {
     if (m_gameInput && QGuiApplication::clipboard())
-        QGuiApplication::clipboard()->setText(m_gameInput->compatibilityReport());
+        QGuiApplication::clipboard()->setText(m_gameInput->compatibilityReport(
+            m_sonyPad ? m_sonyPad->compatibilityLines() : QStringList{}));
 }
 
 void InputEngine::confirmModernControllerLayout(const QString& logicalId)

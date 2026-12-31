@@ -325,6 +325,7 @@ void InputEngine::createGameInput()
                 m_runtime->release(QStringLiteral("controller"), gameInputProfile(logicalId),
                                    control);
                 stopNavRepeatOnRelease(control);
+                restampSystemControlRelease(logicalId, control);
             });
     connect(m_gameInput.get(), &ModernInput::GameInputRouter::sessionFallback,
             this, [this](const QString& reason) {

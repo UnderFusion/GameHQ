@@ -60,6 +60,8 @@ public:
     // XInput views of the same pad without a real device.
     static quint32 decodeButtons(const unsigned char* d, int base);
     ControlId::DeviceProfile profile() const override;
+    // On-demand snapshot of live Sony attachments, independent of routing.
+    QStringList compatibilityLines() const;
 
     // Re-run the debounced device reconciliation (used after the HidHide
     // whitelist fix so a newly-visible pad is picked up promptly).
@@ -161,7 +163,9 @@ private:
         qint64 lastReportMs = 0;    // m_clock timestamp of the last report
         qint64 lastChangeMs = 0;    // last real button/stick edge, not idle traffic
         bool reported = false;      // produced at least one valid report
-        int reportShape = -1;       // (report id << 16) | length last logged
+        unsigned char reportId = 0; // last successfully decoded shape
+        int reportBytes = 0;
+        bool reportViaHid = false;
         // Direct HID reader arbitration (spike; all zero/false when disabled).
         quint64 hidReaderId = 0;    // live reader for this endpoint, 0 = none
         bool hidPreferred = false;  // reader delivered and is the only source
