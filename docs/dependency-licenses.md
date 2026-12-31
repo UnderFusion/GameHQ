@@ -44,6 +44,11 @@ confirm the Setup/uninstaller signing scope before t46 is submitted.
 - All eight WAV files are first-party synthesis from
   `assets/sounds/generate_sounds.py`; a clean regeneration matched every
   tracked WAV by SHA-256 on 2026-07-22.
+- `assets/cursors/grab.cur` and `grabbing.cur` use drawings from
+  [Mocu](https://github.com/sevmeyer/mocu-xcursor) by sevmeyer, dedicated to the
+  public domain under CC0 1.0 (upstream license checked 2026-12-31). They are the
+  same files as in AudioHQ. SHA-256: `c03f4ea88452b9bc71cc03d8f8886273d0a499fb276a3d1f4b5a56ab218539ae`
+  and `0523de7c2077e1dc6a70773041cafe97d185fbbc954954cd44f5c2faa0b6809d`.
 - `assets/release-notes/`, QML, themes, and UI copy are first-party source.
 - No fonts, stock photos, sample media, AI models, voices, datasets, SDK binary
   bundles, or prompt packs are tracked as distributed assets.

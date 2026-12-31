@@ -69,6 +69,8 @@ foreach ($relative in $claimFiles) {
 }
 
 $expectedAssets = @(
+    # Mocu cursors, CC0 1.0 (docs/dependency-licenses.md).
+    'assets/cursors/grab.cur', 'assets/cursors/grabbing.cur',
     'assets/icons/gamehq.ico', 'assets/icons/gamehq.rc', 'assets/icons/gamehq.svg',
     'assets/icons/generate_icon.py', 'assets/icons/icongen.cpp', 'assets/icons/icon-preview.html',
     'assets/installer/generate_installer_artwork.py',
