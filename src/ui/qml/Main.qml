@@ -507,14 +507,25 @@ ApplicationWindow {
             Qt.callLater(window.maybeShowPostUpdateGreeting)
         }
     }
+    readonly property bool away: visibility === Window.Hidden || visibility === Window.Minimized
+    // From leaving the screen until the first frame back. Captures that arrived
+    // meanwhile get their tile in that frame, and it must not show them empty.
+    property bool returning: app.startMinimized
+    Connections {
+        target: window
+        enabled: window.returning && !window.away
+        function onFrameSwapped() { window.returning = false }
+    }
     // OS-level minimize (title bar button or taskbar): when enabled, drop
     // straight to the tray instead of leaving a taskbar entry. showWindow()
-    // (tray click / gallery open) restores to the normal windowed state.
+    // (tray click / gallery open) brings the window back as it was left.
     onVisibilityChanged: function(visibility) {
         if (visibility === Window.Minimized && app.config("tray.minimize_to_tray", false))
             window.hide()
-        if (visibility === Window.Hidden || visibility === Window.Minimized)
+        if (visibility === Window.Hidden || visibility === Window.Minimized) {
+            window.returning = true
             window.persistNavigation()
+        }
         if (visibility === Window.Windowed || visibility === Window.Maximized)
             window.maybeShowPostUpdateGreeting()
     }
@@ -1453,6 +1464,7 @@ ApplicationWindow {
             }
             DesktopGalleryGrid {
                 id: grid
+                loadAtOnce: window.returning
                 columns: window.gridColumns(grid.viewWidth)
                 zoomLevel: window.zoomLevel
                 bulkMode: window.bulkMode

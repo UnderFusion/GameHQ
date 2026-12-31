@@ -16,6 +16,11 @@ Public release history.
 
 - The gallery window no longer has the Windows title bar by default. Minimize, maximize and close sit at the top right, next to Bulk select. Drag the page title or the top edge to move the window; the cursor turns into a hand there.
 
+### Fixed
+
+- Opened from the tray, the gallery shows all its thumbnails right away instead of filling them in one by one.
+- A maximized gallery window comes back from the tray maximized.
+
 ## [0.8.3] - 2026-12-29
 
 Every change since 0.8.2, collected from Betas 1-3. [Stable release notes](docs/releases/0.8.3.md)

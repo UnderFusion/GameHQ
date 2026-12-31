@@ -9,6 +9,11 @@ import GameHQ
 Item {
     id: root
     property bool fastScroll: false
+    // Keeps the picture while the tile is out of sight, so a window that comes
+    // back shows it at once. Otherwise a hidden tile lets go of it.
+    property bool keepLoaded: false
+    // Has the picture ready in the frame that first shows the tile.
+    property bool loadAtOnce: false
     property string thumbnail
     property string captureType: "screenshot"
     property string gameName
@@ -81,7 +86,9 @@ Item {
 
             Image {
                 anchors.fill: parent
-                source: root.visible && root.Window.window && root.Window.window.visible && root.thumbnail !== "" ? "file:///" + root.thumbnail : ""
+                source: root.thumbnail !== "" && (root.keepLoaded
+                        || (root.visible && root.Window.window && root.Window.window.visible))
+                    ? "file:///" + root.thumbnail : ""
                 fillMode: Image.PreserveAspectCrop
                 // A fixed bound, not the tile width: re-decoding on every
                 // zoom step would flash the placeholder.
@@ -89,7 +96,7 @@ Item {
                                             : Qt.size(Theme.thumbnailDecodeWidth, Theme.thumbnailDecodeWidth)
                 cache: false
                 retainWhileLoading: true
-                asynchronous: true
+                asynchronous: !root.loadAtOnce
                 visible: status === Image.Ready
             }
 

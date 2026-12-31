@@ -122,11 +122,11 @@
       <translation type="vanished"></translation>
     </message>
     <message id="gamehq.action.delete">
-      <location filename="src/ui/qml/Main.qml" line="1549"></location>
-      <location filename="src/ui/qml/Main.qml" line="1571"></location>
-      <location filename="src/ui/qml/Main.qml" line="1614"></location>
+      <location filename="src/ui/qml/Main.qml" line="1561"></location>
+      <location filename="src/ui/qml/Main.qml" line="1583"></location>
+      <location filename="src/ui/qml/Main.qml" line="1626"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1183"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="179"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
       <location filename="src/ui/qml/components/ConfirmDialog.qml" line="17"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="78"></location>
       <location filename="src/ui/qml/components/MappingPresetDeleteDialog.qml" line="37"></location>
@@ -176,7 +176,7 @@
     </message>
     <message id="gamehq.action.desktop.favorite.label">
       <location filename="src/input/ActionCatalog.cpp" line="234"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="202"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="209"></location>
       <source>Toggle Favorite</source>
       <translation>즐겨찾기 추가/제거</translation>
     </message>
@@ -1389,34 +1389,34 @@
       <translation>폴더 추가…</translation>
     </message>
     <message id="gamehq.gallery.action.bulk_select">
-      <location filename="src/ui/qml/Main.qml" line="1616"></location>
+      <location filename="src/ui/qml/Main.qml" line="1628"></location>
       <location filename="src/ui/qml/components/DesktopGalleryHeader.qml" line="45"></location>
       <source>Bulk select</source>
       <translation>일괄 선택</translation>
     </message>
     <message id="gamehq.gallery.action.share">
-      <location filename="src/ui/qml/Main.qml" line="1610"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="192"></location>
+      <location filename="src/ui/qml/Main.qml" line="1622"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="199"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="15"></location>
       <source>Share</source>
       <translation>공유</translation>
     </message>
     <message id="gamehq.gallery.action.show_in_folder">
-      <location filename="src/ui/qml/Main.qml" line="1612"></location>
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="186"></location>
+      <location filename="src/ui/qml/Main.qml" line="1624"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="193"></location>
       <location filename="src/ui/qml/components/OverlayActionMenu.qml" line="17"></location>
       <source>Show in folder</source>
       <translation>폴더에서 보기</translation>
     </message>
     <message id="gamehq.gallery.capture_caption">
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="223"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="230"></location>
       <location filename="src/ui/qml/components/Lightbox.qml" line="249"></location>
       <location filename="src/ui/qml/components/OverlayViewer.qml" line="154"></location>
       <source>%1 · %2</source>
       <translation>%1 · %2</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.message">
-      <location filename="src/ui/qml/Main.qml" line="1536"></location>
+      <location filename="src/ui/qml/Main.qml" line="1548"></location>
       <source>%1 · %2
 The file will be moved to the Recycle Bin. Files in watched folders are left untouched.</source>
       <oldsource>%1 · %2
@@ -1425,13 +1425,13 @@ The file will be moved to the Recycle Bin. Files in imported folders are left un
 파일이 휴지통으로 이동됩니다. 감시 폴더의 파일은 변경되지 않습니다.</translation>
     </message>
     <message id="gamehq.gallery.delete_capture.title">
-      <location filename="src/ui/qml/Main.qml" line="1547"></location>
+      <location filename="src/ui/qml/Main.qml" line="1559"></location>
       <location filename="src/ui/qml/OverlayWindow.qml" line="1181"></location>
       <source>Delete capture?</source>
       <translation>캡처를 삭제할까요?</translation>
     </message>
     <message id="gamehq.gallery.delete_selected.message" numerus="yes">
-      <location filename="src/ui/qml/Main.qml" line="677"></location>
+      <location filename="src/ui/qml/Main.qml" line="688"></location>
       <source>%n capture will be moved to the Recycle Bin.
 Files in watched folders are left untouched.</source>
       <oldsource>%n capture will be moved to the Recycle Bin.
@@ -1442,7 +1442,7 @@ Files in imported folders are left untouched.</oldsource>
       </translation>
     </message>
     <message id="gamehq.gallery.delete_selected.title">
-      <location filename="src/ui/qml/Main.qml" line="1569"></location>
+      <location filename="src/ui/qml/Main.qml" line="1581"></location>
       <source>Delete selected captures?</source>
       <translation>선택한 캡처를 삭제할까요?</translation>
     </message>
@@ -2152,7 +2152,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>F12는 Windows에서 디버깅용으로 예약한 키입니다. F10 또는 Ctrl+Shift+F10을 사용해 보세요.</translation>
     </message>
     <message id="gamehq.library.folder_dialog.title">
-      <location filename="src/ui/qml/Main.qml" line="1517"></location>
+      <location filename="src/ui/qml/Main.qml" line="1529"></location>
       <location filename="src/ui/qml/settings/LibrarySettingsPage.qml" line="433"></location>
       <source>Choose a folder to watch</source>
       <translation>감시할 폴더 선택</translation>
@@ -2177,7 +2177,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>클립</translation>
     </message>
     <message id="gamehq.navigation.category.favorites">
-      <location filename="src/ui/qml/components/CaptureTile.qml" line="36"></location>
+      <location filename="src/ui/qml/components/CaptureTile.qml" line="41"></location>
       <location filename="src/ui/qml/components/SidebarRows.qml" line="20"></location>
       <source>Favorites</source>
       <translation>즐겨찾기</translation>
@@ -2225,7 +2225,7 @@ To also use %1 for %3, GameHQ must change %2 from Press to Single tap.
       <translation>도움말</translation>
     </message>
     <message id="gamehq.navigation.settings">
-      <location filename="src/ui/qml/Main.qml" line="1401"></location>
+      <location filename="src/ui/qml/Main.qml" line="1412"></location>
       <location filename="src/ui/qml/components/ControllerWarningBanner.qml" line="101"></location>
       <location filename="src/ui/qml/components/DesktopSidebar.qml" line="357"></location>
       <source>Settings</source>

@@ -416,15 +416,15 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1549
+          "line": 1561
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1571
+          "line": 1583
         },
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1614
+          "line": 1626
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -432,7 +432,7 @@
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 179
+          "line": 186
         },
         {
           "file": "src/ui/qml/components/ConfirmDialog.qml",
@@ -605,7 +605,7 @@
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 202
+          "line": 209
         }
       ],
       "plural": false,
@@ -4903,7 +4903,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1616
+          "line": 1628
         },
         {
           "file": "src/ui/qml/components/DesktopGalleryHeader.qml",
@@ -4924,11 +4924,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1610
+          "line": 1622
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 192
+          "line": 199
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4949,11 +4949,11 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1612
+          "line": 1624
         },
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 186
+          "line": 193
         },
         {
           "file": "src/ui/qml/components/OverlayActionMenu.qml",
@@ -4974,7 +4974,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 223
+          "line": 230
         },
         {
           "file": "src/ui/qml/components/Lightbox.qml",
@@ -5002,7 +5002,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1536
+          "line": 1548
         }
       ],
       "plural": false,
@@ -5022,7 +5022,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1547
+          "line": 1559
         },
         {
           "file": "src/ui/qml/OverlayWindow.qml",
@@ -5043,7 +5043,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 677
+          "line": 688
         }
       ],
       "plural": true,
@@ -5062,7 +5062,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1569
+          "line": 1581
         }
       ],
       "plural": false,
@@ -7524,7 +7524,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1517
+          "line": 1529
         },
         {
           "file": "src/ui/qml/settings/LibrarySettingsPage.qml",
@@ -7612,7 +7612,7 @@
       "locations": [
         {
           "file": "src/ui/qml/components/CaptureTile.qml",
-          "line": 36
+          "line": 41
         },
         {
           "file": "src/ui/qml/components/SidebarRows.qml",
@@ -7777,7 +7777,7 @@
       "locations": [
         {
           "file": "src/ui/qml/Main.qml",
-          "line": 1401
+          "line": 1412
         },
         {
           "file": "src/ui/qml/components/ControllerWarningBanner.qml",

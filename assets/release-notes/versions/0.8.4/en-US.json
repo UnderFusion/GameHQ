@@ -24,6 +24,20 @@
       ]
     },
     {
+      "id": "tray",
+      "title": "Back from the tray",
+      "items": [
+        {
+          "id": "thumbnails",
+          "text": "The gallery shows all its thumbnails right away instead of filling them in one by one."
+        },
+        {
+          "id": "maximized",
+          "text": "A maximized window comes back maximized."
+        }
+      ]
+    },
+    {
       "id": "known-limits",
       "title": "Known limitations",
       "items": [

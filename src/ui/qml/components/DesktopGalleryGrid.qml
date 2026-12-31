@@ -17,6 +17,8 @@ Item {
     property int columns: 1
     property real zoomLevel: 0
     property bool bulkMode: false
+    // The window is about to be seen again: new tiles come with their picture.
+    property bool loadAtOnce: false
     // Predicate, not a window: (filePath) -> bool. Kept callable rather than
     // turned into a signal so the delegate's `checked` stays a real binding
     // that re-evaluates when the selection changes.
@@ -104,6 +106,8 @@ Item {
 
             CaptureTile {
                 fastScroll: Math.abs(galleryGrid.verticalVelocity) > 900
+                keepLoaded: true
+                loadAtOnce: root.loadAtOnce
                 anchors.fill: parent
                 anchors.margins: Theme.s8
                 thumbnail: model.thumbnail

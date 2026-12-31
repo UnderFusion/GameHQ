@@ -47,6 +47,10 @@ public:
     // it for hidden, and comes back with an empty gallery.
     Q_INVOKABLE void minimize();
 
+    // Shows the window the way it was left. QWindow::show() alone would bring
+    // a maximized one back at its normal size.
+    static void showAsLeft(QWindow* window);
+
     bool nativeEventFilter(const QByteArray& eventType, void* message, qintptr* result) override;
 
 signals:

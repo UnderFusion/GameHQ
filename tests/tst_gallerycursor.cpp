@@ -366,6 +366,7 @@ private slots:
         return { thumbnail: "", captureType: "screenshot", gameName: "G",
                  dateText: "t" + i, favorite: false, filePath: "p" + i }
     }
+    function givePicture(row, path) { gallery.setProperty(row, "thumbnail", path) }
     function setGameCategory(key, id) { stub.category = key; stub.gameId = id }
     function setGame(id) { stub.gameId = id }
     function swapGames() { stub.games = [stub.games[1], stub.games[0]] }
@@ -610,6 +611,43 @@ private slots:
         QTRY_COMPARE(m_window->visibility(), QWindow::Maximized);
         QTRY_VERIFY(items("maximizeButton").first()->property("maximized").toBool());
         click(maximize);
+        QTRY_COMPARE(m_window->visibility(), QWindow::Windowed);
+    }
+
+    void windowComesBackAsItWasLeft()
+    {
+        const auto picture = [this](int row) {
+            QMetaObject::invokeMethod(m_app, "givePicture", Q_ARG(QVariant, row),
+                                      Q_ARG(QVariant, m_module.filePath(QStringLiteral("shot.png"))));
+        };
+        const auto pictures = [this] {
+            int ready = 0;
+            for (auto* image : items("retainWhileLoading"))
+                ready += image->property("source").toUrl().fileName() == QLatin1String("shot.png")
+                      && image->property("status").toInt() == 1;   // Image.Ready
+            return ready;
+        };
+        QImage shot(64, 36, QImage::Format_RGB32);
+        shot.fill(Qt::red);
+        QVERIFY(shot.save(m_module.filePath(QStringLiteral("shot.png"))));
+        picture(0);
+        QTRY_COMPARE(pictures(), 1);
+        QTRY_VERIFY(!m_window->property("returning").toBool());
+
+        m_window->showMaximized();
+        QTRY_COMPARE(m_window->visibility(), QWindow::Maximized);
+        m_window->hide();
+        QCOMPARE(pictures(), 1);
+        // One that arrives meanwhile is there without waiting for a loader.
+        QVERIFY(m_window->property("returning").toBool());
+        picture(1);
+        QCOMPARE(pictures(), 2);
+
+        WindowChrome::showAsLeft(m_window.get());
+        QCOMPARE(m_window->visibility(), QWindow::Maximized);
+        QCOMPARE(pictures(), 2);
+        QTRY_VERIFY(!m_window->property("returning").toBool());
+        m_window->showNormal();
         QTRY_COMPARE(m_window->visibility(), QWindow::Windowed);
     }
 

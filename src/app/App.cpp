@@ -484,7 +484,7 @@ void App::showWindow()
     }
     m_pendingActivation = false;
     if (auto* window = qobject_cast<QQuickWindow*>(m_engine.rootObjects().first())) {
-        window->show();
+        WindowChrome::showAsLeft(window);
         window->raise();
         window->requestActivate();
     }
@@ -498,7 +498,7 @@ void App::focusDesktopWindow()
     if (!window)
         return;
 
-    window->show();
+    WindowChrome::showAsLeft(window);
     window->raise();
     window->requestActivate();
     m_desktopFocus->acquire(reinterpret_cast<void*>(window->winId()),

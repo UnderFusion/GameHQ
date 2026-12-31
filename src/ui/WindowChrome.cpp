@@ -174,6 +174,14 @@ void WindowChrome::minimize()
         PostMessageW(m_hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
 }
 
+void WindowChrome::showAsLeft(QWindow* window)
+{
+    if (window->windowStates() & Qt::WindowMaximized)
+        window->showMaximized();
+    else
+        window->show();
+}
+
 bool WindowChrome::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_target && event->type() == QEvent::PlatformSurface) {

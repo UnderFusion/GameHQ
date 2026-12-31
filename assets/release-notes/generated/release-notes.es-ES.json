@@ -11,6 +11,13 @@
       ]
     },
     {
+      "title": "Back from the tray",
+      "items": [
+        "The gallery shows all its thumbnails right away instead of filling them in one by one.",
+        "A maximized window comes back maximized."
+      ]
+    },
+    {
       "title": "Known limitations",
       "items": [
         "If the Windows display scale changes while GameHQ is running, the content can sit a few pixels off until GameHQ is restarted."
@@ -698,7 +705,7 @@
     "documents": [
       {
         "version": "0.8.4",
-        "source_integrity": "sha256:8cfbc4c2eae45626eaeb63af97f7549ba8bddceec3b633503a562e098e30b633",
+        "source_integrity": "sha256:e469a44408e1ffce9a388d7954362f5e28505212e4da9c9b9b3856af22f15d9e",
         "resolved_locale": "en-US",
         "fallback": true,
         "fallback_reason": "declared-en-US-fallback"
